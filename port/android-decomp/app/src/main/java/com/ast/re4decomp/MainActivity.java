@@ -215,6 +215,8 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     pc.enableMerchant = randPrefs.getBoolean("pcEnMerchant", pc.enableMerchant);
     pc.enableBriefcase = randPrefs.getBoolean("pcEnBriefcase", pc.enableBriefcase);
     pc.enableItems = randPrefs.getBoolean("pcEnItems", pc.enableItems);
+    pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
+    pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
     pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
     pc.items.replaceSnakes = randPrefs.getBoolean("pcItemSnakes", pc.items.replaceSnakes);
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
@@ -233,6 +235,8 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         .putBoolean("pcEnMerchant", pc.enableMerchant)
         .putBoolean("pcEnBriefcase", pc.enableBriefcase)
         .putBoolean("pcEnItems", pc.enableItems)
+        .putBoolean("pcEnDoors", pc.enableDoors)
+        .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
         .putBoolean("pcItemDrops", pc.items.enemyDrops)
         .putBoolean("pcItemSnakes", pc.items.replaceSnakes)
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
@@ -272,9 +276,10 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     subItems.setOnCheckedChangeListener((v, on) -> { pc.enableItems = on; savePc.run(); });
     subRow2.addView(subItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     CheckBox subDoors = new CheckBox(this);
-    subDoors.setText("Doors (Stage 4)");
-    subDoors.setTextSize(12);
-    subDoors.setEnabled(false);
+    subDoors.setText("Doors");
+    subDoors.setTextSize(13);
+    subDoors.setChecked(pc.enableDoors);
+    subDoors.setOnCheckedChangeListener((v, on) -> { pc.enableDoors = on; savePc.run(); });
     subRow2.addView(subDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(subRow2);
 
@@ -327,6 +332,12 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     stage3Row.addView(pcDropsBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     stage3Row.addView(pcSnakesBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(stage3Row);
+    CheckBox pcSameStageDoors = new CheckBox(this);
+    pcSameStageDoors.setText("Same-stage doors only");
+    pcSameStageDoors.setTextSize(12);
+    pcSameStageDoors.setChecked(pc.doors.sameStageOnly);
+    pcSameStageDoors.setOnCheckedChangeListener((v, on) -> { pc.doors.sameStageOnly = on; savePc.run(); });
+    body.addView(pcSameStageDoors);
 
     CheckBox pcRandomHpBox = new CheckBox(this);
     pcRandomHpBox.setText(R.string.launch_rand_pc_random_hp);

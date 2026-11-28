@@ -101,7 +101,7 @@
     <string name="launch_combat">Combat test · r400 with one Ganado</string>
     <string name="launch_rooms">Explore other rooms</string>
     <string name="launch_randomizer">True Randomizer</string>
-    <string name="launch_randomizer_note">Unified offline randomizer with PC-style presets, shared seed, and pre-play verification. Active: Enemies, Merchant, Briefcase &amp; Items/Drops. Stage 4 adds Doors. Your discs and saves are never changed.</string>
+    <string name="launch_randomizer_note">Unified offline True Randomizer with PC-style presets, shared seed, and pre-play verification across all five systems: Enemies, Merchant, Briefcase, Items/Drops, and Doors. Your discs and saves are never changed.</string>
     <string name="launch_randomizer_seed">Seed</string>
     <string name="launch_rand_random_seed">Roll</string>
     <string name="launch_rand_preset_default">PC Default</string>

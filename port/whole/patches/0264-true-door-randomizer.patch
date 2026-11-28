@@ -1,0 +1,60 @@
+# True Randomizer Stage 4 (patch 0264): Door randomizer override, Ashley door bypass,
+# backward ESL reload on cross-stage jumps, and cross-disc prompt bypass.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -58,6 +58,7 @@
+ extern "C" void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work);
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
++extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+ 
+ // Scenario trigger areas: the room's AEV (areas) and ITA (items) records plus the areas created at
+ // run time, checked against the player, the partner and the enemies every frame. Each record is a
+@@ -797,6 +798,7 @@
+ // Scenario_flg[0] 0x80 is not set) but cannot follow.
+ int CheckDoorJumpWithAshley()
+ {
++    if (re4_randomizer_config_int("doors", 0) != 0) return 1;
+     if (pSUB != 0 && !ScfFlagChk(pG, SCF_NO_ASHLEY_DIST_CK)) {
+         if (CheckAshleyActive() == 0) {
+             return 0;
+@@ -848,6 +850,9 @@
+     pG->Stage_next = w->door.next_stage_no;
+     pG->Room_next = w->door.next_room_no;
+     pG->Part_next = w->door.next_part_no;
++    if (w->id == SCEAT_ID_DOOR) {
++        re4_randomizer_door_override(pG->room_id, w->no, &pG->Stage_next, &pG->Room_next, &pG->Part_next, &pG->NextPos.x, &pG->NextPos.y, &pG->NextPos.z, &pG->NextY);
++    }
+     pG->door_se = w->door.open_se;
+     pG->Rno0 = 4;
+     pG->Rno1 = 0;
+--- a/src/game/stage.cpp
++++ b/src/game/stage.cpp
+@@ -232,7 +232,7 @@
+     no = checkEmListNo(G_ROOM_ID);
+     if (no >= 0) {
+         GLOBAL_WK* g = pG;
+-        if (no > g->em_list_no || (SysFlagChk(g, SYS_NEW_GAME)) || g->SaveKind == 3 ||
++        if (no > g->em_list_no || (re4_randomizer_config_int("doors", 0) != 0 && g->em_list_no != no) || (SysFlagChk(g, SYS_NEW_GAME)) || g->SaveKind == 3 ||
+             (DbgFlagChk(g, DBG_ROOMJMP) && g->em_list_no != no)) {
+             name = getEmListName(no);
+             pG->em_list_no = no;
+--- a/src/game/game.cpp
++++ b/src/game/game.cpp
+@@ -291,6 +291,7 @@
+ // (StageSet); Rno0 = 2.
+ extern "C" int re4_disc_retail_eu(void), re4_disc_retail_jp(void); /* port: runtime/dvd.cpp */
+ extern "C" int re4_disc_retail(void); /* port (patch 0187) */
++extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ 
+ void gameStageInit()
+ {
+@@ -336,7 +337,7 @@
+             }
+         }
+     }
+-    if (!DbgFlagChk(pG, DBG_SINGLE_DISK)) {
++    if (!DbgFlagChk(pG, DBG_SINGLE_DISK) && re4_randomizer_config_int("doors", 0) == 0) {
+         switch (pG->stage_no) {
+         case 0:
+             break;

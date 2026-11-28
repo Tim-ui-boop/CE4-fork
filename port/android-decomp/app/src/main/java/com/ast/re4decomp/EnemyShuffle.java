@@ -297,9 +297,11 @@ final class EnemyShuffle {
     boolean enableMerchant = true;
     boolean enableBriefcase = true;
     boolean enableItems = true;
+    boolean enableDoors = false;
     BriefcaseShuffle.Options briefcase = new BriefcaseShuffle.Options();
     MerchantShuffle.Options merchant = new MerchantShuffle.Options();
     ItemShuffle.Options items = new ItemShuffle.Options();
+    DoorShuffle.Options doors = new DoorShuffle.Options();
 
     static PcSettings presetDefault() {
       return new PcSettings();
@@ -391,6 +393,7 @@ final class EnemyShuffle {
     if (configFile(dataRoot).delete()) n++;
     if (seedLogFile(dataRoot).delete()) n++;
     if (ItemShuffle.itemsFile(dataRoot).delete()) n++;
+    if (DoorShuffle.doorsFile(dataRoot).delete()) n++;
     Log.i(TAG, "cleared the dealt randomizer files (" + n + " files)");
     return "True Randomizer off. The game reads the disc again (" + n + " files removed).";
   }
@@ -573,7 +576,16 @@ final class EnemyShuffle {
       c.append("items=0\n");
       ItemShuffle.itemsFile(dataRoot).delete();
     }
-    c.append("doors=0\n");
+    DoorShuffle.Deal dDeal = cfg.enableDoors ? DoorShuffle.generate(seed, cfg.doors) : null;
+    if (dDeal != null && dDeal.proven) {
+      DoorShuffle.appendConfig(c, dDeal);
+      File df = DoorShuffle.doorsFile(dataRoot);
+      df.getParentFile().mkdirs();
+      writeAll(df, DoorShuffle.formatDoorsFile(dDeal));
+    } else {
+      c.append("doors=0\n");
+      DoorShuffle.doorsFile(dataRoot).delete();
+    }
     c.append("random_hp=").append(cfg.randomHp ? 1 : 0).append('\n');
     c.append("progressive_hp_pct=").append(cfg.progressiveHpPct).append('\n');
     c.append("safe_cabin=").append(cfg.safeCabin ? 1 : 0).append('\n');
@@ -599,6 +611,7 @@ final class EnemyShuffle {
     if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
     if (mDeal != null) MerchantShuffle.appendSeedLog(sl, mDeal);
     if (iDeal != null) ItemShuffle.appendSeedLog(sl, iDeal);
+    if (dDeal != null) DoorShuffle.appendSeedLog(sl, dDeal);
     sl.append(report);
     writeAll(seedLogFile(dataRoot), sl.toString().getBytes(StandardCharsets.UTF_8));
   }

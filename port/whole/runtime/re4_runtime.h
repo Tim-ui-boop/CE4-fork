@@ -30,6 +30,9 @@ void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item
     unsigned short* item_num, unsigned char* eff_type);
 int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
     unsigned short* out_id, unsigned short* out_num);
+/* Stage 4 Door & Room randomizer (runtime/randomizer_doors.cpp). */
+int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage,
+    unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
 
 typedef struct Re4ModuleEntry {
     unsigned id;
