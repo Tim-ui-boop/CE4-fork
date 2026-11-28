@@ -112,6 +112,50 @@ final class EnemyShuffle {
         0, 1000, 8, false, false),
     new Member("Krauser (mutated)", KRAUSER_MUTANT, new int[] {0x39}, new int[] {2},
         0, 3000, 12, false, false),
+    // Word 2, family looks and weapons. Ratio 0 means the player must raise the stepper.
+    new Member("Sickle woman (hat)", 1 << 0, new int[] {0x16}, new int[] {11, 12},
+        0, 1200, 8, false, false),
+    new Member("Torch villager (hat)", 1 << 1, new int[] {0x12, 0x13}, new int[] {0, 1, 3},
+        0, 1000, 8, false, false),
+    new Member("Axe villager (hat)", 1 << 2, new int[] {0x12, 0x13}, new int[] {0, 1, 3, 4},
+        0, 1000, 8, false, false),
+    new Member("Hoe villager (hat)", 1 << 3, new int[] {0x10, 0x12}, new int[] {0, 1, 3, 4},
+        0, 1000, 8, false, false),
+    new Member("Bowgun villager (hat)", 1 << 4, new int[] {0x13, 0x17}, new int[] {0, 1, 3},
+        0, 1000, 0, false, false),
+    new Member("Knife villager (hat)", 1 << 5, new int[] {0x15, 0x16}, new int[] {3, 4, 11, 12},
+        0, 1200, 0, false, false),
+    new Member("Throwing scythe zealot (helmet)", 1 << 6, new int[] {0x1B, 0x1C},
+        new int[] {7, 8, 9}, 0, 1200, 8, false, false),
+    new Member("Rocket zealot (helmet)", 1 << 7, new int[] {0x1A}, new int[] {7, 8, 9},
+        0, 1200, 8, false, false),
+    new Member("Shield zealot (helmet)", 1 << 8, new int[] {0x1B, 0x1C},
+        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+    new Member("Torch zealot (helmet)", 1 << 9, new int[] {0x1B, 0x1C},
+        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+    new Member("Mace zealot (helmet)", 1 << 10, new int[] {0x1B, 0x1C},
+        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+    new Member("Bowgun zealot (helmet)", 1 << 11, new int[] {0x1A}, new int[] {7, 8, 9},
+        0, 1000, 8, false, false),
+    new Member("Stun-rod soldier (guard)", 1 << 12, new int[] {0x1D},
+        new int[] {14, 15, 16, 17, 18, 19, 20, 21}, 0, 1000, 8, false, false),
+    new Member("Hammer soldier (guard)", 1 << 13, new int[] {0x1D},
+        new int[] {14, 15, 16, 17, 18, 19, 20, 21}, 0, 1000, 8, false, false),
+    new Member("Axe soldier (guard)", 1 << 14, new int[] {0x1D},
+        new int[] {14, 15, 16, 17, 18, 19, 20, 21}, 0, 1000, 8, false, false),
+    new Member("Rocket soldier (guard)", 1 << 15, new int[] {0x1D},
+        new int[] {14, 15, 16, 17, 18, 19, 20, 21}, 0, 1000, 8, false, false),
+    new Member("Mace soldier (guard)", 1 << 16, new int[] {0x1D},
+        new int[] {14, 15, 16, 17, 18, 19, 20, 21}, 0, 1000, 8, false, false),
+    new Member("Tall gas-mask hammer (guard)", 1 << 17, new int[] {0x1E},
+        new int[] {23, 25}, 0, 1000, 0, false, false),
+    new Member("Tall End of Century hammer (guard)", 1 << 18, new int[] {0x1F},
+        new int[] {24}, 0, 1000, 0, false, false),
+    // Experimental, off by default, OPEN rooms only.
+    new Member("Novistador (experimental)", 1 << 19, new int[] {0x2D}, new int[] {0, 2},
+        0, 800, 0, false, false),
+    new Member("Mendez boss (experimental)", 1 << 20, new int[] {0x35}, new int[] {0},
+        0, 4000, 0, true, false),
   };
 
   /** What the launcher draws: a checkbox and a 1-in-N stepper for each pool entry. */
@@ -125,6 +169,20 @@ final class EnemyShuffle {
       POOL_BITS[i] = POOL[i].bit;
       DEFAULT_RATIOS[i] = POOL[i].ratio;
     }
+  }
+
+  /**
+   * A forced weapon plus the head-armour bit for the appended family variants. Bit 9 is not a
+   * weapon, so it composes with exactly one weapon bit. The last two entries have no forced flag.
+   */
+  private static final int FORCE_WEAPON_CLEAR =
+      WEAPON_MASK | (1 << 14) | (1 << 15) | (1 << 26) | (1 << 13);
+  private static final int[] FORCE_WEAPON = new int[37];
+  static {
+    int[] forced = {1 << 27, 1 << 11, 1 << 29, 1 << 31, 1 << 15, 1 << 14,
+                    1 << 26, 1 << 30, 1 << 31, 1 << 11, 1 << 29, 1 << 15,
+                    1 << 26, 1 << 11, 1 << 27, 1 << 30, 1 << 29, 1 << 11, 1 << 11};
+    for (int i = 0; i < forced.length; i++) FORCE_WEAPON[16 + i] = forced[i] | FLAG_HELMET;
   }
 
   private static final Map<Integer, int[]> TYPES = new LinkedHashMap<>();
@@ -151,7 +209,7 @@ final class EnemyShuffle {
   /** The eight story enemy lists, in the order stage.cpp asks for them. */
   /** Models whose joint counts exhaust a room's parts pool when several are loaded together. */
   private static final Set<Integer> HEAVY_IDS =
-      new LinkedHashSet<>(Arrays.asList(0x2B, 0x36, 0x39, 0x3C));
+      new LinkedHashSet<>(Arrays.asList(0x2B, 0x36, 0x39, 0x3C, 0x35));
   // Patch 0259 doubles the parts pool while a dealt list is active, so two distinct heavy model
   // families may share a room. El Gigante stays capped separately by massiveUsed.
   private static final int MAX_HEAVY = 2;
@@ -631,6 +689,7 @@ final class EnemyShuffle {
       for (int i = 0; i < POOL.length && !scriptGanado; i++) {
         Member m = POOL[i];
         if (m.basic || (optionWord(options, options2, i) & m.bit) == 0 || ratio[i] <= 0) continue;
+        if (i >= 35 && placesOnly) continue;  // experimental ids only in OPEN rooms
         if (m.massive && massiveUsed) continue;
         // Rooms whose scripts only use SceCountEmAlive/DestroyEm(0x10,0x20) can take boss ids:
         // the gated engine alias makes those counts see them. Other counted rooms stay restricted.
@@ -655,6 +714,7 @@ final class EnemyShuffle {
         for (int i = 0; i < POOL.length; i++) {
           Member m = POOL[i];
           if ((optionWord(options, options2, i) & m.bit) == 0 || ratio[i] <= 0) continue;
+          if (i >= 35 && placesOnly) continue;  // experimental ids only in OPEN rooms
           if (hasScriptGanado && !m.basic && eliteModuleUsed && !kinds.contains(roomId[i])) continue;
           if (scriptGanado && !m.basic) continue;  // keep script-driven Ganados in a Ganado family
           if (m.basic && roomBasic >= 0 && i != roomBasic) continue;  // one basic family per room
@@ -696,8 +756,11 @@ final class EnemyShuffle {
       if ((options & VARIETY) == 0) type = pick.types[0];
       putU8(out, at + ID, chosen);
       putU8(out, at + TYPE, type);
-      putU32(out, at + FLAG, (flag & ~WEAPON_MASK)
-          | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
+      int forced = FORCE_WEAPON[pickAt];
+      putU32(out, at + FLAG, forced != 0
+          ? (flag & ~FORCE_WEAPON_CLEAR) | forced | extra
+          : (flag & ~WEAPON_MASK)
+              | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
       putU16(out, at + HP, pick.hp);
       putU8(out, at + SET, 0);
       allow(allowed, no, A_ID | A_TYPE | A_FLAG | A_HP | A_SET);
