@@ -270,9 +270,60 @@ final class EnemyShuffle {
   private static File debugFile(File dataRoot) {
     return new File(outDir(dataRoot), "room-debug.txt");
   }
+  static File configFile(File dataRoot) {
+    return new File(new File(dataRoot, "randomizer"), "config.txt");
+  }
+  static File seedLogFile(File dataRoot) {
+    return new File(new File(dataRoot, "randomizer"), "seedlog.txt");
+  }
   /** Settings tinkering lives outside the enemies folder so "Turn off" does not erase the trace. */
   private static File settingsLog(File dataRoot) {
     return new File(new File(dataRoot, "randomizer"), "settings-debug.txt");
+  }
+
+  /**
+   * PC-parity enemy settings adapted from Rnd_April_11_B Profiles/PC/{Default,Normal,Hard}.
+   * Written to randomizer/config.txt so both the offline dealer and C++ engine hooks share them.
+   */
+  static final class PcSettings {
+    String preset = "default";
+    boolean randomHp = true;
+    int progressiveHpPct = 25;
+    boolean safeCabin = false;
+    boolean safeBingo = true;
+    int plagaPct = 5;
+    int helmetPct = 1;
+    int shieldPct = 7;
+
+    static PcSettings presetDefault() {
+      return new PcSettings();
+    }
+
+    static PcSettings presetNormal() {
+      PcSettings s = new PcSettings();
+      s.preset = "normal";
+      s.randomHp = true;
+      s.progressiveHpPct = 25;
+      s.safeCabin = false;
+      s.safeBingo = true;
+      s.plagaPct = 5;
+      s.helmetPct = 1;
+      s.shieldPct = 7;
+      return s;
+    }
+
+    static PcSettings presetHard() {
+      PcSettings s = new PcSettings();
+      s.preset = "hard";
+      s.randomHp = true;
+      s.progressiveHpPct = 40;
+      s.safeCabin = true;
+      s.safeBingo = true;
+      s.plagaPct = 10;
+      s.helmetPct = 3;
+      s.shieldPct = 12;
+      return s;
+    }
   }
 
   static void logSetting(File dataRoot, String what) {
@@ -321,8 +372,10 @@ final class EnemyShuffle {
   static String clear(File dataRoot) {
     File dir = outDir(dataRoot);
     int n = deleteTree(dir);
-    Log.i(TAG, "cleared the dealt enemy lists (" + n + " files)");
-    return "Enemy randomizer off. The game reads the disc again (" + n + " files removed).";
+    if (configFile(dataRoot).delete()) n++;
+    if (seedLogFile(dataRoot).delete()) n++;
+    Log.i(TAG, "cleared the dealt randomizer files (" + n + " files)");
+    return "True Randomizer off. The game reads the disc again (" + n + " files removed).";
   }
 
   private static int deleteTree(File f) {
@@ -334,22 +387,35 @@ final class EnemyShuffle {
   }
 
   static String preview(File discFiles, long seed, int options, int[] ratios) {
-    return preview(discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios);
+    return preview(discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios, PcSettings.presetDefault());
   }
 
   static String preview(File discFiles, long seed, int options, int options2, int[] ratios) {
-    Plan p = makePlan(discFiles, seed, options, options2, ratios);
+    return preview(discFiles, seed, options, options2, ratios, PcSettings.presetDefault());
+  }
+
+  static String preview(File discFiles, long seed, int options, int options2, int[] ratios,
+      PcSettings pc) {
+    Plan p = makePlan(discFiles, seed, options, options2, ratios, pc);
     return p.error != null ? "Refused: " + p.error : p.report;
   }
 
   static Result dealRooms(File dataRoot, File discFiles, long seed, int options, int[] ratios) {
-    return dealRooms(dataRoot, discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios);
+    return dealRooms(dataRoot, discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios,
+        PcSettings.presetDefault());
   }
 
   static Result dealRooms(File dataRoot, File discFiles, long seed, int options, int options2,
       int[] ratios) {
+    return dealRooms(dataRoot, discFiles, seed, options, options2, ratios,
+        PcSettings.presetDefault());
+  }
+
+  static Result dealRooms(File dataRoot, File discFiles, long seed, int options, int options2,
+      int[] ratios, PcSettings pc) {
+    PcSettings cfg = pc != null ? pc : PcSettings.presetDefault();
     Result r = new Result();
-    Plan p = makePlan(discFiles, seed, options, options2, ratios);
+    Plan p = makePlan(discFiles, seed, options, options2, ratios, cfg);
     if (p.error != null) {
       r.message = p.error + " Nothing was written.";
       Log.i(TAG, r.message);
@@ -390,7 +456,9 @@ final class EnemyShuffle {
       deleteTree(stage);
       writeAll(logFile(dataRoot), p.report.getBytes(StandardCharsets.UTF_8));
       writeAll(debugFile(dataRoot), p.detail.toString().getBytes(StandardCharsets.UTF_8));
-      logSetting(dataRoot, "DEAL seed=" + seed + " options=0x" + Integer.toHexString(options)
+      writeConfigAndSeedLog(dataRoot, seed, options, options2, cfg, p.report);
+      logSetting(dataRoot, "DEAL seed=" + seed + " preset=" + cfg.preset
+          + " options=0x" + Integer.toHexString(options)
           + " options2=0x" + Integer.toHexString(options2)
           + " ratios=" + Arrays.toString(ratios));
       writeAll(new File(dir, "no-sound.txt"), String.join("\n", p.silent)
@@ -459,8 +527,100 @@ final class EnemyShuffle {
    * A row the script owns keeps its id, hp, set, position and room. Only the look and non-weapon
    * extras may change. A TYPE outside the pool's variants is story-specific and is kept too.
    */
+  private static void writeConfigAndSeedLog(File dataRoot, long seed, int options, int options2,
+      PcSettings cfg, String report) throws IOException {
+    StringBuilder c = new StringBuilder();
+    c.append("# True Randomizer shared config (Stage 1)\n");
+    c.append("seed=").append(seed).append('\n');
+    c.append("preset=").append(cfg.preset).append('\n');
+    c.append("enemies=1\n");
+    c.append("merchant=0\n");
+    c.append("briefcase=0\n");
+    c.append("items=0\n");
+    c.append("doors=0\n");
+    c.append("random_hp=").append(cfg.randomHp ? 1 : 0).append('\n');
+    c.append("progressive_hp_pct=").append(cfg.progressiveHpPct).append('\n');
+    c.append("safe_cabin=").append(cfg.safeCabin ? 1 : 0).append('\n');
+    c.append("safe_bingo=").append(cfg.safeBingo ? 1 : 0).append('\n');
+    c.append("plaga_pct=").append(cfg.plagaPct).append('\n');
+    c.append("helmet_pct=").append(cfg.helmetPct).append('\n');
+    c.append("shield_pct=").append(cfg.shieldPct).append('\n');
+    c.append("options=0x").append(Integer.toHexString(options)).append('\n');
+    c.append("options2=0x").append(Integer.toHexString(options2)).append('\n');
+    File cf = configFile(dataRoot);
+    cf.getParentFile().mkdirs();
+    writeAll(cf, c.toString().getBytes(StandardCharsets.UTF_8));
+
+    StringBuilder sl = new StringBuilder();
+    sl.append("=== True Randomizer Seed Log ===\n");
+    sl.append("Seed: ").append(seed).append(" | Preset: ").append(cfg.preset).append('\n');
+    sl.append("Random HP: ").append(cfg.randomHp ? "ON" : "OFF")
+        .append(" | Progressive HP: +").append(cfg.progressiveHpPct).append("%/stage\n");
+    sl.append("Safe Cabin (r11c): ").append(cfg.safeCabin ? "ON" : "OFF")
+        .append(" | Safe Bingo (r101): ").append(cfg.safeBingo ? "ON" : "OFF").append('\n');
+    sl.append("Ratios: Plaga ").append(cfg.plagaPct).append("% | Helmet ")
+        .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
+    sl.append(report);
+    writeAll(seedLogFile(dataRoot), sl.toString().getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static int rollExtras(long seed, int room, int no, int options, PcSettings pc) {
+    int extra = 0;
+    if ((options & HELMET) != 0 && pc.helmetPct > 0
+        && Math.floorMod(hash(seed, room, no, 904), 100) < pc.helmetPct) {
+      extra |= FLAG_HELMET;
+    }
+    if ((options & SHIELD) != 0 && pc.shieldPct > 0
+        && Math.floorMod(hash(seed, room, no, 905), 100) < pc.shieldPct) {
+      extra |= FLAG_SHIELD;
+    }
+    // PC parity: helmet has priority over plaga.
+    if ((extra & FLAG_HELMET) == 0 && (options & PLAGA) != 0 && pc.plagaPct > 0
+        && Math.floorMod(hash(seed, room, no, 906), 100) < pc.plagaPct) {
+      extra |= FLAG_PLAGA;
+    }
+    return extra;
+  }
+
+  private static int computeHp(long seed, int room, int no, int vanillaHp, Member pick,
+      PcSettings pc) {
+    int base;
+    if (!pc.randomHp) {
+      base = vanillaHp > 0 ? vanillaHp : pick.hp;
+    } else {
+      int lo = Math.max(100, (pick.hp * 70) / 100);
+      int hi = Math.max(lo, (pick.hp * 135) / 100);
+      int rolled = lo + Math.floorMod(hash(seed, room, no, 908), hi - lo + 1);
+      base = ((rolled + 5) / 10) * 10;
+    }
+    int stage = (room >> 8) & 0xFF;
+    if (pc.progressiveHpPct > 0) {
+      if (stage == 2) {
+        base = (base * (100 + pc.progressiveHpPct)) / 100;
+      } else if (stage >= 3) {
+        base = (base * (100 + 2 * pc.progressiveHpPct)) / 100;
+      }
+    }
+    return Math.max(100, Math.min(60000, base));
+  }
+
+  private static boolean blockedBySafeRoom(int room, int candidateId, Member pick, PcSettings pc) {
+    if (pc.safeCabin && room == 0x11C) {
+      if (candidateId == 0x2B || candidateId == 0x36 || candidateId == 0x15
+          || candidateId == 0x16 || (pick.flag & FLAG_SAW) != 0 || pick.massive) {
+        return true;
+      }
+    }
+    if (pc.safeBingo && room == 0x101) {
+      if (HEAVY_IDS.contains(candidateId) || (pick.flag & FLAG_SAW) != 0 || pick.massive) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static String appearanceOnly(byte[] out, int[] allowed, long seed, int options,
-      int room, int no) {
+      int room, int no, PcSettings pc) {
     int at = no * ENTRY;
     int id = u8(out, at + ID);
     int discType = u8(out, at + TYPE);
@@ -473,10 +633,8 @@ final class EnemyShuffle {
       putU8(out, at + TYPE, types[Math.floorMod(hash(seed, room, no, 903), types.length)]);
       allow(allowed, no, A_TYPE);
     }
-    int flag = u32(out, at + FLAG), extra = 0;
-    if ((options & HELMET) != 0 && hash(seed, room, no, 904) % 10 == 0) extra |= FLAG_HELMET;
-    if ((options & SHIELD) != 0 && hash(seed, room, no, 905) % 10 == 0) extra |= FLAG_SHIELD;
-    if ((options & PLAGA) != 0 && hash(seed, room, no, 906) % 10 == 0) extra |= FLAG_PLAGA;
+    int flag = u32(out, at + FLAG);
+    int extra = rollExtras(seed, room, no, options, pc);
     if (extra != 0) {
       putU32(out, at + FLAG, flag | extra);  // every vanilla weapon bit stays exactly as it was
       allow(allowed, no, A_FLAG);
@@ -498,7 +656,9 @@ final class EnemyShuffle {
     return keep;
   }
 
-  private static Plan makePlan(File discFiles, long seed, int options, int options2, int[] ratios) {
+  private static Plan makePlan(File discFiles, long seed, int options, int options2, int[] ratios,
+      PcSettings pc) {
+    PcSettings cfg = pc != null ? pc : PcSettings.presetDefault();
     Plan p = new Plan();
     int[] ratio = new int[POOL.length];
     for (int i = 0; i < POOL.length; i++) {
@@ -555,7 +715,7 @@ final class EnemyShuffle {
             .append(" forced=").append(hexList(EnemyRooms.forced(room)))
             .append(" spawnRows=").append(roomRows(room, true))
             .append(" keepRows=").append(roomRows(room, false)).append('\n');
-        dealRoom(out, src, allowed, seed, options, options2, ratio, room, p.silent, p.detail,
+        dealRoom(out, src, allowed, seed, options, options2, ratio, cfg, room, p.silent, p.detail,
             report, kind == EnemyRooms.PLACES_ONLY);
         dealt.add(room);
       }
@@ -600,7 +760,7 @@ final class EnemyShuffle {
 
   /** Deals every ordinary record in one room; script rows and the hand-made officer are skipped. */
   private static void dealRoom(byte[] out, byte[] src, int[] allowed, long seed, int options,
-      int options2, int[] ratio, int room, Set<String> silent, StringBuilder detail,
+      int options2, int[] ratio, PcSettings pc, int room, Set<String> silent, StringBuilder detail,
       StringBuilder report, boolean placesOnly) {
     Set<Integer> kinds = new LinkedHashSet<>();
     for (int id : EnemyRooms.forced(room)) kinds.add(id);  // modules the room preloads itself
@@ -668,7 +828,7 @@ final class EnemyShuffle {
         logRow(detail, src, out, at, room, no, "KEEP_STORY"); continue;
       }
       if (EnemyRooms.driven(room, no)) {
-        String reason = appearanceOnly(out, allowed, seed, options, room, no);
+        String reason = appearanceOnly(out, allowed, seed, options, room, no, pc);
         logRow(detail, src, out, at, room, no, reason); continue;
       }
       int flag = u32(out, at + FLAG), set = u8(out, at + SET);
@@ -696,6 +856,7 @@ final class EnemyShuffle {
         if (counted && !m.counted() && !EnemyRooms.alias(room)) continue;
         if (hash(seed, room, no, i) % ratio[i] != 0) continue;
         int candidate = roomId[i];
+        if (blockedBySafeRoom(room, candidate, m, pc)) continue;
         if (hasScriptGanado && eliteModuleUsed && !kinds.contains(candidate)) continue;
         if (!fits(kinds, candidate) || !heavyFits(kinds, heavyKinds, candidate)) continue;
         hits.add(m);
@@ -722,6 +883,7 @@ final class EnemyShuffle {
           if (counted && !m.counted() && !EnemyRooms.alias(room)) continue;
           if (m.basic && i == basicFamily(id)) continue;  // basic row must change family
           int candidate = roomId[i];
+          if (blockedBySafeRoom(room, candidate, m, pc)) continue;
           if (!fits(kinds, candidate) || (!active && !kinds.contains(candidate))
               || !heavyFits(kinds, heavyKinds, candidate)) continue;
           bases.add(m);
@@ -749,10 +911,7 @@ final class EnemyShuffle {
       for (int i = 0; i < POOL.length; i++) if (POOL[i] == pick) { pickAt = i; break; }
       int chosen = roomId[pickAt];
       int type = pick.types[Math.floorMod(hash(seed, room, no, 903), pick.types.length)];
-      int extra = 0;
-      if ((options & HELMET) != 0 && hash(seed, room, no, 904) % 10 == 0) extra |= FLAG_HELMET;
-      if ((options & SHIELD) != 0 && hash(seed, room, no, 905) % 10 == 0) extra |= FLAG_SHIELD;
-      if ((options & PLAGA) != 0 && hash(seed, room, no, 906) % 10 == 0) extra |= FLAG_PLAGA;
+      int extra = rollExtras(seed, room, no, options, pc);
       if ((options & VARIETY) == 0) type = pick.types[0];
       putU8(out, at + ID, chosen);
       putU8(out, at + TYPE, type);
@@ -763,7 +922,8 @@ final class EnemyShuffle {
           ? (flag & ~FORCE_WEAPON_CLEAR) | forced | rowExtra
           : (flag & ~WEAPON_MASK)
               | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
-      putU16(out, at + HP, pick.hp);
+      int vanillaHp = at + ENTRY <= src.length ? u16(src, at + HP) : pick.hp;
+      putU16(out, at + HP, computeHp(seed, room, no, vanillaHp, pick, pc));
       // r11c's nine attackers use set 0x1D/0x21 to route into the cabin. Zeroing it froze the
       // siege; keep the disc value for those rows and do not claim the SET byte as writable.
       boolean cabinAttacker = room == 0x11C && no >= 0xC9 && no <= 0xD1;

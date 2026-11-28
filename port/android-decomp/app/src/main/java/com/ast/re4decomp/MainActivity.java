@@ -191,7 +191,193 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
     fieldLp.leftMargin = dp(12);
     seedRow.addView(seedField, fieldLp);
+    Button rollSeed = new Button(this);
+    rollSeed.setText(R.string.launch_rand_random_seed);
+    rollSeed.setTextSize(12);
+    rollSeed.setOnClickListener(v -> {
+      long rolled = 1L + (Math.abs(new java.util.Random().nextLong()) % 99999999L);
+      seedField.setText(String.valueOf(rolled));
+    });
+    seedRow.addView(rollSeed, new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT));
     body.addView(seedRow);
+
+    // Unified True Randomizer subsystem toggles (Stage 1: Enemies live; Stages 2-4 staged).
+    LinearLayout subRow1 = new LinearLayout(this);
+    subRow1.setOrientation(LinearLayout.HORIZONTAL);
+    CheckBox subEnemies = new CheckBox(this);
+    subEnemies.setText("Enemies");
+    subEnemies.setTextSize(13);
+    subEnemies.setChecked(true);
+    subEnemies.setEnabled(false);
+    subRow1.addView(subEnemies, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    CheckBox subMerchant = new CheckBox(this);
+    subMerchant.setText("Merchant (Stage 2)");
+    subMerchant.setTextSize(12);
+    subMerchant.setEnabled(false);
+    subRow1.addView(subMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(subRow1);
+
+    LinearLayout subRow2 = new LinearLayout(this);
+    subRow2.setOrientation(LinearLayout.HORIZONTAL);
+    CheckBox subBriefcase = new CheckBox(this);
+    subBriefcase.setText("Briefcase (Stage 2)");
+    subBriefcase.setTextSize(12);
+    subBriefcase.setEnabled(false);
+    subRow2.addView(subBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    CheckBox subItems = new CheckBox(this);
+    subItems.setText("Items (Stage 3)");
+    subItems.setTextSize(12);
+    subItems.setEnabled(false);
+    subRow2.addView(subItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    CheckBox subDoors = new CheckBox(this);
+    subDoors.setText("Doors (Stage 4)");
+    subDoors.setTextSize(12);
+    subDoors.setEnabled(false);
+    subRow2.addView(subDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(subRow2);
+
+    // PC-parity settings persisted alongside the enemy pool prefs.
+    final android.content.SharedPreferences randPrefs = getSharedPreferences(RAND_PREFS, MODE_PRIVATE);
+    final EnemyShuffle.PcSettings pc = EnemyShuffle.PcSettings.presetDefault();
+    pc.preset = randPrefs.getString("pcPreset", pc.preset);
+    pc.randomHp = randPrefs.getBoolean("pcRandomHp", pc.randomHp);
+    pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
+    pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
+    pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
+    pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
+    pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
+    pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
+    final Runnable savePc = () -> randPrefs.edit()
+        .putString("pcPreset", pc.preset)
+        .putBoolean("pcRandomHp", pc.randomHp)
+        .putInt("pcProgHp", pc.progressiveHpPct)
+        .putBoolean("pcSafeCabin", pc.safeCabin)
+        .putBoolean("pcSafeBingo", pc.safeBingo)
+        .putInt("pcPlagaPct", pc.plagaPct)
+        .putInt("pcHelmetPct", pc.helmetPct)
+        .putInt("pcShieldPct", pc.shieldPct)
+        .apply();
+
+    CheckBox pcRandomHpBox = new CheckBox(this);
+    pcRandomHpBox.setText(R.string.launch_rand_pc_random_hp);
+    pcRandomHpBox.setTextSize(13);
+    CheckBox pcSafeBingoBox = new CheckBox(this);
+    pcSafeBingoBox.setText(R.string.launch_rand_pc_safe_bingo);
+    pcSafeBingoBox.setTextSize(13);
+    CheckBox pcSafeCabinBox = new CheckBox(this);
+    pcSafeCabinBox.setText(R.string.launch_rand_pc_safe_cabin);
+    pcSafeCabinBox.setTextSize(13);
+    Button progHpBtn = new Button(this);
+    progHpBtn.setTextSize(12);
+    Button plagaBtn = new Button(this);
+    plagaBtn.setTextSize(12);
+    Button helmetBtn = new Button(this);
+    helmetBtn.setTextSize(12);
+    Button shieldBtn = new Button(this);
+    shieldBtn.setTextSize(12);
+
+    Runnable syncPcUi = () -> {
+      pcRandomHpBox.setChecked(pc.randomHp);
+      pcSafeBingoBox.setChecked(pc.safeBingo);
+      pcSafeCabinBox.setChecked(pc.safeCabin);
+      progHpBtn.setText(pc.progressiveHpPct == 0 ? "Stage HP: off"
+          : "Stage HP: +" + pc.progressiveHpPct + "%");
+      plagaBtn.setText("Plaga " + pc.plagaPct + "%");
+      helmetBtn.setText("Helmet " + pc.helmetPct + "%");
+      shieldBtn.setText("Shield " + pc.shieldPct + "%");
+    };
+    syncPcUi.run();
+
+    pcRandomHpBox.setOnCheckedChangeListener((v, on) -> { pc.randomHp = on; pc.preset = "custom"; savePc.run(); });
+    pcSafeBingoBox.setOnCheckedChangeListener((v, on) -> { pc.safeBingo = on; pc.preset = "custom"; savePc.run(); });
+    pcSafeCabinBox.setOnCheckedChangeListener((v, on) -> { pc.safeCabin = on; pc.preset = "custom"; savePc.run(); });
+    final int[] progSteps = {0, 15, 25, 40, 50};
+    progHpBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < progSteps.length; k++) if (progSteps[k] == pc.progressiveHpPct) at = k;
+      pc.progressiveHpPct = progSteps[(at + 1) % progSteps.length];
+      pc.preset = "custom";
+      savePc.run();
+      syncPcUi.run();
+    });
+    final int[] pctSteps = {0, 1, 3, 5, 7, 10, 12, 20, 35, 50};
+    plagaBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < pctSteps.length; k++) if (pctSteps[k] == pc.plagaPct) at = k;
+      pc.plagaPct = pctSteps[(at + 1) % pctSteps.length];
+      pc.preset = "custom";
+      savePc.run();
+      syncPcUi.run();
+    });
+    helmetBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < pctSteps.length; k++) if (pctSteps[k] == pc.helmetPct) at = k;
+      pc.helmetPct = pctSteps[(at + 1) % pctSteps.length];
+      pc.preset = "custom";
+      savePc.run();
+      syncPcUi.run();
+    });
+    shieldBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < pctSteps.length; k++) if (pctSteps[k] == pc.shieldPct) at = k;
+      pc.shieldPct = pctSteps[(at + 1) % pctSteps.length];
+      pc.preset = "custom";
+      savePc.run();
+      syncPcUi.run();
+    });
+
+    LinearLayout presetRow = new LinearLayout(this);
+    presetRow.setOrientation(LinearLayout.HORIZONTAL);
+    Button pDef = new Button(this); pDef.setText(R.string.launch_rand_preset_default); pDef.setTextSize(12);
+    Button pNorm = new Button(this); pNorm.setText(R.string.launch_rand_preset_normal); pNorm.setTextSize(12);
+    Button pHard = new Button(this); pHard.setText(R.string.launch_rand_preset_hard); pHard.setTextSize(12);
+    pDef.setOnClickListener(v -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
+      pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
+      pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
+      pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      savePc.run(); syncPcUi.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET default");
+    });
+    pNorm.setOnClickListener(v -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
+      pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
+      pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
+      pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      savePc.run(); syncPcUi.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET normal");
+    });
+    pHard.setOnClickListener(v -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
+      pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
+      pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
+      pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      savePc.run(); syncPcUi.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET hard");
+    });
+    presetRow.addView(pDef, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pNorm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pHard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(presetRow);
+
+    LinearLayout pcRuleRow1 = new LinearLayout(this);
+    pcRuleRow1.setOrientation(LinearLayout.HORIZONTAL);
+    pcRuleRow1.addView(pcRandomHpBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pcRuleRow1.addView(progHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(pcRuleRow1);
+
+    LinearLayout pcRuleRow2 = new LinearLayout(this);
+    pcRuleRow2.setOrientation(LinearLayout.HORIZONTAL);
+    pcRuleRow2.addView(pcSafeBingoBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pcRuleRow2.addView(pcSafeCabinBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(pcRuleRow2);
+
+    LinearLayout pcPctRow = new LinearLayout(this);
+    pcPctRow.setOrientation(LinearLayout.HORIZONTAL);
+    pcPctRow.addView(plagaBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pcPctRow.addView(helmetBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pcPctRow.addView(shieldBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(pcPctRow);
 
     // Every toggled enemy is a pool member. The button beside it is its 1-in-N appearance ratio.
     final int[] options = {getSharedPreferences(RAND_PREFS, MODE_PRIVATE)
@@ -325,7 +511,7 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       final int opts2 = options2[0];
       // off the UI thread: the four test rooms are dealt, written and re-read
       new Thread(() -> {
-        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, ratios);
+        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, ratios, pc);
         // Say what the pool actually is: a deal with most members off or at ratio Off looks like
         // "nothing randomized" in the game (report 20261127 -- only Dr. Salvador was enabled, and
         // its ids are villager models).

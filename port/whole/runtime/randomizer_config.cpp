@@ -1,0 +1,160 @@
+/* Shared True Randomizer runtime configuration (<data>/randomizer/config.txt).
+ *
+ * Plain "key=value" lines written by the Android launcher before play. Zero heap
+ * allocations: all keys/values live inside a fixed 16 KB buffer so this never
+ * touches the game's custom operator new or game heaps.
+ *
+ * Used across all True Randomizer stages:
+ *   - Stage 1: enemies flags / seed metadata
+ *   - Stage 2: merchant stock/price/tune-up & starting briefcase loadout
+ *   - Stage 3: item & enemy-drop sidecar flags
+ *   - Stage 4: door & backward-ESL reload flags
+ */
+
+#include "re4_runtime.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+extern "C" const char* re4_data_dir(void);
+
+namespace {
+
+const int kMaxConfigBytes = 16384;
+const int kMaxEntries = 256;
+
+struct Entry {
+    const char* key;
+    const char* val;
+};
+
+char g_buf[kMaxConfigBytes + 1];
+Entry g_entries[kMaxEntries];
+int g_count = 0;
+int g_loaded = 0;
+long g_last_mtime = -1;
+long g_last_size = -1;
+
+char* trim(char* s)
+{
+    while (*s && isspace((unsigned char)*s)) s++;
+    size_t n = strlen(s);
+    while (n > 0 && isspace((unsigned char)s[n - 1])) {
+        s[--n] = '\0';
+    }
+    return s;
+}
+
+void parseBuffer(void)
+{
+    g_count = 0;
+    char* p = g_buf;
+    while (*p && g_count < kMaxEntries) {
+        char* line = p;
+        char* nl = strchr(p, '\n');
+        if (nl) {
+            *nl = '\0';
+            p = nl + 1;
+        } else {
+            p += strlen(p);
+        }
+        line = trim(line);
+        if (line[0] == '\0' || line[0] == '#') continue;
+        char* eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char* k = trim(line);
+        char* v = trim(eq + 1);
+        if (k[0] == '\0') continue;
+        g_entries[g_count].key = k;
+        g_entries[g_count].val = v;
+        g_count++;
+    }
+}
+
+void ensureLoaded(int force)
+{
+    const char* base = re4_data_dir();
+    if (!base || base[0] == '\0') {
+        g_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    char path[512];
+    int n = snprintf(path, sizeof(path), "%s/randomizer/config.txt", base);
+    if (n <= 0 || n >= (int)sizeof(path)) {
+        g_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    struct stat st;
+    if (stat(path, &st) != 0 || st.st_size <= 0) {
+        g_count = 0;
+        g_loaded = 1;
+        g_last_mtime = -1;
+        g_last_size = -1;
+        return;
+    }
+    if (!force && g_loaded && (long)st.st_mtime == g_last_mtime && (long)st.st_size == g_last_size) {
+        return;
+    }
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        g_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    size_t want = (size_t)st.st_size;
+    if (want > (size_t)kMaxConfigBytes) want = (size_t)kMaxConfigBytes;
+    size_t got = fread(g_buf, 1, want, f);
+    fclose(f);
+    g_buf[got] = '\0';
+    g_last_mtime = (long)st.st_mtime;
+    g_last_size = (long)st.st_size;
+    g_loaded = 1;
+    parseBuffer();
+}
+
+const char* findValue(const char* key)
+{
+    if (!key || key[0] == '\0') return 0;
+    ensureLoaded(0);
+    for (int i = 0; i < g_count; i++) {
+        if (strcmp(g_entries[i].key, key) == 0) {
+            return g_entries[i].val;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+extern "C" void re4_randomizer_config_reload(void)
+{
+    ensureLoaded(1);
+}
+
+extern "C" int re4_randomizer_config_int(const char* key, int fallback)
+{
+    const char* v = findValue(key);
+    if (!v || v[0] == '\0') return fallback;
+    char* end = 0;
+    long parsed = strtol(v, &end, 0);
+    if (end == v) return fallback;
+    return (int)parsed;
+}
+
+extern "C" int re4_randomizer_config_str(const char* key, char* out, int out_size)
+{
+    if (!out || out_size <= 0) return 0;
+    const char* v = findValue(key);
+    if (!v) {
+        out[0] = '\0';
+        return 0;
+    }
+    int n = snprintf(out, (size_t)out_size, "%s", v);
+    return (n >= 0) ? 1 : 0;
+}

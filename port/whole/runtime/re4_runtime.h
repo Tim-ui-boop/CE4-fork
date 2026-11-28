@@ -19,6 +19,10 @@ void re4_stub_hit(const char* const* names, unsigned char* seen, int index);
 int re4_stub_count(void);
 /* True while the launcher's dealt enemy lists are active (enemy_sidecar.cpp). */
 int re4_randomizer_enemy_active(void);
+/* Shared True Randomizer config (<data>/randomizer/config.txt, runtime/randomizer_config.cpp). */
+void re4_randomizer_config_reload(void);
+int re4_randomizer_config_int(const char* key, int fallback);
+int re4_randomizer_config_str(const char* key, char* out, int out_size);
 
 typedef struct Re4ModuleEntry {
     unsigned id;
