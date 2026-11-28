@@ -30,7 +30,16 @@
      pG->Rno1 = 0;
 --- a/src/game/stage.cpp
 +++ b/src/game/stage.cpp
-@@ -232,7 +232,7 @@
+@@ -19,6 +19,8 @@
+ #include "sce.h"
+ #include "merchant.h"
+ #include "emitem.h"
++
++extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ 
+ int checkEmListNo(u16 room);
+ const char* getEmListName(u32 no);
+@@ -232,7 +234,7 @@
      no = checkEmListNo(G_ROOM_ID);
      if (no >= 0) {
          GLOBAL_WK* g = pG;
