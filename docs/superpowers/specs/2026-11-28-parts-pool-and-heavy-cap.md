@@ -1,7 +1,7 @@
 # Parts pool + two-heavy trial — design
 
 Date: 2026-11-28
-Status: design, awaiting approval
+Status: implemented in commits 77db045a / 0bef1ae9, offline checks green; campaign playtest pending
 Scope: build-time patch in `port/whole/patches/`, dealer in `EnemyShuffle.java`, offline checks
 
 ## Evidence
@@ -18,7 +18,9 @@ Scope: build-time patch in `port/whole/patches/`, dealer in `EnemyShuffle.java`,
   `d3998c8a`) was the same parts pool: Krauser `0x39` + Regenerator/Iron `0x36` plus the player's
   shotgun starved `cParts`, then the laser sight dereferenced a null matrix. The dealer's response
   was a conservative cap of **one heavy ID per room** (`HEAVY_IDS`, `EnemyShuffle.java:150-152,
-  559-560, 619, 644, 693`). No per-id `nParts` measurement exists in the workspace.
+  559-560, 619, 644, 693`). That cap was later replaced by patch 0259's 4x parts pool and a
+  two-ID bound; it is still the reason for keeping that bound. No per-id `nParts` measurement
+  exists in the workspace.
 
 ## Design
 

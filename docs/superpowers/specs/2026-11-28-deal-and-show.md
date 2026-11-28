@@ -1,7 +1,7 @@
 # Deal-and-show launcher result — design
 
 Date: 2026-11-28
-Status: design, awaiting approval
+Status: implemented and verified offline (commit 656d45d4, CI run 46143649577)
 Scope: `port/android-decomp/app/src/main/java/com/ast/re4decomp/MainActivity.java`, `res/values/strings.xml`
 
 ## Problem

@@ -56,7 +56,7 @@ and 2/3), so one alias covers both.
 | `port/android-decomp/app/src/main/java/com/ast/re4decomp/MainActivity.java` | Launcher buttons/status; no new button unless needed |
 | `port/whole/runtime/enemy_sidecar.cpp`, `re4_runtime.h` | Already serve all 11 list names; add the active-marker query for the patch |
 | `src/game/sce_com.cpp` | Two counting helpers to patch |
-| `port/whole/patches/0255-count-alias.patch` | Generated reviewed patch (next free number; currently highest is 0254) |
+| `port/whole/patches/0257-count-alias.patch` | Generated reviewed patch (next free number; currently highest is 0254) |
 | `port/tools/enemy_types/rehearse.py`, `run_deal.py` | Rehearsal scripts with obsolete `deal()` API |
 | `.harness/analysis/run_swap_deal.py`, `check_enemy_java.py`, `check_hooks.sh` | Offline checks in the workspace, not in git |
 
@@ -88,7 +88,7 @@ full offline suite before committing. Commit with a sentence explaining why.
    `port/whole/runtime/enemy_sidecar.cpp` (marker check) and its declaration in
    `re4_runtime.h`. In `src/game/sce_com.cpp`, widen the id predicate in `SceCountEmAlive` and
    `SceDestroyEm` to include the five alias IDs only when the requested range is the Ganado range
-   and the randomizer is active, preserving the alive/death-bit behaviour. Generate `port/whole/patches/0255-count-alias.patch` with
+   and the randomizer is active, preserving the alive/death-bit behaviour. Generate `port/whole/patches/0257-count-alias.patch` with
    `port/tools/whole_make_patch.py`, and verify it applies cleanly through `whole_prepare.py`
    and `bash .harness/analysis/check_hooks.sh`.
    *Done when:* the prepared source builds in a GitHub Actions run on a new `ci/**` branch, and
@@ -181,3 +181,7 @@ toggles and a Krauser/Regen/Armadura-heavy toggle set: no room has more than one
 room exceeds four modules, and all other offline checks stay green. This is a conservative data
 cap, not an engine change; phase 2 must respect it when it relaxes the count guard. GitHub Actions
 run **45645256203** is green (commit `d3998c8a`, artifact `CubeEvil4-core-debug-apk`, 24.6 MB).
+
+> Superseded on 28 Nov 2026: patch 0259 gives the randomizer a 4x parts pool and the dealer now
+> allows up to two distinct heavy model IDs while keeping a single El Gigante unit per room. See
+> `docs/superpowers/specs/2026-11-28-parts-pool-and-heavy-cap.md`.
