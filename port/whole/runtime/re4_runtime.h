@@ -22,7 +22,9 @@ int re4_randomizer_enemy_active(void);
 /* Shared True Randomizer config (<data>/randomizer/config.txt, runtime/randomizer_config.cpp). */
 void re4_randomizer_config_reload(void);
 int re4_randomizer_config_int(const char* key, int fallback);
+int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 int re4_randomizer_config_str(const char* key, char* out, int out_size);
+int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
 
 typedef struct Re4ModuleEntry {
     unsigned id;

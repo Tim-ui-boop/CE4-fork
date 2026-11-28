@@ -1,0 +1,79 @@
+# True Randomizer Stage 2 (patch 0262): Merchant randomizer.
+--- a/src/game/merchant.cpp
++++ b/src/game/merchant.cpp
+@@ -6,6 +6,10 @@
+ #include "item.h"
+ #include "room_data.h"
+ #include "merchant.h"
++
++extern "C" int re4_randomizer_config_int(const char* key, int fallback);
++extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
++extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
+ 
+ #define MERCHANT_NUM 1
+ #define STOCK_MAX 64
+@@ -1402,6 +1406,38 @@
+         merchant_stage2_full();
+         merchant_stage3_full();
+     }
++    if (re4_randomizer_config_int("merchant", 0) != 0) {
++        if (re4_randomizer_config_int("merchant_full_shop", 0) != 0) {
++            merchant_stage1_full();
++            merchant_stage2_full();
++            merchant_stage3_full();
++        } else if (re4_randomizer_config_int("merchant_early_tune", 0) != 0) {
++            levelDataAdd(merchantData, level_first);
++            levelDataAdd(merchantData, level_styer);
++            levelDataAdd(merchantData, level_r112);
++            levelDataAdd(merchantData, level_r200);
++            levelDataAdd(merchantData, level_r214);
++            levelDataAdd(merchantData, level_r301);
++        }
++        StockEntry randoStock[17];
++        int sc = 0;
++        for (int k = 0; k < 16; k++) {
++            int sid = re4_randomizer_config_int_idx("merchant_stock_", k, 0);
++            if (sid <= 0 || sid >= 0x1000) continue;
++            randoStock[sc].id = (u16) sid;
++            randoStock[sc].num = (s16) re4_randomizer_config_int_idx("merchant_stock_num_", k, 1);
++            randoStock[sc].isNew = 1;
++            randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
++            sc++;
++        }
++        if (sc > 0) {
++            randoStock[sc].id = 0xFFFF;
++            randoStock[sc].num = 0;
++            randoStock[sc].isNew = 0;
++            randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
++            stockDataAdd(merchantData, randoStock);
++        }
++    }
+     merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
+ }
+ 
+@@ -2222,7 +2258,11 @@
+             }
+         }
+     }
+-    return (int) ((f32) price * rate);
++    int finalPrice = (int) ((f32) price * rate);
++    if (id != 0x40 && id != 0x37 && finalPrice > 0) {
++        finalPrice = re4_randomizer_merchant_scale(finalPrice, id, 1);
++    }
++    return finalPrice;
+ }
+ 
+ // Pieces per purchase of `id`.
+@@ -2400,7 +2440,11 @@
+             break;
+         }
+     }
+-    return price * 10;
++    int finalPrice = price * 10;
++    if (finalPrice > 0) {
++        finalPrice = re4_randomizer_merchant_scale(finalPrice, (int) id * 16 + type * 4 + lv, 2);
++    }
++    return finalPrice;
+ }
+ 
+ // levelupPrice for an inventory slot.

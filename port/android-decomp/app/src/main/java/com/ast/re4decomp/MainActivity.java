@@ -201,7 +201,40 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     seedRow.addView(rollSeed, new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT));
     body.addView(seedRow);
 
-    // Unified True Randomizer subsystem toggles (Stage 1: Enemies live; Stages 2-4 staged).
+    // Unified True Randomizer subsystem toggles (Stages 1-2 live; Stages 3-4 staged).
+    final android.content.SharedPreferences randPrefs = getSharedPreferences(RAND_PREFS, MODE_PRIVATE);
+    final EnemyShuffle.PcSettings pc = EnemyShuffle.PcSettings.presetDefault();
+    pc.preset = randPrefs.getString("pcPreset", pc.preset);
+    pc.randomHp = randPrefs.getBoolean("pcRandomHp", pc.randomHp);
+    pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
+    pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
+    pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
+    pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
+    pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
+    pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
+    pc.enableMerchant = randPrefs.getBoolean("pcEnMerchant", pc.enableMerchant);
+    pc.enableBriefcase = randPrefs.getBoolean("pcEnBriefcase", pc.enableBriefcase);
+    pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
+    pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
+    pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
+    pc.briefcase.caseMode = randPrefs.getInt("pcCaseMode", pc.briefcase.caseMode);
+    final Runnable savePc = () -> randPrefs.edit()
+        .putString("pcPreset", pc.preset)
+        .putBoolean("pcRandomHp", pc.randomHp)
+        .putInt("pcProgHp", pc.progressiveHpPct)
+        .putBoolean("pcSafeCabin", pc.safeCabin)
+        .putBoolean("pcSafeBingo", pc.safeBingo)
+        .putInt("pcPlagaPct", pc.plagaPct)
+        .putInt("pcHelmetPct", pc.helmetPct)
+        .putInt("pcShieldPct", pc.shieldPct)
+        .putBoolean("pcEnMerchant", pc.enableMerchant)
+        .putBoolean("pcEnBriefcase", pc.enableBriefcase)
+        .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
+        .putBoolean("pcFullShop", pc.merchant.fullShop)
+        .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
+        .putInt("pcCaseMode", pc.briefcase.caseMode)
+        .apply();
+
     LinearLayout subRow1 = new LinearLayout(this);
     subRow1.setOrientation(LinearLayout.HORIZONTAL);
     CheckBox subEnemies = new CheckBox(this);
@@ -211,18 +244,20 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     subEnemies.setEnabled(false);
     subRow1.addView(subEnemies, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     CheckBox subMerchant = new CheckBox(this);
-    subMerchant.setText("Merchant (Stage 2)");
-    subMerchant.setTextSize(12);
-    subMerchant.setEnabled(false);
+    subMerchant.setText("Merchant");
+    subMerchant.setTextSize(13);
+    subMerchant.setChecked(pc.enableMerchant);
+    subMerchant.setOnCheckedChangeListener((v, on) -> { pc.enableMerchant = on; savePc.run(); });
     subRow1.addView(subMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(subRow1);
 
     LinearLayout subRow2 = new LinearLayout(this);
     subRow2.setOrientation(LinearLayout.HORIZONTAL);
     CheckBox subBriefcase = new CheckBox(this);
-    subBriefcase.setText("Briefcase (Stage 2)");
-    subBriefcase.setTextSize(12);
-    subBriefcase.setEnabled(false);
+    subBriefcase.setText("Briefcase");
+    subBriefcase.setTextSize(13);
+    subBriefcase.setChecked(pc.enableBriefcase);
+    subBriefcase.setOnCheckedChangeListener((v, on) -> { pc.enableBriefcase = on; savePc.run(); });
     subRow2.addView(subBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     CheckBox subItems = new CheckBox(this);
     subItems.setText("Items (Stage 3)");
@@ -236,27 +271,40 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     subRow2.addView(subDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(subRow2);
 
-    // PC-parity settings persisted alongside the enemy pool prefs.
-    final android.content.SharedPreferences randPrefs = getSharedPreferences(RAND_PREFS, MODE_PRIVATE);
-    final EnemyShuffle.PcSettings pc = EnemyShuffle.PcSettings.presetDefault();
-    pc.preset = randPrefs.getString("pcPreset", pc.preset);
-    pc.randomHp = randPrefs.getBoolean("pcRandomHp", pc.randomHp);
-    pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
-    pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
-    pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
-    pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
-    pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
-    pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
-    final Runnable savePc = () -> randPrefs.edit()
-        .putString("pcPreset", pc.preset)
-        .putBoolean("pcRandomHp", pc.randomHp)
-        .putInt("pcProgHp", pc.progressiveHpPct)
-        .putBoolean("pcSafeCabin", pc.safeCabin)
-        .putBoolean("pcSafeBingo", pc.safeBingo)
-        .putInt("pcPlagaPct", pc.plagaPct)
-        .putInt("pcHelmetPct", pc.helmetPct)
-        .putInt("pcShieldPct", pc.shieldPct)
-        .apply();
+    CheckBox pcEarlyTuneBox = new CheckBox(this);
+    pcEarlyTuneBox.setText("Early tune-ups");
+    pcEarlyTuneBox.setTextSize(12);
+    pcEarlyTuneBox.setChecked(pc.merchant.earlyTune);
+    pcEarlyTuneBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.earlyTune = on; savePc.run(); });
+    CheckBox pcFullShopBox = new CheckBox(this);
+    pcFullShopBox.setText("Full shop");
+    pcFullShopBox.setTextSize(12);
+    pcFullShopBox.setChecked(pc.merchant.fullShop);
+    pcFullShopBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.fullShop = on; savePc.run(); });
+    CheckBox pcTwoWepBox = new CheckBox(this);
+    pcTwoWepBox.setText("2 start guns");
+    pcTwoWepBox.setTextSize(12);
+    pcTwoWepBox.setChecked(pc.briefcase.twoWeapons);
+    pcTwoWepBox.setOnCheckedChangeListener((v, on) -> { pc.briefcase.twoWeapons = on; savePc.run(); });
+    final String[] caseLabels = {"Case: Auto", "Case: S", "Case: M", "Case: L", "Case: XL"};
+    Button caseBtn = new Button(this);
+    caseBtn.setTextSize(12);
+    caseBtn.setText(caseLabels[Math.max(0, Math.min(4, pc.briefcase.caseMode))]);
+    caseBtn.setOnClickListener(v -> {
+      pc.briefcase.caseMode = (pc.briefcase.caseMode + 1) % caseLabels.length;
+      caseBtn.setText(caseLabels[pc.briefcase.caseMode]);
+      savePc.run();
+    });
+    LinearLayout stage2Row1 = new LinearLayout(this);
+    stage2Row1.setOrientation(LinearLayout.HORIZONTAL);
+    stage2Row1.addView(pcEarlyTuneBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    stage2Row1.addView(pcFullShopBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(stage2Row1);
+    LinearLayout stage2Row2 = new LinearLayout(this);
+    stage2Row2.setOrientation(LinearLayout.HORIZONTAL);
+    stage2Row2.addView(pcTwoWepBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    stage2Row2.addView(caseBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(stage2Row2);
 
     CheckBox pcRandomHpBox = new CheckBox(this);
     pcRandomHpBox.setText(R.string.launch_rand_pc_random_hp);

@@ -147,6 +147,39 @@ extern "C" int re4_randomizer_config_int(const char* key, int fallback)
     return (int)parsed;
 }
 
+extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback)
+{
+    if (!prefix) return fallback;
+    char key[96];
+    int n = snprintf(key, sizeof(key), "%s%d", prefix, idx);
+    if (n <= 0 || n >= (int)sizeof(key)) return fallback;
+    return re4_randomizer_config_int(key, fallback);
+}
+
+extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt)
+{
+    if (base_price <= 0) return base_price;
+    if (re4_randomizer_config_int("merchant", 0) == 0) return base_price;
+    int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 50);
+    int hi = re4_randomizer_config_int(salt == 2 ? "merchant_tune_max" : "merchant_price_max", 175);
+    if (lo < 10) lo = 10;
+    if (hi < lo) hi = lo;
+    if (hi > 400) hi = 400;
+    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    unsigned long long x = seed * 0x9E3779B1ULL ^ ((unsigned long long)(unsigned int)item_id * 0x85EBCA6BULL)
+                         ^ ((unsigned long long)(unsigned int)salt * 0xC2B2AE35ULL);
+    x ^= x >> 33;
+    x *= 0xFF51AFD7ED558CCDULL;
+    x ^= x >> 33;
+    int span = hi - lo + 1;
+    int pct = lo + (int)(x % (unsigned long long)span);
+    long long scaled = ((long long)base_price * (long long)pct) / 100LL;
+    scaled = ((scaled + 50LL) / 100LL) * 100LL;
+    if (scaled < 100LL) scaled = 100LL;
+    if (scaled > 9999900LL) scaled = 9999900LL;
+    return (int)scaled;
+}
+
 extern "C" int re4_randomizer_config_str(const char* key, char* out, int out_size)
 {
     if (!out || out_size <= 0) return 0;

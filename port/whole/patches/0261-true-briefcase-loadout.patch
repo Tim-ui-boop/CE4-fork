@@ -1,0 +1,47 @@
+# True Randomizer Stage 2 (patch 0261): Starting Briefcase Loadout randomizer.
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -23,6 +23,8 @@
+ #include "em_dm_val.h"
+ extern "C" int re4_disc_retail_eu(void), re4_disc_retail_jp(void); /* port: runtime/dvd.cpp */
+ extern "C" int re4_disc_retail(void); /* port (patch 0187) */
++extern "C" int re4_randomizer_config_int(const char* key, int fallback);
++extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
+ 
+ 
+ // One weapon (22 bytes): item id, bullet attribute, weapon number/type, bullet item id, magazine size per
+@@ -273,6 +275,34 @@
+     dump(0x7D);
+     dump(0x7E);
+     dump(0x7F);
++    if (re4_randomizer_config_int("briefcase", 0) != 0) {
++        int caseId = re4_randomizer_config_int("briefcase_case", 0x7C);
++        if (caseId < 0x7C || caseId > 0x7F) caseId = 0x7C;
++        get((u16) caseId, 0);
++        int gold = re4_randomizer_config_int("briefcase_peseta", -1);
++        if (gold >= 0) pG->peseta = (u32) gold;
++        int armed = 0;
++        for (int k = 0; k < 16; k++) {
++            int id = re4_randomizer_config_int_idx("briefcase_item_", k, 0);
++            int num = re4_randomizer_config_int_idx("briefcase_num_", k, 1);
++            if (id <= 0 || id >= 0x1000 || num <= 0) continue;
++            PutInCase((u16) id, num, 0);
++            if (!armed && itemType((u16) id) == 1) {
++                cItem* wp = search((u16) id);
++                if (wp != 0) {
++                    setBullet(wp, WeaponId2ChargeNum(wp->id, 1));
++                    arm(wp);
++                    armed = 1;
++                }
++            }
++        }
++        if (!armed) {
++            PutInCase(0x23, 1, 0);
++            cItem* wp = search(0x23);
++            if (wp != 0) arm(wp);
++        }
++        return caseId - 0x7C;
++    }
+     get(0x7C, 0);
+     get(0x23, 1);
+     {

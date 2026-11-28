@@ -294,6 +294,10 @@ final class EnemyShuffle {
     int plagaPct = 5;
     int helmetPct = 1;
     int shieldPct = 7;
+    boolean enableMerchant = true;
+    boolean enableBriefcase = true;
+    BriefcaseShuffle.Options briefcase = new BriefcaseShuffle.Options();
+    MerchantShuffle.Options merchant = new MerchantShuffle.Options();
 
     static PcSettings presetDefault() {
       return new PcSettings();
@@ -309,6 +313,10 @@ final class EnemyShuffle {
       s.plagaPct = 5;
       s.helmetPct = 1;
       s.shieldPct = 7;
+      s.merchant.priceMinPct = 50;
+      s.merchant.priceMaxPct = 175;
+      s.merchant.tuneMinPct = 50;
+      s.merchant.tuneMaxPct = 175;
       return s;
     }
 
@@ -322,6 +330,11 @@ final class EnemyShuffle {
       s.plagaPct = 10;
       s.helmetPct = 3;
       s.shieldPct = 12;
+      s.briefcase.twoWeapons = false;
+      s.merchant.priceMinPct = 80;
+      s.merchant.priceMaxPct = 220;
+      s.merchant.tuneMinPct = 80;
+      s.merchant.tuneMaxPct = 220;
       return s;
     }
   }
@@ -530,12 +543,22 @@ final class EnemyShuffle {
   private static void writeConfigAndSeedLog(File dataRoot, long seed, int options, int options2,
       PcSettings cfg, String report) throws IOException {
     StringBuilder c = new StringBuilder();
-    c.append("# True Randomizer shared config (Stage 1)\n");
+    c.append("# True Randomizer shared config (Stage 2)\n");
     c.append("seed=").append(seed).append('\n');
     c.append("preset=").append(cfg.preset).append('\n');
     c.append("enemies=1\n");
-    c.append("merchant=0\n");
-    c.append("briefcase=0\n");
+    MerchantShuffle.Deal mDeal = cfg.enableMerchant ? MerchantShuffle.generate(seed, cfg.merchant) : null;
+    BriefcaseShuffle.Deal bDeal = cfg.enableBriefcase ? BriefcaseShuffle.generate(seed, cfg.briefcase) : null;
+    if (mDeal != null) {
+      MerchantShuffle.appendConfig(c, mDeal);
+    } else {
+      c.append("merchant=0\n");
+    }
+    if (bDeal != null) {
+      BriefcaseShuffle.appendConfig(c, bDeal);
+    } else {
+      c.append("briefcase=0\n");
+    }
     c.append("items=0\n");
     c.append("doors=0\n");
     c.append("random_hp=").append(cfg.randomHp ? 1 : 0).append('\n');
@@ -560,6 +583,8 @@ final class EnemyShuffle {
         .append(" | Safe Bingo (r101): ").append(cfg.safeBingo ? "ON" : "OFF").append('\n');
     sl.append("Ratios: Plaga ").append(cfg.plagaPct).append("% | Helmet ")
         .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
+    if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
+    if (mDeal != null) MerchantShuffle.appendSeedLog(sl, mDeal);
     sl.append(report);
     writeAll(seedLogFile(dataRoot), sl.toString().getBytes(StandardCharsets.UTF_8));
   }
