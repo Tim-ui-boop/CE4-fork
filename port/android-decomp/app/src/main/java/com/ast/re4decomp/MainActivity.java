@@ -332,7 +332,7 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         StringBuilder pool = new StringBuilder();
         int enabled = 0;
         for (int i = 0; i < EnemyShuffle.POOL_NAMES.length; i++) {
-          if ((opts & EnemyShuffle.POOL_BITS[i]) == 0 || ratios[i] <= 0) continue;
+          if (((i < 16 ? opts : opts2) & EnemyShuffle.POOL_BITS[i]) == 0 || ratios[i] <= 0) continue;
           enabled++;
           if (pool.length() > 0) pool.append(", ");
           pool.append(EnemyShuffle.POOL_NAMES[i]).append(" (1-in-").append(ratios[i]).append(')');

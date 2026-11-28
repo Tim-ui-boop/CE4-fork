@@ -126,15 +126,15 @@ final class EnemyShuffle {
     new Member("Knife villager (hat)", 1 << 5, new int[] {0x15, 0x16}, new int[] {3, 4, 11, 12},
         0, 1200, 0, false, false),
     new Member("Throwing scythe zealot (helmet)", 1 << 6, new int[] {0x1B, 0x1C},
-        new int[] {7, 8, 9}, 0, 1200, 8, false, false),
+        new int[] {7}, 0, 1200, 8, false, false),
     new Member("Rocket zealot (helmet)", 1 << 7, new int[] {0x1A}, new int[] {7, 8, 9},
         0, 1200, 8, false, false),
     new Member("Shield zealot (helmet)", 1 << 8, new int[] {0x1B, 0x1C},
-        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+        new int[] {7}, 0, 1000, 8, false, false),
     new Member("Torch zealot (helmet)", 1 << 9, new int[] {0x1B, 0x1C},
-        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+        new int[] {7}, 0, 1000, 8, false, false),
     new Member("Mace zealot (helmet)", 1 << 10, new int[] {0x1B, 0x1C},
-        new int[] {7, 8, 9}, 0, 1000, 8, false, false),
+        new int[] {7}, 0, 1000, 8, false, false),
     new Member("Bowgun zealot (helmet)", 1 << 11, new int[] {0x1A}, new int[] {7, 8, 9},
         0, 1000, 8, false, false),
     new Member("Stun-rod soldier (guard)", 1 << 12, new int[] {0x1D},
@@ -757,8 +757,10 @@ final class EnemyShuffle {
       putU8(out, at + ID, chosen);
       putU8(out, at + TYPE, type);
       int forced = FORCE_WEAPON[pickAt];
+      // Bit 31 is a shield on castle/island units but a second weapon bit on forced rows.
+      int rowExtra = forced != 0 ? extra & ~FLAG_SHIELD : extra;
       putU32(out, at + FLAG, forced != 0
-          ? (flag & ~FORCE_WEAPON_CLEAR) | forced | extra
+          ? (flag & ~FORCE_WEAPON_CLEAR) | forced | rowExtra
           : (flag & ~WEAPON_MASK)
               | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
       putU16(out, at + HP, pick.hp);

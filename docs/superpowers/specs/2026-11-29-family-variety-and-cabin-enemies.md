@@ -1,7 +1,7 @@
 # Family weapon/appearance variety + cabin attackers — design
 
 Date: 2026-11-29
-Status: design, awaiting approval (revised after player asked for a wider set)
+Status: implemented and verified offline on 29 Nov 2026; GitHub Actions build pending; player playtest pending
 Scope: offline enemy data dealer only; no engine patch, no APK install by the agent.
 
 ## Goal
@@ -80,12 +80,15 @@ Both are **off by default** (bit off and ratio 0): the player must tick the box 
 the engine count-alias patch do not know these ids, and forcing them into counted rooms could leave
 a kill-all gate shut. `0x35` is a heavy parts cost; `0x34` is the wrong model and stays removed.
 
-**Composition.** Add a `forceWeapon` field to `Member`. For these rows the writer clears every
-weapon bit **and** the `0x2000` "Pickup waist" bit from the source, then writes the member's forced
-weapon plus bit 9. This guarantees the named combination. We do **not** change the global
-`WEAPON_MASK`, so existing families keep their current weapon behaviour. Never put two weapon
-bits in one entry: `em10WeaponInit` takes only the first match. The existing HELMET modifier
-(1-in-10) stays for other enemies and is harmless here.
+**Composition.** A `FORCE_WEAPON` array keyed by the appended pool index holds each member's forced
+weapon plus bit 9. For these rows the writer clears every weapon bit **and** the `0x2000` "Pickup
+waist" bit from the source, then writes that forced flag. This guarantees the named combination.
+We do **not** change the global `WEAPON_MASK`, so existing families keep their current weapon
+behaviour. Never put two weapon bits in one entry: later `em10WeaponInit` checks overwrite the
+earlier `Wep_type`. The SHIELD modifier is masked out on forced rows because bit 31 would be a
+second weapon bit; the HELMET modifier (1-in-10) stays for other enemies and is harmless here.
+The four `0x1B/0x1C` zealots use type 7 only, the one type both models support
+(`src/em1b/em1b_set.cpp:43-54`, `src/em1c/em1c_set.cpp:43-54`).
 
 ### 2. Second settings word
 
