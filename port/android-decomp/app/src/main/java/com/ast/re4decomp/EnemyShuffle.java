@@ -296,8 +296,10 @@ final class EnemyShuffle {
     int shieldPct = 7;
     boolean enableMerchant = true;
     boolean enableBriefcase = true;
+    boolean enableItems = true;
     BriefcaseShuffle.Options briefcase = new BriefcaseShuffle.Options();
     MerchantShuffle.Options merchant = new MerchantShuffle.Options();
+    ItemShuffle.Options items = new ItemShuffle.Options();
 
     static PcSettings presetDefault() {
       return new PcSettings();
@@ -335,6 +337,7 @@ final class EnemyShuffle {
       s.merchant.priceMaxPct = 220;
       s.merchant.tuneMinPct = 80;
       s.merchant.tuneMaxPct = 220;
+      s.items.enemyDropPct = 45;
       return s;
     }
   }
@@ -387,6 +390,7 @@ final class EnemyShuffle {
     int n = deleteTree(dir);
     if (configFile(dataRoot).delete()) n++;
     if (seedLogFile(dataRoot).delete()) n++;
+    if (ItemShuffle.itemsFile(dataRoot).delete()) n++;
     Log.i(TAG, "cleared the dealt randomizer files (" + n + " files)");
     return "True Randomizer off. The game reads the disc again (" + n + " files removed).";
   }
@@ -559,7 +563,16 @@ final class EnemyShuffle {
     } else {
       c.append("briefcase=0\n");
     }
-    c.append("items=0\n");
+    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items) : null;
+    if (iDeal != null) {
+      ItemShuffle.appendConfig(c, iDeal);
+      File itf = ItemShuffle.itemsFile(dataRoot);
+      itf.getParentFile().mkdirs();
+      writeAll(itf, ItemShuffle.formatItemsFile(iDeal));
+    } else {
+      c.append("items=0\n");
+      ItemShuffle.itemsFile(dataRoot).delete();
+    }
     c.append("doors=0\n");
     c.append("random_hp=").append(cfg.randomHp ? 1 : 0).append('\n');
     c.append("progressive_hp_pct=").append(cfg.progressiveHpPct).append('\n');
@@ -585,6 +598,7 @@ final class EnemyShuffle {
         .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
     if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
     if (mDeal != null) MerchantShuffle.appendSeedLog(sl, mDeal);
+    if (iDeal != null) ItemShuffle.appendSeedLog(sl, iDeal);
     sl.append(report);
     writeAll(seedLogFile(dataRoot), sl.toString().getBytes(StandardCharsets.UTF_8));
   }

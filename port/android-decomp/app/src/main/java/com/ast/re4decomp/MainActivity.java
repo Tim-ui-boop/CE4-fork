@@ -214,6 +214,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
     pc.enableMerchant = randPrefs.getBoolean("pcEnMerchant", pc.enableMerchant);
     pc.enableBriefcase = randPrefs.getBoolean("pcEnBriefcase", pc.enableBriefcase);
+    pc.enableItems = randPrefs.getBoolean("pcEnItems", pc.enableItems);
+    pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
+    pc.items.replaceSnakes = randPrefs.getBoolean("pcItemSnakes", pc.items.replaceSnakes);
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
     pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
@@ -229,6 +232,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         .putInt("pcShieldPct", pc.shieldPct)
         .putBoolean("pcEnMerchant", pc.enableMerchant)
         .putBoolean("pcEnBriefcase", pc.enableBriefcase)
+        .putBoolean("pcEnItems", pc.enableItems)
+        .putBoolean("pcItemDrops", pc.items.enemyDrops)
+        .putBoolean("pcItemSnakes", pc.items.replaceSnakes)
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
         .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
@@ -260,9 +266,10 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     subBriefcase.setOnCheckedChangeListener((v, on) -> { pc.enableBriefcase = on; savePc.run(); });
     subRow2.addView(subBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     CheckBox subItems = new CheckBox(this);
-    subItems.setText("Items (Stage 3)");
-    subItems.setTextSize(12);
-    subItems.setEnabled(false);
+    subItems.setText("Items");
+    subItems.setTextSize(13);
+    subItems.setChecked(pc.enableItems);
+    subItems.setOnCheckedChangeListener((v, on) -> { pc.enableItems = on; savePc.run(); });
     subRow2.addView(subItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     CheckBox subDoors = new CheckBox(this);
     subDoors.setText("Doors (Stage 4)");
@@ -305,6 +312,21 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     stage2Row2.addView(pcTwoWepBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     stage2Row2.addView(caseBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(stage2Row2);
+    CheckBox pcDropsBox = new CheckBox(this);
+    pcDropsBox.setText("Enemy item drops");
+    pcDropsBox.setTextSize(12);
+    pcDropsBox.setChecked(pc.items.enemyDrops);
+    pcDropsBox.setOnCheckedChangeListener((v, on) -> { pc.items.enemyDrops = on; savePc.run(); });
+    CheckBox pcSnakesBox = new CheckBox(this);
+    pcSnakesBox.setText("Replace crate snakes");
+    pcSnakesBox.setTextSize(12);
+    pcSnakesBox.setChecked(pc.items.replaceSnakes);
+    pcSnakesBox.setOnCheckedChangeListener((v, on) -> { pc.items.replaceSnakes = on; savePc.run(); });
+    LinearLayout stage3Row = new LinearLayout(this);
+    stage3Row.setOrientation(LinearLayout.HORIZONTAL);
+    stage3Row.addView(pcDropsBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    stage3Row.addView(pcSnakesBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(stage3Row);
 
     CheckBox pcRandomHpBox = new CheckBox(this);
     pcRandomHpBox.setText(R.string.launch_rand_pc_random_hp);

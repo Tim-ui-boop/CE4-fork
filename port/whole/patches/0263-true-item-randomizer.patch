@@ -1,0 +1,58 @@
+# True Randomizer Stage 3 (patch 0263): Item & Enemy-Drop randomizer + null-model safety.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -56,6 +56,8 @@
+ extern "C" int re4_story_char_costume(void);
+ /* port (patch 0218): the cheat "Random items" (runtime/cheats.cpp) */
+ extern "C" void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work);
++extern "C" int re4_randomizer_config_int(const char* key, int fallback);
++extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
+ 
+ // Scenario trigger areas: the room's AEV (areas) and ITA (items) records plus the areas created at
+ // run time, checked against the player, the partner and the enemies every frame. Each record is a
+@@ -4021,6 +4023,7 @@
+     /* port (patch 0218): the cheat "Random items" deals the room's items anew once, at the first of its item
+        areas (the room's models are loaded then, none of its items is set up yet) */
+     re4_item_random(w, pS->pItemData, (SCE_AT_DATA*) pS->pItemWork);
++    re4_randomizer_item_override(pG->room_id, w->no, &w->item.item_id, &w->item.item_num, &w->item.eff_type);
+     /* PORT (patch 0195): a stand-in of the story gets Leon's items (player_type 1) */
+     if (pG->pl_type == 0 || re4_story_char_costume() >= 0) {
+         mask = 1;
+@@ -4158,9 +4161,12 @@
+                 sceAtItemEffSet(w, w->item.pModel);
+             }
+         } else {
+-            if (ok2 == 1) {
++            if (ok2 == 1 || re4_randomizer_config_int("items", 0) != 0) {
+                 obj = setItemObj(bin, tpl, (Vec*) &vecZero, (Vec*) &vecZero);
+                 SceAtSetItemModel(w, obj);
++                if (ok2 == 0 && it->eff_type == 0) {
++                    it->eff_type = 1;
++                }
+             } else if (it->eff_type == 0) {
+                 it->eff_type = 1;
+             }
+--- a/src/game/em_sub.cpp
++++ b/src/game/em_sub.cpp
+@@ -6,6 +6,7 @@
+ #include "light.h"
+ #include "widget.h"
+ #include "em_sub.h"
++extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no, unsigned short* out_id, unsigned short* out_num);
+ #include "emrack.h"
+ #include "atariInfo.h"
+ #include "player.h"
+@@ -3039,6 +3040,13 @@
+         return;
+     }
+     pEm->be_flag |= 0x10000;
++    if (pEm->Item_id == 0) {
++        unsigned short drop_id = 0, drop_num = 1;
++        if (re4_randomizer_enemy_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, &drop_id, &drop_num) != 0 && drop_id != 0) {
++            pEm->Item_id = drop_id;
++            pEm->Item_num = drop_num;
++        }
++    }
+     if (pEm->Item_id != 0) {
+         if (SceAtItemFlgCk(pEm->Item_flg, pEm->Auto_item_flg)) {
+             return;

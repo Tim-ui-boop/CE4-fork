@@ -1,0 +1,231 @@
+/* True Randomizer Stage 3: Item & Enemy-Drop runtime sidecar.
+ *
+ * Reads <data>/randomizer/items.txt (explicit room-ITA and enemy-drop overrides
+ * written by ItemShuffle.java after progression verification) and applies:
+ *   1. Explicit key-item / weapon / supply overrides for (room_id, area_no).
+ *   2. Crate-snake (0x1000) replacement when items_replace_snakes=1.
+ *   3. Deterministic supply-pool randomization for non-key, non-file pickups.
+ *   4. PC-style enemy-drop synthesis (Exclusions.txt rules) in EmSetDropItem.
+ *
+ * Zero heap allocations; all override tables live in fixed static arrays.
+ */
+
+#include "re4_runtime.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+extern "C" const char* re4_data_dir(void);
+
+namespace {
+
+struct ItemOverride {
+    unsigned short kind; // 0 = ITA (room, area_no), 1 = DROP (room, esl_no)
+    unsigned short room;
+    unsigned short index;
+    unsigned short item_id;
+    unsigned short item_num;
+};
+
+const int kMaxOverrides = 512;
+ItemOverride g_ovr[kMaxOverrides];
+int g_ovr_count = 0;
+int g_loaded = 0;
+long g_last_mtime = -1;
+long g_last_size = -1;
+
+struct SupplyPick {
+    unsigned short id;
+    unsigned short num;
+};
+
+// Safe, piece_info[]-verified GameCube supplies, ammo, healing, grenades, and gems.
+const SupplyPick kSupplyPool[] = {
+    {0x04, 15}, // Handgun Ammo
+    {0x04, 25}, // Handgun Ammo
+    {0x18, 10}, // Shotgun Shells
+    {0x07, 5},  // Rifle Ammo
+    {0x20, 50}, // TMP Ammo
+    {0x00, 5},  // Magnum Ammo
+    {0x46, 3},  // Mine Darts
+    {0x06, 1},  // Green Herb
+    {0x19, 1},  // Red Herb
+    {0x1C, 1},  // Yellow Herb
+    {0x05, 1},  // First Aid Spray
+    {0x01, 1},  // Hand Grenade
+    {0x02, 1},  // Incendiary Grenade
+    {0x0E, 1},  // Flash Grenade
+    {0x78, 100},// 1,000 Pesetas
+    {0x78, 250},// 2,500 Pesetas
+    {0x79, 50}, // 5,000 Pesetas
+    {0x56, 1},  // Spinel
+    {0x57, 1},  // Velvet Blue
+    {0x5F, 1},  // Ruby
+};
+
+unsigned long long mix64(unsigned long long x)
+{
+    x ^= x >> 33;
+    x *= 0xFF51AFD7ED558CCDULL;
+    x ^= x >> 33;
+    x *= 0xC4CEB9FE1A85EC53ULL;
+    x ^= x >> 33;
+    return x;
+}
+
+void ensureLoaded(void)
+{
+    const char* base = re4_data_dir();
+    if (!base || base[0] == '\0') {
+        g_ovr_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    char path[512];
+    int n = snprintf(path, sizeof(path), "%s/randomizer/items.txt", base);
+    if (n <= 0 || n >= (int)sizeof(path)) {
+        g_ovr_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    struct stat st;
+    if (stat(path, &st) != 0 || st.st_size <= 0) {
+        g_ovr_count = 0;
+        g_loaded = 1;
+        g_last_mtime = -1;
+        g_last_size = -1;
+        return;
+    }
+    if (g_loaded && (long)st.st_mtime == g_last_mtime && (long)st.st_size == g_last_size) {
+        return;
+    }
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        g_ovr_count = 0;
+        g_loaded = 1;
+        return;
+    }
+    g_ovr_count = 0;
+    char line[128];
+    while (fgets(line, sizeof(line), f) && g_ovr_count < kMaxOverrides) {
+        if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') continue;
+        char kindStr[16];
+        unsigned int rm = 0, idx = 0, iid = 0, inum = 0;
+        if (sscanf(line, "%15s %x %x %x %u", kindStr, &rm, &idx, &iid, &inum) == 5) {
+            ItemOverride& o = g_ovr[g_ovr_count++];
+            o.kind = (strcmp(kindStr, "DROP") == 0) ? 1 : 0;
+            o.room = (unsigned short)rm;
+            o.index = (unsigned short)idx;
+            o.item_id = (unsigned short)iid;
+            o.item_num = (unsigned short)(inum > 0 ? inum : 1);
+        }
+    }
+    fclose(f);
+    g_last_mtime = (long)st.st_mtime;
+    g_last_size = (long)st.st_size;
+    g_loaded = 1;
+}
+
+// Returns true for ordinary world supplies/ammo/healing/grenades/pesetas/gems that are safe to swap
+// without disturbing key items, files, weapons, or weapon parts.
+bool isRandomizableSupply(unsigned short id)
+{
+    switch (id) {
+    case 0x00: case 0x01: case 0x02: case 0x04: case 0x05: case 0x06:
+    case 0x07: case 0x0E: case 0x18: case 0x19: case 0x1C: case 0x20:
+    case 0x46: case 0x56: case 0x57: case 0x5F: case 0x78: case 0x79:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Mirrors PC Rnd_April_11_B Tools/ItemRandomizerData/Exclusions.txt.
+bool enemyDropAllowed(int em_id, int em_type)
+{
+    if (em_id <= 0 || em_id == 0x18 || em_id == 0x2A || em_id == 0x03) return false;
+    if (em_type == 6 && (em_id == 0x13 || em_id == 0x14 || em_id == 0x1E)) return false;
+    if (em_id == 0x35 && em_type == 0) return false;
+    if (em_id == 0x38 && (em_type == 1 || em_type == 2)) return false;
+    if (em_id == 0x39 && em_type == 1) return false;
+    if (em_id == 0x3A && em_type == 0) return false;
+    return true;
+}
+
+}  // namespace
+
+extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id,
+    unsigned short* item_num, unsigned char* eff_type)
+{
+    if (!item_id || !item_num) return;
+    if (re4_randomizer_config_int("items", 0) == 0) return;
+    ensureLoaded();
+
+    // 1. Explicit progression-verified override from items.txt (e.g. key items / weapons).
+    for (int i = 0; i < g_ovr_count; i++) {
+        if (g_ovr[i].kind == 0 && g_ovr[i].room == (unsigned short)room_id
+            && g_ovr[i].index == (unsigned short)area_no) {
+            *item_id = g_ovr[i].item_id;
+            *item_num = g_ovr[i].item_num;
+            if (eff_type) *eff_type = 6; // auto-resolve glow color
+            return;
+        }
+    }
+
+    // 2. Crate-snake replacement (0x1000 -> randomized supply) when enabled.
+    unsigned short cur = *item_id;
+    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
+    if (cur == 0x1000 && re4_randomizer_config_int("items_replace_snakes", 1) != 0) {
+        int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
+                            ^ (unsigned long long)area_no ^ 0x51A4EULL) % (unsigned long long)poolN);
+        *item_id = kSupplyPool[idx].id;
+        *item_num = kSupplyPool[idx].num;
+        if (eff_type) *eff_type = 6;
+        return;
+    }
+
+    // 3. Ordinary world supply randomization (never touches key items, files, or unknown IDs).
+    if (isRandomizableSupply(cur)) {
+        int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
+                            ^ (unsigned long long)area_no ^ 0x17A01ULL) % (unsigned long long)poolN);
+        *item_id = kSupplyPool[idx].id;
+        *item_num = kSupplyPool[idx].num;
+        if (eff_type) *eff_type = 6;
+    }
+}
+
+extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
+    unsigned short* out_id, unsigned short* out_num)
+{
+    if (!out_id || !out_num) return 0;
+    if (re4_randomizer_config_int("items", 0) == 0) return 0;
+    if (re4_randomizer_config_int("items_enemy_drops", 1) == 0) return 0;
+    if (!enemyDropAllowed(em_id, em_type)) return 0;
+    ensureLoaded();
+
+    // 1. Explicit enemy-drop override from items.txt (e.g. enemy-held key item or weapon).
+    for (int i = 0; i < g_ovr_count; i++) {
+        if (g_ovr[i].kind == 1 && g_ovr[i].room == (unsigned short)room_id
+            && g_ovr[i].index == (unsigned short)emset_no) {
+            *out_id = g_ovr[i].item_id;
+            *out_num = g_ovr[i].item_num;
+            return 1;
+        }
+    }
+
+    // 2. Deterministic PC-style enemy drop chance (configurable %, default 65%).
+    int pct = re4_randomizer_config_int("items_enemy_drop_pct", 65);
+    if (pct <= 0) return 0;
+    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 20)
+                               ^ ((unsigned long long)(unsigned int)emset_no << 8) ^ 0xD20FULL);
+    if ((int)(h % 100ULL) >= pct) return 0;
+    int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
+    int idx = (int)((h >> 8) % (unsigned long long)poolN);
+    *out_id = kSupplyPool[idx].id;
+    *out_num = kSupplyPool[idx].num;
+    return 1;
+}
