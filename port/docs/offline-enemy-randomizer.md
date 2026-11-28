@@ -5,6 +5,11 @@ Branch `enemy-randomizer`. Built 23.11.2026 after the project owner's correction
 and *"that offline randomizer branch is very sloppy and broken… you can reference the proven
 sidecar thing, just try to be careful with the broken code."*
 
+**Historical design note (added 29 Nov 2026):** this was the original offline plan. The shipped
+dealer now writes the campaign's enemy lists, works within four module slots and uses patches
+0256-0259; several phone builds have been made. Read `enemy-randomizer-foundations.md` for the
+current state.
+
 **What it is:** pick a seed in the launcher, press **Deal enemies**, then **Start game**.
 The enemy lists are dealt and written as private copies before play; the core serves those
 copies instead of the disc's. Your discs and saves are never written.

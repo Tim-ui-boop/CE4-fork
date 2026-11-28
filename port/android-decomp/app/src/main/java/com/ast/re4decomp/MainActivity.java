@@ -30,7 +30,8 @@ public final class MainActivity extends Activity implements ImportManager.Listen
    *  discs imported the app went into the game at once, and the launcher could not be reached any more). */
   static final String AUTO_START = "autoStart";
   /** The offline enemy randomizer's own prefs: the last seed and the option bits. */
-  private static final String RAND_PREFS = "enemyRandomizer", RAND_SEED = "seed", RAND_OPTIONS = "options";
+  private static final String RAND_PREFS = "enemyRandomizer", RAND_SEED = "seed",
+      RAND_OPTIONS = "options", RAND_OPTIONS2 = "options2";
   private static final String RATIO_PREFS = "enemyRatios";
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -195,26 +196,45 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     // Every toggled enemy is a pool member. The button beside it is its 1-in-N appearance ratio.
     final int[] options = {getSharedPreferences(RAND_PREFS, MODE_PRIVATE)
         .getInt(RAND_OPTIONS, EnemyShuffle.DEFAULT_OPTIONS)};
+    final int[] options2 = {getSharedPreferences(RAND_PREFS, MODE_PRIVATE)
+        .getInt(RAND_OPTIONS2, EnemyShuffle.NEW_DEFAULT_OPTIONS2)};
     android.content.SharedPreferences ratioPrefs = getSharedPreferences(RATIO_PREFS, MODE_PRIVATE);
     final int[] ratios = EnemyShuffle.DEFAULT_RATIOS.clone();
     for (int i = 0; i < ratios.length; i++) ratios[i] = ratioPrefs.getInt("r" + i, ratios[i]);
     EnemyShuffle.logSetting(imports.root, "OPEN options=0x" + Integer.toHexString(options[0])
+        + " options2=0x" + Integer.toHexString(options2[0])
         + " ratios=" + java.util.Arrays.toString(ratios));
     LinearLayout grid = new LinearLayout(this);
     grid.setOrientation(LinearLayout.VERTICAL);
     for (int i = 0; i < EnemyShuffle.POOL_NAMES.length; i++) {
+      if (i == 16) {
+        TextView heading = new TextView(this);
+        heading.setText("More variants (the last two are experimental)");
+        heading.setTextSize(13);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        grid.addView(heading);
+      }
       final int idx = i, flag = EnemyShuffle.POOL_BITS[i];
+      final boolean secondWord = i >= 16;
       LinearLayout row = new LinearLayout(this);
       row.setOrientation(LinearLayout.HORIZONTAL);
       CheckBox box = new CheckBox(this);
       box.setText(EnemyShuffle.POOL_NAMES[i]);
       box.setTextSize(13);
-      box.setChecked((options[0] & flag) != 0);
+      box.setChecked(((secondWord ? options2[0] : options[0]) & flag) != 0);
       box.setOnCheckedChangeListener((v, on) -> {
-        options[0] = on ? options[0] | flag : options[0] & ~flag;
-        getSharedPreferences(RAND_PREFS, MODE_PRIVATE).edit().putInt(RAND_OPTIONS, options[0]).apply();
+        if (secondWord) {
+          options2[0] = on ? options2[0] | flag : options2[0] & ~flag;
+          getSharedPreferences(RAND_PREFS, MODE_PRIVATE).edit()
+              .putInt(RAND_OPTIONS2, options2[0]).apply();
+        } else {
+          options[0] = on ? options[0] | flag : options[0] & ~flag;
+          getSharedPreferences(RAND_PREFS, MODE_PRIVATE).edit()
+              .putInt(RAND_OPTIONS, options[0]).apply();
+        }
         EnemyShuffle.logSetting(imports.root, "POOL " + EnemyShuffle.POOL_NAMES[idx] + " -> "
-            + (on ? "on" : "off") + " options=0x" + Integer.toHexString(options[0]));
+            + (on ? "on" : "off") + " options=0x"
+            + Integer.toHexString(secondWord ? options2[0] : options[0]));
       });
       row.addView(box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
       Button ratioButton = new Button(this);
@@ -302,9 +322,10 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       randStatus.setText(R.string.launch_rand_working);
       final long s = seed;
       final int opts = options[0];
+      final int opts2 = options2[0];
       // off the UI thread: the four test rooms are dealt, written and re-read
       new Thread(() -> {
-        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, ratios);
+        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, ratios);
         // Say what the pool actually is: a deal with most members off or at ratio Off looks like
         // "nothing randomized" in the game (report 20261127 -- only Dr. Salvador was enabled, and
         // its ids are villager models).
@@ -320,7 +341,8 @@ public final class MainActivity extends Activity implements ImportManager.Listen
             ? "The pool is EMPTY: every enemy toggle is off or its ratio is Off, so the game stays "
               + "as on the disc. Turn on the enemies you want, then deal again. "
             : "Pool (" + enabled + "): " + pool + ". ";
-        android.util.Log.i("EnemyShuffle", "deal summary: options=" + opts + " enabled=" + enabled
+        android.util.Log.i("EnemyShuffle", "deal summary: options=" + opts
+            + " options2=" + opts2 + " enabled=" + enabled
             + " ratios=" + java.util.Arrays.toString(ratios));
         // Show the result written by this deal, not a prediction made before it. enemies.txt is
         // written next to the sidecars by dealRooms() after the final budget checks.

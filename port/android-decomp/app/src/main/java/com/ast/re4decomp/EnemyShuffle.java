@@ -51,6 +51,8 @@ final class EnemyShuffle {
       "dynamite", "mixed", "safe-cabin", "shared-set", "reset-set"};
   static final int DEFAULT_OPTIONS = VILLAGE | CASTLE | ISLAND | SAW | JJ | GARRADOR
       | REGEN | VARIETY | SAFE_CABIN | VERDUGO;
+  /** Word 2: the 15 high-confidence family variants on; medium and experimental entries off. */
+  static final int NEW_DEFAULT_OPTIONS2 = 0x1FFCF;
 
   private static final int FLAG_SAW = 1 << 28, FLAG_BOMB = 1 << 17,
       FLAG_PLAGA = 1 << 20, FLAG_HELMET = 1 << 9, FLAG_SHIELD = 1 << 31;
@@ -238,6 +240,11 @@ final class EnemyShuffle {
     return b.append('}').toString();
   }
 
+  /** Members 0-15 live in the original options word; appended members use the second word. */
+  private static int optionWord(int options, int options2, int i) {
+    return i < 16 ? options : options2;
+  }
+
   private static String roomRows(int room, boolean spawn) {
     StringBuilder b = new StringBuilder("{");
     boolean first = true;
@@ -269,13 +276,22 @@ final class EnemyShuffle {
   }
 
   static String preview(File discFiles, long seed, int options, int[] ratios) {
-    Plan p = makePlan(discFiles, seed, options, ratios);
+    return preview(discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios);
+  }
+
+  static String preview(File discFiles, long seed, int options, int options2, int[] ratios) {
+    Plan p = makePlan(discFiles, seed, options, options2, ratios);
     return p.error != null ? "Refused: " + p.error : p.report;
   }
 
   static Result dealRooms(File dataRoot, File discFiles, long seed, int options, int[] ratios) {
+    return dealRooms(dataRoot, discFiles, seed, options, NEW_DEFAULT_OPTIONS2, ratios);
+  }
+
+  static Result dealRooms(File dataRoot, File discFiles, long seed, int options, int options2,
+      int[] ratios) {
     Result r = new Result();
-    Plan p = makePlan(discFiles, seed, options, ratios);
+    Plan p = makePlan(discFiles, seed, options, options2, ratios);
     if (p.error != null) {
       r.message = p.error + " Nothing was written.";
       Log.i(TAG, r.message);
@@ -317,6 +333,7 @@ final class EnemyShuffle {
       writeAll(logFile(dataRoot), p.report.getBytes(StandardCharsets.UTF_8));
       writeAll(debugFile(dataRoot), p.detail.toString().getBytes(StandardCharsets.UTF_8));
       logSetting(dataRoot, "DEAL seed=" + seed + " options=0x" + Integer.toHexString(options)
+          + " options2=0x" + Integer.toHexString(options2)
           + " ratios=" + Arrays.toString(ratios));
       writeAll(new File(dir, "no-sound.txt"), String.join("\n", p.silent)
           .getBytes(StandardCharsets.UTF_8));
@@ -423,21 +440,23 @@ final class EnemyShuffle {
     return keep;
   }
 
-  private static Plan makePlan(File discFiles, long seed, int options, int[] ratios) {
+  private static Plan makePlan(File discFiles, long seed, int options, int options2, int[] ratios) {
     Plan p = new Plan();
     int[] ratio = new int[POOL.length];
     for (int i = 0; i < POOL.length; i++) {
       ratio[i] = ratios != null && i < ratios.length ? ratios[i] : POOL[i].ratio;
     }
     StringBuilder report = new StringBuilder();
-    report.append("Enemy pool, seed ").append(seed).append(", options ").append(options).append('\n');
+    report.append("Enemy pool, seed ").append(seed).append(", options ").append(options)
+        .append(", options2 ").append(options2).append('\n');
     p.detail.append("=== RANDOMIZER SETTINGS ===\n")
         .append("seed=").append(seed)
         .append(" options=0x").append(Integer.toHexString(options))
+        .append(" options2=0x").append(Integer.toHexString(options2))
         .append(" ratioSteps=").append(Arrays.toString(RATIO_STEPS)).append('\n');
     for (int i = 0; i < POOL.length; i++) {
       p.detail.append("POOL ").append(i).append(' ').append(POOL_NAMES[i])
-          .append(" enabled=").append((options & POOL[i].bit) != 0)
+          .append(" enabled=").append((optionWord(options, options2, i) & POOL[i].bit) != 0)
           .append(" ratio=").append(ratio[i])
           .append(" ids=").append(Arrays.toString(POOL[i].ids))
           .append(" types=").append(Arrays.toString(POOL[i].types)).append('\n');
@@ -478,8 +497,8 @@ final class EnemyShuffle {
             .append(" forced=").append(hexList(EnemyRooms.forced(room)))
             .append(" spawnRows=").append(roomRows(room, true))
             .append(" keepRows=").append(roomRows(room, false)).append('\n');
-        dealRoom(out, src, allowed, seed, options, ratio, room, p.silent, p.detail, report,
-            kind == EnemyRooms.PLACES_ONLY);
+        dealRoom(out, src, allowed, seed, options, options2, ratio, room, p.silent, p.detail,
+            report, kind == EnemyRooms.PLACES_ONLY);
         dealt.add(room);
       }
       Set<Integer> over = overBudgetRooms(out, dealt);
@@ -523,8 +542,8 @@ final class EnemyShuffle {
 
   /** Deals every ordinary record in one room; script rows and the hand-made officer are skipped. */
   private static void dealRoom(byte[] out, byte[] src, int[] allowed, long seed, int options,
-      int[] ratio, int room, Set<String> silent, StringBuilder detail, StringBuilder report,
-      boolean placesOnly) {
+      int options2, int[] ratio, int room, Set<String> silent, StringBuilder detail,
+      StringBuilder report, boolean placesOnly) {
     Set<Integer> kinds = new LinkedHashSet<>();
     for (int id : EnemyRooms.forced(room)) kinds.add(id);  // modules the room preloads itself
     // Script-spawn rows no longer reserve their vanilla id here. Doing so filled all four module
@@ -540,7 +559,7 @@ final class EnemyShuffle {
     // and one basic family leaves a slot free for an elite or boss.
     List<Integer> basicIdx = new ArrayList<>();
     for (int i = 0; i < 3; i++) {
-      if ((options & POOL[i].bit) != 0 && ratio[i] > 0) basicIdx.add(i);
+      if ((optionWord(options, options2, i) & POOL[i].bit) != 0 && ratio[i] > 0) basicIdx.add(i);
     }
     int roomBasic = basicIdx.isEmpty() ? -1
         : basicIdx.get(Math.floorMod(hash(seed, room, 0, 990), basicIdx.size()));
@@ -611,7 +630,7 @@ final class EnemyShuffle {
       boolean scriptGanado = EnemyRooms.spawn(room, no) && ganadoId(id);
       for (int i = 0; i < POOL.length && !scriptGanado; i++) {
         Member m = POOL[i];
-        if (m.basic || (options & m.bit) == 0 || ratio[i] <= 0) continue;
+        if (m.basic || (optionWord(options, options2, i) & m.bit) == 0 || ratio[i] <= 0) continue;
         if (m.massive && massiveUsed) continue;
         // Rooms whose scripts only use SceCountEmAlive/DestroyEm(0x10,0x20) can take boss ids:
         // the gated engine alias makes those counts see them. Other counted rooms stay restricted.
@@ -635,7 +654,7 @@ final class EnemyShuffle {
             || EnemyRooms.spawn(room, no);
         for (int i = 0; i < POOL.length; i++) {
           Member m = POOL[i];
-          if ((options & m.bit) == 0 || ratio[i] <= 0) continue;
+          if ((optionWord(options, options2, i) & m.bit) == 0 || ratio[i] <= 0) continue;
           if (hasScriptGanado && !m.basic && eliteModuleUsed && !kinds.contains(roomId[i])) continue;
           if (scriptGanado && !m.basic) continue;  // keep script-driven Ganados in a Ganado family
           if (m.basic && roomBasic >= 0 && i != roomBasic) continue;  // one basic family per room

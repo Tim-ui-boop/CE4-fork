@@ -1,13 +1,15 @@
 # Enemy randomizer — foundations
 
-Branch `enemy-randomizer`, 24 Nov 2026. This is the single consolidated reference for the
-offline enemy randomizer work. It merges the two on-phone room tests (r100 and r101) and the
-measurements behind them. The older `r100-enemy-test-findings.md` and
-`r101-enemy-test-findings.md` remain as detailed playtest logs.
+Updated 29 Nov 2026. This is the consolidated reference for the offline enemy randomizer work.
+It merges the two on-phone room tests (r100 and r101) and the measurements behind them. The older
+`r100-enemy-test-findings.md` and `r101-enemy-test-findings.md` remain as detailed playtest logs.
 
-**Status:** two fixed room tests work on the phone. This is **not** a general randomizer yet.
-The test buttons and the loader fixes live on `enemy-randomizer`; master carries the earlier
-research documents and no enemy-randomizer code.
+**Status:** the general campaign dealer now runs offline from one seed across the campaign's
+enemy lists; see section 10 for what is done and what is still open. The playable code lives on
+`feature/enemy-module-guard` and its build mirror `ci/enemy-module-guard`. Master carries these
+documents only — its APK is docs-only and must not be installed. Sections 12-17 below are a
+chronological record of earlier branches: where they mention a Preview button, one heavy ID per
+room, or work that is "pending", section 10 and section 18 describe the current state.
 
 ---
 
@@ -293,9 +295,9 @@ from each** among the toggles that are on and whose module still fits:
   Super Salvador (0x20 type 22) and Verdugo (0x2C). El Gigante is **massive**: at most one per room.
 
 A pick reuses an already-loaded module where it can; otherwise it is only allowed if a slot is free.
-The report says `boss none` when the four-module limit leaves no room. Each entry has a chance value
-reserved for a future per-member 1-in-N mode, like the PC tool; the selection function is the only
-place that would need to change.
+The report says `boss none` when the four-module limit leaves no room. Each entry's chance value is
+now used by the per-member 1-in-N stepper described in section 15, like the PC tool; the selection
+function was the only place that needed to change.
 
 **When no pool member wins the 1-in-N roll for a row**, the fallback picks any enabled member as a
 base (not just the three basic families), with the same module/budget and heavy-model guards as a
@@ -329,10 +331,11 @@ its no-free-slot failure path used to return without restoring the flag, hiding 
 world while audio and the menu kept working. The patch restores the saved flags on that path.
 See `enemy-room-architecture-research.md` for the full room/enemy reference.
 
-Two new toggles — Bella Sisters and Verdugo — join the grid. The launcher also has a
-**Preview seed rolls** button: it runs the exact same planning step in memory and shows the report
-in a dialog, without writing the sidecar or touching app data. The written `enemies.txt` and the
-preview are byte-for-byte the same text (asserted by the rehearsal).
+Two new toggles — Bella Sisters and Verdugo — join the grid. This phase also had a read-only
+**Preview seed rolls** button, and the rehearsal asserted its text matched the written
+`enemies.txt` byte-for-byte. That button was later removed: the single **Deal enemies and show
+result** button now shows the report read back from the file it just wrote (28 Nov deal-and-show
+change).
 
 **Revert:** `git checkout feature/enemy-swap-engine` restores the previous engine; the untouched
 original is still `backup/enemy-randomizer-pre-swap`.
@@ -373,11 +376,12 @@ The launcher shows a checkbox and a **1 in N** stepper for each of the fifteen p
 ten remaining switches below as simple modifiers. (The next section replaces this with sixteen
 entries and nine modifiers.) Ratios are stored in their own `enemyRatios`
 preferences. Rows with dynamite or named event motions are left alone, counted rows keep ids inside
-0x10..0x20, one massive boss per room, four modules per room, and the preview uses the same plan.
+0x10..0x20, one El Gigante unit per room (up to two distinct heavy model IDs after the parts-pool change),
+four modules per room, and the deal dialog shows the rows actually written.
 
 **Revert:** `git checkout feature/no-ingame-cheats` restores the previous build.
 
-## 16. Phone feedback on the pool build — pending work (25 Nov 2026)
+## 16. Phone feedback on the pool build — 25 Nov 2026 (historical; resolved in section 17)
 
 The player confirmed the bosses **do** appear once their ratios are raised, but remain rarer than the
 ratio alone suggests. That is expected: a boss with an out-of-range id only fits rows the counting
@@ -411,8 +415,8 @@ The three items from §16 are now code:
    appended to the pool; deleting Mendez shifts the saved ratio for Verdugo by one slot, so the
    Verdugo and new-variant steppers may need re-setting once.
 2. **Mendez is gone** from the pool, launcher, strings and documentation. `0x34` was never a model
-   the game could show, so the entry did nothing. El Gigante is now the only massive boss, capped
-   at one per room.
+   the game could show, so the entry did nothing. El Gigante is now the only massive model, capped
+   at one dealt unit per room; the later parts-pool change allows up to two distinct heavy IDs.
 3. **Basic Ganados keep their disc weapons.** The writer used to clear every weapon bit, which made
    sickles, dynamite rows and island stun rods vanish. Rows still dealt to an ordinary family now
    keep that family's weapon bits from the disc; rows dealt to a special enemy keep only that
@@ -426,5 +430,18 @@ Verification: `python3 .harness/analysis/check_enemy_java.py` (javac clean) and
 that each variant only writes its own types, both forms can appear together, Mendez is absent,
 sickle flags survive on ordinary rows and Dynamite adds bombs). GitHub Actions run
 **45572518365** on `ci/enemy-pool-fixes` is green (commit `6c93f0fd`, artifact
-`CubeEvil4-core-debug-apk`, 24.6 MB). The APK on a phone stays at commit `b9427e5e` until the
-player installs a new one.
+`CubeEvil4-core-debug-apk`, 24.6 MB). That build was superseded by the 28 Nov work in section 10.
+
+## 18. Current build and remaining proof (29 Nov 2026)
+
+The newest installable build is CI run **46170018601** on commit `5271b101`, artifact
+`CubeEvil4-core-debug-apk` (id `15273860643`), versionCode about `12334`, signed with the project's
+permanent key. Game code is unchanged from `0bef1ae9`: patch 0259 gives the randomizer a 4x parts
+pool, and the dealer allows two distinct heavy model IDs while keeping a single El Gigante unit
+per room. The later commits changed only documentation and the CI version-code formula. Master's
+artifact is docs-only and is not an installable build.
+
+Offline checks are green. The campaign playtest verdict is still the player's: confirm the opening
+codec cutscene shows Leon, weapons and models stay present, two-heavy rooms do not crash on shotgun
+aim, and only one dealt Gigante appears. Until that report arrives, none of those observations is
+claimed as playtested.

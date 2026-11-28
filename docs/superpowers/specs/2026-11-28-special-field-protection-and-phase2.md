@@ -1,7 +1,7 @@
 # Special-field protection + remaining Phase 2 — design
 
 Date: 2026-11-28
-Status: design, awaiting approval
+Status: implemented in commit f4106f02, offline checks green; campaign playtest pending
 Scope: offline enemy randomizer, branch `feature/enemy-module-guard`
 
 ## Problem
