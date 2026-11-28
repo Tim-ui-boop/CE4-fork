@@ -44,7 +44,7 @@
 @@ -290,7 +290,7 @@
  // 3 on, except r22c), saves the game (GameSave.save) when allowed and starts the room load
  // (StageSet); Rno0 = 2.
- extern "C" int re4_disc_retail_eu(void), re4_disc_retail_jp(void); /* port: runtime/dvd.cpp */
+ extern "C" int re4_disc_retail_eu(void), re4_disc_retail_jp(void), re4_randomizer_enemy_active(void); /* port: runtime/dvd.cpp, enemy_sidecar.cpp; patch 0259 */
 -extern "C" int re4_disc_retail(void); /* port (patch 0187) */
 +extern "C" int re4_disc_retail(void); extern "C" int re4_randomizer_config_int(const char* key, int fallback); /* port (patch 0187, 0264) */
  
