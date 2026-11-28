@@ -762,8 +762,13 @@ final class EnemyShuffle {
           : (flag & ~WEAPON_MASK)
               | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
       putU16(out, at + HP, pick.hp);
-      putU8(out, at + SET, 0);
-      allow(allowed, no, A_ID | A_TYPE | A_FLAG | A_HP | A_SET);
+      // r11c's nine attackers use set 0x1D/0x21 to route into the cabin. Zeroing it froze the
+      // siege; keep the disc value for those rows and do not claim the SET byte as writable.
+      boolean cabinAttacker = room == 0x11C && no >= 0xC9 && no <= 0xD1;
+      if (!cabinAttacker) putU8(out, at + SET, 0);
+      allow(allowed, no, cabinAttacker
+          ? A_ID | A_TYPE | A_FLAG | A_HP
+          : A_ID | A_TYPE | A_FLAG | A_HP | A_SET);
       logRow(detail, src, out, at, room, no, "DEALT_" + pick.name
           + (scriptGanado ? "_SCRIPT_GANADO" : "") + (counted ? "_COUNTED" : ""));
       boolean newKind = !kinds.contains(chosen);

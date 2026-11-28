@@ -49,8 +49,8 @@ KEEP_ROWS = {
     0x103: {0x56},
     # Luis's own actor in the cabin siege: id 0x13, special TYPE 0x06 (outside the villager
     # variants {0,1,3,4}). The 40-kill gate drives it through Ganado-only work fields, so keep
-    # this one row byte-exact. The nine attackers 0xC9..0xD1 have ordinary types and are safe
-    # for appearance-only changes under EnemyShuffle's special-type guard.
+    # this one row byte-exact. The nine attackers 0xC9..0xD1 are SPAWN below; the dealer keeps
+    # their vanilla set (0x1D/0x21) so they still walk into the cabin.
     0x11c: {0xC8},
 }
 # Per-row call-site names found by scan(), emitted as EnemyRooms.USE for the debug report.
@@ -65,6 +65,9 @@ COUNT_CALL = re.compile(r"\b(?:SceCountEmAlive|SceDestroyEm)\s*\(([^)]*)\)")
 SPAWN = {
     0x117: {0x50, 0x51},          # church interior, after Ashley is found
     0x118: set(range(0x79, 0x80)),  # church in the storm, after Ashley is found
+    # Luis cabin siege: the nine attackers are spawned by setEm and their set drives the
+    # cabin-route flags (em10.cpp:2909-2913). The dealer preserves that set for these rows.
+    0x11c: set(range(0xC9, 0xD2)),
     # r100's script-spawned rows (src/st1/r100.cpp): the horde (W->ems 3,4,5,0x12,0x13,0x26,0x27),
     # the house Ganado (0x25) and the after-state rows of r100_trap_set. Rows 6,7,8 (setEvtMotion
     # hard-casts them to cEmGanado) and row 9 (the story dog) stay DRIVEN/KEEP instead.
