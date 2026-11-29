@@ -108,3 +108,10 @@ The main loop `GameTask()` (`src/game/game.cpp:214-234`) dispatches `pG->Rno0`: 
 3. **`room_id_prev`-dependent room init**: Scripts like `r11b.cpp:115,146` and elevator rooms (`r225`, `r226`, `r318`, `r31a`) branch on `pG->room_id_prev` to pick spawn geometry or arrival cutscenes. Rewiring incoming doors changes `room_id_prev`.
 4. **Monotonic `.esl` loading (`readEmList`, `src/game/stage.cpp:235-239`)**: Jumping backward from a later stage/chapter (e.g., Stage 3 `em_list_no = 6/7`) into Stage 1 (`no = 0/1`) will **not reload the earlier ESL**, leaving the wrong enemy list in `pG->Em_list` unless patched in C++.
 5. **Disc-boundary & Ashley checks**: Crossing Stage 1/2 ↔ Stage 3 triggers `Dvd.DiscChange()` unless `DBG_SINGLE_DISK` is set (`game.cpp:327-343`). Carrying Ashley into rooms not designed for her, or entering Ashley-gated rooms (`r208`, etc.) without her, can softlock or be blocked by `CheckDoorJumpWithAshley()` (disabled in CE4 by patch `0240` while `randomizer/doors.active` exists).
+
+---
+
+### CE4 Port & PC `DoorRandomizerData` Notes (2026-11-30 Audit)
+
+- **`cDvd::DiscChange()` on Android CE4 (`runtime/dvd.cpp:1015`)**: `DVDChangeDiskAsync` switches Disc 1 ↔ Disc 2 silently and instantaneously (`kStateEnd`). Do **not** suppress `cDvd::DiscChange()` during cross-stage door randomization; Stage 3 `.das` room archives only exist on Disc 2 and Stage 1/2 `.das` archives only exist on Disc 1.
+- **Disconnected unlocked door components & PC room taxonomy**: The 89 retail-verified unlocked bidirectional door pairs span 8 disconnected progression components (including Ashley's solo `r20d/r20e`) and overlap 30+ rooms classified in `Rnd_April_11_B/Tools/DoorRandomizerData/` as `TwoDoorOneWayRooms`, `NeedKey`, `NeedAshley`, `Special`, or `SecondaryOnlyOneWayRooms`. Unrestricted cross-component pair swaps strand campaign progression and key items; degree-preserving whole-room bijections across verified open, key-free, script-free `RegularRooms` (`{r103, r107, r10a, r20f, r30e, r317, r321}`, `{r109, r119, r20c, r31d}`, `{r212, r216}`) preserve 100% 106-room campaign isomorphism with zero one-way traps.

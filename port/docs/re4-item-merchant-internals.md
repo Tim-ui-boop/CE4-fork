@@ -172,3 +172,12 @@ All item types, default pickup counts (`defNum` when `get(id, 0)` is called), an
 4. **Merchant stock, prices & tune-ups**: Live in compiled `src/game/merchant.cpp`; offline `.ita` patching cannot change them (requires a C++ hook/config patch in CE4).
 5. **Ashley inventory isolation (`m_char = 1`)**: Key items needed by Ashley (`0x1D` in `r20e`) must be obtainable during her segment; Leon's items found by Ashley only transfer after `r206.cpp:215` (`ItemMgr.takeOver()`, `item.cpp:3003-3061`), and transferred case items land on `board = 0` (deleted if not moved into the case).
 6. **Dynamic drops (`RandomItemCk`)**: Hardcoded in `src/game/em_sub.cpp` (though `.ita` can replace container `0x1001`/`0x1002` with concrete item IDs).
+
+---
+
+### CE4 Port-Specific Notes (2026-11-30 Audit)
+
+- **Retail-disc `MerchantRoomInit()` early return (`patch 0187`)**: On retail US/EU/JP GameCube discs (`re4_disc_retail() != 0`), `MerchantRoomInit()` calls `merchantRoomInitRetail()` and returns immediately before the prototype/debug code path. Any C++ merchant stock or tune-up hook must run on the retail path as well, and must be idempotent (`stockDataAddOnce` / `levelDataAddQuiet`) because `MerchantRoomInit()` executes on every room transition.
+- **Tactical Vest vs Village Treasure Map IDs**: Tactical Vest is `0xFE` (`g_item_price_tbl` `6000 * 10`); `0xA9` is the Village Treasure Map.
+- **Starting Briefcase `PutInCase` board size**: `PutInCase(id, num, size)` takes `size = caseId - 0x7C` (`0..3` for S/M/L/XL); items should be inserted largest-area-first to match greedy 2D packing.
+- **Once-per-room `.ita` marking & `EmSetDropItem` routing**: `sceAtSetItem()` runs at room load and re-runs when containers (`waiting_type == 2`) or enemy drops (`waiting_type == 1`) trigger; mark `SCE_AT_UNIT::pad2[0]` (e.g., bit `0x40`, distinct from `cheats.cpp`'s `0xA5`) so items never double-roll. Synthesized drops for `pEm->Item_id == 0` must run in the `RandomItemSet()` (`else`) branch of `EmSetDropItem()`, never the `Item_id != 0` ITA-linked branch (which checks and sets `Item_flg` / `Auto_item_flg`).
