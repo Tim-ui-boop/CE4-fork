@@ -116,6 +116,7 @@ void ensureLoaded(int force)
     g_last_size = (long)st.st_size;
     g_loaded = 1;
     parseBuffer();
+    re4_log("randomizer: loaded %s (%d entries)", path, g_count);
 }
 
 const char* findValue(const char* key)

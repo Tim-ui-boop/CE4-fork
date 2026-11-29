@@ -1,11 +1,16 @@
 /* True Randomizer Stage 3: Item & Enemy-Drop runtime sidecar.
  *
  * Reads <data>/randomizer/items.txt (explicit room-ITA and enemy-drop overrides
- * written by ItemShuffle.java after progression verification) and applies:
- *   1. Explicit key-item / weapon / supply overrides for (room_id, area_no).
- *   2. Crate-snake (0x1000) replacement when items_replace_snakes=1.
- *   3. Deterministic supply-pool randomization for non-key, non-file pickups.
- *   4. PC-style enemy-drop synthesis (Exclusions.txt rules) in EmSetDropItem.
+ * written by ItemShuffle.java from verified live ESL slots) and applies:
+ *   1. Once-per-room-load marking via SCE_AT_UNIT pad2[0] bit 0x40 (coexists with
+ *      cheats.cpp kMark 0xA5) so re-triggered crate/enemy items never double-roll.
+ *   2. Explicit overrides for (room_id, area_no) from items.txt.
+ *   3. Crate-snake (0x1000) replacement when items_replace_snakes=1.
+ *   4. Deterministic supply/treasure/container-drop (0x1001..0x1005) randomization
+ *      for non-key, non-file, non-script items. Never touches Ashley's segment
+ *      (pl_type == 1) or Extra modes (Mercenaries / Assignment Ada).
+ *   5. PC-style enemy-drop synthesis (Exclusions.txt rules) in EmSetDropItem's
+ *      random-drop branch so ITA item flags are never corrupted.
  *
  * Zero heap allocations; all override tables live in fixed static arrays.
  */
@@ -41,15 +46,16 @@ struct SupplyPick {
     unsigned short num;
 };
 
-// Safe, piece_info[]-verified GameCube supplies, ammo, healing, grenades, and gems.
+// Safe, piece_info[]-verified GameCube supplies, ammo, healing, grenades, pesetas, and non-script gems.
+// Peseta multipliers (src/game/item.cpp:1866): 0x78 = num*10, 0x79 = num*100, 0x71 = num*1000.
 const SupplyPick kSupplyPool[] = {
-    {0x04, 15}, // Handgun Ammo
-    {0x04, 25}, // Handgun Ammo
-    {0x18, 10}, // Shotgun Shells
-    {0x07, 5},  // Rifle Ammo
-    {0x20, 50}, // TMP Ammo
-    {0x00, 5},  // Magnum Ammo
-    {0x46, 3},  // Mine Darts
+    {0x04, 15}, // Handgun Ammo x15
+    {0x04, 25}, // Handgun Ammo x25
+    {0x18, 10}, // Shotgun Shells x10
+    {0x07, 5},  // Rifle Ammo x5
+    {0x20, 50}, // TMP Ammo x50
+    {0x00, 5},  // Magnum Ammo x5
+    {0x46, 3},  // Mine Darts x3
     {0x06, 1},  // Green Herb
     {0x19, 1},  // Red Herb
     {0x1C, 1},  // Yellow Herb
@@ -126,16 +132,37 @@ void ensureLoaded(void)
     g_last_mtime = (long)st.st_mtime;
     g_last_size = (long)st.st_size;
     g_loaded = 1;
+    re4_log("randomizer: loaded %s (%d item/drop overrides)", path, g_ovr_count);
 }
 
-// Returns true for ordinary world supplies/ammo/healing/grenades/pesetas/gems that are safe to swap
-// without disturbing key items, files, weapons, or weapon parts.
+// Rooms whose C++ scripts call SceAtItemModelPtr(0x80+idx)->... directly.
+// Leaving free-standing (waiting_type==0) items alone in these rooms guarantees
+// no script ever dereferences a null pModel when a replacement isn't in the room's ITM.
+bool hasItemModelPtrScript(int room_id)
+{
+    switch (room_id) {
+    case 0x101: case 0x104: case 0x108: case 0x118:
+    case 0x201: case 0x207: case 0x209: case 0x20B:
+    case 0x20D: case 0x20E: case 0x222:
+    case 0x307: case 0x308: case 0x316: case 0x326:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Returns true for ordinary world supplies, ammo, healing, grenades, pesetas, safe non-script
+// gems, and dynamic container drops (0x1001..0x1005). Never matches key items, files, maps,
+// weapons, weapon parts, or script-checked treasures (0x89, 0x8A, 0xA2).
 bool isRandomizableSupply(unsigned short id)
 {
     switch (id) {
     case 0x00: case 0x01: case 0x02: case 0x04: case 0x05: case 0x06:
-    case 0x07: case 0x0E: case 0x18: case 0x19: case 0x1C: case 0x20:
-    case 0x46: case 0x56: case 0x57: case 0x5F: case 0x78: case 0x79:
+    case 0x07: case 0x08: case 0x09: case 0x0A: case 0x0E: case 0x12:
+    case 0x13: case 0x14: case 0x15: case 0x16: case 0x18: case 0x19:
+    case 0x1C: case 0x20: case 0x46: case 0x56: case 0x57: case 0x5F:
+    case 0x71: case 0x78: case 0x79: case 0xA8:
+    case 0x1001: case 0x1002: case 0x1003: case 0x1004: case 0x1005:
         return true;
     default:
         return false;
@@ -156,28 +183,36 @@ bool enemyDropAllowed(int em_id, int em_type)
 
 }  // namespace
 
-extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id,
-    unsigned short* item_num, unsigned char* eff_type)
+extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no,
+    int waiting_type, int ctrl_flag, unsigned char* mark_byte,
+    unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type)
 {
     if (!item_id || !item_num) return;
+    if (pl_type == 1 || omake != 0) return; // never touch Ashley's segment or Mercenaries/Ada
     if (re4_randomizer_config_int("items", 0) == 0) return;
+    // Mark each ITA record once per room load (bit 0x40; cheats.cpp uses 0xA5 which has 0x40 clear).
+    if (mark_byte) {
+        if ((*mark_byte & 0x40) != 0) return;
+        *mark_byte |= 0x40;
+    }
     ensureLoaded();
 
-    // 1. Explicit progression-verified override from items.txt (e.g. key items / weapons).
+    // 1. Explicit override from items.txt for (room_id, area_no).
     for (int i = 0; i < g_ovr_count; i++) {
         if (g_ovr[i].kind == 0 && g_ovr[i].room == (unsigned short)room_id
             && g_ovr[i].index == (unsigned short)area_no) {
             *item_id = g_ovr[i].item_id;
             *item_num = g_ovr[i].item_num;
-            if (eff_type) *eff_type = 6; // auto-resolve glow color
+            if (eff_type) *eff_type = 6; // auto-select item effect beam color
             return;
         }
     }
 
-    // 2. Crate-snake replacement (0x1000 -> randomized supply) when enabled.
     unsigned short cur = *item_id;
     unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
     int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
+
+    // 2. Crate-snake (0x1000) replacement inside breakable containers (waiting_type == 2).
     if (cur == 0x1000 && re4_randomizer_config_int("items_replace_snakes", 1) != 0) {
         int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
                             ^ (unsigned long long)area_no ^ 0x51A4EULL) % (unsigned long long)poolN);
@@ -187,7 +222,15 @@ extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned 
         return;
     }
 
-    // 3. Ordinary world supply randomization (never touches key items, files, or unknown IDs).
+    // 3. Protect hanging/shoot-down/special-trigger items (ctrl_flag 0x10/0x40/0x80) and
+    //    free-standing items in rooms whose scripts dereference SceAtItemModelPtr().
+    if (waiting_type == 0) {
+        if ((ctrl_flag & 0xD0) != 0) return;
+        if (hasItemModelPtrScript(room_id)) return;
+    }
+
+    // 4. Ordinary world supplies, safe gems, and dynamic crate/barrel drops (0x1001..0x1005).
+    //    Never touches key items, files, maps, weapons, weapon parts, or script-checked treasures.
     if (isRandomizableSupply(cur)) {
         int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
                             ^ (unsigned long long)area_no ^ 0x17A01ULL) % (unsigned long long)poolN);
@@ -206,7 +249,7 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
     if (!enemyDropAllowed(em_id, em_type)) return 0;
     ensureLoaded();
 
-    // 1. Explicit enemy-drop override from items.txt (e.g. enemy-held key item or weapon).
+    // 1. Explicit enemy-drop override from items.txt (verified live non-scripted ESL slot).
     for (int i = 0; i < g_ovr_count; i++) {
         if (g_ovr[i].kind == 1 && g_ovr[i].room == (unsigned short)room_id
             && g_ovr[i].index == (unsigned short)emset_no) {

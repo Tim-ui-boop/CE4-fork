@@ -1,57 +1,186 @@
 # True Randomizer Stage 2 (patch 0262): Merchant randomizer.
+# Applies on all MerchantRoomInit paths (retail, cleared-game, and debug) with
+# idempotent stockDataAddOnce / levelDataAddQuiet so room transitions never
+# duplicate stock, restock bought items, or clobber isNew flags.
 --- a/src/game/merchant.cpp
 +++ b/src/game/merchant.cpp
-@@ -6,6 +6,10 @@
- #include "item.h"
+@@ -7,6 +7,11 @@
  #include "room_data.h"
  #include "merchant.h"
-+
+ 
++extern "C" void re4_log(const char* fmt, ...);
 +extern "C" int re4_randomizer_config_int(const char* key, int fallback);
 +extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 +extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
- 
++
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
-@@ -1402,6 +1406,38 @@
+ #define LEVEL_MAX 32
+@@ -1190,15 +1195,147 @@
+     }
+ }
+ 
++static void stockDataAddOnce(MERCHANT_DATA* d, StockEntry* tbl)
++{
++    for (; tbl->id != 0xFFFF; tbl++) {
++        StockEntry* s = d->stock.e;
++        int found = 0;
++        for (int i = 0; i < STOCK_MAX; i++, s++) {
++            if (s->id == 0xFFFF) break;
++            if (s->id == tbl->id) {
++                found = 1;
++                break;
++            }
++        }
++        if (!found) {
++            s = d->stock.e;
++            for (int i = 0; i < STOCK_MAX; i++, s++) {
++                if (s->id == 0xFFFF) {
++                    s->id = tbl->id;
++                    s->num = 0;
++                    add_stock(s, tbl);
++                    s->isNew = 1;
++                    break;
++                }
++            }
++        }
++    }
++}
++
++static void levelDataAddQuiet(MERCHANT_DATA* d, LevelEntry* tbl)
++{
++    for (; tbl->id != 0xFFFF; tbl++) {
++        LevelEntry* l = d->level.e;
++        int found = 0;
++        for (int i = 0; i < LEVEL_MAX; i++, l++) {
++            if (l->id == 0xFFFF) break;
++            if (l->id == tbl->id) {
++                for (int j = 0; j < 4; j++) {
++                    if (l->lv[j] < tbl->lv[j]) {
++                        l->lv[j] = tbl->lv[j];
++                        l->isNew = 1;
++                    }
++                }
++                found = 1;
++                break;
++            }
++        }
++        if (!found) {
++            l = d->level.e;
++            for (int i = 0; i < LEVEL_MAX; i++, l++) {
++                if (l->id == 0xFFFF) {
++                    l->id = tbl->id;
++                    for (int j = 0; j < 4; j++) l->lv[j] = tbl->lv[j];
++                    l->isNew = 1;
++                    break;
++                }
++            }
++        }
++    }
++}
++
++static void merchantApplyRandomizerConfig()
++{
++    if (re4_randomizer_config_int("merchant", 0) == 0) return;
++    int fullShop = re4_randomizer_config_int("merchant_full_shop", 0);
++    int earlyTune = re4_randomizer_config_int("merchant_early_tune", 0);
++    static int loggedSeed = -1;
++    int curSeed = re4_randomizer_config_int("seed", 1);
++    if (loggedSeed != curSeed) {
++        loggedSeed = curSeed;
++        re4_log("randomizer: merchant active (seed=%d full=%d early=%d)", curSeed, fullShop, earlyTune);
++    }
++    if (fullShop != 0) {
++        stockDataAddOnce(merchantData, stock_r104);
++        stockDataAddOnce(merchantData, stock_r102);
++        stockDataAddOnce(merchantData, stock_r10d);
++        stockDataAddOnce(merchantData, stock_r10f);
++        stockDataAddOnce(merchantData, stock_r112);
++        stockDataAddOnce(merchantData, stock_r10e_day);
++        stockDataAddOnce(merchantData, stock_r10e_night);
++        stockDataAddOnce(merchantData, stock_2st_first);
++        stockDataAddOnce(merchantData, stock_r20f);
++        stockDataAddOnce(merchantData, stock_r229);
++        stockDataAddOnce(merchantData, stock_r301);
++        stockDataAddOnce(merchantData, stock_r305);
++        stockDataAddOnce(merchantData, stock_3st_general);
++        levelDataAddQuiet(merchantData, level_r329);
++        return;
++    }
++    StockEntry randoStock[17];
++    int sc = 0;
++    for (int k = 0; k < 16; k++) {
++        int sid = re4_randomizer_config_int_idx("merchant_stock_", k, 0);
++        if (sid <= 0 || sid >= 0x1000) continue;
++        randoStock[sc].id = (u16) sid;
++        randoStock[sc].num = (s16) re4_randomizer_config_int_idx("merchant_stock_num_", k, 1);
++        randoStock[sc].isNew = 1;
++        randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
++        sc++;
++    }
++    if (sc > 0) {
++        randoStock[sc].id = 0xFFFF;
++        randoStock[sc].num = 0;
++        randoStock[sc].isNew = 0;
++        randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
++        stockDataAddOnce(merchantData, randoStock);
++    }
++    if (earlyTune != 0) {
++        levelDataAddQuiet(merchantData, level_first);
++        levelDataAddQuiet(merchantData, level_styer);
++        levelDataAddQuiet(merchantData, level_r112);
++        levelDataAddQuiet(merchantData, level_r200);
++        levelDataAddQuiet(merchantData, level_r214);
++        levelDataAddQuiet(merchantData, level_r301);
++    } else if (sc > 0) {
++        // Ensure any bonus weapon rolled into early stock has at least tier-1 tune-ups unlocked.
++        LevelEntry baseLv[17];
++        int lc = 0;
++        for (int i = 0; i < sc; i++) {
++            if (itemType(randoStock[i].id) == 1) {
++                baseLv[lc].id = randoStock[i].id;
++                baseLv[lc].lv[0] = 2; baseLv[lc].lv[1] = 2; baseLv[lc].lv[2] = 2; baseLv[lc].lv[3] = 2;
++                baseLv[lc].isNew = 1; baseLv[lc].pad_7 = 0;
++                lc++;
++            }
++        }
++        if (lc > 0) {
++            baseLv[lc].id = 0xFFFF;
++            levelDataAddQuiet(merchantData, baseLv);
++        }
++    }
++}
++
+ // Room entry: builds the merchant's stock for the current room. A cleared game only adds the unlock
+ // extras (Handcannon, Chicago Typewriter). Otherwise each stage table is added the first time its
+ // room is passed (RoomData.checkPassed).
+ void MerchantRoomInit()
+ {
+     /* PORT (patch 0187): the retail discs' merchant (prices, tune prices, stock rules) */
+     merchantReleaseData();
+     if (re4_disc_retail()) {
+         merchantRoomInitRetail();
++        merchantApplyRandomizerConfig();
+         return;
+     }
+     if (pG->game_cnt != 0) {
+@@ -1211,6 +1348,7 @@
+             stockDataAdd(merchantData, stock_ext_tompson);
+         }
+         merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
++        merchantApplyRandomizerConfig();
+         return;
+     }
+     merchantChar.setChar(0, 0, 0, 0, 0);
+@@ -1402,6 +1540,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
-+    if (re4_randomizer_config_int("merchant", 0) != 0) {
-+        if (re4_randomizer_config_int("merchant_full_shop", 0) != 0) {
-+            merchant_stage1_full();
-+            merchant_stage2_full();
-+            merchant_stage3_full();
-+        } else if (re4_randomizer_config_int("merchant_early_tune", 0) != 0) {
-+            levelDataAdd(merchantData, level_first);
-+            levelDataAdd(merchantData, level_styer);
-+            levelDataAdd(merchantData, level_r112);
-+            levelDataAdd(merchantData, level_r200);
-+            levelDataAdd(merchantData, level_r214);
-+            levelDataAdd(merchantData, level_r301);
-+        }
-+        StockEntry randoStock[17];
-+        int sc = 0;
-+        for (int k = 0; k < 16; k++) {
-+            int sid = re4_randomizer_config_int_idx("merchant_stock_", k, 0);
-+            if (sid <= 0 || sid >= 0x1000) continue;
-+            randoStock[sc].id = (u16) sid;
-+            randoStock[sc].num = (s16) re4_randomizer_config_int_idx("merchant_stock_num_", k, 1);
-+            randoStock[sc].isNew = 1;
-+            randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
-+            sc++;
-+        }
-+        if (sc > 0) {
-+            randoStock[sc].id = 0xFFFF;
-+            randoStock[sc].num = 0;
-+            randoStock[sc].isNew = 0;
-+            randoStock[sc].pad_5[0] = randoStock[sc].pad_5[1] = randoStock[sc].pad_5[2] = 0;
-+            stockDataAdd(merchantData, randoStock);
-+        }
-+    }
++    merchantApplyRandomizerConfig();
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2258,11 @@
+@@ -2222,7 +2361,11 @@
              }
          }
      }
@@ -64,7 +193,7 @@
  }
  
  // Pieces per purchase of `id`.
-@@ -2400,7 +2440,11 @@
+@@ -2400,7 +2543,11 @@
              break;
          }
      }

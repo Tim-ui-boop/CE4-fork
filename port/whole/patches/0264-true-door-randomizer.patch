@@ -1,11 +1,15 @@
 # True Randomizer Stage 4 (patch 0264): Door randomizer override, Ashley door bypass,
-# backward ESL reload on cross-stage jumps, and cross-disc prompt bypass.
+# and backward ESL reload on cross-stage jumps.
+# Note: cDvd::DiscChange is intentionally kept active because DVDChangeDiskAsync swaps
+# Disc 1 <-> Disc 2 silently on Android when crossing Stage 1/2 <-> Stage 3.
 --- a/src/game/sce_at.cpp
 +++ b/src/game/sce_at.cpp
-@@ -58,6 +58,7 @@
+@@ -57,7 +57,8 @@
+ /* port (patch 0218): the cheat "Random items" (runtime/cheats.cpp) */
  extern "C" void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work);
  extern "C" int re4_randomizer_config_int(const char* key, int fallback);
- extern "C" void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
+-extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no, int waiting_type, int ctrl_flag, unsigned char* mark_byte, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
++extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no, int waiting_type, int ctrl_flag, unsigned char* mark_byte, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
 +extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
  
  // Scenario trigger areas: the room's AEV (areas) and ITA (items) records plus the areas created at
@@ -48,23 +52,3 @@
              (DbgFlagChk(g, DBG_ROOMJMP) && g->em_list_no != no)) {
              name = getEmListName(no);
              pG->em_list_no = no;
---- a/src/game/game.cpp
-+++ b/src/game/game.cpp
-@@ -290,7 +290,7 @@
- // 3 on, except r22c), saves the game (GameSave.save) when allowed and starts the room load
- // (StageSet); Rno0 = 2.
- extern "C" int re4_disc_retail_eu(void), re4_disc_retail_jp(void), re4_randomizer_enemy_active(void); /* port: runtime/dvd.cpp, enemy_sidecar.cpp; patch 0259 */
--extern "C" int re4_disc_retail(void); /* port (patch 0187) */
-+extern "C" int re4_disc_retail(void); extern "C" int re4_randomizer_config_int(const char* key, int fallback); /* port (patch 0187, 0264) */
- 
- void gameStageInit()
- {
-@@ -336,7 +336,7 @@
-             }
-         }
-     }
--    if (!DbgFlagChk(pG, DBG_SINGLE_DISK)) {
-+    if (!DbgFlagChk(pG, DBG_SINGLE_DISK) && re4_randomizer_config_int("doors", 0) == 0) {
-         switch (pG->stage_no) {
-         case 0:
-             break;

@@ -26,8 +26,9 @@ int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 int re4_randomizer_config_str(const char* key, char* out, int out_size);
 int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
 /* Stage 3 Item & Enemy-Drop randomizer (runtime/randomizer_items.cpp). */
-void re4_randomizer_item_override(int room_id, int area_no, unsigned short* item_id,
-    unsigned short* item_num, unsigned char* eff_type);
+void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no,
+    int waiting_type, int ctrl_flag, unsigned char* mark_byte,
+    unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
 int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
     unsigned short* out_id, unsigned short* out_num);
 /* Stage 4 Door & Room randomizer (runtime/randomizer_doors.cpp). */

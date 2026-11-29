@@ -476,7 +476,7 @@ final class EnemyShuffle {
       deleteTree(stage);
       writeAll(logFile(dataRoot), p.report.getBytes(StandardCharsets.UTF_8));
       writeAll(debugFile(dataRoot), p.detail.toString().getBytes(StandardCharsets.UTF_8));
-      writeConfigAndSeedLog(dataRoot, seed, options, options2, cfg, p.report);
+      writeConfigAndSeedLog(dataRoot, discFiles, seed, options, options2, cfg, p.report);
       logSetting(dataRoot, "DEAL seed=" + seed + " preset=" + cfg.preset
           + " options=0x" + Integer.toHexString(options)
           + " options2=0x" + Integer.toHexString(options2)
@@ -547,10 +547,10 @@ final class EnemyShuffle {
    * A row the script owns keeps its id, hp, set, position and room. Only the look and non-weapon
    * extras may change. A TYPE outside the pool's variants is story-specific and is kept too.
    */
-  private static void writeConfigAndSeedLog(File dataRoot, long seed, int options, int options2,
-      PcSettings cfg, String report) throws IOException {
+  private static void writeConfigAndSeedLog(File dataRoot, File discFiles, long seed, int options,
+      int options2, PcSettings cfg, String report) throws IOException {
     StringBuilder c = new StringBuilder();
-    c.append("# True Randomizer shared config (Stage 2)\n");
+    c.append("# True Randomizer shared config (Stages 1-4)\n");
     c.append("seed=").append(seed).append('\n');
     c.append("preset=").append(cfg.preset).append('\n');
     c.append("enemies=1\n");
@@ -566,7 +566,7 @@ final class EnemyShuffle {
     } else {
       c.append("briefcase=0\n");
     }
-    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items) : null;
+    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, discFiles) : null;
     if (iDeal != null) {
       ItemShuffle.appendConfig(c, iDeal);
       File itf = ItemShuffle.itemsFile(dataRoot);

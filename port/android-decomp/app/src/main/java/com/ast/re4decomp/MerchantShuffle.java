@@ -8,8 +8,8 @@ import java.util.Locale;
  * Merchant Randomizer (True Randomizer Stage 2).
  *
  * <p>Deterministically generates shop price multipliers, tune-up price multipliers,
- * early tune-up unlock flags, and randomized bonus stock items written into
- * randomizer/config.txt for patch 0262 (src/game/merchant.cpp).
+ * early tune-up unlock flags, and randomized bonus stock items (5 weapons + 3 gear/supplies)
+ * written into randomizer/config.txt for patch 0262 (src/game/merchant.cpp).
  */
 final class MerchantShuffle {
   static final class Options {
@@ -38,8 +38,8 @@ final class MerchantShuffle {
     final List<StockItem> extraStock = new ArrayList<>();
   }
 
-  // Valid GameCube shoppable weapons, parts, cases, and supplies (verified in merchant.cpp).
-  private static final StockItem[] STOCK_POOL = {
+  // Verified GameCube shoppable firearms (all present in g_item_price_tbl & level_price).
+  private static final StockItem[] WEAPON_POOL = {
     new StockItem(0x21, 1, "Punisher"),
     new StockItem(0x25, 1, "Red9"),
     new StockItem(0x27, 1, "Blacktail"),
@@ -54,6 +54,10 @@ final class MerchantShuffle {
     new StockItem(0x2A, 1, "Killer7"),
     new StockItem(0x36, 1, "Mine Thrower"),
     new StockItem(0x35, 1, "Rocket Launcher"),
+  };
+
+  // Verified GameCube shoppable parts, cases, armor (0xFE = Tactical Vest), and supplies.
+  private static final StockItem[] GEAR_POOL = {
     new StockItem(0x42, 1, "Red9 Stock"),
     new StockItem(0x43, 1, "TMP Stock"),
     new StockItem(0x44, 1, "Rifle Scope"),
@@ -62,8 +66,8 @@ final class MerchantShuffle {
     new StockItem(0x7D, 1, "Attache Case M"),
     new StockItem(0x7E, 1, "Attache Case L"),
     new StockItem(0x7F, 1, "Attache Case XL"),
-    new StockItem(0xA9, 1, "Tactical Vest"),
-    new StockItem(0x05, -1, "First Aid Spray"),
+    new StockItem(0xFE, 1, "Tactical Vest"),
+    new StockItem(0x05, 3, "First Aid Spray x3"),
   };
 
   private static long mix(long x) {
@@ -85,12 +89,17 @@ final class MerchantShuffle {
     d.earlyTune = o.earlyTune;
     d.fullShop = o.fullShop;
     if (o.shuffleStock && !o.fullShop) {
-      // Deterministically pick 8 unique bonus stock items for early Merchant variety.
-      List<StockItem> bag = new ArrayList<>();
-      for (StockItem s : STOCK_POOL) bag.add(s);
-      for (int i = 0; i < 8 && !bag.isEmpty(); i++) {
-        int idx = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 200) * 0x85EBCA6BL), bag.size());
-        d.extraStock.add(bag.remove(idx));
+      List<StockItem> wBag = new ArrayList<>();
+      for (StockItem s : WEAPON_POOL) wBag.add(s);
+      for (int i = 0; i < 5 && !wBag.isEmpty(); i++) {
+        int idx = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 200) * 0x85EBCA6BL), wBag.size());
+        d.extraStock.add(wBag.remove(idx));
+      }
+      List<StockItem> gBag = new ArrayList<>();
+      for (StockItem s : GEAR_POOL) gBag.add(s);
+      for (int i = 0; i < 3 && !gBag.isEmpty(); i++) {
+        int idx = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 240) * 0x85EBCA6BL), gBag.size());
+        d.extraStock.add(gBag.remove(idx));
       }
     }
     return d;

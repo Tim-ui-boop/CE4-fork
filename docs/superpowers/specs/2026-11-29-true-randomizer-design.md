@@ -109,3 +109,23 @@ The following engineering calls are settled in this spec (please tell me if you 
 2. **Intercept `.ita` / `.aev` at `SceAtInit` in C++** rather than repacking multi-megabyte `.das` archives on the phone — faster seed generation, tiny storage footprint, and zero Yz2 compression bugs.
 3. **Verify every stage offline** with automated Python/Java tests (`javac`, seed stress tests, reachability/grid-packing proofs, `whole_prepare.py` patch checks) before every push to GitHub Actions.
 4. **Keep `master` docs-only**; never install APKs on your phone.
+
+---
+
+## 6. Playtest Root-Cause Audit & Engine Findings (2026-11-30)
+
+1. **Merchant on Retail Discs (`patch 0187` + `patch 0262`)**:
+   - Patch `0187` returns early at the top of `MerchantRoomInit()` whenever `re4_disc_retail()` is true (`merchantRoomInitRetail()`). Hooking only the tail of `MerchantRoomInit()` never runs on retail US/EU/JP discs.
+   - `MerchantRoomInit()` runs on every room entry, so randomizer stock/level injection must use idempotent `stockDataAddOnce` / `levelDataAddQuiet` helpers rather than `stockDataAdd` (which would increment consumables, restock sold-out items, and clobber `isNew` flags on every room transition).
+   - Tactical Vest is `0xFE` (`0xA9` is Village Treasure Map).
+2. **Starting Briefcase Case Size (`patch 0261`)**:
+   - `PutInCase(id, num, size)` takes `size = caseId - 0x7C` (`0..3` for S/M/L/XL) and items must be inserted largest-area-first to match greedy 2D packing.
+3. **Items & Enemy Drops (`patch 0263`)**:
+   - `sceAtSetItem()` runs on room load and again when breakable containers (`waiting_type == 2`) or enemy drops (`waiting_type == 1`) trigger; each ITA record must be marked once per room load (`SCE_AT_UNIT::pad2[0]` bit `0x40`, coexisting with `cheats.cpp`'s `0xA5`).
+   - Dynamic container drops (`0x1001..0x1005`, 188 records across GC rooms) must be included in world supply randomization; free-standing items in the 15 `SceAtItemModelPtr` rooms and Ashley's `pl_type == 1` segment must be left untouched.
+   - Ground items whose 3D model is absent from the local room `ITM` pack should use `sceAtCheckItemEffectCol(id)` light pillars rather than spawning `CORE_DUMMY_BIN` objects (which consume fixed `CNS` `PartsMgr`/`ModInfoMgr` slots).
+   - Synthesized enemy drops for `pEm->Item_id == 0` must run in the `RandomItemSet` (`else`) branch of `EmSetDropItem()`, never the `Item_id != 0` ITA-linked branch (which checks/sets `Item_flg` / `Auto_item_flg`), and explicit `DROP` overrides must target verified live (`be_flag & 1`) ESL indices from the disc.
+4. **Doors & Cross-Disc Swaps (`patch 0264` + `DoorShuffle.java`)**:
+   - On Android CE4, `DVDChangeDiskAsync` (`runtime/dvd.cpp`) swaps Disc 1 ↔ Disc 2 silently and instantaneously. Suppressing `cDvd::DiscChange()` in `gameStageInit()` broke every Stage 1/2 ↔ Stage 3 door transition because Stage 3 `.das` archives only exist on Disc 2.
+   - Unlocked bidirectional doors in `DoorCatalog` form 8 disconnected components (including Ashley's solo `r20d/r20e`) and include 30+ rooms classified by PC `DoorRandomizerData` as `TwoDoorOneWayRooms`, `NeedKey`, `NeedAshley`, or `Special`. Unrestricted cross-component pair swaps strand campaign progression and keys.
+   - Applying degree-preserving whole-room bijections across verified open, key-free, script-free `RegularRooms` (`{r103, r107, r10a, r20f, r30e, r317, r321}` + `{r109, r119, r20c, r31d}` + `{r212, r216}`) keeps the entire 106-room GC campaign strictly graph-isomorphic to vanilla with 0 one-way traps and 0 stranded keys.

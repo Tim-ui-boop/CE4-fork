@@ -169,6 +169,8 @@ final class BriefcaseShuffle {
 
     // Bonus ammo stack for primary if room remains.
     tryAdd(d, new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
+    // Emit largest items first so C++ PutInCase(..., caseSize) packs in the exact order fitsInCase verified.
+    d.items.sort((a, b) -> Integer.compare(b.w * b.h, a.w * a.h));
     return d;
   }
 

@@ -218,9 +218,14 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
     pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
     pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
+    pc.items.enemyDropPct = randPrefs.getInt("pcItemDropPct", pc.items.enemyDropPct);
     pc.items.replaceSnakes = randPrefs.getBoolean("pcItemSnakes", pc.items.replaceSnakes);
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
+    pc.merchant.priceMinPct = randPrefs.getInt("pcPriceMin", pc.merchant.priceMinPct);
+    pc.merchant.priceMaxPct = randPrefs.getInt("pcPriceMax", pc.merchant.priceMaxPct);
+    pc.merchant.tuneMinPct = randPrefs.getInt("pcTuneMin", pc.merchant.tuneMinPct);
+    pc.merchant.tuneMaxPct = randPrefs.getInt("pcTuneMax", pc.merchant.tuneMaxPct);
     pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
     pc.briefcase.caseMode = randPrefs.getInt("pcCaseMode", pc.briefcase.caseMode);
     final Runnable savePc = () -> randPrefs.edit()
@@ -238,9 +243,14 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         .putBoolean("pcEnDoors", pc.enableDoors)
         .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
         .putBoolean("pcItemDrops", pc.items.enemyDrops)
+        .putInt("pcItemDropPct", pc.items.enemyDropPct)
         .putBoolean("pcItemSnakes", pc.items.replaceSnakes)
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
+        .putInt("pcPriceMin", pc.merchant.priceMinPct)
+        .putInt("pcPriceMax", pc.merchant.priceMaxPct)
+        .putInt("pcTuneMin", pc.merchant.tuneMinPct)
+        .putInt("pcTuneMax", pc.merchant.tuneMaxPct)
         .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
         .putInt("pcCaseMode", pc.briefcase.caseMode)
         .apply();
@@ -361,6 +371,7 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pcRandomHpBox.setChecked(pc.randomHp);
       pcSafeBingoBox.setChecked(pc.safeBingo);
       pcSafeCabinBox.setChecked(pc.safeCabin);
+      pcTwoWepBox.setChecked(pc.briefcase.twoWeapons);
       progHpBtn.setText(pc.progressiveHpPct == 0 ? "Stage HP: off"
           : "Stage HP: +" + pc.progressiveHpPct + "%");
       plagaBtn.setText("Plaga " + pc.plagaPct + "%");
@@ -417,6 +428,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
       pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
       pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
+      pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+      pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET default");
     });
@@ -425,6 +439,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
       pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
       pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
+      pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+      pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET normal");
     });
@@ -433,6 +450,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.preset = s.preset; pc.randomHp = s.randomHp; pc.progressiveHpPct = s.progressiveHpPct;
       pc.safeCabin = s.safeCabin; pc.safeBingo = s.safeBingo;
       pc.plagaPct = s.plagaPct; pc.helmetPct = s.helmetPct; pc.shieldPct = s.shieldPct;
+      pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
+      pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+      pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET hard");
     });

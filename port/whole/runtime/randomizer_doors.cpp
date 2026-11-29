@@ -92,6 +92,7 @@ void ensureLoaded(void)
     g_last_mtime = (long)st.st_mtime;
     g_last_size = (long)st.st_size;
     g_loaded = 1;
+    re4_log("randomizer: loaded %s (%d door overrides)", path, g_door_count);
 }
 
 }  // namespace
@@ -111,6 +112,9 @@ extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned c
             if (y) *y = g_doors[i].y;
             if (z) *z = g_doors[i].z;
             if (ang_y) *ang_y = g_doors[i].ang_y;
+            re4_log("randomizer: door r%03x[0x%02x] -> r%x%02x (part %d)",
+                room_id, area_no, (unsigned)g_doors[i].dst_stage,
+                (unsigned)g_doors[i].dst_room, (int)g_doors[i].part);
             return 1;
         }
     }
