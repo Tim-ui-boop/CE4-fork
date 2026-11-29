@@ -21,6 +21,10 @@ final class MerchantShuffle {
     boolean earlyTune = true;
     boolean fullShop = false;
     boolean shuffleStock = true;
+    boolean priceWeapons = true;
+    boolean priceCases = true;
+    boolean priceItems = true;
+    boolean priceUpgrades = true;
   }
 
   static final class StockItem {
@@ -35,6 +39,7 @@ final class MerchantShuffle {
   static final class Deal {
     int priceMinPct, priceMaxPct, tuneMinPct, tuneMaxPct;
     boolean earlyTune, fullShop;
+    boolean priceWeapons, priceCases, priceItems, priceUpgrades;
     final List<StockItem> extraStock = new ArrayList<>();
   }
 
@@ -88,6 +93,10 @@ final class MerchantShuffle {
     d.tuneMaxPct = o.tuneMaxPct;
     d.earlyTune = o.earlyTune;
     d.fullShop = o.fullShop;
+    d.priceWeapons = o.priceWeapons;
+    d.priceCases = o.priceCases;
+    d.priceItems = o.priceItems;
+    d.priceUpgrades = o.priceUpgrades;
     if (o.shuffleStock && !o.fullShop) {
       List<StockItem> wBag = new ArrayList<>();
       for (StockItem s : WEAPON_POOL) wBag.add(s);
@@ -113,6 +122,10 @@ final class MerchantShuffle {
     c.append("merchant_tune_max=").append(d.tuneMaxPct).append('\n');
     c.append("merchant_early_tune=").append(d.earlyTune ? 1 : 0).append('\n');
     c.append("merchant_full_shop=").append(d.fullShop ? 1 : 0).append('\n');
+    c.append("merchant_price_weapons=").append(d.priceWeapons ? 1 : 0).append('\n');
+    c.append("merchant_price_cases=").append(d.priceCases ? 1 : 0).append('\n');
+    c.append("merchant_price_items=").append(d.priceItems ? 1 : 0).append('\n');
+    c.append("merchant_price_upgrades=").append(d.priceUpgrades ? 1 : 0).append('\n');
     for (int i = 0; i < d.extraStock.size() && i < 16; i++) {
       StockItem s = d.extraStock.get(i);
       c.append("merchant_stock_").append(i).append('=').append(s.id).append('\n');

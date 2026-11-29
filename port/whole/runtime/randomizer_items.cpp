@@ -203,6 +203,71 @@ bool enemyDropAllowed(int em_id, int em_type)
     return true;
 }
 
+unsigned short defaultAmmoDropCount(int ammo_id)
+{
+    switch (ammo_id) {
+    case 0x04: return 15; // Handgun
+    case 0x18: return 10; // Shotgun
+    case 0x07: return 5;  // Rifle
+    case 0x20: return 50; // TMP
+    case 0x00: return 5;  // Magnum
+    case 0x46: return 3;  // Mine Darts
+    default: return 10;
+    }
+}
+
+bool isAmmoId(unsigned short id)
+{
+    return id == 0x04 || id == 0x18 || id == 0x07 || id == 0x20 || id == 0x00 || id == 0x46;
+}
+
+const SupplyPick kPesetaPool[] = {
+    {0x78, 100}, // 1,000 Pesetas
+    {0x78, 250}, // 2,500 Pesetas
+    {0x79, 50},  // 5,000 Pesetas
+};
+
+void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id, unsigned short* out_num)
+{
+    int pesetaPct = re4_randomizer_config_int("items_peseta_pct", 25);
+    if (pesetaPct < 0) pesetaPct = 0;
+    if (pesetaPct > 90) pesetaPct = 90;
+    if ((int)(h % 100ULL) < pesetaPct) {
+        int pn = (int)(sizeof(kPesetaPool) / sizeof(kPesetaPool[0]));
+        int pi = (int)((h >> 8) % (unsigned long long)pn);
+        *out_id = kPesetaPool[pi].id;
+        *out_num = kPesetaPool[pi].num;
+        return;
+    }
+    const SupplyPick* pool = enemyDrop ? kEnemyDropPool : kSupplyPool;
+    int poolN = enemyDrop
+        ? (int)(sizeof(kEnemyDropPool) / sizeof(kEnemyDropPool[0]))
+        : (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
+    int idx = (int)((h >> 8) % (unsigned long long)poolN);
+    unsigned short id = pool[idx].id;
+    unsigned short num = pool[idx].num;
+    // PC parity (bonusAmmoChanceCheckBox): bias 35% of ammo drops toward starting briefcase weapons.
+    if (isAmmoId(id) && re4_randomizer_config_int("items_bonus_start_ammo", 1) != 0
+        && ((h >> 20) % 100ULL) < 35ULL) {
+        int a0 = re4_randomizer_config_int("briefcase_ammo_0", 0);
+        int a1 = re4_randomizer_config_int("briefcase_ammo_1", 0);
+        int chosen = 0;
+        if (a0 > 0 && a1 > 0) {
+            chosen = (((h >> 28) & 1ULL) == 0ULL) ? a0 : a1;
+        } else if (a0 > 0) {
+            chosen = a0;
+        } else if (a1 > 0) {
+            chosen = a1;
+        }
+        if (chosen > 0 && isAmmoId((unsigned short)chosen)) {
+            id = (unsigned short)chosen;
+            num = defaultAmmoDropCount(chosen);
+        }
+    }
+    *out_id = id;
+    *out_num = num;
+}
+
 }  // namespace
 
 extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no,
@@ -232,14 +297,12 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
 
     unsigned short cur = *item_id;
     unsigned long long seed = re4_randomizer_config_seed();
-    int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
 
     // 2. Crate-snake (0x1000) replacement inside breakable containers (waiting_type == 2).
     if (cur == 0x1000 && re4_randomizer_config_int("items_replace_snakes", 1) != 0) {
-        int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
-                            ^ (unsigned long long)area_no ^ 0x51A4EULL) % (unsigned long long)poolN);
-        *item_id = kSupplyPool[idx].id;
-        *item_num = kSupplyPool[idx].num;
+        unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
+                                   ^ (unsigned long long)area_no ^ 0x51A4EULL);
+        pickFromPools(h, false, item_id, item_num);
         if (eff_type) *eff_type = 6;
         return;
     }
@@ -254,10 +317,9 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
     // 4. Ordinary world supplies, safe gems, and dynamic crate/barrel drops (0x1001..0x1005).
     //    Never touches key items, files, maps, weapons, weapon parts, or script-checked treasures.
     if (isRandomizableSupply(cur)) {
-        int idx = (int)(mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
-                            ^ (unsigned long long)area_no ^ 0x17A01ULL) % (unsigned long long)poolN);
-        *item_id = kSupplyPool[idx].id;
-        *item_num = kSupplyPool[idx].num;
+        unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
+                                   ^ (unsigned long long)area_no ^ 0x17A01ULL);
+        pickFromPools(h, false, item_id, item_num);
         if (eff_type) *eff_type = 6;
     }
 }
@@ -288,9 +350,6 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
     unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 20)
                                ^ ((unsigned long long)(unsigned int)emset_no << 8) ^ 0xD20FULL);
     if ((int)(h % 100ULL) >= pct) return 0;
-    int poolN = (int)(sizeof(kEnemyDropPool) / sizeof(kEnemyDropPool[0]));
-    int idx = (int)((h >> 8) % (unsigned long long)poolN);
-    *out_id = kEnemyDropPool[idx].id;
-    *out_num = kEnemyDropPool[idx].num;
+    pickFromPools(mix64(h ^ 0x9A71ULL), true, out_id, out_num);
     return 1;
 }

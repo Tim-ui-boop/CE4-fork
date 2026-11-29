@@ -28,6 +28,8 @@ final class ItemShuffle {
     int enemyDropPct = 65;
     boolean replaceSnakes = true;
     boolean bonusEnemyWeapons = true;
+    boolean bonusStartAmmo = true; // PC bonusAmmoChanceCheckBox
+    int pesetaDropPct = 25;        // PC itemPesetaDropRatioTrackBar (15/25/45/65%)
   }
 
   static final class DropEntry {
@@ -46,6 +48,8 @@ final class ItemShuffle {
     boolean enemyDrops;
     int enemyDropPct;
     boolean replaceSnakes;
+    boolean bonusStartAmmo;
+    int pesetaDropPct;
     final List<DropEntry> enemyOverrides = new ArrayList<>();
   }
 
@@ -161,6 +165,8 @@ final class ItemShuffle {
     d.enemyDrops = o.enemyDrops;
     d.enemyDropPct = Math.max(0, Math.min(100, o.enemyDropPct));
     d.replaceSnakes = o.replaceSnakes;
+    d.bonusStartAmmo = o.bonusStartAmmo;
+    d.pesetaDropPct = Math.max(0, Math.min(90, o.pesetaDropPct));
     if (o.bonusEnemyWeapons && o.enemyDrops) {
       List<int[]> slots = scanLiveSlots(discFiles, seed);
       if (slots == null) {
@@ -185,6 +191,8 @@ final class ItemShuffle {
     c.append("items_enemy_drops=").append(d.enemyDrops ? 1 : 0).append('\n');
     c.append("items_enemy_drop_pct=").append(d.enemyDropPct).append('\n');
     c.append("items_replace_snakes=").append(d.replaceSnakes ? 1 : 0).append('\n');
+    c.append("items_bonus_start_ammo=").append(d.bonusStartAmmo ? 1 : 0).append('\n');
+    c.append("items_peseta_pct=").append(d.pesetaDropPct).append('\n');
   }
 
   static byte[] formatItemsFile(Deal d) {
@@ -203,7 +211,8 @@ final class ItemShuffle {
     sl.append("World & Crate Supplies: Randomized | Replace Crate Snakes: ")
         .append(d.replaceSnakes ? "ON" : "OFF").append('\n');
     sl.append("PC Enemy Drops: ").append(d.enemyDrops ? ("ON (" + d.enemyDropPct + "%)") : "OFF")
-        .append('\n');
+        .append(" | Start-Weapon Ammo Boost: ").append(d.bonusStartAmmo ? "ON" : "OFF")
+        .append(" | Peseta Ratio: ").append(d.pesetaDropPct).append("%\n");
     if (!d.enemyOverrides.isEmpty()) {
       sl.append("Bonus Enemy Weapon/Treasure Drops (verified live ESL slots):\n");
       for (DropEntry e : d.enemyOverrides) {

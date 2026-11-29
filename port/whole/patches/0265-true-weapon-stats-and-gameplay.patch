@@ -1,0 +1,155 @@
+# True Randomizer Phase 1 (patch 0265): Weapon Stats (Firepower, Capacity, Firing Speed),
+# Knife Damage Multiplier, 250-Round Ammo & Grenade Stacks, and Leon/Ashley Starting HP.
+--- a/src/game/em_dm_val.cpp
++++ b/src/game/em_dm_val.cpp
+@@ -5,6 +5,9 @@
+ #include "atari.h"
+ #include "em.h"
+ #include "global.h"
++
++extern "C" float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
++extern "C" int re4_randomizer_knife_damage(int base_val);
+ 
+ int Dmg_tbl_em10[0x2E] = {
+     0, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 9999, 0, 150,
+@@ -403,18 +406,25 @@
+             rate = r[lv];
+         }
+     }
++    f32 nearBase = rate;
++    if (lv < 7) {
++        rate = re4_randomizer_weapon_power((int) wep_no, lv, rate);
++    }
+     if (near == 0) {
+         switch (wep_no) {
+         case 7:
+-            rate = WeaponLevelTblShotGun[0][lv];
++            rate = WeaponLevelTblShotGun[0][lv] * (nearBase > 0.0f ? (rate / nearBase) : 1.0f);
+             break;
+         case 8:
+-            rate = WeaponLevelTblShotGun[1][lv];
++            rate = WeaponLevelTblShotGun[1][lv] * (nearBase > 0.0f ? (rate / nearBase) : 1.0f);
+             break;
+         case 0x21:
+-            rate = WeaponLevelTblShotGun[2][lv];
++            rate = WeaponLevelTblShotGun[2][lv] * (nearBase > 0.0f ? (rate / nearBase) : 1.0f);
+             break;
+         }
++    }
++    if (pG->pl_type == 0 && wep_no == 0x14) {
++        val = re4_randomizer_knife_damage(val);
+     }
+     if (pG->pl_type == 4 && wep_no == 0x14) {
+         val *= 10;
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -25,6 +25,10 @@
+ extern "C" int re4_disc_retail(void); /* port (patch 0187) */
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
++extern "C" float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
++extern "C" int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap);
++extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
++extern "C" int re4_randomizer_stack_cap(int item_id, int item_type, int base_max);
+ 
+ 
+ // One weapon (22 bytes): item id, bullet attribute, weapon number/type, bullet item id, magazine size per
+@@ -224,7 +228,8 @@
+         }
+         return ret;
+     }
+-    return WeaponLevelTbl[WeaponId2WeaponNo(id)][level - 1] / WeaponLevelTbl[2][0];
++    int wno = WeaponId2WeaponNo(id);
++    return re4_randomizer_weapon_power(wno, level - 1, WeaponLevelTbl[wno][level - 1]) / WeaponLevelTbl[2][0];
+ }
+ 
+ // Merchant display: firing speed of the weapon at the level in seconds (shot frames / 30).
+@@ -233,7 +238,8 @@
+     if (itemType(id) != 1) {
+         return 0.0f;
+     }
+-    return PlShotFrameTbl[WeaponId2WeaponNo(id)][level - 1] / 30.0f;
++    int wno = WeaponId2WeaponNo(id);
++    return re4_randomizer_weapon_shot_frame(wno, level - 1, PlShotFrameTbl[wno][level - 1]) / 30.0f;
+ }
+ 
+ // Merchant display: reload time of the weapon at the level in seconds.
+@@ -1709,6 +1715,7 @@
+     if (re4_stack_items() > info->maxNum && info->type == 2) {
+         info->maxNum = (u16) re4_stack_items();
+     }
++    info->maxNum = (u16) re4_randomizer_stack_cap((int) id, (int) info->type, (int) info->maxNum);
+ }
+ 
+ // Initialises a slot for item `id`: weapons get their level nibbles (special fixed ones: 0x21
+@@ -3260,7 +3267,7 @@
+ 
+     for (i = 0; i < tbl_num; i++) {
+         if (id == wep_info[i].weapon_id) {
+-            return wep_info[i].charge_num[level - 1];  // PORT (patch 0146): no u8 cast (0x8000 endless)
++            return (u16) re4_randomizer_weapon_capacity((int) wep_info[i].weapon_no, level - 1, (int) wep_info[i].charge_num[level - 1]);  // PORT (patch 0146, 0265)
+         }
+     }
+     pLog->err(0, 0, "WeaponId2ChargeNum(): id 0x%02x not found.", id);
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -25,6 +25,8 @@
+ #include "main_mem.h"
+ #include "read.h"
+ #include "shape.h"
++
++extern "C" int re4_randomizer_start_hp(int is_ashley, int base_hp);
+ 
+ int fanceWidthCheck(cPlayer* pl);
+ void fanceAdjust(cPlayer* pl);
+@@ -194,6 +196,12 @@
+     if (DbgFlagChk(pG, DBG_START_ST3)) {
+         U16Set2(pG->pl_life, pG->pl_life_max, 1920);
+     }
++    if (!SysFlagChk(pG, SYS_OMAKE_ETC_GAME) && !SysFlagChk(pG, SYS_OMAKE_ADA_GAME) && pG->pl_type == 0) {
++        u16 lhp = (u16) re4_randomizer_start_hp(0, pG->pl_life_max);
++        U16Set2(pG->pl_life, pG->pl_life_max, lhp);
++        u16 ahp = (u16) re4_randomizer_start_hp(1, pG->ashley_life_max);
++        U16Set2(pG->ashley_life, pG->ashley_life_max, ahp);
++    }
+ }
+ 
+ // Common player construction (before the character's own setModel): pPL = this, life from the
+--- a/src/wep/pl_handgun.cpp
++++ b/src/wep/pl_handgun.cpp
+@@ -28,6 +28,7 @@
+ #include "math_sub.h"
+ /* PORT (patch 0230): the reload motion's level (runtime/cheats.cpp) */
+ extern "C" int re4_story_char_reload_level(int lv);
++extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+ 
+ static void wep02_r2_ready(cPlayer* pl);
+ static void wep02_r3_ready00(cPlayer* pl);
+@@ -399,7 +401,7 @@
+ static void wep02_r3_fire10(cPlayer* pl)
+ {
+     pl->motionMove();
+-    if (MotionCheckCrossFrame(&pl->Motion, (f32) ((int) (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed] - 2))) {
++    if (MotionCheckCrossFrame(&pl->Motion, (f32) ((int) (u8) re4_randomizer_weapon_shot_frame(pG->weapon_no, pG->weapon_lv_speed, PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) - 2))) {
+         if (pG->weapon_no == 2) {
+             WEP_ATARI(pl)->onOba();
+         }
+--- a/src/wep/pl_rifle.cpp
++++ b/src/wep/pl_rifle.cpp
+@@ -15,6 +15,7 @@
+ #include "math_sub.h"
+ /* PORT (patch 0230): the reload motion's level (runtime/cheats.cpp) */
+ extern "C" int re4_story_char_reload_level(int lv);
++extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+ 
+ 
+ // Store through a scalar reference: the following global load stays below it.
+@@ -287,7 +288,7 @@
+     pl->motionMove();
+     pl->m_Work4 = pl->m_Work4 + 1;   // reference store: the pG load stays below it
+     w = pl->Wep;
+-    if (pl->m_Work4 > (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) {
++    if (pl->m_Work4 > (u8) re4_randomizer_weapon_shot_frame(pG->weapon_no, pG->weapon_lv_speed, PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed])) {
+         if (pG->weapon_no != 9 || w->m_pWep->bulletNum() == 0) {
+             pl->setRno(0, 6, 1, 0);
+             pl->m_Work4 = 10;

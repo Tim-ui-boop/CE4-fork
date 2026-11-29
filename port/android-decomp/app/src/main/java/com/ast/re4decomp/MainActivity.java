@@ -216,18 +216,37 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     pc.enableBriefcase = randPrefs.getBoolean("pcEnBriefcase", pc.enableBriefcase);
     pc.enableItems = randPrefs.getBoolean("pcEnItems", pc.enableItems);
     pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
+    pc.enableWeapons = randPrefs.getBoolean("pcEnWeapons", pc.enableWeapons);
     pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
     pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
     pc.items.enemyDropPct = randPrefs.getInt("pcItemDropPct", pc.items.enemyDropPct);
     pc.items.replaceSnakes = randPrefs.getBoolean("pcItemSnakes", pc.items.replaceSnakes);
+    pc.items.bonusStartAmmo = randPrefs.getBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo);
+    pc.items.pesetaDropPct = randPrefs.getInt("pcItemPesetaPct", pc.items.pesetaDropPct);
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
     pc.merchant.priceMinPct = randPrefs.getInt("pcPriceMin", pc.merchant.priceMinPct);
     pc.merchant.priceMaxPct = randPrefs.getInt("pcPriceMax", pc.merchant.priceMaxPct);
     pc.merchant.tuneMinPct = randPrefs.getInt("pcTuneMin", pc.merchant.tuneMinPct);
     pc.merchant.tuneMaxPct = randPrefs.getInt("pcTuneMax", pc.merchant.tuneMaxPct);
+    pc.merchant.priceWeapons = randPrefs.getBoolean("pcPriceWep", pc.merchant.priceWeapons);
+    pc.merchant.priceCases = randPrefs.getBoolean("pcPriceCase", pc.merchant.priceCases);
+    pc.merchant.priceItems = randPrefs.getBoolean("pcPriceItem", pc.merchant.priceItems);
+    pc.merchant.priceUpgrades = randPrefs.getBoolean("pcPriceUpg", pc.merchant.priceUpgrades);
     pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
     pc.briefcase.caseMode = randPrefs.getInt("pcCaseMode", pc.briefcase.caseMode);
+    pc.briefcase.preventSameKind = randPrefs.getBoolean("pcNoSameKind", pc.briefcase.preventSameKind);
+    pc.briefcase.forceHandgun = randPrefs.getBoolean("pcForceHandgun", pc.briefcase.forceHandgun);
+    pc.weapons.randPower = randPrefs.getBoolean("pcWepPow", pc.weapons.randPower);
+    pc.weapons.powerInc = randPrefs.getInt("pcWepPowInc", pc.weapons.powerInc);
+    pc.weapons.randCap = randPrefs.getBoolean("pcWepCap", pc.weapons.randCap);
+    pc.weapons.capInc = randPrefs.getInt("pcWepCapInc", pc.weapons.capInc);
+    pc.weapons.randSpeed = randPrefs.getBoolean("pcWepSpd", pc.weapons.randSpeed);
+    pc.weapons.knifeMultPct = randPrefs.getInt("pcKnifeMult", pc.weapons.knifeMultPct);
+    pc.weapons.ammoStack250 = randPrefs.getBoolean("pcAmmo250", pc.weapons.ammoStack250);
+    pc.weapons.grenadeStack = randPrefs.getBoolean("pcNadeStack", pc.weapons.grenadeStack);
+    pc.weapons.leonHpMode = randPrefs.getInt("pcLeonHp", pc.weapons.leonHpMode);
+    pc.weapons.ashleyHpMode = randPrefs.getInt("pcAshleyHp", pc.weapons.ashleyHpMode);
     final Runnable savePc = () -> randPrefs.edit()
         .putString("pcPreset", pc.preset)
         .putBoolean("pcRandomHp", pc.randomHp)
@@ -241,18 +260,37 @@ public final class MainActivity extends Activity implements ImportManager.Listen
         .putBoolean("pcEnBriefcase", pc.enableBriefcase)
         .putBoolean("pcEnItems", pc.enableItems)
         .putBoolean("pcEnDoors", pc.enableDoors)
+        .putBoolean("pcEnWeapons", pc.enableWeapons)
         .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
         .putBoolean("pcItemDrops", pc.items.enemyDrops)
         .putInt("pcItemDropPct", pc.items.enemyDropPct)
         .putBoolean("pcItemSnakes", pc.items.replaceSnakes)
+        .putBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo)
+        .putInt("pcItemPesetaPct", pc.items.pesetaDropPct)
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
         .putInt("pcPriceMin", pc.merchant.priceMinPct)
         .putInt("pcPriceMax", pc.merchant.priceMaxPct)
         .putInt("pcTuneMin", pc.merchant.tuneMinPct)
         .putInt("pcTuneMax", pc.merchant.tuneMaxPct)
+        .putBoolean("pcPriceWep", pc.merchant.priceWeapons)
+        .putBoolean("pcPriceCase", pc.merchant.priceCases)
+        .putBoolean("pcPriceItem", pc.merchant.priceItems)
+        .putBoolean("pcPriceUpg", pc.merchant.priceUpgrades)
         .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
         .putInt("pcCaseMode", pc.briefcase.caseMode)
+        .putBoolean("pcNoSameKind", pc.briefcase.preventSameKind)
+        .putBoolean("pcForceHandgun", pc.briefcase.forceHandgun)
+        .putBoolean("pcWepPow", pc.weapons.randPower)
+        .putInt("pcWepPowInc", pc.weapons.powerInc)
+        .putBoolean("pcWepCap", pc.weapons.randCap)
+        .putInt("pcWepCapInc", pc.weapons.capInc)
+        .putBoolean("pcWepSpd", pc.weapons.randSpeed)
+        .putInt("pcKnifeMult", pc.weapons.knifeMultPct)
+        .putBoolean("pcAmmo250", pc.weapons.ammoStack250)
+        .putBoolean("pcNadeStack", pc.weapons.grenadeStack)
+        .putInt("pcLeonHp", pc.weapons.leonHpMode)
+        .putInt("pcAshleyHp", pc.weapons.ashleyHpMode)
         .apply();
 
     LinearLayout subRow1 = new LinearLayout(this);
@@ -269,6 +307,12 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     subMerchant.setChecked(pc.enableMerchant);
     subMerchant.setOnCheckedChangeListener((v, on) -> { pc.enableMerchant = on; savePc.run(); });
     subRow1.addView(subMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    CheckBox subWeapons = new CheckBox(this);
+    subWeapons.setText("Weapons");
+    subWeapons.setTextSize(13);
+    subWeapons.setChecked(pc.enableWeapons);
+    subWeapons.setOnCheckedChangeListener((v, on) -> { pc.enableWeapons = on; savePc.run(); });
+    subRow1.addView(subWeapons, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(subRow1);
 
     LinearLayout subRow2 = new LinearLayout(this);
@@ -349,6 +393,173 @@ public final class MainActivity extends Activity implements ImportManager.Listen
     pcSameStageDoors.setOnCheckedChangeListener((v, on) -> { pc.doors.sameStageOnly = on; savePc.run(); });
     body.addView(pcSameStageDoors);
 
+    // Phase 1 PC-parity Weapon Stats, Gameplay, Briefcase, Merchant & Item controls.
+    final String[] incLabels = {"Low", "Normal", "High"};
+    final int[] knifeSteps = {100, 150, 200, 300, 500};
+    final String[] leonHpLabels = {"Leon HP: Vanilla", "Leon HP: Random", "Leon HP: Low", "Leon HP: High", "Leon HP: Max"};
+    final String[] ashleyHpLabels = {"Ashley HP: Vanilla", "Ashley HP: Low", "Ashley HP: High", "Ashley HP: Max"};
+    final int[] pesetaSteps = {15, 25, 45, 65};
+
+    CheckBox pcWepPowBox = new CheckBox(this);
+    pcWepPowBox.setText("Rand Firepower");
+    pcWepPowBox.setTextSize(12);
+    pcWepPowBox.setChecked(pc.weapons.randPower);
+    pcWepPowBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randPower = on; savePc.run(); });
+    Button powIncBtn = new Button(this);
+    powIncBtn.setTextSize(12);
+    powIncBtn.setOnClickListener(v -> {
+      pc.weapons.powerInc = (pc.weapons.powerInc + 1) % 3;
+      powIncBtn.setText("Power: " + incLabels[pc.weapons.powerInc]);
+      savePc.run();
+    });
+    LinearLayout wepRow1 = new LinearLayout(this);
+    wepRow1.setOrientation(LinearLayout.HORIZONTAL);
+    wepRow1.addView(pcWepPowBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    wepRow1.addView(powIncBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(wepRow1);
+
+    CheckBox pcWepCapBox = new CheckBox(this);
+    pcWepCapBox.setText("Rand Capacity");
+    pcWepCapBox.setTextSize(12);
+    pcWepCapBox.setChecked(pc.weapons.randCap);
+    pcWepCapBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randCap = on; savePc.run(); });
+    Button capIncBtn = new Button(this);
+    capIncBtn.setTextSize(12);
+    capIncBtn.setOnClickListener(v -> {
+      pc.weapons.capInc = (pc.weapons.capInc + 1) % 3;
+      capIncBtn.setText("Cap: " + incLabels[pc.weapons.capInc]);
+      savePc.run();
+    });
+    LinearLayout wepRow2 = new LinearLayout(this);
+    wepRow2.setOrientation(LinearLayout.HORIZONTAL);
+    wepRow2.addView(pcWepCapBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    wepRow2.addView(capIncBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(wepRow2);
+
+    CheckBox pcWepSpdBox = new CheckBox(this);
+    pcWepSpdBox.setText("Rand Fire Speed");
+    pcWepSpdBox.setTextSize(12);
+    pcWepSpdBox.setChecked(pc.weapons.randSpeed);
+    pcWepSpdBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randSpeed = on; savePc.run(); });
+    Button knifeBtn = new Button(this);
+    knifeBtn.setTextSize(12);
+    knifeBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < knifeSteps.length; k++) if (knifeSteps[k] == pc.weapons.knifeMultPct) at = k;
+      pc.weapons.knifeMultPct = knifeSteps[(at + 1) % knifeSteps.length];
+      knifeBtn.setText(String.format(java.util.Locale.ROOT, "Knife: %.1fx", pc.weapons.knifeMultPct / 100.0));
+      savePc.run();
+    });
+    LinearLayout wepRow3 = new LinearLayout(this);
+    wepRow3.setOrientation(LinearLayout.HORIZONTAL);
+    wepRow3.addView(pcWepSpdBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    wepRow3.addView(knifeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(wepRow3);
+
+    CheckBox pcAmmo250Box = new CheckBox(this);
+    pcAmmo250Box.setText("250 Ammo Stacks");
+    pcAmmo250Box.setTextSize(12);
+    pcAmmo250Box.setChecked(pc.weapons.ammoStack250);
+    pcAmmo250Box.setOnCheckedChangeListener((v, on) -> { pc.weapons.ammoStack250 = on; savePc.run(); });
+    CheckBox pcNadeStackBox = new CheckBox(this);
+    pcNadeStackBox.setText("Stack Grenades/RL");
+    pcNadeStackBox.setTextSize(12);
+    pcNadeStackBox.setChecked(pc.weapons.grenadeStack);
+    pcNadeStackBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.grenadeStack = on; savePc.run(); });
+    LinearLayout wepRow4 = new LinearLayout(this);
+    wepRow4.setOrientation(LinearLayout.HORIZONTAL);
+    wepRow4.addView(pcAmmo250Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    wepRow4.addView(pcNadeStackBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(wepRow4);
+
+    Button leonHpBtn = new Button(this);
+    leonHpBtn.setTextSize(12);
+    leonHpBtn.setOnClickListener(v -> {
+      pc.weapons.leonHpMode = (pc.weapons.leonHpMode + 1) % leonHpLabels.length;
+      leonHpBtn.setText(leonHpLabels[pc.weapons.leonHpMode]);
+      savePc.run();
+    });
+    Button ashleyHpBtn = new Button(this);
+    ashleyHpBtn.setTextSize(12);
+    ashleyHpBtn.setOnClickListener(v -> {
+      pc.weapons.ashleyHpMode = (pc.weapons.ashleyHpMode + 1) % ashleyHpLabels.length;
+      ashleyHpBtn.setText(ashleyHpLabels[pc.weapons.ashleyHpMode]);
+      savePc.run();
+    });
+    LinearLayout wepRow5 = new LinearLayout(this);
+    wepRow5.setOrientation(LinearLayout.HORIZONTAL);
+    wepRow5.addView(leonHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    wepRow5.addView(ashleyHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(wepRow5);
+
+    CheckBox pcNoSameKindBox = new CheckBox(this);
+    pcNoSameKindBox.setText("No dup gun kind");
+    pcNoSameKindBox.setTextSize(12);
+    pcNoSameKindBox.setChecked(pc.briefcase.preventSameKind);
+    pcNoSameKindBox.setOnCheckedChangeListener((v, on) -> { pc.briefcase.preventSameKind = on; savePc.run(); });
+    CheckBox pcForceHgBox = new CheckBox(this);
+    pcForceHgBox.setText("Force handgun");
+    pcForceHgBox.setTextSize(12);
+    pcForceHgBox.setChecked(pc.briefcase.forceHandgun);
+    pcForceHgBox.setOnCheckedChangeListener((v, on) -> { pc.briefcase.forceHandgun = on; savePc.run(); });
+    LinearLayout briefRow2 = new LinearLayout(this);
+    briefRow2.setOrientation(LinearLayout.HORIZONTAL);
+    briefRow2.addView(pcNoSameKindBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    briefRow2.addView(pcForceHgBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(briefRow2);
+
+    CheckBox pcBonusAmmoBox = new CheckBox(this);
+    pcBonusAmmoBox.setText("Start-gun ammo boost");
+    pcBonusAmmoBox.setTextSize(12);
+    pcBonusAmmoBox.setChecked(pc.items.bonusStartAmmo);
+    pcBonusAmmoBox.setOnCheckedChangeListener((v, on) -> { pc.items.bonusStartAmmo = on; savePc.run(); });
+    Button pesetaBtn = new Button(this);
+    pesetaBtn.setTextSize(12);
+    pesetaBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < pesetaSteps.length; k++) if (pesetaSteps[k] == pc.items.pesetaDropPct) at = k;
+      pc.items.pesetaDropPct = pesetaSteps[(at + 1) % pesetaSteps.length];
+      pesetaBtn.setText("Pesetas: " + pc.items.pesetaDropPct + "%");
+      savePc.run();
+    });
+    LinearLayout itemRow2 = new LinearLayout(this);
+    itemRow2.setOrientation(LinearLayout.HORIZONTAL);
+    itemRow2.addView(pcBonusAmmoBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    itemRow2.addView(pesetaBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(itemRow2);
+
+    CheckBox pcPriceWepBox = new CheckBox(this);
+    pcPriceWepBox.setText("Weapon prices");
+    pcPriceWepBox.setTextSize(12);
+    pcPriceWepBox.setChecked(pc.merchant.priceWeapons);
+    pcPriceWepBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceWeapons = on; savePc.run(); });
+    CheckBox pcPriceUpgBox = new CheckBox(this);
+    pcPriceUpgBox.setText("Upgrade prices");
+    pcPriceUpgBox.setTextSize(12);
+    pcPriceUpgBox.setChecked(pc.merchant.priceUpgrades);
+    pcPriceUpgBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceUpgrades = on; savePc.run(); });
+    LinearLayout merchRow2 = new LinearLayout(this);
+    merchRow2.setOrientation(LinearLayout.HORIZONTAL);
+    merchRow2.addView(pcPriceWepBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    merchRow2.addView(pcPriceUpgBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(merchRow2);
+
+    CheckBox pcPriceCaseBox = new CheckBox(this);
+    pcPriceCaseBox.setText("Case/Vest prices");
+    pcPriceCaseBox.setTextSize(12);
+    pcPriceCaseBox.setChecked(pc.merchant.priceCases);
+    pcPriceCaseBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceCases = on; savePc.run(); });
+    CheckBox pcPriceItemBox = new CheckBox(this);
+    pcPriceItemBox.setText("Herb/Grenade prices");
+    pcPriceItemBox.setTextSize(12);
+    pcPriceItemBox.setChecked(pc.merchant.priceItems);
+    pcPriceItemBox.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceItems = on; savePc.run(); });
+    LinearLayout merchRow3 = new LinearLayout(this);
+    merchRow3.setOrientation(LinearLayout.HORIZONTAL);
+    merchRow3.addView(pcPriceCaseBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    merchRow3.addView(pcPriceItemBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(merchRow3);
+
     CheckBox pcRandomHpBox = new CheckBox(this);
     pcRandomHpBox.setText(R.string.launch_rand_pc_random_hp);
     pcRandomHpBox.setTextSize(13);
@@ -372,6 +583,12 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pcSafeBingoBox.setChecked(pc.safeBingo);
       pcSafeCabinBox.setChecked(pc.safeCabin);
       pcTwoWepBox.setChecked(pc.briefcase.twoWeapons);
+      powIncBtn.setText("Power: " + incLabels[Math.max(0, Math.min(2, pc.weapons.powerInc))]);
+      capIncBtn.setText("Cap: " + incLabels[Math.max(0, Math.min(2, pc.weapons.capInc))]);
+      knifeBtn.setText(String.format(java.util.Locale.ROOT, "Knife: %.1fx", pc.weapons.knifeMultPct / 100.0));
+      leonHpBtn.setText(leonHpLabels[Math.max(0, Math.min(leonHpLabels.length - 1, pc.weapons.leonHpMode))]);
+      ashleyHpBtn.setText(ashleyHpLabels[Math.max(0, Math.min(ashleyHpLabels.length - 1, pc.weapons.ashleyHpMode))]);
+      pesetaBtn.setText("Pesetas: " + pc.items.pesetaDropPct + "%");
       progHpBtn.setText(pc.progressiveHpPct == 0 ? "Stage HP: off"
           : "Stage HP: +" + pc.progressiveHpPct + "%");
       plagaBtn.setText("Plaga " + pc.plagaPct + "%");
@@ -431,6 +648,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
       pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
       pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
+      pc.items.pesetaDropPct = s.items.pesetaDropPct;
+      pc.weapons.powerInc = s.weapons.powerInc; pc.weapons.capInc = s.weapons.capInc;
+      pc.weapons.leonHpMode = s.weapons.leonHpMode;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET default");
     });
@@ -442,6 +662,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
       pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
       pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
+      pc.items.pesetaDropPct = s.items.pesetaDropPct;
+      pc.weapons.powerInc = s.weapons.powerInc; pc.weapons.capInc = s.weapons.capInc;
+      pc.weapons.leonHpMode = s.weapons.leonHpMode;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET normal");
     });
@@ -453,6 +676,9 @@ public final class MainActivity extends Activity implements ImportManager.Listen
       pc.merchant.priceMinPct = s.merchant.priceMinPct; pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
       pc.merchant.tuneMinPct = s.merchant.tuneMinPct; pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
       pc.briefcase.twoWeapons = s.briefcase.twoWeapons; pc.items.enemyDropPct = s.items.enemyDropPct;
+      pc.items.pesetaDropPct = s.items.pesetaDropPct;
+      pc.weapons.powerInc = s.weapons.powerInc; pc.weapons.capInc = s.weapons.capInc;
+      pc.weapons.leonHpMode = s.weapons.leonHpMode;
       savePc.run(); syncPcUi.run();
       EnemyShuffle.logSetting(imports.root, "PRESET hard");
     });

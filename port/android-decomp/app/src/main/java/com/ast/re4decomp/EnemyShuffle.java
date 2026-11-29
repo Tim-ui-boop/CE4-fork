@@ -298,10 +298,12 @@ final class EnemyShuffle {
     boolean enableBriefcase = true;
     boolean enableItems = true;
     boolean enableDoors = false;
+    boolean enableWeapons = true;
     BriefcaseShuffle.Options briefcase = new BriefcaseShuffle.Options();
     MerchantShuffle.Options merchant = new MerchantShuffle.Options();
     ItemShuffle.Options items = new ItemShuffle.Options();
     DoorShuffle.Options doors = new DoorShuffle.Options();
+    WeaponStatsShuffle.Options weapons = new WeaponStatsShuffle.Options();
 
     static PcSettings presetDefault() {
       return new PcSettings();
@@ -340,6 +342,10 @@ final class EnemyShuffle {
       s.merchant.tuneMinPct = 80;
       s.merchant.tuneMaxPct = 220;
       s.items.enemyDropPct = 45;
+      s.items.pesetaDropPct = 45;
+      s.weapons.powerInc = 0;
+      s.weapons.capInc = 0;
+      s.weapons.leonHpMode = 2; // Low 720
       return s;
     }
   }
@@ -586,6 +592,9 @@ final class EnemyShuffle {
       c.append("doors=0\n");
       DoorShuffle.doorsFile(dataRoot).delete();
     }
+    cfg.weapons.enabled = cfg.enableWeapons;
+    WeaponStatsShuffle.Deal wDeal = WeaponStatsShuffle.generate(seed, cfg.weapons);
+    WeaponStatsShuffle.appendConfig(c, wDeal);
     c.append("random_hp=").append(cfg.randomHp ? 1 : 0).append('\n');
     c.append("progressive_hp_pct=").append(cfg.progressiveHpPct).append('\n');
     c.append("safe_cabin=").append(cfg.safeCabin ? 1 : 0).append('\n');
@@ -610,6 +619,7 @@ final class EnemyShuffle {
         .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
     if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
     if (mDeal != null) MerchantShuffle.appendSeedLog(sl, mDeal);
+    WeaponStatsShuffle.appendSeedLog(sl, wDeal);
     if (iDeal != null) ItemShuffle.appendSeedLog(sl, iDeal);
     if (dDeal != null) DoorShuffle.appendSeedLog(sl, dDeal);
     sl.append(report);

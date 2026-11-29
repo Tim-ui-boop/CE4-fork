@@ -171,6 +171,20 @@ extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int sa
 {
     if (base_price <= 0) return base_price;
     if (re4_randomizer_config_int("merchant", 0) == 0) return base_price;
+    // Respect PC-parity per-category price toggles (all default to 1).
+    if (salt == 2) {
+        if (re4_randomizer_config_int("merchant_price_upgrades", 1) == 0) return base_price;
+    } else {
+        if (item_id == 0x7D || item_id == 0x7E || item_id == 0x7F || item_id == 0xFE) {
+            if (re4_randomizer_config_int("merchant_price_cases", 1) == 0) return base_price;
+        } else if (item_id == 0x01 || item_id == 0x02 || item_id == 0x05 || item_id == 0x06
+                   || item_id == 0x0E || item_id == 0x19 || item_id == 0x1C
+                   || item_id == 0xA9 || item_id == 0x54 || item_id == 0x55) {
+            if (re4_randomizer_config_int("merchant_price_items", 1) == 0) return base_price;
+        } else {
+            if (re4_randomizer_config_int("merchant_price_weapons", 1) == 0) return base_price;
+        }
+    }
     int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 55);
     int hi = re4_randomizer_config_int(salt == 2 ? "merchant_tune_max" : "merchant_price_max", 175);
     // Keep buy price >= 55% so sellPrice always exceeds vanilla 50% buyupPrice (no buy-sell exploit).

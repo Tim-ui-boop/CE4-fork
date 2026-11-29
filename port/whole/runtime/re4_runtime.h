@@ -35,6 +35,13 @@ int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
 /* Stage 4 Door & Room randomizer (runtime/randomizer_doors.cpp). */
 int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage,
     unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+/* Phase 1 Weapon Stats, Stack Caps, Knife Damage & Start HP (runtime/randomizer_weapons.cpp). */
+float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
+int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap);
+float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+int re4_randomizer_knife_damage(int base_val);
+int re4_randomizer_stack_cap(int item_id, int item_type, int base_max);
+int re4_randomizer_start_hp(int is_ashley, int base_hp);
 
 typedef struct Re4ModuleEntry {
     unsigned id;

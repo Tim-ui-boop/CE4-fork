@@ -18,6 +18,8 @@ final class BriefcaseShuffle {
     int caseMode = 0; // 0=Random (S/M/L/XL), 1=S, 2=M, 3=L, 4=XL
     boolean twoWeapons = true;
     boolean randomPesetas = true;
+    boolean preventSameKind = true; // PC preventSameWeaponKindRollCheckBox
+    boolean forceHandgun = false;   // PC forceHandgunCheckBox
   }
 
   static final class WeaponSpec {
@@ -26,9 +28,10 @@ final class BriefcaseShuffle {
     final int w, h;
     final int ammoId;
     final int ammoCount;
-    WeaponSpec(int id, String name, int w, int h, int ammoId, int ammoCount) {
+    final int kind; // 0=Handgun, 1=Shotgun, 2=Rifle, 3=TMP, 4=Magnum, 5=Special
+    WeaponSpec(int id, String name, int w, int h, int ammoId, int ammoCount, int kind) {
       this.id = id; this.name = name; this.w = w; this.h = h;
-      this.ammoId = ammoId; this.ammoCount = ammoCount;
+      this.ammoId = ammoId; this.ammoCount = ammoCount; this.kind = kind;
     }
   }
 
@@ -45,25 +48,27 @@ final class BriefcaseShuffle {
   static final class Deal {
     int caseId = 0x7C;
     int peseta = 10000;
+    int ammo0 = 0;
+    int ammo1 = 0;
     final List<Entry> items = new ArrayList<>();
   }
 
   // Exact piece_info[] dimensions from src/game/puzzle.cpp:34-94.
   static final WeaponSpec[] WEAPONS = {
-    new WeaponSpec(0x23, "Handgun",           3, 2, 0x04, 30),
-    new WeaponSpec(0x21, "Punisher",          3, 2, 0x04, 30),
-    new WeaponSpec(0x25, "Red9",              4, 2, 0x04, 30),
-    new WeaponSpec(0x27, "Blacktail",         3, 2, 0x04, 30),
-    new WeaponSpec(0x03, "Matilda",           3, 2, 0x04, 40),
-    new WeaponSpec(0x2C, "Shotgun",           8, 2, 0x18, 15),
-    new WeaponSpec(0x94, "Riot Gun",          8, 2, 0x18, 15),
-    new WeaponSpec(0x2D, "Striker",           5, 2, 0x18, 15),
-    new WeaponSpec(0x2E, "Rifle",             9, 1, 0x07, 10),
-    new WeaponSpec(0x2F, "Semi-Auto Rifle",   7, 2, 0x07, 10),
-    new WeaponSpec(0x30, "TMP",               3, 2, 0x20, 100),
-    new WeaponSpec(0x29, "Broken Butterfly",  4, 2, 0x00, 10),
-    new WeaponSpec(0x2A, "Killer7",           4, 2, 0x00, 10),
-    new WeaponSpec(0x36, "Mine Thrower",      5, 2, 0x46, 5),
+    new WeaponSpec(0x23, "Handgun",           3, 2, 0x04, 30, 0),
+    new WeaponSpec(0x21, "Punisher",          3, 2, 0x04, 30, 0),
+    new WeaponSpec(0x25, "Red9",              4, 2, 0x04, 30, 0),
+    new WeaponSpec(0x27, "Blacktail",         3, 2, 0x04, 30, 0),
+    new WeaponSpec(0x03, "Matilda",           3, 2, 0x04, 40, 0),
+    new WeaponSpec(0x2C, "Shotgun",           8, 2, 0x18, 15, 1),
+    new WeaponSpec(0x94, "Riot Gun",          8, 2, 0x18, 15, 1),
+    new WeaponSpec(0x2D, "Striker",           5, 2, 0x18, 15, 1),
+    new WeaponSpec(0x2E, "Rifle",             9, 1, 0x07, 10, 2),
+    new WeaponSpec(0x2F, "Semi-Auto Rifle",   7, 2, 0x07, 10, 2),
+    new WeaponSpec(0x30, "TMP",               3, 2, 0x20, 100, 3),
+    new WeaponSpec(0x29, "Broken Butterfly",  4, 2, 0x00, 10, 4),
+    new WeaponSpec(0x2A, "Killer7",           4, 2, 0x00, 10, 4),
+    new WeaponSpec(0x36, "Mine Thrower",      5, 2, 0x46, 5, 5),
   };
 
   private static final int[][] CASE_DIMS = {
@@ -135,22 +140,35 @@ final class BriefcaseShuffle {
     }
     d.peseta = o.randomPesetas ? (2 + pick(seed, 102, 19)) * 1000 : 10000;
 
-    // Primary weapon + matching ammo (guaranteed fit).
-    WeaponSpec w1 = WEAPONS[pick(seed, 103, WEAPONS.length)];
+    // Primary weapon + matching ammo (guaranteed fit). Optional PC forceHandgunCheckBox.
+    WeaponSpec w1;
+    if (o.forceHandgun) {
+      w1 = WEAPONS[pick(seed, 103, 5)]; // indices 0..4 are handguns
+    } else {
+      w1 = WEAPONS[pick(seed, 103, WEAPONS.length)];
+    }
+    d.ammo0 = w1.ammoId;
     d.items.add(new Entry(w1.id, 1, w1.name, w1.w, w1.h));
     d.items.add(new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
 
-    // Optional secondary weapon from a different slot if it fits.
+    // Optional secondary weapon (respects PC preventSameWeaponKindRollCheckBox) if it fits.
     if (o.twoWeapons) {
-      int idx2 = pick(seed, 104, WEAPONS.length);
-      WeaponSpec w2 = WEAPONS[idx2];
-      if (w2.id == w1.id) w2 = WEAPONS[(idx2 + 1) % WEAPONS.length];
-      List<Entry> trial = new ArrayList<>(d.items);
-      trial.add(new Entry(w2.id, 1, w2.name, w2.w, w2.h));
-      trial.add(new Entry(w2.ammoId, w2.ammoCount, w2.name + " ammo", 2, 1));
-      if (fitsInCase(d.caseId, trial)) {
-        d.items.clear();
-        d.items.addAll(trial);
+      List<WeaponSpec> pool2 = new ArrayList<>();
+      for (WeaponSpec w : WEAPONS) {
+        if (w.id == w1.id) continue;
+        if (o.preventSameKind && w.kind == w1.kind) continue;
+        pool2.add(w);
+      }
+      if (!pool2.isEmpty()) {
+        WeaponSpec w2 = pool2.get(pick(seed, 104, pool2.size()));
+        List<Entry> trial = new ArrayList<>(d.items);
+        trial.add(new Entry(w2.id, 1, w2.name, w2.w, w2.h));
+        trial.add(new Entry(w2.ammoId, w2.ammoCount, w2.name + " ammo", 2, 1));
+        if (fitsInCase(d.caseId, trial)) {
+          d.items.clear();
+          d.items.addAll(trial);
+          d.ammo1 = w2.ammoId;
+        }
       }
     }
 
@@ -187,6 +205,8 @@ final class BriefcaseShuffle {
     c.append("briefcase=1\n");
     c.append("briefcase_case=").append(d.caseId).append('\n');
     c.append("briefcase_peseta=").append(d.peseta).append('\n');
+    if (d.ammo0 > 0) c.append("briefcase_ammo_0=").append(d.ammo0).append('\n');
+    if (d.ammo1 > 0) c.append("briefcase_ammo_1=").append(d.ammo1).append('\n');
     for (int i = 0; i < d.items.size() && i < 16; i++) {
       Entry e = d.items.get(i);
       c.append("briefcase_item_").append(i).append('=').append(e.id).append('\n');
