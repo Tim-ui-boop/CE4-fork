@@ -71,6 +71,28 @@ const SupplyPick kSupplyPool[] = {
     {0x5F, 1},  // Ruby
 };
 
+// Safe enemy-drop pool: strictly non-item_save (sceAtCheckSaveItem == 0) supplies & pesetas so
+// uncollected random enemy drops despawn normally and can never exhaust pG->item_save[256].
+const SupplyPick kEnemyDropPool[] = {
+    {0x04, 15}, // Handgun Ammo x15
+    {0x04, 25}, // Handgun Ammo x25
+    {0x18, 10}, // Shotgun Shells x10
+    {0x07, 5},  // Rifle Ammo x5
+    {0x20, 50}, // TMP Ammo x50
+    {0x00, 5},  // Magnum Ammo x5
+    {0x46, 3},  // Mine Darts x3
+    {0x06, 1},  // Green Herb
+    {0x19, 1},  // Red Herb
+    {0x1C, 1},  // Yellow Herb
+    {0x05, 1},  // First Aid Spray
+    {0x01, 1},  // Hand Grenade
+    {0x02, 1},  // Incendiary Grenade
+    {0x0E, 1},  // Flash Grenade
+    {0x78, 100},// 1,000 Pesetas
+    {0x78, 250},// 2,500 Pesetas
+    {0x79, 50}, // 5,000 Pesetas
+};
+
 unsigned long long mix64(unsigned long long x)
 {
     x ^= x >> 33;
@@ -144,7 +166,7 @@ bool hasItemModelPtrScript(int room_id)
     case 0x101: case 0x104: case 0x108: case 0x118:
     case 0x201: case 0x207: case 0x209: case 0x20B:
     case 0x20D: case 0x20E: case 0x222:
-    case 0x307: case 0x308: case 0x316: case 0x326:
+    case 0x307: case 0x308: case 0x316: case 0x31C: case 0x326:
         return true;
     default:
         return false;
@@ -209,7 +231,7 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
     }
 
     unsigned short cur = *item_id;
-    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    unsigned long long seed = re4_randomizer_config_seed();
     int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
 
     // 2. Crate-snake (0x1000) replacement inside breakable containers (waiting_type == 2).
@@ -262,13 +284,13 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
     // 2. Deterministic PC-style enemy drop chance (configurable %, default 65%).
     int pct = re4_randomizer_config_int("items_enemy_drop_pct", 65);
     if (pct <= 0) return 0;
-    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    unsigned long long seed = re4_randomizer_config_seed();
     unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 20)
                                ^ ((unsigned long long)(unsigned int)emset_no << 8) ^ 0xD20FULL);
     if ((int)(h % 100ULL) >= pct) return 0;
-    int poolN = (int)(sizeof(kSupplyPool) / sizeof(kSupplyPool[0]));
+    int poolN = (int)(sizeof(kEnemyDropPool) / sizeof(kEnemyDropPool[0]));
     int idx = (int)((h >> 8) % (unsigned long long)poolN);
-    *out_id = kSupplyPool[idx].id;
-    *out_num = kSupplyPool[idx].num;
+    *out_id = kEnemyDropPool[idx].id;
+    *out_num = kEnemyDropPool[idx].num;
     return 1;
 }

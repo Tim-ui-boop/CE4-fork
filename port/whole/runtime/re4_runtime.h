@@ -24,6 +24,7 @@ void re4_randomizer_config_reload(void);
 int re4_randomizer_config_int(const char* key, int fallback);
 int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 int re4_randomizer_config_str(const char* key, char* out, int out_size);
+unsigned long long re4_randomizer_config_seed(void);
 int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
 /* Stage 3 Item & Enemy-Drop randomizer (runtime/randomizer_items.cpp). */
 void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no,

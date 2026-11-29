@@ -2,6 +2,8 @@
 # Applies on all MerchantRoomInit paths (retail, cleared-game, and debug) with
 # idempotent stockDataAddOnce / levelDataAddQuiet so room transitions never
 # duplicate stock, restock bought items, or clobber isNew flags.
+# Full shop adds all stage 1/2/3 + Matilda stock & all 21 non-empty level tables;
+# Early tune-ups covers every firearm in WEAPON_POOL (including Punisher/Striker/Killer7/Matilda).
 --- a/src/game/merchant.cpp
 +++ b/src/game/merchant.cpp
 @@ -7,6 +7,11 @@
@@ -16,7 +18,7 @@
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
  #define LEVEL_MAX 32
-@@ -1190,15 +1195,147 @@
+@@ -1190,15 +1195,172 @@
      }
  }
  
@@ -104,7 +106,28 @@
 +        stockDataAddOnce(merchantData, stock_r301);
 +        stockDataAddOnce(merchantData, stock_r305);
 +        stockDataAddOnce(merchantData, stock_3st_general);
-+        levelDataAddQuiet(merchantData, level_r329);
++        stockDataAddOnce(merchantData, stock_ext_normal);
++        levelDataAddQuiet(merchantData, level_first);
++        levelDataAddQuiet(merchantData, level_styer);
++        levelDataAddQuiet(merchantData, level_r10e_day);
++        levelDataAddQuiet(merchantData, level_1st_night);
++        levelDataAddQuiet(merchantData, level_r112);
++        levelDataAddQuiet(merchantData, level_r200);
++        levelDataAddQuiet(merchantData, level_r202);
++        levelDataAddQuiet(merchantData, level_r204);
++        levelDataAddQuiet(merchantData, level_r20b);
++        levelDataAddQuiet(merchantData, level_r211);
++        levelDataAddQuiet(merchantData, level_r214);
++        levelDataAddQuiet(merchantData, level_r229);
++        levelDataAddQuiet(merchantData, level_r220);
++        levelDataAddQuiet(merchantData, level_r225);
++        levelDataAddQuiet(merchantData, level_r227);
++        levelDataAddQuiet(merchantData, level_r22a);
++        levelDataAddQuiet(merchantData, level_r301);
++        levelDataAddQuiet(merchantData, level_r305);
++        levelDataAddQuiet(merchantData, level_r31a);
++        levelDataAddQuiet(merchantData, level_r31d);
++        levelDataAddQuiet(merchantData, level_ext_normal);
 +        return;
 +    }
 +    StockEntry randoStock[17];
@@ -128,10 +151,14 @@
 +    if (earlyTune != 0) {
 +        levelDataAddQuiet(merchantData, level_first);
 +        levelDataAddQuiet(merchantData, level_styer);
++        levelDataAddQuiet(merchantData, level_r10e_day);
 +        levelDataAddQuiet(merchantData, level_r112);
 +        levelDataAddQuiet(merchantData, level_r200);
 +        levelDataAddQuiet(merchantData, level_r214);
++        levelDataAddQuiet(merchantData, level_r229);
 +        levelDataAddQuiet(merchantData, level_r301);
++        levelDataAddQuiet(merchantData, level_r305);
++        levelDataAddQuiet(merchantData, level_ext_normal);
 +    } else if (sc > 0) {
 +        // Ensure any bonus weapon rolled into early stock has at least tier-1 tune-ups unlocked.
 +        LevelEntry baseLv[17];
@@ -164,7 +191,7 @@
          return;
      }
      if (pG->game_cnt != 0) {
-@@ -1211,6 +1348,7 @@
+@@ -1211,6 +1373,7 @@
              stockDataAdd(merchantData, stock_ext_tompson);
          }
          merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
@@ -172,7 +199,7 @@
          return;
      }
      merchantChar.setChar(0, 0, 0, 0, 0);
-@@ -1402,6 +1540,7 @@
+@@ -1402,6 +1565,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
@@ -180,7 +207,7 @@
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2361,11 @@
+@@ -2222,7 +2386,11 @@
              }
          }
      }
@@ -193,7 +220,7 @@
  }
  
  // Pieces per purchase of `id`.
-@@ -2400,7 +2543,11 @@
+@@ -2400,7 +2568,11 @@
              break;
          }
      }

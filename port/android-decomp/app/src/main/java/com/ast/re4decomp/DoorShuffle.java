@@ -20,17 +20,19 @@ import java.util.Set;
  * <p>Uses a mathematically proven, graph-isomorphic whole-room bijection across verified
  * key-free, use-free, script-free, bidirectional GameCube RegularRooms:
  * <ul>
- *   <li>Degree-2 open RegularRooms (7 rooms across Village/Castle/Island):
- *       r103, r107, r10a, r20f, r30e, r317, r321 (plus random entrance/exit orientation).</li>
+ *   <li>Degree-2 open RegularRooms (5 rooms across Village/Castle/Island):
+ *       r103, r107, r10a, r20f, r30e (plus random entrance/exit orientation).</li>
  *   <li>Degree-3 open RegularRoom hubs (4 rooms across Village/Castle/Island):
  *       r109, r119, r20c, r31d (plus random doorway port permutation).</li>
- *   <li>Degree-1 self-contained Castle ornament pair off r211: r212, r216.</li>
  * </ul>
  *
+ * <p>Excludes r212/r216 (r212 requires Ashley for its shutter switches), r317 (Krauser
+ * knife QTE arena), and r321 (sets cross-room SCF_R321_HERI_DOWN helicopter flag).
+ *
  * <p>Because every permuted room has 100% open internal traversal between all of its doorways,
- * zero key items or key-use gates (or identical hub parent for r212/r216), zero Ashley-only
- * geometry, zero one-way drops, and zero SceAtExecRoomJump / SceAtSetDoorFunc / room_id_prev
- * traps, the resulting campaign graph is strictly isomorphic to vanilla RE4:
+ * zero key items or key-use gates, zero Ashley-only geometry, zero cross-room scenario flags,
+ * zero one-way drops, and zero SceAtExecRoomJump / SceAtSetDoorFunc / room_id_prev traps,
+ * the resulting campaign graph is strictly isomorphic to vanilla RE4:
  * <ul>
  *   <li>Every door link is 100% symmetric (2-way).</li>
  *   <li>Every progression component, locked door, key item, boss, and chapter transition
@@ -71,19 +73,14 @@ final class DoorShuffle {
     boolean proven;
   }
 
-  // Verified 2-door open RegularRooms (tot_doors==2, 0 keys, 0 uses, 0 script jumps/door-funcs/room_id_prev).
+  // Verified 2-door open RegularRooms (tot_doors==2, 0 keys, 0 uses, 0 cross-room SCF flags/cutscene traps).
   private static final int[] SAFE_DEG2_ROOMS = {
-    0x103, 0x107, 0x10A, 0x20F, 0x30E, 0x317, 0x321,
+    0x103, 0x107, 0x10A, 0x20F, 0x30E,
   };
 
   // Verified 3-door open RegularRoom hubs (tot_doors==3, 0 keys, 0 uses, 0 script jumps/door-funcs/room_id_prev).
   private static final int[] SAFE_DEG3_ROOMS = {
     0x109, 0x119, 0x20C, 0x31D,
-  };
-
-  // Self-contained 1-door ornament rooms directly off Castle main hall r211.
-  private static final int[] SAFE_CASTLE_ORNAMENT_ROOMS = {
-    0x212, 0x216,
   };
 
   static File doorsFile(File dataRoot) {
@@ -250,8 +247,6 @@ final class DoorShuffle {
     permuteGroup(SAFE_DEG2_ROOMS, o.sameStageOnly, seed, 400,
         socketsByRoom, socketMap, roomBijection, d.roomSwaps);
     permuteGroup(SAFE_DEG3_ROOMS, o.sameStageOnly, seed, 600,
-        socketsByRoom, socketMap, roomBijection, d.roomSwaps);
-    permuteGroup(SAFE_CASTLE_ORNAMENT_ROOMS, o.sameStageOnly, seed, 800,
         socketsByRoom, socketMap, roomBijection, d.roomSwaps);
 
     Set<String> usedSockets = new HashSet<>();

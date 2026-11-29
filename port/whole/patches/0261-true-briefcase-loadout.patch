@@ -1,4 +1,8 @@
 # True Randomizer Stage 2 (patch 0261): Starting Briefcase Loadout randomizer.
+# - Packs rolled items into actual rolled case size (caseId - 0x7C) and charges EVERY
+#   starting firearm (not just the first one).
+# - Applies randomized starting pesetas in cItemMgr::gameInit() right after the vanilla
+#   `pG->peseta = pG->peseta_bak = 0;` reset so starting pesetas are not wiped to zero.
 --- a/src/game/item.cpp
 +++ b/src/game/item.cpp
 @@ -23,6 +23,8 @@
@@ -18,8 +22,6 @@
 +        int caseId = re4_randomizer_config_int("briefcase_case", 0x7C);
 +        if (caseId < 0x7C || caseId > 0x7F) caseId = 0x7C;
 +        get((u16) caseId, 0);
-+        int gold = re4_randomizer_config_int("briefcase_peseta", -1);
-+        if (gold >= 0) pG->peseta = (u32) gold;
 +        int caseSize = caseId - 0x7C;
 +        int armed = 0;
 +        for (int k = 0; k < 16; k++) {
@@ -27,22 +29,37 @@
 +            int num = re4_randomizer_config_int_idx("briefcase_num_", k, 1);
 +            if (id <= 0 || id >= 0x1000 || num <= 0) continue;
 +            PutInCase((u16) id, num, caseSize);
-+            if (!armed && itemType((u16) id) == 1) {
++            if (itemType((u16) id) == 1) {
 +                cItem* wp = search((u16) id);
 +                if (wp != 0) {
 +                    setBullet(wp, WeaponId2ChargeNum(wp->id, 1));
-+                    arm(wp);
-+                    armed = 1;
++                    if (!armed) {
++                        arm(wp);
++                        armed = 1;
++                    }
 +                }
 +            }
 +        }
 +        if (!armed) {
 +            PutInCase(0x23, 1, caseSize);
 +            cItem* wp = search(0x23);
-+            if (wp != 0) arm(wp);
++            if (wp != 0) { setBullet(wp, WeaponId2ChargeNum(wp->id, 1)); arm(wp); }
 +        }
 +        return caseSize;
 +    }
      get(0x7C, 0);
      get(0x23, 1);
      {
+@@ -1221,6 +1252,12 @@
+         }
+         set_game(0);
+         pG->peseta = pG->peseta_bak = 0;
++        if (re4_randomizer_config_int("briefcase", 0) != 0) {
++            int gold = re4_randomizer_config_int("briefcase_peseta", -1);
++            if (gold >= 0) {
++                pG->peseta = pG->peseta_bak = (u32) gold;
++            }
++        }
+         get(0xAC, 1);
+         get(0xAD, 1);
+         if (FlagChkSign(pG->Debug_flg, DBG_START_ST2) || FlagChkSign(pG->Debug_flg, DBG_START_ST3)) {

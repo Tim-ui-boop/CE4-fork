@@ -157,16 +157,28 @@ extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fa
     return re4_randomizer_config_int(key, fallback);
 }
 
+extern "C" unsigned long long re4_randomizer_config_seed(void)
+{
+    const char* v = findValue("seed");
+    if (!v || v[0] == '\0') return 1ULL;
+    char* end = 0;
+    unsigned long long parsed = strtoull(v, &end, 0);
+    if (end == v || parsed == 0ULL) return 1ULL;
+    return parsed;
+}
+
 extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt)
 {
     if (base_price <= 0) return base_price;
     if (re4_randomizer_config_int("merchant", 0) == 0) return base_price;
-    int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 50);
+    int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 55);
     int hi = re4_randomizer_config_int(salt == 2 ? "merchant_tune_max" : "merchant_price_max", 175);
-    if (lo < 10) lo = 10;
+    // Keep buy price >= 55% so sellPrice always exceeds vanilla 50% buyupPrice (no buy-sell exploit).
+    int minClamp = (salt == 1) ? 55 : 10;
+    if (lo < minClamp) lo = minClamp;
     if (hi < lo) hi = lo;
     if (hi > 400) hi = 400;
-    unsigned long long seed = (unsigned long long)(long long)re4_randomizer_config_int("seed", 1);
+    unsigned long long seed = re4_randomizer_config_seed();
     unsigned long long x = seed * 0x9E3779B1ULL ^ ((unsigned long long)(unsigned int)item_id * 0x85EBCA6BULL)
                          ^ ((unsigned long long)(unsigned int)salt * 0xC2B2AE35ULL);
     x ^= x >> 33;
