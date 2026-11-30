@@ -18,10 +18,44 @@
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
  #define LEVEL_MAX 32
-@@ -1190,15 +1195,172 @@
+@@ -1190,15 +1195,208 @@
      }
  }
  
++extern "C" int re4_randomizer_merchant_stock_map(int item_id);
++
++// PC randomizeMerchantStockCheckBox: rewrite shop shelves in place. Only the item id
++// changes, so the entry count, the 0xFFFF sentinel and the buy/tune bookkeeping stay
++// exactly as the vanilla tables built them. merchant_rep_<old>=<new> comes from the
++// launcher as a category-preserving bijection, so two shelves cannot collide.
++static void merchantRemapStock()
++{
++    if (re4_randomizer_config_int("merchant_replace_stock", 0) == 0) {
++        return;
++    }
++    StockEntry* s = merchantData->stock.e;
++    u16 want[STOCK_MAX];
++    int n = 0;
++    for (int i = 0; i < STOCK_MAX; i++) {
++        if (s[i].id == 0xFFFF) {
++            break;
++        }
++        want[i] = s[i].id;
++        n++;
++    }
++    int changed = 0;
++    for (int i = 0; i < n; i++) {
++        int mapped = re4_randomizer_merchant_stock_map((int) want[i]);
++        if (mapped > 0 && mapped <= 0x7FFF && mapped != (int) want[i]) {
++            s[i].id = (u16) mapped;
++            changed++;
++        }
++    }
++    if (changed > 0) {
++        re4_log("randomizer: merchant stock replaced on %d shelves", changed);
++    }
++}
++
 +static void stockDataAddOnce(MERCHANT_DATA* d, StockEntry* tbl)
 +{
 +    for (; tbl->id != 0xFFFF; tbl++) {
@@ -128,6 +162,7 @@
 +        levelDataAddQuiet(merchantData, level_r31a);
 +        levelDataAddQuiet(merchantData, level_r31d);
 +        levelDataAddQuiet(merchantData, level_ext_normal);
++        merchantRemapStock();
 +        return;
 +    }
 +    StockEntry randoStock[17];
@@ -176,6 +211,7 @@
 +            levelDataAddQuiet(merchantData, baseLv);
 +        }
 +    }
++    merchantRemapStock();
 +}
 +
  // Room entry: builds the merchant's stock for the current room. A cleared game only adds the unlock
@@ -191,7 +227,7 @@
          return;
      }
      if (pG->game_cnt != 0) {
-@@ -1211,6 +1373,7 @@
+@@ -1211,6 +1409,7 @@
              stockDataAdd(merchantData, stock_ext_tompson);
          }
          merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
@@ -199,7 +235,7 @@
          return;
      }
      merchantChar.setChar(0, 0, 0, 0, 0);
-@@ -1402,6 +1565,7 @@
+@@ -1402,6 +1601,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
@@ -207,7 +243,7 @@
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2386,11 @@
+@@ -2222,7 +2422,11 @@
              }
          }
      }
@@ -220,7 +256,7 @@
  }
  
  // Pieces per purchase of `id`.
-@@ -2400,7 +2568,11 @@
+@@ -2400,7 +2604,11 @@
              break;
          }
      }

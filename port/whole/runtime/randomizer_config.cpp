@@ -207,6 +207,15 @@ extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int sa
     return (int)scaled;
 }
 
+extern "C" int re4_randomizer_merchant_stock_map(int item_id)
+{
+    // Java writes an explicit bijection merchant_rep_<old id>=<new id> for the item
+    // categories it is willing to shuffle. An id with no key keeps its vanilla identity,
+    // so an unlisted shop item is never silently replaced.
+    if (item_id <= 0 || item_id > 0x7FFF) return 0;
+    return re4_randomizer_config_int_idx("merchant_rep_", item_id, 0);
+}
+
 extern "C" int re4_randomizer_config_str(const char* key, char* out, int out_size)
 {
     if (!out || out_size <= 0) return 0;

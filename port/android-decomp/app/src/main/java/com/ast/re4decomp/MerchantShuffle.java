@@ -21,6 +21,7 @@ final class MerchantShuffle {
     boolean earlyTune = true;
     boolean fullShop = false;
     boolean shuffleStock = true;
+    boolean replaceStock = false; // PC randomizeMerchantStockCheckBox (opt-in, swaps whole stock)
     boolean priceWeapons = true;
     boolean priceCases = true;
     boolean priceItems = true;
@@ -42,6 +43,7 @@ final class MerchantShuffle {
     boolean earlyTune, fullShop;
     boolean priceWeapons, priceCases, priceItems, priceUpgrades;
     final List<StockItem> extraStock = new ArrayList<>();
+    final java.util.Map<Integer, Integer> stockMap = new java.util.LinkedHashMap<>();
   }
 
   // Verified GameCube shoppable firearms (all present in g_item_price_tbl & level_price).
@@ -75,6 +77,9 @@ final class MerchantShuffle {
     new StockItem(0xFE, 1, "Tactical Vest"),
     new StockItem(0x05, 3, "First Aid Spray x3"),
   };
+
+  // Verified healing/grenade consumables that may appear on a shop shelf.
+  private static final int[] SUPPLY_POOL = {0x05, 0x06, 0x19, 0x01, 0x0E};
 
   private static long mix(long x) {
     x ^= x >>> 33;
@@ -115,7 +120,29 @@ final class MerchantShuffle {
         d.extraStock.add(gBag.remove(idx));
       }
     }
+    if (o.replaceStock) {
+      int[] weapons = new int[WEAPON_POOL.length];
+      for (int i = 0; i < WEAPON_POOL.length; i++) weapons[i] = WEAPON_POOL[i].id;
+      permuteInto(d, seed, weapons);
+      permuteInto(d, seed, SUPPLY_POOL);
+    }
     return d;
+  }
+
+  /**
+   * PC randomizeMerchantStockCheckBox: build a bijection inside one item category so every
+   * shelf slot keeps its position and count while its identity changes. A bijection is what
+   * guarantees two slots can never become the same item.
+   */
+  private static void permuteInto(Deal d, long seed, int[] pool) {
+    int n = pool.length;
+    int[] order = new int[n];
+    for (int i = 0; i < n; i++) order[i] = pool[i];
+    for (int i = n - 1; i > 0; i--) {
+      int j = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 900) * 0x85EBCA6BL), i + 1);
+      int t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    for (int i = 0; i < n; i++) d.stockMap.put(order[i], order[(i + 1) % n]);
   }
 
   static void appendConfig(StringBuilder c, Deal d) {
@@ -130,10 +157,11 @@ final class MerchantShuffle {
     c.append("merchant_price_cases=").append(d.priceCases ? 1 : 0).append('\n');
     c.append("merchant_price_items=").append(d.priceItems ? 1 : 0).append('\n');
     c.append("merchant_price_upgrades=").append(d.priceUpgrades ? 1 : 0).append('\n');
-    for (int i = 0; i < d.extraStock.size() && i < 16; i++) {
-      StockItem s = d.extraStock.get(i);
-      c.append("merchant_stock_").append(i).append('=').append(s.id).append('\n');
-      c.append("merchant_stock_num_").append(i).append('=').append(s.num).append('\n');
+    if (!d.stockMap.isEmpty()) {
+      c.append("merchant_replace_stock=1\n");
+      for (java.util.Map.Entry<Integer, Integer> e : d.stockMap.entrySet()) {
+        c.append("merchant_rep_").append(e.getKey()).append('=').append(e.getValue()).append('\n');
+      }
     }
   }
 
@@ -146,9 +174,36 @@ final class MerchantShuffle {
     if (!d.extraStock.isEmpty()) {
       sl.append("Bonus Early Stock:\n");
       for (StockItem s : d.extraStock) {
-        sl.append(String.format(Locale.ROOT, "  - %s (0x%02X)\n", s.name, s.id));
+        Integer mapped = d.stockMap.get(s.id);
+        if (mapped != null && mapped != s.id) {
+          sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) -> %s (0x%02X)\n",
+              s.name, s.id, stockName(mapped), mapped));
+        } else {
+          sl.append(String.format(Locale.ROOT, "  - %s (0x%02X)\n", s.name, s.id));
+        }
+      }
+    }
+    if (!d.stockMap.isEmpty()) {
+      sl.append("Whole Stock Replacement (PC style): category bijection over ")
+          .append(d.stockMap.size()).append(" known items\n");
+      for (java.util.Map.Entry<Integer, Integer> e : d.stockMap.entrySet()) {
+        sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) -> %s (0x%02X)\n",
+            stockName(e.getKey()), e.getKey(), stockName(e.getValue()), e.getValue()));
       }
     }
     sl.append('\n');
+  }
+
+  private static String stockName(int id) {
+    for (StockItem s : WEAPON_POOL) if (s.id == id) return s.name;
+    for (StockItem s : GEAR_POOL) if (s.id == id) return s.name;
+    switch (id) {
+      case 0x05: return "First Aid Spray";
+      case 0x06: return "Green Herb";
+      case 0x19: return "Red Herb";
+      case 0x01: return "Hand Grenade";
+      case 0x0E: return "Flash Grenade";
+      default: return "Item";
+    }
   }
 }

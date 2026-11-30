@@ -151,6 +151,7 @@ final class RandomizerUi {
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
     pc.merchant.bonusStockCount = randPrefs.getInt("pcStockCount", pc.merchant.bonusStockCount);
+    pc.merchant.replaceStock = randPrefs.getBoolean("pcMerchantReplace", pc.merchant.replaceStock);
     pc.merchant.priceMinPct = randPrefs.getInt("pcPriceMin", pc.merchant.priceMinPct);
     pc.merchant.priceMaxPct = randPrefs.getInt("pcPriceMax", pc.merchant.priceMaxPct);
     pc.merchant.tuneMinPct = randPrefs.getInt("pcTuneMin", pc.merchant.tuneMinPct);
@@ -212,6 +213,7 @@ final class RandomizerUi {
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
         .putInt("pcStockCount", pc.merchant.bonusStockCount)
+        .putBoolean("pcMerchantReplace", pc.merchant.replaceStock)
         .putInt("pcPriceMin", pc.merchant.priceMinPct)
         .putInt("pcPriceMax", pc.merchant.priceMaxPct)
         .putInt("pcTuneMin", pc.merchant.tuneMinPct)
@@ -684,6 +686,12 @@ final class RandomizerUi {
     CheckBox fullShop = new CheckBox(act); fullShop.setText("Full Shop (All guns & all upgrade tiers from r104)"); fullShop.setChecked(pc.merchant.fullShop);
     fullShop.setOnCheckedChangeListener((v, on) -> { pc.merchant.fullShop = on; savePc.run(); });
     box.addView(fullShop);
+
+    CheckBox replace = new CheckBox(act);
+    replace.setText("Replace Merchant Stock (PC style: every shelf item becomes a different item)");
+    replace.setChecked(pc.merchant.replaceStock);
+    replace.setOnCheckedChangeListener((v, on) -> { pc.merchant.replaceStock = on; savePc.run(); });
+    box.addView(replace);
 
     showPage(act, "Merchant Settings", box);
   }
