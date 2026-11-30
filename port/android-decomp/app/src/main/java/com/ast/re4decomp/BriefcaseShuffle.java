@@ -17,6 +17,8 @@ final class BriefcaseShuffle {
     boolean enabled = true;
     int caseMode = 0; // 0=Random (S/M/L/XL), 1=S, 2=M, 3=L, 4=XL
     boolean twoWeapons = true;
+    int weaponChance = 3;           // PC startingWeaponsChanceTrackBar 0..5 (percent ramp)
+    int ghRatio = 3;                // PC ghItemRatio 0..5 (0 = all healing, 5 = all grenades)
     boolean randomPesetas = true;
     boolean preventSameKind = true; // PC preventSameWeaponKindRollCheckBox
     boolean forceHandgun = false;   // PC forceHandgunCheckBox
@@ -48,6 +50,9 @@ final class BriefcaseShuffle {
 
   static final class Deal {
     int caseId = 0x7C;
+    int weaponChancePct = 45;
+    boolean secondGun;
+    String fillName = "-";
     int peseta = 10000;
     int ammo0 = 0;
     int ammo1 = 0;
@@ -80,6 +85,9 @@ final class BriefcaseShuffle {
   };
 
   private static final String[] CASE_NAMES = {"S (10x6)", "M (11x7)", "L (12x8)", "XL (15x8)"};
+
+  /** PC startingWeaponsChanceTrackBar 0..5 as a percentage chance of a second starter gun. */
+  private static final int[] CHANCE_PCT = {0, 15, 30, 45, 60, 75};
 
   private static long mix(long x) {
     x ^= x >>> 33;
@@ -164,8 +172,13 @@ final class BriefcaseShuffle {
     d.items.add(new Entry(w1.id, 1, w1.name, w1.w, w1.h));
     d.items.add(new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
 
-    // Optional secondary weapon (respects PC preventSameWeaponKindRollCheckBox) if it fits.
-    if (o.twoWeapons) {
+    // Optional secondary weapon. PC startingWeaponsChanceTrackBar is a chance, not a plain
+    // toggle, so the second slot rolls against a 0/15/30/45/60/75% ramp (index 0..5).
+    int chancePct = CHANCE_PCT[Math.max(0, Math.min(CHANCE_PCT.length - 1, o.weaponChance))];
+    d.weaponChancePct = chancePct;
+    boolean rollSecond = o.twoWeapons && chancePct > 0
+        && pick(seed, 107, 100) < chancePct;
+    if (rollSecond) {
       List<WeaponSpec> pool2 = new ArrayList<>();
       for (WeaponSpec w : allowed) {
         if (w.id == w1.id) continue;
@@ -181,8 +194,20 @@ final class BriefcaseShuffle {
           d.items.clear();
           d.items.addAll(trial);
           d.ammo1 = w2.ammoId;
+          d.secondGun = true;
         }
       }
+    }
+
+    // PC ghItemRatio: when no second weapon rolled, the spare slot is filled from a
+    // grenade-vs-healing ramp instead of always giving both.
+    if (!d.secondGun) {
+      boolean wantNade = pick(seed, 108, 100) < o.ghRatio * 20;
+      Entry fill = wantNade
+          ? new Entry(0x01, 1, "Hand Grenade", 1, 2)
+          : new Entry(0x06, 1, "Green Herb", 1, 2);
+      d.fillName = fill.name;
+      tryAdd(d, fill);
     }
 
     // Healing item (First Aid Spray 0x05 or Green Herb 0x06, both 1x2).
@@ -231,6 +256,8 @@ final class BriefcaseShuffle {
     int ci = Math.max(0, Math.min(CASE_NAMES.length - 1, d.caseId - 0x7C));
     sl.append("=== Starting Briefcase Loadout ===\n");
     sl.append("Case: ").append(CASE_NAMES[ci]).append(" | Starting Pesetas: ").append(d.peseta).append('\n');
+    sl.append("Second Gun Chance: ").append(d.weaponChancePct).append("% -> ")
+        .append(d.secondGun ? "rolled" : "not rolled, spare slot: " + d.fillName).append('\n');
     for (Entry e : d.items) {
       sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) x%d\n", e.name, e.id, e.num));
     }

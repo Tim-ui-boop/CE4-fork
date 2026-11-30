@@ -39,6 +39,13 @@ final class RandomizerUi {
   private RandomizerUi() {}
 
   private static final String[] INC_LABELS = {"Low", "Normal", "High"};
+  /** PC startingWeaponsChanceTrackBar 0..5, shown as the chance of a second starter gun. */
+  private static final int[] WEAPON_CHANCE_PCT = {0, 15, 30, 45, 60, 75};
+
+  private static String ghLabel(int ratio) {
+    String side = ratio <= 1 ? "Mostly Healing" : (ratio >= 4 ? "Mostly Grenades" : "Balanced");
+    return "Spare Slot Fill: " + side + " (" + ratio + "/5 toward grenades)";
+  }
   private static final int[] KNIFE_STEPS = {100, 150, 200, 300, 500};
   private static final String[] LEON_HP_LABELS = {
       "Leon HP: Vanilla", "Leon HP: Random", "Leon HP: Low (720)",
@@ -153,6 +160,8 @@ final class RandomizerUi {
     pc.merchant.priceItems = randPrefs.getBoolean("pcPriceItem", pc.merchant.priceItems);
     pc.merchant.priceUpgrades = randPrefs.getBoolean("pcPriceUpg", pc.merchant.priceUpgrades);
     pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
+    pc.briefcase.weaponChance = randPrefs.getInt("pcWepChance", pc.briefcase.weaponChance);
+    pc.briefcase.ghRatio = randPrefs.getInt("pcGhRatio", pc.briefcase.ghRatio);
     pc.briefcase.caseMode = randPrefs.getInt("pcCaseMode", pc.briefcase.caseMode);
     pc.briefcase.preventSameKind = randPrefs.getBoolean("pcNoSameKind", pc.briefcase.preventSameKind);
     pc.briefcase.forceHandgun = randPrefs.getBoolean("pcForceHandgun", pc.briefcase.forceHandgun);
@@ -212,6 +221,8 @@ final class RandomizerUi {
         .putBoolean("pcPriceItem", pc.merchant.priceItems)
         .putBoolean("pcPriceUpg", pc.merchant.priceUpgrades)
         .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
+        .putInt("pcWepChance", pc.briefcase.weaponChance)
+        .putInt("pcGhRatio", pc.briefcase.ghRatio)
         .putInt("pcCaseMode", pc.briefcase.caseMode)
         .putBoolean("pcNoSameKind", pc.briefcase.preventSameKind)
         .putBoolean("pcForceHandgun", pc.briefcase.forceHandgun)
@@ -777,10 +788,30 @@ final class RandomizerUi {
     });
     box.addView(caseBtn);
 
-    CheckBox twoWep = new CheckBox(act); twoWep.setText("Start with 2 Weapons (if both fit in case)");
+    CheckBox twoWep = new CheckBox(act); twoWep.setText("Second Starter Gun Is Possible");
     twoWep.setChecked(pc.briefcase.twoWeapons);
     twoWep.setOnCheckedChangeListener((v, on) -> { pc.briefcase.twoWeapons = on; savePc.run(); });
     box.addView(twoWep);
+
+    Button chanceBtn = new Button(act); chanceBtn.setTextSize(12);
+    chanceBtn.setText("Second Gun Chance: " + WEAPON_CHANCE_PCT[Math.max(0,
+        Math.min(WEAPON_CHANCE_PCT.length - 1, pc.briefcase.weaponChance))] + "%");
+    chanceBtn.setOnClickListener(v -> {
+      pc.briefcase.weaponChance = (pc.briefcase.weaponChance + 1) % WEAPON_CHANCE_PCT.length;
+      chanceBtn.setText("Second Gun Chance: "
+          + WEAPON_CHANCE_PCT[pc.briefcase.weaponChance] + "%");
+      savePc.run();
+    });
+    box.addView(chanceBtn);
+
+    Button ghBtn = new Button(act); ghBtn.setTextSize(12);
+    ghBtn.setText(ghLabel(pc.briefcase.ghRatio));
+    ghBtn.setOnClickListener(v -> {
+      pc.briefcase.ghRatio = (pc.briefcase.ghRatio + 1) % 6;
+      ghBtn.setText(ghLabel(pc.briefcase.ghRatio));
+      savePc.run();
+    });
+    box.addView(ghBtn);
 
     CheckBox noDup = new CheckBox(act); noDup.setText("Prevent 2 Weapons of the Same Kind");
     noDup.setChecked(pc.briefcase.preventSameKind);
