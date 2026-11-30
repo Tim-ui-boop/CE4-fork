@@ -1,0 +1,959 @@
+package com.ast.re4decomp;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.util.Locale;
+import java.util.Random;
+
+/**
+ * Clean, user-friendly True Randomizer Hub, dedicated per-randomizer Settings Pages,
+ * and plain-language Guide Page.
+ *
+ * <p>Layout on the main launcher screen:
+ *   1. Preset row: PC Default | PC Normal | PC Hard
+ *   2. 6 per-randomizer Settings buttons (2-column grid with live ON/OFF badges)
+ *   3. Guide button ("Guide: What Each Setting Does")
+ *   4. Primary "Randomize Now" button
+ *   5. Seed input + "Roll" button right below "Randomize Now"
+ *   6. "Turn Off" button + live status line
+ */
+final class RandomizerUi {
+  private RandomizerUi() {}
+
+  private static final String[] INC_LABELS = {"Low", "Normal", "High"};
+  private static final int[] KNIFE_STEPS = {100, 150, 200, 300, 500};
+  private static final String[] LEON_HP_LABELS = {
+      "Leon HP: Vanilla", "Leon HP: Random", "Leon HP: Low (720)",
+      "Leon HP: High (1800)", "Leon HP: Max (2400)"};
+  private static final String[] ASHLEY_HP_LABELS = {
+      "Ashley HP: Vanilla", "Ashley HP: Low (360)",
+      "Ashley HP: High (900)", "Ashley HP: Max (1200)"};
+  private static final String[] CASE_LABELS = {
+      "Case: Random", "Case: S (10x6)", "Case: M (11x7)",
+      "Case: L (12x8)", "Case: XL (15x8)"};
+  private static final String[] HP_RANGE_LABELS = {
+      "HP Range: Normal (70-135%)", "HP Range: Low (50-100%)", "HP Range: High (100-200%)"};
+  private static final int[] PROG_STEPS = {0, 15, 25, 40, 50};
+  private static final int[] PCT_STEPS = {0, 1, 3, 5, 7, 10, 12, 20, 35, 50};
+  private static final int[] PESETA_STEPS = {15, 25, 45, 65};
+  private static final int[] DROP_PCT_STEPS = {0, 35, 50, 65, 85, 100};
+  private static final int[] AMMO_SCALE_STEPS = {65, 100, 150};
+  private static final String[] AMMO_SCALE_NAMES = {"Low (65%)", "Normal (100%)", "High (150%)"};
+  private static final int[] STOCK_COUNT_STEPS = {4, 8, 12};
+  private static final int[][] PRICE_RANGES = {
+      {55, 90},   // Low
+      {60, 160},  // Normal
+      {110, 220}, // High
+      {55, 250},  // Chaotic
+  };
+  private static final String[] PRICE_RANGE_NAMES = {
+      "Low (55-90%)", "Normal (60-160%)", "High (110-220%)", "Chaotic (55-250%)"};
+  private static final String[] GUN_KIND_NAMES = {
+      "Handguns", "Shotguns", "Rifles", "TMP", "Magnums", "Mine Thrower"};
+
+  private static int dp(Activity act, int v) {
+    return Math.round(v * act.getResources().getDisplayMetrics().density);
+  }
+
+  private static int priceRangeIndex(int lo, int hi) {
+    for (int i = 0; i < PRICE_RANGES.length; i++) {
+      if (PRICE_RANGES[i][0] == lo && PRICE_RANGES[i][1] == hi) return i;
+    }
+    return 1;
+  }
+
+  private static TextView sectionHeader(Activity act, String title) {
+    TextView tv = new TextView(act);
+    tv.setText(title);
+    tv.setTextSize(14);
+    tv.setTypeface(Typeface.DEFAULT_BOLD);
+    tv.setPadding(0, dp(act, 10), 0, dp(act, 4));
+    return tv;
+  }
+
+  private static TextView helperNote(Activity act, String text) {
+    TextView tv = new TextView(act);
+    tv.setText(text);
+    tv.setTextSize(12);
+    tv.setPadding(0, dp(act, 2), 0, dp(act, 6));
+    return tv;
+  }
+
+  private static void showPage(Activity act, String title, LinearLayout content) {
+    ScrollView sv = new ScrollView(act);
+    int pad = dp(act, 14);
+    content.setPadding(pad, dp(act, 8), pad, dp(act, 8));
+    sv.addView(content);
+    new AlertDialog.Builder(act)
+        .setTitle(title)
+        .setView(sv)
+        .setPositiveButton("Done", null)
+        .show();
+  }
+
+  static void attach(Activity act, LinearLayout body, ImportManager imports,
+      String randPrefsName, String ratioPrefsName, String seedKey,
+      String optsKey, String opts2Key) {
+    final SharedPreferences randPrefs = act.getSharedPreferences(randPrefsName, Activity.MODE_PRIVATE);
+    final SharedPreferences ratioPrefs = act.getSharedPreferences(ratioPrefsName, Activity.MODE_PRIVATE);
+
+    final EnemyShuffle.PcSettings pc = EnemyShuffle.PcSettings.presetDefault();
+    pc.preset = randPrefs.getString("pcPreset", pc.preset);
+    pc.randomHp = randPrefs.getBoolean("pcRandomHp", pc.randomHp);
+    pc.hpRangeMode = randPrefs.getInt("pcHpRange", pc.hpRangeMode);
+    pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
+    pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
+    pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
+    pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
+    pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
+    pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
+    pc.plagaHpMultPct = randPrefs.getInt("pcPlagaHpMult", pc.plagaHpMultPct);
+    pc.shieldHpMultPct = randPrefs.getInt("pcShieldHpMult", pc.shieldHpMultPct);
+    pc.enableMerchant = randPrefs.getBoolean("pcEnMerchant", pc.enableMerchant);
+    pc.enableBriefcase = randPrefs.getBoolean("pcEnBriefcase", pc.enableBriefcase);
+    pc.enableItems = randPrefs.getBoolean("pcEnItems", pc.enableItems);
+    pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
+    pc.enableWeapons = randPrefs.getBoolean("pcEnWeapons", pc.enableWeapons);
+    pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
+    pc.items.randomizeKeyItems = randPrefs.getBoolean("pcItemKeys", pc.items.randomizeKeyItems);
+    pc.items.enemiesDropKeyItems = randPrefs.getBoolean("pcItemEnemyKeys", pc.items.enemiesDropKeyItems);
+    pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
+    pc.items.enemyDropPct = randPrefs.getInt("pcItemDropPct", pc.items.enemyDropPct);
+    pc.items.replaceSnakes = randPrefs.getBoolean("pcItemSnakes", pc.items.replaceSnakes);
+    pc.items.bonusStartAmmo = randPrefs.getBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo);
+    pc.items.pesetaDropPct = randPrefs.getInt("pcItemPesetaPct", pc.items.pesetaDropPct);
+    pc.items.ammoScalePct = randPrefs.getInt("pcItemAmmoScale", pc.items.ammoScalePct);
+    pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
+    pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
+    pc.merchant.bonusStockCount = randPrefs.getInt("pcStockCount", pc.merchant.bonusStockCount);
+    pc.merchant.priceMinPct = randPrefs.getInt("pcPriceMin", pc.merchant.priceMinPct);
+    pc.merchant.priceMaxPct = randPrefs.getInt("pcPriceMax", pc.merchant.priceMaxPct);
+    pc.merchant.tuneMinPct = randPrefs.getInt("pcTuneMin", pc.merchant.tuneMinPct);
+    pc.merchant.tuneMaxPct = randPrefs.getInt("pcTuneMax", pc.merchant.tuneMaxPct);
+    pc.merchant.priceWeapons = randPrefs.getBoolean("pcPriceWep", pc.merchant.priceWeapons);
+    pc.merchant.priceCases = randPrefs.getBoolean("pcPriceCase", pc.merchant.priceCases);
+    pc.merchant.priceItems = randPrefs.getBoolean("pcPriceItem", pc.merchant.priceItems);
+    pc.merchant.priceUpgrades = randPrefs.getBoolean("pcPriceUpg", pc.merchant.priceUpgrades);
+    pc.briefcase.twoWeapons = randPrefs.getBoolean("pcTwoWep", pc.briefcase.twoWeapons);
+    pc.briefcase.caseMode = randPrefs.getInt("pcCaseMode", pc.briefcase.caseMode);
+    pc.briefcase.preventSameKind = randPrefs.getBoolean("pcNoSameKind", pc.briefcase.preventSameKind);
+    pc.briefcase.forceHandgun = randPrefs.getBoolean("pcForceHandgun", pc.briefcase.forceHandgun);
+    pc.briefcase.randomPesetas = randPrefs.getBoolean("pcRandPesetas", pc.briefcase.randomPesetas);
+    pc.briefcase.kindMask = randPrefs.getInt("pcGunKindMask", pc.briefcase.kindMask);
+    pc.weapons.randPower = randPrefs.getBoolean("pcWepPow", pc.weapons.randPower);
+    pc.weapons.powerInc = randPrefs.getInt("pcWepPowInc", pc.weapons.powerInc);
+    pc.weapons.randCap = randPrefs.getBoolean("pcWepCap", pc.weapons.randCap);
+    pc.weapons.capInc = randPrefs.getInt("pcWepCapInc", pc.weapons.capInc);
+    pc.weapons.randSpeed = randPrefs.getBoolean("pcWepSpd", pc.weapons.randSpeed);
+    pc.weapons.knifeMultPct = randPrefs.getInt("pcKnifeMult", pc.weapons.knifeMultPct);
+    pc.weapons.ammoStack250 = randPrefs.getBoolean("pcAmmo250", pc.weapons.ammoStack250);
+    pc.weapons.grenadeStack = randPrefs.getBoolean("pcNadeStack", pc.weapons.grenadeStack);
+    pc.weapons.leonHpMode = randPrefs.getInt("pcLeonHp", pc.weapons.leonHpMode);
+    pc.weapons.ashleyHpMode = randPrefs.getInt("pcAshleyHp", pc.weapons.ashleyHpMode);
+
+    final int[] options = {randPrefs.getInt(optsKey, EnemyShuffle.DEFAULT_OPTIONS)};
+    final int[] options2 = {randPrefs.getInt(opts2Key, EnemyShuffle.NEW_DEFAULT_OPTIONS2)};
+    final int[] ratios = EnemyShuffle.DEFAULT_RATIOS.clone();
+    for (int i = 0; i < ratios.length; i++) ratios[i] = ratioPrefs.getInt("r" + i, ratios[i]);
+
+    final Runnable savePc = () -> randPrefs.edit()
+        .putString("pcPreset", pc.preset)
+        .putBoolean("pcRandomHp", pc.randomHp)
+        .putInt("pcHpRange", pc.hpRangeMode)
+        .putInt("pcProgHp", pc.progressiveHpPct)
+        .putBoolean("pcSafeCabin", pc.safeCabin)
+        .putBoolean("pcSafeBingo", pc.safeBingo)
+        .putInt("pcPlagaPct", pc.plagaPct)
+        .putInt("pcHelmetPct", pc.helmetPct)
+        .putInt("pcShieldPct", pc.shieldPct)
+        .putInt("pcPlagaHpMult", pc.plagaHpMultPct)
+        .putInt("pcShieldHpMult", pc.shieldHpMultPct)
+        .putBoolean("pcEnMerchant", pc.enableMerchant)
+        .putBoolean("pcEnBriefcase", pc.enableBriefcase)
+        .putBoolean("pcEnItems", pc.enableItems)
+        .putBoolean("pcEnDoors", pc.enableDoors)
+        .putBoolean("pcEnWeapons", pc.enableWeapons)
+        .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
+        .putBoolean("pcItemKeys", pc.items.randomizeKeyItems)
+        .putBoolean("pcItemEnemyKeys", pc.items.enemiesDropKeyItems)
+        .putBoolean("pcItemDrops", pc.items.enemyDrops)
+        .putInt("pcItemDropPct", pc.items.enemyDropPct)
+        .putBoolean("pcItemSnakes", pc.items.replaceSnakes)
+        .putBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo)
+        .putInt("pcItemPesetaPct", pc.items.pesetaDropPct)
+        .putInt("pcItemAmmoScale", pc.items.ammoScalePct)
+        .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
+        .putBoolean("pcFullShop", pc.merchant.fullShop)
+        .putInt("pcStockCount", pc.merchant.bonusStockCount)
+        .putInt("pcPriceMin", pc.merchant.priceMinPct)
+        .putInt("pcPriceMax", pc.merchant.priceMaxPct)
+        .putInt("pcTuneMin", pc.merchant.tuneMinPct)
+        .putInt("pcTuneMax", pc.merchant.tuneMaxPct)
+        .putBoolean("pcPriceWep", pc.merchant.priceWeapons)
+        .putBoolean("pcPriceCase", pc.merchant.priceCases)
+        .putBoolean("pcPriceItem", pc.merchant.priceItems)
+        .putBoolean("pcPriceUpg", pc.merchant.priceUpgrades)
+        .putBoolean("pcTwoWep", pc.briefcase.twoWeapons)
+        .putInt("pcCaseMode", pc.briefcase.caseMode)
+        .putBoolean("pcNoSameKind", pc.briefcase.preventSameKind)
+        .putBoolean("pcForceHandgun", pc.briefcase.forceHandgun)
+        .putBoolean("pcRandPesetas", pc.briefcase.randomPesetas)
+        .putInt("pcGunKindMask", pc.briefcase.kindMask)
+        .putBoolean("pcWepPow", pc.weapons.randPower)
+        .putInt("pcWepPowInc", pc.weapons.powerInc)
+        .putBoolean("pcWepCap", pc.weapons.randCap)
+        .putInt("pcWepCapInc", pc.weapons.capInc)
+        .putBoolean("pcWepSpd", pc.weapons.randSpeed)
+        .putInt("pcKnifeMult", pc.weapons.knifeMultPct)
+        .putBoolean("pcAmmo250", pc.weapons.ammoStack250)
+        .putBoolean("pcNadeStack", pc.weapons.grenadeStack)
+        .putInt("pcLeonHp", pc.weapons.leonHpMode)
+        .putInt("pcAshleyHp", pc.weapons.ashleyHpMode)
+        .apply();
+
+    body.addView(helperNote(act,
+        "Pick a preset or open any randomizer below to customize its settings, then tap Randomize Now."));
+
+    // 1. Presets row
+    LinearLayout presetRow = new LinearLayout(act);
+    presetRow.setOrientation(LinearLayout.HORIZONTAL);
+    Button pDef = new Button(act); pDef.setText("PC Default"); pDef.setTextSize(12);
+    Button pNorm = new Button(act); pNorm.setText("PC Normal"); pNorm.setTextSize(12);
+    Button pHard = new Button(act); pHard.setText("PC Hard"); pHard.setTextSize(12);
+    presetRow.addView(pDef, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pNorm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pHard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(presetRow);
+
+    // 2. Per-randomizer Settings Buttons (clean 2-column grid with live ON/OFF status)
+    final Button btnEnemies = new Button(act); btnEnemies.setTextSize(12);
+    final Button btnMerchant = new Button(act); btnMerchant.setTextSize(12);
+    final Button btnWeapons = new Button(act); btnWeapons.setTextSize(12);
+    final Button btnBriefcase = new Button(act); btnBriefcase.setTextSize(12);
+    final Button btnItems = new Button(act); btnItems.setTextSize(12);
+    final Button btnDoors = new Button(act); btnDoors.setTextSize(12);
+
+    final Runnable syncHubButtons = () -> {
+      btnEnemies.setText("Enemies [ON]");
+      btnMerchant.setText("Merchant [" + (pc.enableMerchant ? "ON" : "OFF") + "]");
+      btnWeapons.setText("Weapons [" + (pc.enableWeapons ? "ON" : "OFF") + "]");
+      btnBriefcase.setText("Briefcase [" + (pc.enableBriefcase ? "ON" : "OFF") + "]");
+      btnItems.setText("Items & Keys [" + (pc.enableItems ? "ON" : "OFF") + "]");
+      btnDoors.setText("Doors [" + (pc.enableDoors ? "ON" : "OFF") + "]");
+    };
+    syncHubButtons.run();
+
+    Runnable applyDefault = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
+      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET default");
+    };
+    Runnable applyNormal = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
+      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET normal");
+    };
+    Runnable applyHard = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
+      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET hard");
+    };
+    pDef.setOnClickListener(v -> applyDefault.run());
+    pNorm.setOnClickListener(v -> applyNormal.run());
+    pHard.setOnClickListener(v -> applyHard.run());
+
+    LinearLayout rowA = new LinearLayout(act); rowA.setOrientation(LinearLayout.HORIZONTAL);
+    rowA.addView(btnEnemies, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowA.addView(btnMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowA);
+
+    LinearLayout rowB = new LinearLayout(act); rowB.setOrientation(LinearLayout.HORIZONTAL);
+    rowB.addView(btnWeapons, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowB.addView(btnBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowB);
+
+    LinearLayout rowC = new LinearLayout(act); rowC.setOrientation(LinearLayout.HORIZONTAL);
+    rowC.addView(btnItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowC.addView(btnDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowC);
+
+    btnEnemies.setOnClickListener(v -> openEnemiesPage(act, imports, randPrefs, ratioPrefs, optsKey, opts2Key, pc, options, options2, ratios, savePc));
+    btnMerchant.setOnClickListener(v -> openMerchantPage(act, pc, savePc, syncHubButtons));
+    btnWeapons.setOnClickListener(v -> openWeaponsPage(act, pc, savePc, syncHubButtons));
+    btnBriefcase.setOnClickListener(v -> openBriefcasePage(act, pc, savePc, syncHubButtons));
+    btnItems.setOnClickListener(v -> openItemsPage(act, pc, savePc, syncHubButtons));
+    btnDoors.setOnClickListener(v -> openDoorsPage(act, pc, savePc, syncHubButtons));
+
+    // 3. Guide button
+    Button guideBtn = new Button(act);
+    guideBtn.setText("Guide — What Each Setting Does");
+    guideBtn.setTextSize(12);
+    guideBtn.setOnClickListener(v -> openGuidePage(act));
+    body.addView(guideBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    // 4. Primary "Randomize Now" button
+    final TextView randStatus = new TextView(act);
+    randStatus.setTextSize(12);
+    randStatus.setPadding(0, dp(act, 4), 0, dp(act, 4));
+
+    final EditText seedField = new EditText(act);
+    seedField.setInputType(InputType.TYPE_CLASS_NUMBER);
+    seedField.setSingleLine(true);
+    seedField.setText(String.valueOf(randPrefs.getLong(seedKey, 1L)));
+    seedField.addTextChangedListener(new TextWatcher() {
+      public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+      public void onTextChanged(CharSequence s, int a, int b, int c) {}
+      public void afterTextChanged(Editable s) {
+        EnemyShuffle.logSetting(imports.root, "SEED text=" + s);
+      }
+    });
+
+    Button randNowBtn = new Button(act);
+    randNowBtn.setText("Randomize Now");
+    randNowBtn.setTypeface(Typeface.DEFAULT_BOLD);
+    randNowBtn.setTextSize(15);
+    LinearLayout.LayoutParams nowLp = new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    nowLp.topMargin = dp(act, 6);
+    body.addView(randNowBtn, nowLp);
+
+    // 5. Seed + Roll row RIGHT BELOW "Randomize Now"
+    LinearLayout seedRow = new LinearLayout(act);
+    seedRow.setOrientation(LinearLayout.HORIZONTAL);
+    seedRow.setGravity(Gravity.CENTER_VERTICAL);
+    TextView seedLabel = new TextView(act);
+    seedLabel.setText(R.string.launch_randomizer_seed);
+    seedRow.addView(seedLabel, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(
+        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    fieldLp.leftMargin = dp(act, 10);
+    seedRow.addView(seedField, fieldLp);
+    Button rollSeed = new Button(act);
+    rollSeed.setText(R.string.launch_rand_random_seed);
+    rollSeed.setTextSize(12);
+    rollSeed.setOnClickListener(v -> {
+      long rolled = 1L + (Math.abs(new Random().nextLong()) % 99999999L);
+      seedField.setText(String.valueOf(rolled));
+    });
+    seedRow.addView(rollSeed, new LinearLayout.LayoutParams(dp(act, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
+    body.addView(seedRow);
+
+    // 6. Turn Off + status row
+    LinearLayout footerRow = new LinearLayout(act);
+    footerRow.setOrientation(LinearLayout.HORIZONTAL);
+    footerRow.setGravity(Gravity.CENTER_VERTICAL);
+    Button turnOffBtn = new Button(act);
+    turnOffBtn.setText(R.string.launch_rand_off);
+    turnOffBtn.setTextSize(12);
+    turnOffBtn.setOnClickListener(v -> {
+      EnemyShuffle.logSetting(imports.root, "TURN_OFF");
+      randStatus.setText(EnemyShuffle.clear(imports.root));
+    });
+    footerRow.addView(turnOffBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
+        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    stLp.leftMargin = dp(act, 10);
+    footerRow.addView(randStatus, stLp);
+    body.addView(footerRow);
+
+    randStatus.setText(imports.root != null && EnemyShuffle.active(imports.root)
+        ? act.getString(R.string.launch_rand_active) : act.getString(R.string.launch_rand_inactive));
+
+    randNowBtn.setOnClickListener(v -> {
+      long seed;
+      try {
+        seed = Long.parseLong(seedField.getText().toString().trim());
+      } catch (NumberFormatException ex) {
+        randStatus.setText(R.string.launch_rand_bad_seed);
+        return;
+      }
+      if (seed <= 0) {
+        randStatus.setText(R.string.launch_rand_bad_seed);
+        return;
+      }
+      randPrefs.edit().putLong(seedKey, seed).apply();
+      File data = imports.root;
+      if (data == null) {
+        randStatus.setText(R.string.launch_rand_no_disc);
+        return;
+      }
+      File disc = new File(data, "disc1/files");
+      if (!disc.isDirectory()) {
+        randStatus.setText(R.string.launch_rand_no_disc);
+        return;
+      }
+      randStatus.setText(R.string.launch_rand_working);
+      final long s = seed;
+      final int opts = options[0];
+      final int opts2 = options2[0];
+      new Thread(() -> {
+        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, ratios, pc);
+        String details = r.message;
+        if (r.ok) {
+          File slog = EnemyShuffle.seedLogFile(data);
+          StringBuilder text = new StringBuilder();
+          try (BufferedReader br = new BufferedReader(new FileReader(slog))) {
+            String line;
+            while ((line = br.readLine()) != null) text.append(line).append('\n');
+          } catch (IOException ex) {
+            text.setLength(0);
+          }
+          if (text.length() > 0) details = text.toString();
+        }
+        final String resultText = details;
+        act.runOnUiThread(() -> {
+          randStatus.setText(r.ok
+              ? ("Randomized! Seed " + s + " ready — start a New Game.")
+              : resultText);
+          if (r.ok) {
+            ScrollView sv = new ScrollView(act);
+            TextView tv = new TextView(act);
+            tv.setText(resultText);
+            tv.setTextSize(12);
+            tv.setPadding(dp(act, 12), dp(act, 8), dp(act, 12), dp(act, 8));
+            sv.addView(tv);
+            new AlertDialog.Builder(act)
+                .setTitle("Seed " + s + " Ready")
+                .setView(sv)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+          }
+        });
+      }, "enemy-deal").start();
+    });
+  }
+
+  private static void copyPreset(EnemyShuffle.PcSettings pc, EnemyShuffle.PcSettings s) {
+    pc.preset = s.preset;
+    pc.randomHp = s.randomHp;
+    pc.hpRangeMode = s.hpRangeMode;
+    pc.progressiveHpPct = s.progressiveHpPct;
+    pc.safeCabin = s.safeCabin;
+    pc.safeBingo = s.safeBingo;
+    pc.plagaPct = s.plagaPct;
+    pc.helmetPct = s.helmetPct;
+    pc.shieldPct = s.shieldPct;
+    pc.plagaHpMultPct = s.plagaHpMultPct;
+    pc.shieldHpMultPct = s.shieldHpMultPct;
+    pc.merchant.priceMinPct = s.merchant.priceMinPct;
+    pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
+    pc.merchant.tuneMinPct = s.merchant.tuneMinPct;
+    pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+    pc.briefcase.twoWeapons = s.briefcase.twoWeapons;
+    pc.items.enemyDropPct = s.items.enemyDropPct;
+    pc.items.pesetaDropPct = s.items.pesetaDropPct;
+    pc.weapons.powerInc = s.weapons.powerInc;
+    pc.weapons.capInc = s.weapons.capInc;
+    pc.weapons.leonHpMode = s.weapons.leonHpMode;
+  }
+
+  private static void openEnemiesPage(Activity act, ImportManager imports,
+      SharedPreferences randPrefs, SharedPreferences ratioPrefs,
+      String optsKey, String opts2Key, EnemyShuffle.PcSettings pc,
+      int[] options, int[] options2, int[] ratios, Runnable savePc) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    box.addView(sectionHeader(act, "Health & Safety Rules"));
+    CheckBox randHp = new CheckBox(act);
+    randHp.setText("Randomize Enemy HP");
+    randHp.setChecked(pc.randomHp);
+    randHp.setOnCheckedChangeListener((v, on) -> { pc.randomHp = on; pc.preset = "custom"; savePc.run(); });
+    box.addView(randHp);
+
+    Button hpRangeBtn = new Button(act);
+    hpRangeBtn.setTextSize(12);
+    hpRangeBtn.setText(HP_RANGE_LABELS[Math.max(0, Math.min(2, pc.hpRangeMode))]);
+    hpRangeBtn.setOnClickListener(v -> {
+      pc.hpRangeMode = (pc.hpRangeMode + 1) % 3;
+      hpRangeBtn.setText(HP_RANGE_LABELS[pc.hpRangeMode]);
+      pc.preset = "custom"; savePc.run();
+    });
+    box.addView(hpRangeBtn);
+
+    Button progBtn = new Button(act);
+    progBtn.setTextSize(12);
+    progBtn.setText(pc.progressiveHpPct == 0 ? "Stage HP Scaling: OFF" : "Stage HP Scaling: +" + pc.progressiveHpPct + "%/stage");
+    progBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < PROG_STEPS.length; k++) if (PROG_STEPS[k] == pc.progressiveHpPct) at = k;
+      pc.progressiveHpPct = PROG_STEPS[(at + 1) % PROG_STEPS.length];
+      progBtn.setText(pc.progressiveHpPct == 0 ? "Stage HP Scaling: OFF" : "Stage HP Scaling: +" + pc.progressiveHpPct + "%/stage");
+      pc.preset = "custom"; savePc.run();
+    });
+    box.addView(progBtn);
+
+    CheckBox safeBingo = new CheckBox(act);
+    safeBingo.setText("Safe Village Square (no heavy bosses in r101)");
+    safeBingo.setChecked(pc.safeBingo);
+    safeBingo.setOnCheckedChangeListener((v, on) -> { pc.safeBingo = on; pc.preset = "custom"; savePc.run(); });
+    box.addView(safeBingo);
+
+    CheckBox safeCabin = new CheckBox(act);
+    safeCabin.setText("Safe Luis Cabin (no giants/chainsaws in r11c)");
+    safeCabin.setChecked(pc.safeCabin);
+    safeCabin.setOnCheckedChangeListener((v, on) -> { pc.safeCabin = on; pc.preset = "custom"; savePc.run(); });
+    box.addView(safeCabin);
+
+    box.addView(sectionHeader(act, "Plaga, Helmet & Shield Ratios"));
+    LinearLayout pctRow = new LinearLayout(act);
+    pctRow.setOrientation(LinearLayout.HORIZONTAL);
+    Button plagaBtn = new Button(act); plagaBtn.setTextSize(12); plagaBtn.setText("Plaga " + pc.plagaPct + "%");
+    plagaBtn.setOnClickListener(v -> {
+      int at = 0; for (int k = 0; k < PCT_STEPS.length; k++) if (PCT_STEPS[k] == pc.plagaPct) at = k;
+      pc.plagaPct = PCT_STEPS[(at + 1) % PCT_STEPS.length];
+      plagaBtn.setText("Plaga " + pc.plagaPct + "%"); savePc.run();
+    });
+    Button helmetBtn = new Button(act); helmetBtn.setTextSize(12); helmetBtn.setText("Helmet " + pc.helmetPct + "%");
+    helmetBtn.setOnClickListener(v -> {
+      int at = 0; for (int k = 0; k < PCT_STEPS.length; k++) if (PCT_STEPS[k] == pc.helmetPct) at = k;
+      pc.helmetPct = PCT_STEPS[(at + 1) % PCT_STEPS.length];
+      helmetBtn.setText("Helmet " + pc.helmetPct + "%"); savePc.run();
+    });
+    Button shieldBtn = new Button(act); shieldBtn.setTextSize(12); shieldBtn.setText("Shield " + pc.shieldPct + "%");
+    shieldBtn.setOnClickListener(v -> {
+      int at = 0; for (int k = 0; k < PCT_STEPS.length; k++) if (PCT_STEPS[k] == pc.shieldPct) at = k;
+      pc.shieldPct = PCT_STEPS[(at + 1) % PCT_STEPS.length];
+      shieldBtn.setText("Shield " + pc.shieldPct + "%"); savePc.run();
+    });
+    pctRow.addView(plagaBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pctRow.addView(helmetBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    pctRow.addView(shieldBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    box.addView(pctRow);
+
+    LinearLayout hpMultRow = new LinearLayout(act);
+    hpMultRow.setOrientation(LinearLayout.HORIZONTAL);
+    Button plagaHpBtn = new Button(act); plagaHpBtn.setTextSize(12);
+    plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga HP: %.1fx", pc.plagaHpMultPct / 100.0));
+    plagaHpBtn.setOnClickListener(v -> {
+      pc.plagaHpMultPct = pc.plagaHpMultPct == 150 ? 200 : 150;
+      plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga HP: %.1fx", pc.plagaHpMultPct / 100.0));
+      savePc.run();
+    });
+    Button shieldHpBtn = new Button(act); shieldHpBtn.setTextSize(12);
+    shieldHpBtn.setText(String.format(Locale.ROOT, "Shield HP: %.1fx", pc.shieldHpMultPct / 100.0));
+    shieldHpBtn.setOnClickListener(v -> {
+      pc.shieldHpMultPct = pc.shieldHpMultPct == 200 ? 300 : 200;
+      shieldHpBtn.setText(String.format(Locale.ROOT, "Shield HP: %.1fx", pc.shieldHpMultPct / 100.0));
+      savePc.run();
+    });
+    hpMultRow.addView(plagaHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    hpMultRow.addView(shieldHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    box.addView(hpMultRow);
+
+    box.addView(sectionHeader(act, "Enemy Pool & Appearance Ratios"));
+    for (int i = 0; i < EnemyShuffle.POOL_NAMES.length; i++) {
+      if (i == 16) box.addView(sectionHeader(act, "Extra Variants & Phase 2 Creatures"));
+      final int idx = i, flag = EnemyShuffle.POOL_BITS[i];
+      final boolean secondWord = i >= 16;
+      LinearLayout row = new LinearLayout(act);
+      row.setOrientation(LinearLayout.HORIZONTAL);
+      CheckBox cb = new CheckBox(act);
+      cb.setText(EnemyShuffle.POOL_NAMES[i]);
+      cb.setTextSize(12);
+      cb.setChecked((((secondWord ? options2[0] : options[0])) & flag) != 0);
+      cb.setOnCheckedChangeListener((v, on) -> {
+        if (secondWord) {
+          options2[0] = on ? (options2[0] | flag) : (options2[0] & ~flag);
+          randPrefs.edit().putInt(opts2Key, options2[0]).apply();
+        } else {
+          options[0] = on ? (options[0] | flag) : (options[0] & ~flag);
+          randPrefs.edit().putInt(optsKey, options[0]).apply();
+        }
+      });
+      row.addView(cb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+      Button rBtn = new Button(act);
+      rBtn.setTextSize(11);
+      Runnable showR = () -> rBtn.setText(ratios[idx] == 0 ? "Off" : ("1-in-" + ratios[idx]));
+      showR.run();
+      rBtn.setOnClickListener(v -> {
+        int at = 0;
+        for (int k = 0; k < EnemyShuffle.RATIO_STEPS.length; k++) {
+          if (EnemyShuffle.RATIO_STEPS[k] == ratios[idx]) at = k;
+        }
+        ratios[idx] = EnemyShuffle.RATIO_STEPS[(at + 1) % EnemyShuffle.RATIO_STEPS.length];
+        showR.run();
+        ratioPrefs.edit().putInt("r" + idx, ratios[idx]).apply();
+      });
+      row.addView(rBtn, new LinearLayout.LayoutParams(dp(act, 84), ViewGroup.LayoutParams.WRAP_CONTENT));
+      box.addView(row);
+    }
+    showPage(act, "Enemies Settings", box);
+  }
+
+  private static void openMerchantPage(Activity act, EnemyShuffle.PcSettings pc,
+      Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    CheckBox en = new CheckBox(act);
+    en.setText("Enable Merchant Randomizer");
+    en.setTypeface(Typeface.DEFAULT_BOLD);
+    en.setChecked(pc.enableMerchant);
+    en.setOnCheckedChangeListener((v, on) -> { pc.enableMerchant = on; savePc.run(); syncHub.run(); });
+    box.addView(en);
+
+    box.addView(sectionHeader(act, "Price Ranges (PC Style)"));
+    Button buyRangeBtn = new Button(act);
+    buyRangeBtn.setTextSize(12);
+    buyRangeBtn.setText("Buy Prices: " + PRICE_RANGE_NAMES[priceRangeIndex(pc.merchant.priceMinPct, pc.merchant.priceMaxPct)]);
+    buyRangeBtn.setOnClickListener(v -> {
+      int next = (priceRangeIndex(pc.merchant.priceMinPct, pc.merchant.priceMaxPct) + 1) % PRICE_RANGES.length;
+      pc.merchant.priceMinPct = PRICE_RANGES[next][0];
+      pc.merchant.priceMaxPct = PRICE_RANGES[next][1];
+      buyRangeBtn.setText("Buy Prices: " + PRICE_RANGE_NAMES[next]);
+      savePc.run();
+    });
+    box.addView(buyRangeBtn);
+
+    Button tuneRangeBtn = new Button(act);
+    tuneRangeBtn.setTextSize(12);
+    tuneRangeBtn.setText("Upgrade Prices: " + PRICE_RANGE_NAMES[priceRangeIndex(pc.merchant.tuneMinPct, pc.merchant.tuneMaxPct)]);
+    tuneRangeBtn.setOnClickListener(v -> {
+      int next = (priceRangeIndex(pc.merchant.tuneMinPct, pc.merchant.tuneMaxPct) + 1) % PRICE_RANGES.length;
+      pc.merchant.tuneMinPct = PRICE_RANGES[next][0];
+      pc.merchant.tuneMaxPct = PRICE_RANGES[next][1];
+      tuneRangeBtn.setText("Upgrade Prices: " + PRICE_RANGE_NAMES[next]);
+      savePc.run();
+    });
+    box.addView(tuneRangeBtn);
+
+    box.addView(sectionHeader(act, "Randomize Prices For:"));
+    CheckBox pWep = new CheckBox(act); pWep.setText("Weapons & Parts"); pWep.setChecked(pc.merchant.priceWeapons);
+    pWep.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceWeapons = on; savePc.run(); });
+    box.addView(pWep);
+    CheckBox pUpg = new CheckBox(act); pUpg.setText("Weapon Tune-Up Upgrades"); pUpg.setChecked(pc.merchant.priceUpgrades);
+    pUpg.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceUpgrades = on; savePc.run(); });
+    box.addView(pUpg);
+    CheckBox pCase = new CheckBox(act); pCase.setText("Attache Cases & Tactical Vest"); pCase.setChecked(pc.merchant.priceCases);
+    pCase.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceCases = on; savePc.run(); });
+    box.addView(pCase);
+    CheckBox pItem = new CheckBox(act); pItem.setText("Healing, Grenades & Maps"); pItem.setChecked(pc.merchant.priceItems);
+    pItem.setOnCheckedChangeListener((v, on) -> { pc.merchant.priceItems = on; savePc.run(); });
+    box.addView(pItem);
+
+    box.addView(sectionHeader(act, "Shop Stock & Tune-Up Unlocks"));
+    Button stockBtn = new Button(act);
+    stockBtn.setTextSize(12);
+    stockBtn.setText("Early Bonus Stock: " + pc.merchant.bonusStockCount + " items");
+    stockBtn.setOnClickListener(v -> {
+      int at = 1;
+      for (int k = 0; k < STOCK_COUNT_STEPS.length; k++) if (STOCK_COUNT_STEPS[k] == pc.merchant.bonusStockCount) at = k;
+      pc.merchant.bonusStockCount = STOCK_COUNT_STEPS[(at + 1) % STOCK_COUNT_STEPS.length];
+      stockBtn.setText("Early Bonus Stock: " + pc.merchant.bonusStockCount + " items");
+      savePc.run();
+    });
+    box.addView(stockBtn);
+
+    CheckBox earlyTune = new CheckBox(act); earlyTune.setText("Unlock Early Tune-Ups"); earlyTune.setChecked(pc.merchant.earlyTune);
+    earlyTune.setOnCheckedChangeListener((v, on) -> { pc.merchant.earlyTune = on; savePc.run(); });
+    box.addView(earlyTune);
+
+    CheckBox fullShop = new CheckBox(act); fullShop.setText("Full Shop (All guns & all upgrade tiers from r104)"); fullShop.setChecked(pc.merchant.fullShop);
+    fullShop.setOnCheckedChangeListener((v, on) -> { pc.merchant.fullShop = on; savePc.run(); });
+    box.addView(fullShop);
+
+    showPage(act, "Merchant Settings", box);
+  }
+
+  private static void openWeaponsPage(Activity act, EnemyShuffle.PcSettings pc,
+      Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    CheckBox en = new CheckBox(act);
+    en.setText("Enable Weapon Stats Randomizer");
+    en.setTypeface(Typeface.DEFAULT_BOLD);
+    en.setChecked(pc.enableWeapons);
+    en.setOnCheckedChangeListener((v, on) -> { pc.enableWeapons = on; savePc.run(); syncHub.run(); });
+    box.addView(en);
+
+    box.addView(sectionHeader(act, "Weapon Upgrade Stats"));
+    CheckBox powBox = new CheckBox(act); powBox.setText("Randomize Firepower (max 99.9, Handgun Lv1 = 1.0)");
+    powBox.setChecked(pc.weapons.randPower);
+    powBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randPower = on; savePc.run(); });
+    box.addView(powBox);
+    Button powBtn = new Button(act); powBtn.setTextSize(12);
+    powBtn.setText("Firepower Growth: " + INC_LABELS[Math.max(0, Math.min(2, pc.weapons.powerInc))]);
+    powBtn.setOnClickListener(v -> {
+      pc.weapons.powerInc = (pc.weapons.powerInc + 1) % 3;
+      powBtn.setText("Firepower Growth: " + INC_LABELS[pc.weapons.powerInc]); savePc.run();
+    });
+    box.addView(powBtn);
+
+    CheckBox capBox = new CheckBox(act); capBox.setText("Randomize Magazine Capacity (max 250)");
+    capBox.setChecked(pc.weapons.randCap);
+    capBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randCap = on; savePc.run(); });
+    box.addView(capBox);
+    Button capBtn = new Button(act); capBtn.setTextSize(12);
+    capBtn.setText("Capacity Growth: " + INC_LABELS[Math.max(0, Math.min(2, pc.weapons.capInc))]);
+    capBtn.setOnClickListener(v -> {
+      pc.weapons.capInc = (pc.weapons.capInc + 1) % 3;
+      capBtn.setText("Capacity Growth: " + INC_LABELS[pc.weapons.capInc]); savePc.run();
+    });
+    box.addView(capBtn);
+
+    CheckBox spdBox = new CheckBox(act); spdBox.setText("Randomize Firing Speed (animation-safe)");
+    spdBox.setChecked(pc.weapons.randSpeed);
+    spdBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randSpeed = on; savePc.run(); });
+    box.addView(spdBox);
+
+    box.addView(sectionHeader(act, "Gameplay & Stack Rules"));
+    Button knifeBtn = new Button(act); knifeBtn.setTextSize(12);
+    knifeBtn.setText(String.format(Locale.ROOT, "Leon Knife Damage: %.1fx", pc.weapons.knifeMultPct / 100.0));
+    knifeBtn.setOnClickListener(v -> {
+      int at = 0; for (int k = 0; k < KNIFE_STEPS.length; k++) if (KNIFE_STEPS[k] == pc.weapons.knifeMultPct) at = k;
+      pc.weapons.knifeMultPct = KNIFE_STEPS[(at + 1) % KNIFE_STEPS.length];
+      knifeBtn.setText(String.format(Locale.ROOT, "Leon Knife Damage: %.1fx", pc.weapons.knifeMultPct / 100.0));
+      savePc.run();
+    });
+    box.addView(knifeBtn);
+
+    CheckBox ammo250 = new CheckBox(act); ammo250.setText("250-Round Ammo Stacks"); ammo250.setChecked(pc.weapons.ammoStack250);
+    ammo250.setOnCheckedChangeListener((v, on) -> { pc.weapons.ammoStack250 = on; savePc.run(); });
+    box.addView(ammo250);
+
+    CheckBox nadeStack = new CheckBox(act); nadeStack.setText("Stackable Grenades (x10) & Rocket Launchers (x5)"); nadeStack.setChecked(pc.weapons.grenadeStack);
+    nadeStack.setOnCheckedChangeListener((v, on) -> { pc.weapons.grenadeStack = on; savePc.run(); });
+    box.addView(nadeStack);
+
+    Button leonBtn = new Button(act); leonBtn.setTextSize(12);
+    leonBtn.setText(LEON_HP_LABELS[Math.max(0, Math.min(LEON_HP_LABELS.length - 1, pc.weapons.leonHpMode))]);
+    leonBtn.setOnClickListener(v -> {
+      pc.weapons.leonHpMode = (pc.weapons.leonHpMode + 1) % LEON_HP_LABELS.length;
+      leonBtn.setText(LEON_HP_LABELS[pc.weapons.leonHpMode]); savePc.run();
+    });
+    box.addView(leonBtn);
+
+    Button ashleyBtn = new Button(act); ashleyBtn.setTextSize(12);
+    ashleyBtn.setText(ASHLEY_HP_LABELS[Math.max(0, Math.min(ASHLEY_HP_LABELS.length - 1, pc.weapons.ashleyHpMode))]);
+    ashleyBtn.setOnClickListener(v -> {
+      pc.weapons.ashleyHpMode = (pc.weapons.ashleyHpMode + 1) % ASHLEY_HP_LABELS.length;
+      ashleyBtn.setText(ASHLEY_HP_LABELS[pc.weapons.ashleyHpMode]); savePc.run();
+    });
+    box.addView(ashleyBtn);
+
+    showPage(act, "Weapons & Gameplay Settings", box);
+  }
+
+  private static void openBriefcasePage(Activity act, EnemyShuffle.PcSettings pc,
+      Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    CheckBox en = new CheckBox(act);
+    en.setText("Enable Starting Briefcase Randomizer");
+    en.setTypeface(Typeface.DEFAULT_BOLD);
+    en.setChecked(pc.enableBriefcase);
+    en.setOnCheckedChangeListener((v, on) -> { pc.enableBriefcase = on; savePc.run(); syncHub.run(); });
+    box.addView(en);
+
+    Button caseBtn = new Button(act); caseBtn.setTextSize(12);
+    caseBtn.setText(CASE_LABELS[Math.max(0, Math.min(4, pc.briefcase.caseMode))]);
+    caseBtn.setOnClickListener(v -> {
+      pc.briefcase.caseMode = (pc.briefcase.caseMode + 1) % CASE_LABELS.length;
+      caseBtn.setText(CASE_LABELS[pc.briefcase.caseMode]); savePc.run();
+    });
+    box.addView(caseBtn);
+
+    CheckBox twoWep = new CheckBox(act); twoWep.setText("Start with 2 Weapons (if both fit in case)");
+    twoWep.setChecked(pc.briefcase.twoWeapons);
+    twoWep.setOnCheckedChangeListener((v, on) -> { pc.briefcase.twoWeapons = on; savePc.run(); });
+    box.addView(twoWep);
+
+    CheckBox noDup = new CheckBox(act); noDup.setText("Prevent 2 Weapons of the Same Kind");
+    noDup.setChecked(pc.briefcase.preventSameKind);
+    noDup.setOnCheckedChangeListener((v, on) -> { pc.briefcase.preventSameKind = on; savePc.run(); });
+    box.addView(noDup);
+
+    CheckBox forceHg = new CheckBox(act); forceHg.setText("Guarantee a Handgun Starter");
+    forceHg.setChecked(pc.briefcase.forceHandgun);
+    forceHg.setOnCheckedChangeListener((v, on) -> { pc.briefcase.forceHandgun = on; savePc.run(); });
+    box.addView(forceHg);
+
+    CheckBox randGold = new CheckBox(act); randGold.setText("Randomize Starting Pesetas (2,000 - 20,000)");
+    randGold.setChecked(pc.briefcase.randomPesetas);
+    randGold.setOnCheckedChangeListener((v, on) -> { pc.briefcase.randomPesetas = on; savePc.run(); });
+    box.addView(randGold);
+
+    box.addView(sectionHeader(act, "Allowed Starting Weapon Classes"));
+    for (int k = 0; k < GUN_KIND_NAMES.length; k++) {
+      final int bit = 1 << k;
+      CheckBox cb = new CheckBox(act);
+      cb.setText(GUN_KIND_NAMES[k]);
+      cb.setChecked((pc.briefcase.kindMask & bit) != 0);
+      cb.setOnCheckedChangeListener((v, on) -> {
+        pc.briefcase.kindMask = on ? (pc.briefcase.kindMask | bit) : (pc.briefcase.kindMask & ~bit);
+        savePc.run();
+      });
+      box.addView(cb);
+    }
+
+    showPage(act, "Briefcase Settings", box);
+  }
+
+  private static void openItemsPage(Activity act, EnemyShuffle.PcSettings pc,
+      Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    CheckBox en = new CheckBox(act);
+    en.setText("Enable Items & Key Items Randomizer");
+    en.setTypeface(Typeface.DEFAULT_BOLD);
+    en.setChecked(pc.enableItems);
+    en.setOnCheckedChangeListener((v, on) -> { pc.enableItems = on; savePc.run(); syncHub.run(); });
+    box.addView(en);
+
+    box.addView(sectionHeader(act, "Key Items (Softlock-Free Pre-Gate Pools)"));
+    CheckBox keysBox = new CheckBox(act);
+    keysBox.setText("Randomize Key Items (12 Village/Castle/Island keys)");
+    keysBox.setChecked(pc.items.randomizeKeyItems);
+    keysBox.setOnCheckedChangeListener((v, on) -> { pc.items.randomizeKeyItems = on; savePc.run(); });
+    box.addView(keysBox);
+
+    CheckBox enemyKeys = new CheckBox(act);
+    enemyKeys.setText("Enemies Can Drop Key Items");
+    enemyKeys.setChecked(pc.items.enemiesDropKeyItems);
+    enemyKeys.setOnCheckedChangeListener((v, on) -> { pc.items.enemiesDropKeyItems = on; savePc.run(); });
+    box.addView(enemyKeys);
+
+    box.addView(sectionHeader(act, "World Supplies, Crates & Enemy Drops"));
+    CheckBox dropsBox = new CheckBox(act); dropsBox.setText("PC-Style Enemy Item Drops");
+    dropsBox.setChecked(pc.items.enemyDrops);
+    dropsBox.setOnCheckedChangeListener((v, on) -> { pc.items.enemyDrops = on; savePc.run(); });
+    box.addView(dropsBox);
+
+    Button dropPctBtn = new Button(act); dropPctBtn.setTextSize(12);
+    dropPctBtn.setText("Enemy Drop Chance: " + pc.items.enemyDropPct + "%");
+    dropPctBtn.setOnClickListener(v -> {
+      int at = 3;
+      for (int k = 0; k < DROP_PCT_STEPS.length; k++) if (DROP_PCT_STEPS[k] == pc.items.enemyDropPct) at = k;
+      pc.items.enemyDropPct = DROP_PCT_STEPS[(at + 1) % DROP_PCT_STEPS.length];
+      dropPctBtn.setText("Enemy Drop Chance: " + pc.items.enemyDropPct + "%"); savePc.run();
+    });
+    box.addView(dropPctBtn);
+
+    CheckBox snakesBox = new CheckBox(act); snakesBox.setText("Replace Crate Snakes with Supplies");
+    snakesBox.setChecked(pc.items.replaceSnakes);
+    snakesBox.setOnCheckedChangeListener((v, on) -> { pc.items.replaceSnakes = on; savePc.run(); });
+    box.addView(snakesBox);
+
+    CheckBox startAmmo = new CheckBox(act); startAmmo.setText("Boost Ammo Drops for Starting Guns");
+    startAmmo.setChecked(pc.items.bonusStartAmmo);
+    startAmmo.setOnCheckedChangeListener((v, on) -> { pc.items.bonusStartAmmo = on; savePc.run(); });
+    box.addView(startAmmo);
+
+    Button pesetaBtn = new Button(act); pesetaBtn.setTextSize(12);
+    pesetaBtn.setText("Pesetas vs Supplies Ratio: " + pc.items.pesetaDropPct + "% Pesetas");
+    pesetaBtn.setOnClickListener(v -> {
+      int at = 1;
+      for (int k = 0; k < PESETA_STEPS.length; k++) if (PESETA_STEPS[k] == pc.items.pesetaDropPct) at = k;
+      pc.items.pesetaDropPct = PESETA_STEPS[(at + 1) % PESETA_STEPS.length];
+      pesetaBtn.setText("Pesetas vs Supplies Ratio: " + pc.items.pesetaDropPct + "% Pesetas"); savePc.run();
+    });
+    box.addView(pesetaBtn);
+
+    Button ammoScaleBtn = new Button(act); ammoScaleBtn.setTextSize(12);
+    int aIdx = pc.items.ammoScalePct <= 80 ? 0 : (pc.items.ammoScalePct >= 125 ? 2 : 1);
+    ammoScaleBtn.setText("Ammo Drop Amount: " + AMMO_SCALE_NAMES[aIdx]);
+    ammoScaleBtn.setOnClickListener(v -> {
+      int cur = pc.items.ammoScalePct <= 80 ? 0 : (pc.items.ammoScalePct >= 125 ? 2 : 1);
+      int next = (cur + 1) % 3;
+      pc.items.ammoScalePct = AMMO_SCALE_STEPS[next];
+      ammoScaleBtn.setText("Ammo Drop Amount: " + AMMO_SCALE_NAMES[next]); savePc.run();
+    });
+    box.addView(ammoScaleBtn);
+
+    showPage(act, "Items & Key Items Settings", box);
+  }
+
+  private static void openDoorsPage(Activity act, EnemyShuffle.PcSettings pc,
+      Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    CheckBox en = new CheckBox(act);
+    en.setText("Enable Door & Room Randomizer");
+    en.setTypeface(Typeface.DEFAULT_BOLD);
+    en.setChecked(pc.enableDoors);
+    en.setOnCheckedChangeListener((v, on) -> { pc.enableDoors = on; savePc.run(); syncHub.run(); });
+    box.addView(en);
+
+    CheckBox sameSt = new CheckBox(act);
+    sameSt.setText("Same-Stage Doors Only (keep Village/Castle/Island separate)");
+    sameSt.setChecked(pc.doors.sameStageOnly);
+    sameSt.setOnCheckedChangeListener((v, on) -> { pc.doors.sameStageOnly = on; savePc.run(); });
+    box.addView(sameSt);
+
+    box.addView(helperNote(act,
+        "How it avoids softlocks:\n"
+        + "• Swaps whole verified open two-way rooms across Village, Castle, and Island "
+        + "(r103, r107, r10a, r20f, r30e + 3-door hubs r109, r119, r20c, r31d) with randomized doorway directions.\n"
+        + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
+        + "• You can walk through doors without Ashley waiting right beside you.\n"
+        + "• Works safely together with Key Item Randomizer."));
+
+    showPage(act, "Doors & Rooms Settings", box);
+  }
+
+  private static void openGuidePage(Activity act) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+    TextView tv = new TextView(act);
+    tv.setTextSize(13);
+    tv.setText(
+        "HOW TO USE THE RANDOMIZER\n"
+        + "1. Choose a preset (PC Default / PC Normal / PC Hard), or open any of the 6 settings pages to customize your run.\n"
+        + "2. Pick a Seed number (or tap Roll for a random seed).\n"
+        + "3. Tap Randomize Now. A summary and spoiler log is saved to randomizer/seedlog.txt.\n"
+        + "4. Launch the game and start a New Game! Tap Turn Off anytime to return to the vanilla disc.\n\n"
+        + "1. ENEMIES SETTINGS\n"
+        + "• Randomize Enemy HP & HP Range: Rolls each enemy's health randomly (Low 50-100%, Normal 70-135%, High 100-200%).\n"
+        + "• Stage HP Scaling: Boosts enemy HP in Castle (+X%) and Island (+2X%) just like the PC randomizer.\n"
+        + "• Safe Village Square / Safe Luis Cabin: Keeps giants and heavy bosses out of the opening siege (r101) and cabin fight (r11c).\n"
+        + "• Plaga / Helmet / Shield %: Chance for Ganados to spawn with plagas, helmets, or shields (helmets take priority over plagas).\n"
+        + "• Enemy Pool & 1-in-N Ratios: Choose which enemies can appear and how often (1-in-2 = common, 1-in-20 = rare). Includes Dogs, Novistadors, Spider Plagas, Mendez, and Saddler.\n\n"
+        + "2. MERCHANT SETTINGS\n"
+        + "• Buy & Upgrade Price Ranges: Scales shop and tune-up prices (Low 55-90%, Normal 60-160%, High 110-220%, Chaotic 55-250%).\n"
+        + "• Per-Category Toggles: Choose separately whether Weapons, Upgrades, Cases/Vest, or Herbs/Grenades get randomized prices.\n"
+        + "• Early Bonus Stock: Adds 4, 8, or 12 random guns and gear to the Merchant early.\n"
+        + "• Unlock Early Tune-Ups / Full Shop: Lets you upgrade weapons earlier or unlocks every story weapon and upgrade tier right from r104.\n\n"
+        + "3. WEAPONS & GAMEPLAY SETTINGS\n"
+        + "• Randomize Firepower / Capacity / Firing Speed: Randomizes every gun's upgrade curve (Handgun Lv1 stays 1.0, max firepower 99.9, max capacity 250, animation-safe firing speeds). Both real damage/mags and Merchant screens match.\n"
+        + "• Leon Knife Damage: Multiplies knife power from 1.0x up to 5.0x.\n"
+        + "• 250-Round Ammo Stacks & Stackable Grenades/RL: Lets ammo stack to 250, grenades to 10, and Rocket Launchers to 5 per slot.\n"
+        + "• Leon / Ashley Start HP: Start with Vanilla, Random, Low, High, or Max health.\n\n"
+        + "4. BRIEFCASE SETTINGS\n"
+        + "• Randomizes your starting case size (S/M/L/XL), 1 or 2 loaded guns + matching ammo, healing, grenade, and starting pesetas (2,000-20,000).\n"
+        + "• Prevent Same Kind / Force Handgun / Weapon Classes: Avoid getting two pistols or two shotguns, guarantee a handgun, or limit which gun classes can roll.\n\n"
+        + "5. ITEMS & KEY ITEMS SETTINGS\n"
+        + "• Randomize Key Items: Moves 12 story keys (Insignia Key, Round Insignia, Old Key, Castle Gate Key, Gallery Key, Lion/Goat Ornaments, Queen's Grail, Dynamite, Mine Key, Freezer & Emergency Card Keys) into safe reachable pickups/crates before their gates. Exact locations are listed in seedlog.txt!\n"
+        + "• Enemies Can Drop Key Items: Allows some keys to drop from live enemies instead of ground pickups.\n"
+        + "• Enemy Drops, Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Full PC-style loot control.\n\n"
+        + "6. DOORS & ROOMS SETTINGS\n"
+        + "• Swaps 9 verified open, two-way Village/Castle/Island rooms so doorways connect across chapters while keeping 100% of keys and story progression beatable with zero softlocks.");
+    box.addView(tv);
+    showPage(act, "True Randomizer Guide", box);
+  }
+}

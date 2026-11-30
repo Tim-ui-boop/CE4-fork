@@ -20,6 +20,7 @@ final class BriefcaseShuffle {
     boolean randomPesetas = true;
     boolean preventSameKind = true; // PC preventSameWeaponKindRollCheckBox
     boolean forceHandgun = false;   // PC forceHandgunCheckBox
+    int kindMask = 0x3F;            // bits 0..5: Handgun, Shotgun, Rifle, TMP, Magnum, Mine
   }
 
   static final class WeaponSpec {
@@ -140,12 +141,24 @@ final class BriefcaseShuffle {
     }
     d.peseta = o.randomPesetas ? (2 + pick(seed, 102, 19)) * 1000 : 10000;
 
+    // Filter weapons by user's selected weapon-kind pool (falls back to all if mask is 0).
+    List<WeaponSpec> allowed = new ArrayList<>();
+    for (WeaponSpec w : WEAPONS) {
+      if ((o.kindMask & (1 << w.kind)) != 0) allowed.add(w);
+    }
+    if (allowed.isEmpty()) {
+      for (WeaponSpec w : WEAPONS) allowed.add(w);
+    }
+
     // Primary weapon + matching ammo (guaranteed fit). Optional PC forceHandgunCheckBox.
     WeaponSpec w1;
     if (o.forceHandgun) {
-      w1 = WEAPONS[pick(seed, 103, 5)]; // indices 0..4 are handguns
+      List<WeaponSpec> hgs = new ArrayList<>();
+      for (WeaponSpec w : allowed) if (w.kind == 0) hgs.add(w);
+      if (hgs.isEmpty()) for (int i = 0; i < 5; i++) hgs.add(WEAPONS[i]);
+      w1 = hgs.get(pick(seed, 103, hgs.size()));
     } else {
-      w1 = WEAPONS[pick(seed, 103, WEAPONS.length)];
+      w1 = allowed.get(pick(seed, 103, allowed.size()));
     }
     d.ammo0 = w1.ammoId;
     d.items.add(new Entry(w1.id, 1, w1.name, w1.w, w1.h));
@@ -154,7 +167,7 @@ final class BriefcaseShuffle {
     // Optional secondary weapon (respects PC preventSameWeaponKindRollCheckBox) if it fits.
     if (o.twoWeapons) {
       List<WeaponSpec> pool2 = new ArrayList<>();
-      for (WeaponSpec w : WEAPONS) {
+      for (WeaponSpec w : allowed) {
         if (w.id == w1.id) continue;
         if (o.preventSameKind && w.kind == w1.kind) continue;
         pool2.add(w);

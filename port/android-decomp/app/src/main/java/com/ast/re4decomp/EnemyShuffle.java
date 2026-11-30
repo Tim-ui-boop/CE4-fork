@@ -156,6 +156,13 @@ final class EnemyShuffle {
         0, 800, 0, false, false),
     new Member("Mendez boss (experimental)", 1 << 20, new int[] {0x35}, new int[] {0},
         0, 4000, 0, true, false),
+    // Phase 2 PC enemy expansion (off by default, opt-in via Enemies Settings).
+    new Member("Colmillos Dog", 1 << 21, new int[] {0x22}, new int[] {0, 1},
+        0, 600, 0, false, false),
+    new Member("Spider Plaga", 1 << 22, new int[] {0x25}, new int[] {0, 1},
+        0, 500, 0, false, false),
+    new Member("Saddler boss (experimental)", 1 << 23, new int[] {0x3F}, new int[] {0},
+        0, 4000, 0, true, false),
   };
 
   /** What the launcher draws: a checkbox and a 1-in-N stepper for each pool entry. */
@@ -177,7 +184,7 @@ final class EnemyShuffle {
    */
   private static final int FORCE_WEAPON_CLEAR =
       WEAPON_MASK | (1 << 14) | (1 << 15) | (1 << 26) | (1 << 13);
-  private static final int[] FORCE_WEAPON = new int[37];
+  private static final int[] FORCE_WEAPON = new int[POOL.length];
   static {
     int[] forced = {1 << 27, 1 << 11, 1 << 29, 1 << 31, 1 << 15, 1 << 14,
                     1 << 26, 1 << 30, 1 << 31, 1 << 11, 1 << 29, 1 << 15,
@@ -288,12 +295,15 @@ final class EnemyShuffle {
   static final class PcSettings {
     String preset = "default";
     boolean randomHp = true;
+    int hpRangeMode = 0; // 0=Normal (70..135%), 1=Low (50..100%), 2=High (100..200%)
     int progressiveHpPct = 25;
     boolean safeCabin = false;
     boolean safeBingo = true;
     int plagaPct = 5;
     int helmetPct = 1;
     int shieldPct = 7;
+    int plagaHpMultPct = 150;  // PC plagaHealthTrackBox: 150% (1.5x) or 200% (2x)
+    int shieldHpMultPct = 200; // PC shieldResTrackBar: 200% (2x) or 300% (3x)
     boolean enableMerchant = true;
     boolean enableBriefcase = true;
     boolean enableItems = true;
@@ -319,10 +329,10 @@ final class EnemyShuffle {
       s.plagaPct = 5;
       s.helmetPct = 1;
       s.shieldPct = 7;
-      s.merchant.priceMinPct = 50;
-      s.merchant.priceMaxPct = 175;
-      s.merchant.tuneMinPct = 50;
-      s.merchant.tuneMaxPct = 175;
+      s.merchant.priceMinPct = 60;
+      s.merchant.priceMaxPct = 160;
+      s.merchant.tuneMinPct = 60;
+      s.merchant.tuneMaxPct = 160;
       return s;
     }
 
@@ -336,10 +346,12 @@ final class EnemyShuffle {
       s.plagaPct = 10;
       s.helmetPct = 3;
       s.shieldPct = 12;
+      s.plagaHpMultPct = 200;
+      s.shieldHpMultPct = 300;
       s.briefcase.twoWeapons = false;
-      s.merchant.priceMinPct = 80;
+      s.merchant.priceMinPct = 110;
       s.merchant.priceMaxPct = 220;
-      s.merchant.tuneMinPct = 80;
+      s.merchant.tuneMinPct = 110;
       s.merchant.tuneMaxPct = 220;
       s.items.enemyDropPct = 45;
       s.items.pesetaDropPct = 45;
@@ -600,6 +612,8 @@ final class EnemyShuffle {
     c.append("safe_cabin=").append(cfg.safeCabin ? 1 : 0).append('\n');
     c.append("safe_bingo=").append(cfg.safeBingo ? 1 : 0).append('\n');
     c.append("plaga_pct=").append(cfg.plagaPct).append('\n');
+    c.append("plaga_hp_mult=").append(cfg.plagaHpMultPct).append('\n');
+    c.append("shield_hp_mult=").append(cfg.shieldHpMultPct).append('\n');
     c.append("helmet_pct=").append(cfg.helmetPct).append('\n');
     c.append("shield_pct=").append(cfg.shieldPct).append('\n');
     c.append("options=0x").append(Integer.toHexString(options)).append('\n');
@@ -650,8 +664,10 @@ final class EnemyShuffle {
     if (!pc.randomHp) {
       base = vanillaHp > 0 ? vanillaHp : pick.hp;
     } else {
-      int lo = Math.max(100, (pick.hp * 70) / 100);
-      int hi = Math.max(lo, (pick.hp * 135) / 100);
+      int minPct = pc.hpRangeMode == 1 ? 50 : (pc.hpRangeMode == 2 ? 100 : 70);
+      int maxPct = pc.hpRangeMode == 1 ? 100 : (pc.hpRangeMode == 2 ? 200 : 135);
+      int lo = Math.max(100, (pick.hp * minPct) / 100);
+      int hi = Math.max(lo, (pick.hp * maxPct) / 100);
       int rolled = lo + Math.floorMod(hash(seed, room, no, 908), hi - lo + 1);
       base = ((rolled + 5) / 10) * 10;
     }
@@ -664,6 +680,18 @@ final class EnemyShuffle {
       }
     }
     return Math.max(100, Math.min(60000, base));
+  }
+
+  /** PC-style Plaga/Shield HP tuning: applied to rows actually dealt those extras. */
+  private static int extraHpScale(long seed, int room, int no, int base, int rowFlag, PcSettings pc) {
+    int scaled = base;
+    if ((rowFlag & FLAG_SHIELD) != 0 && pc.shieldHpMultPct > 100) {
+      scaled = (scaled * pc.shieldHpMultPct) / 100;
+    }
+    if ((rowFlag & FLAG_PLAGA) != 0 && pc.plagaHpMultPct > 100) {
+      scaled = (scaled * pc.plagaHpMultPct) / 100;
+    }
+    return Math.max(100, Math.min(60000, scaled));
   }
 
   private static boolean blockedBySafeRoom(int room, int candidateId, Member pick, PcSettings pc) {
@@ -980,12 +1008,14 @@ final class EnemyShuffle {
       int forced = FORCE_WEAPON[pickAt];
       // Bit 31 is a shield on castle/island units but a second weapon bit on forced rows.
       int rowExtra = forced != 0 ? extra & ~FLAG_SHIELD : extra;
-      putU32(out, at + FLAG, forced != 0
+      int finalFlag = forced != 0
           ? (flag & ~FORCE_WEAPON_CLEAR) | forced | rowExtra
           : (flag & ~WEAPON_MASK)
-              | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra);
+              | keptWeapons(id, flag, pick.basic, seed, room, no, options) | pick.flag | extra;
+      putU32(out, at + FLAG, finalFlag);
       int vanillaHp = at + ENTRY <= src.length ? u16(src, at + HP) : pick.hp;
-      putU16(out, at + HP, computeHp(seed, room, no, vanillaHp, pick, pc));
+      int dealtHp = computeHp(seed, room, no, vanillaHp, pick, pc);
+      putU16(out, at + HP, extraHpScale(seed, room, no, dealtHp, finalFlag, pc));
       // r11c's nine attackers use set 0x1D/0x21 to route into the cabin. Zeroing it froze the
       // siege; keep the disc value for those rows and do not claim the SET byte as writable.
       boolean cabinAttacker = room == 0x11C && no >= 0xC9 && no <= 0xD1;

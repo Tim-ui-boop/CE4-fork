@@ -25,6 +25,7 @@ final class MerchantShuffle {
     boolean priceCases = true;
     boolean priceItems = true;
     boolean priceUpgrades = true;
+    int bonusStockCount = 8; // 4=Low, 8=Normal, 12=High (PC newWeaponChanceTrackBar)
   }
 
   static final class StockItem {
@@ -98,15 +99,18 @@ final class MerchantShuffle {
     d.priceItems = o.priceItems;
     d.priceUpgrades = o.priceUpgrades;
     if (o.shuffleStock && !o.fullShop) {
+      int total = Math.max(2, Math.min(14, o.bonusStockCount));
+      int nWeps = Math.max(1, (total * 5) / 8);
+      int nGear = Math.max(1, total - nWeps);
       List<StockItem> wBag = new ArrayList<>();
       for (StockItem s : WEAPON_POOL) wBag.add(s);
-      for (int i = 0; i < 5 && !wBag.isEmpty(); i++) {
+      for (int i = 0; i < nWeps && !wBag.isEmpty(); i++) {
         int idx = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 200) * 0x85EBCA6BL), wBag.size());
         d.extraStock.add(wBag.remove(idx));
       }
       List<StockItem> gBag = new ArrayList<>();
       for (StockItem s : GEAR_POOL) gBag.add(s);
-      for (int i = 0; i < 3 && !gBag.isEmpty(); i++) {
+      for (int i = 0; i < nGear && !gBag.isEmpty(); i++) {
         int idx = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (i + 240) * 0x85EBCA6BL), gBag.size());
         d.extraStock.add(gBag.remove(idx));
       }

@@ -5,87 +5,149 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Item & Enemy-Drop Randomizer (True Randomizer Stage 3).
+ * Item, Key-Item & Enemy-Drop Randomizer (True Randomizer Stage 3 + PC Key-Item Parity).
  *
  * <p>Coordinates with runtime/randomizer_items.cpp (patch 0263) via randomizer/config.txt
- * and randomizer/items.txt. Randomizes world supplies, dynamic container drops (0x1001..0x1005),
- * crate snakes (0x1000), and PC-style enemy-held drops (Exclusions.txt rules) while protecting
- * Ashley's m_char==1 segment, SceAtItemModelPtr rooms, and all key/script items.
+ * and randomizer/items.txt.
  *
- * <p>Bonus enemy weapon/treasure drops are assigned to verified live (be_flag & 1), non-merchant,
- * non-scripted ESL records read directly from the player's GameCube emleon00..07.esl files.
+ * <p>Key Item Randomization moves 12 verified progression key items across Village, Castle,
+ * and Island into safe pre-gate pickups/crates (or verified live enemies when
+ * enemiesDropKeyItems is ON), replacing each key's vanilla slot with a supply/treasure so
+ * no duplicates spawn and every key is mathematically reachable before its ItemMgr.check() gate
+ * (compatible with DoorShuffle because none of the 9 permuted DoorShuffle rooms are used as
+ * cross-chapter key destinations).
  */
 final class ItemShuffle {
   static final class Options {
     boolean enabled = true;
+    boolean randomizeKeyItems = true;    // PC randomizeKeyItemsCheckBox
+    boolean enemiesDropKeyItems = false; // PC enemiesDropKeyItemsCheckBox
     boolean enemyDrops = true;
     int enemyDropPct = 65;
     boolean replaceSnakes = true;
     boolean bonusEnemyWeapons = true;
-    boolean bonusStartAmmo = true; // PC bonusAmmoChanceCheckBox
-    int pesetaDropPct = 25;        // PC itemPesetaDropRatioTrackBar (15/25/45/65%)
+    boolean bonusStartAmmo = true;       // PC bonusAmmoChanceCheckBox
+    int pesetaDropPct = 25;              // PC itemPesetaDropRatioTrackBar (15/25/45/65%)
+    int ammoScalePct = 100;              // 65=Low, 100=Normal, 150=High
   }
 
-  static final class DropEntry {
+  static final class OverrideEntry {
+    final String kind; // "ITA" or "DROP"
     final int room;
-    final int index;
+    final int index;   // w->no (0x80+ita_no) for ITA, esl_no for DROP
     final int itemId;
     final int itemNum;
     final String label;
-    DropEntry(int room, int index, int itemId, int itemNum, String label) {
-      this.room = room; this.index = index;
+    OverrideEntry(String kind, int room, int index, int itemId, int itemNum, String label) {
+      this.kind = kind; this.room = room; this.index = index;
       this.itemId = itemId; this.itemNum = itemNum; this.label = label;
     }
   }
 
   static final class Deal {
+    boolean randomizeKeyItems;
+    boolean enemiesDropKeyItems;
     boolean enemyDrops;
     int enemyDropPct;
     boolean replaceSnakes;
     boolean bonusStartAmmo;
     int pesetaDropPct;
-    final List<DropEntry> enemyOverrides = new ArrayList<>();
+    int ammoScalePct;
+    final List<OverrideEntry> itaOverrides = new ArrayList<>();
+    final List<OverrideEntry> enemyOverrides = new ArrayList<>();
+    final List<String> keySpoiler = new ArrayList<>();
   }
+
+  private static final class KeySpec {
+    final int itemId;
+    final String name;
+    final int origRoom;
+    final int origArea;       // w->no = 0x80 + ita_no
+    final int[][] safeSpots;  // {room, area_no} all verified free/crate pre-gate slots
+    final int[] enemyRooms;   // optional pre-gate rooms for enemy key drops
+    KeySpec(int itemId, String name, int origRoom, int origArea, int[][] safeSpots, int[] enemyRooms) {
+      this.itemId = itemId; this.name = name; this.origRoom = origRoom; this.origArea = origArea;
+      this.safeSpots = safeSpots; this.enemyRooms = enemyRooms;
+    }
+  }
+
+  // 12 verified GC progression key items with pre-gate safe slots (all cross-checked against
+  // gc_survey.json, non-SceAtItemModelPtr, and disjoint from DoorShuffle's 9 permuted rooms).
+  private static final KeySpec[] KEY_SPECS = {
+    new KeySpec(0x3B, "Insignia Key", 0x105, 0x8E,
+        new int[][] {{0x100, 0x8C}, {0x100, 0x8E}, {0x100, 0x8F}, {0x102, 0x80}, {0x102, 0x81}, {0x102, 0x83}, {0x105, 0x80}, {0x105, 0x82}, {0x106, 0x81}, {0x106, 0x82}},
+        new int[] {0x101}),
+    new KeySpec(0x3C, "Round Insignia", 0x10C, 0x80,
+        new int[][] {{0x10C, 0x82}, {0x10C, 0x83}, {0x10C, 0x85}, {0x112, 0x81}, {0x112, 0x82}, {0x112, 0x83}},
+        new int[] {}),
+    new KeySpec(0x8B, "Old Key", 0x11E, 0x8F,
+        new int[][] {{0x111, 0x80}, {0x111, 0x81}, {0x111, 0x82}, {0x113, 0x80}, {0x113, 0x83}, {0x11E, 0x80}, {0x11E, 0x81}, {0x11E, 0x83}},
+        new int[] {0x111}),
+    new KeySpec(0xA7, "Castle Gate Key", 0x203, 0x8A,
+        new int[][] {{0x200, 0x80}, {0x200, 0x81}, {0x200, 0x83}, {0x202, 0x80}, {0x202, 0x81}, {0x202, 0x82}, {0x203, 0x82}, {0x203, 0x83}, {0x203, 0x84}},
+        new int[] {}),
+    new KeySpec(0xA3, "Gallery Key", 0x206, 0x82,
+        new int[][] {{0x204, 0x81}, {0x204, 0x82}, {0x204, 0x83}, {0x205, 0x80}, {0x205, 0x81}, {0x205, 0x82}, {0x206, 0x80}, {0x206, 0x81}, {0x206, 0x83}},
+        new int[] {}),
+    new KeySpec(0x6F, "Lion Ornament", 0x212, 0x81,
+        new int[][] {{0x210, 0x80}, {0x210, 0x81}, {0x210, 0x82}, {0x211, 0x80}, {0x211, 0x83}, {0x211, 0x84}, {0x212, 0x82}, {0x212, 0x83}, {0x216, 0x82}, {0x216, 0x83}},
+        new int[] {}),
+    new KeySpec(0x6E, "Goat Ornament", 0x216, 0x80,
+        new int[][] {{0x210, 0x80}, {0x210, 0x81}, {0x210, 0x82}, {0x211, 0x80}, {0x211, 0x83}, {0x211, 0x84}, {0x212, 0x82}, {0x212, 0x83}, {0x216, 0x82}, {0x216, 0x83}},
+        new int[] {}),
+    new KeySpec(0x7B, "Queen's Grail", 0x21A, 0x80,
+        new int[][] {{0x217, 0x80}, {0x217, 0x83}, {0x217, 0x84}, {0x218, 0x80}, {0x218, 0x81}, {0x218, 0x82}, {0x219, 0x80}, {0x219, 0x81}, {0x21A, 0x81}, {0x21A, 0x82}},
+        new int[] {0x218}),
+    new KeySpec(0x82, "Dynamite", 0x21B, 0x80,
+        new int[][] {{0x21B, 0x81}, {0x21B, 0x82}, {0x21B, 0x85}, {0x21D, 0x81}, {0x21D, 0x82}, {0x21D, 0x83}, {0x220, 0x80}, {0x220, 0x81}, {0x224, 0x80}, {0x224, 0x81}},
+        new int[] {}),
+    new KeySpec(0x8D, "Key to the Mine", 0x223, 0x80,
+        new int[][] {{0x220, 0x82}, {0x220, 0x83}, {0x223, 0x82}, {0x223, 0x83}, {0x223, 0x84}, {0x224, 0x82}, {0x224, 0x83}},
+        new int[] {}),
+    new KeySpec(0x83, "Freezer Card Key", 0x309, 0x80,
+        new int[][] {{0x303, 0x80}, {0x303, 0x81}, {0x303, 0x82}, {0x304, 0x80}, {0x304, 0x82}, {0x304, 0x83}, {0x305, 0x80}, {0x305, 0x81}, {0x309, 0x81}, {0x309, 0x82}},
+        new int[] {0x303}),
+    new KeySpec(0x74, "Emergency Lock Card Key", 0x327, 0x8E,
+        new int[][] {{0x326, 0x81}, {0x326, 0x82}, {0x326, 0x83}, {0x327, 0x80}, {0x327, 0x81}, {0x327, 0x82}, {0x329, 0x80}, {0x329, 0x81}, {0x330, 0x80}, {0x330, 0x81}},
+        new int[] {}),
+  };
+
+  private static final int[][] KEY_REPLACEMENT_SUPPLIES = {
+    {0x5F, 1},   // Ruby
+    {0x56, 1},   // Spinel
+    {0x57, 1},   // Velvet Blue
+    {0x05, 1},   // First Aid Spray
+    {0x01, 1},   // Hand Grenade
+    {0x79, 50},  // 5,000 Pesetas
+    {0x04, 25},  // Handgun Ammo
+    {0x18, 10},  // Shotgun Shells
+  };
 
   private static final String[] ESL_NAMES = {
     "etc/emleon00.esl", "etc/emleon01.esl", "etc/emleon02.esl", "etc/emleon03.esl",
     "etc/emleon04.esl", "etc/emleon05.esl", "etc/emleon06.esl", "etc/emleon07.esl",
   };
 
-  // Candidate progression rooms across Village, Castle, and Island for bonus enemy drops.
   private static final int[] CANDIDATE_ROOMS = {
     0x101, 0x103, 0x107, 0x10A, 0x111, 0x207, 0x20F, 0x218, 0x303, 0x31D,
   };
 
-  // Fallback verified live GameCube ESL slots (cross-checked against emleon00..07.esl) when discFiles == null.
   private static final int[][] FALLBACK_LIVE_SLOTS = {
-    {0x101, 0x14},
-    {0x103, 0x5F},
-    {0x107, 0xE5},
-    {0x10A, 0xB1},
-    {0x111, 0xA0},
-    {0x207, 0xD8},
-    {0x20F, 0xDC},
-    {0x303, 0x23},
+    {0x101, 0x14}, {0x103, 0x5F}, {0x107, 0xE5}, {0x10A, 0xB1},
+    {0x111, 0xA0}, {0x207, 0xD8}, {0x20F, 0xDC}, {0x303, 0x23},
   };
 
   private static final int[][] BONUS_REWARDS = {
-    {0x25, 1}, // Red9
-    {0x2C, 1}, // Shotgun
-    {0x2E, 1}, // Rifle
-    {0x30, 1}, // TMP
-    {0x29, 1}, // Broken Butterfly
-    {0x94, 1}, // Riot Gun
-    {0x2D, 1}, // Striker
-    {0x2F, 1}, // Semi-Auto Rifle
-    {0x5F, 1}, // Ruby
-    {0x05, 1}, // First Aid Spray
+    {0x25, 1}, {0x2C, 1}, {0x2E, 1}, {0x30, 1}, {0x29, 1},
+    {0x94, 1}, {0x2D, 1}, {0x2F, 1}, {0x5F, 1}, {0x05, 1},
   };
 
   private static final String[] REWARD_NAMES = {
@@ -113,9 +175,9 @@ final class ItemShuffle {
     return (id >= 0x10 && id <= 0x17) || (id >= 0x1B && id <= 0x1F);
   }
 
-  private static List<int[]> scanLiveSlots(File discFiles, long seed) {
-    if (discFiles == null) return null;
+  private static Map<Integer, List<Integer>> scanLiveByRoom(File discFiles) {
     Map<Integer, List<Integer>> byRoom = new LinkedHashMap<>();
+    if (discFiles == null) return byRoom;
     for (int r : CANDIDATE_ROOMS) byRoom.put(r, new ArrayList<Integer>());
     for (String rel : ESL_NAMES) {
       File f = new File(discFiles, rel);
@@ -144,15 +206,7 @@ final class ItemShuffle {
         }
       }
     }
-    List<int[]> picked = new ArrayList<>();
-    for (Map.Entry<Integer, List<Integer>> e : byRoom.entrySet()) {
-      List<Integer> cands = e.getValue();
-      if (cands.isEmpty()) continue;
-      int which = (int) Math.floorMod(mix(seed * 0x9E3779B1L ^ (e.getKey() * 0x85EBCA6BL)), cands.size());
-      picked.add(new int[] {e.getKey(), cands.get(which)});
-      if (picked.size() >= 8) break;
-    }
-    return picked.isEmpty() ? null : picked;
+    return byRoom;
   }
 
   static Deal generate(long seed, Options opts) {
@@ -162,16 +216,77 @@ final class ItemShuffle {
   static Deal generate(long seed, Options opts, File discFiles) {
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
+    d.randomizeKeyItems = o.randomizeKeyItems;
+    d.enemiesDropKeyItems = o.enemiesDropKeyItems;
     d.enemyDrops = o.enemyDrops;
     d.enemyDropPct = Math.max(0, Math.min(100, o.enemyDropPct));
     d.replaceSnakes = o.replaceSnakes;
     d.bonusStartAmmo = o.bonusStartAmmo;
     d.pesetaDropPct = Math.max(0, Math.min(90, o.pesetaDropPct));
+    d.ammoScalePct = Math.max(25, Math.min(250, o.ammoScalePct));
+
+    Map<Integer, List<Integer>> liveByRoom = scanLiveByRoom(discFiles);
+    Set<String> usedIta = new HashSet<>();
+    Set<String> usedDrop = new HashSet<>();
+
+    // 1. Key Item Randomization: relocate each of the 12 progression keys within its pre-gate pool.
+    if (o.randomizeKeyItems) {
+      for (int k = 0; k < KEY_SPECS.length; k++) {
+        KeySpec ks = KEY_SPECS[k];
+        String origKey = ks.origRoom + ":" + ks.origArea;
+        usedIta.add(origKey);
+
+        boolean placedOnEnemy = false;
+        if (o.enemiesDropKeyItems && o.enemyDrops && ks.enemyRooms.length > 0
+            && Math.floorMod(mix(seed * 0x9E3779B1L + (k + 700) * 0x85EBCA6BL), 3) == 0) {
+          int erm = ks.enemyRooms[0];
+          List<Integer> cands = liveByRoom.get(erm);
+          if (cands != null && !cands.isEmpty()) {
+            int eslNo = cands.get((int) Math.floorMod(mix(seed * 0x9E3779B1L + (k + 750) * 0x85EBCA6BL), cands.size()));
+            String dk = erm + ":" + eslNo;
+            if (usedDrop.add(dk)) {
+              int[] repl = KEY_REPLACEMENT_SUPPLIES[(int) Math.floorMod(mix(seed + k * 97L), KEY_REPLACEMENT_SUPPLIES.length)];
+              d.itaOverrides.add(new OverrideEntry("ITA", ks.origRoom, ks.origArea, repl[0], repl[1], "Replaced " + ks.name));
+              d.enemyOverrides.add(new OverrideEntry("DROP", erm, eslNo, ks.itemId, 1, ks.name));
+              d.keySpoiler.add(String.format(Locale.ROOT, "  - %s (0x%02X): moved from r%03x[0x%02x] -> r%03x enemy 0x%02x",
+                  ks.name, ks.itemId, ks.origRoom, ks.origArea, erm, eslNo));
+              placedOnEnemy = true;
+            }
+          }
+        }
+        if (placedOnEnemy) continue;
+
+        List<int[]> avail = new ArrayList<>();
+        for (int[] sp : ks.safeSpots) {
+          if (!usedIta.contains(sp[0] + ":" + sp[1])) avail.add(sp);
+        }
+        if (avail.isEmpty()) continue;
+        int[] chosen = avail.get((int) Math.floorMod(mix(seed * 0x9E3779B1L + (k + 500) * 0x85EBCA6BL), avail.size()));
+        usedIta.add(chosen[0] + ":" + chosen[1]);
+        int[] repl = KEY_REPLACEMENT_SUPPLIES[(int) Math.floorMod(mix(seed + k * 97L), KEY_REPLACEMENT_SUPPLIES.length)];
+        d.itaOverrides.add(new OverrideEntry("ITA", ks.origRoom, ks.origArea, repl[0], repl[1], "Replaced " + ks.name));
+        d.itaOverrides.add(new OverrideEntry("ITA", chosen[0], chosen[1], ks.itemId, 1, ks.name));
+        d.keySpoiler.add(String.format(Locale.ROOT, "  - %s (0x%02X): moved from r%03x[0x%02x] -> r%03x[0x%02x]",
+            ks.name, ks.itemId, ks.origRoom, ks.origArea, chosen[0], chosen[1]));
+      }
+    }
+
+    // 2. Bonus enemy weapon/treasure drops on verified live ESL slots.
     if (o.bonusEnemyWeapons && o.enemyDrops) {
-      List<int[]> slots = scanLiveSlots(discFiles, seed);
-      if (slots == null) {
-        slots = new ArrayList<>();
-        for (int[] s : FALLBACK_LIVE_SLOTS) slots.add(s);
+      List<int[]> slots = new ArrayList<>();
+      for (Map.Entry<Integer, List<Integer>> e : liveByRoom.entrySet()) {
+        List<Integer> cands = e.getValue();
+        if (cands.isEmpty()) continue;
+        int which = (int) Math.floorMod(mix(seed * 0x9E3779B1L ^ (e.getKey() * 0x85EBCA6BL)), cands.size());
+        int eslNo = cands.get(which);
+        if (usedDrop.contains(e.getKey() + ":" + eslNo)) continue;
+        slots.add(new int[] {e.getKey(), eslNo});
+        if (slots.size() >= 8) break;
+      }
+      if (slots.isEmpty()) {
+        for (int[] s : FALLBACK_LIVE_SLOTS) {
+          if (!usedDrop.contains(s[0] + ":" + s[1])) slots.add(s);
+        }
       }
       List<Integer> bag = new ArrayList<>();
       for (int i = 0; i < BONUS_REWARDS.length; i++) bag.add(i);
@@ -179,8 +294,8 @@ final class ItemShuffle {
         int pick = (int) Math.floorMod(mix(seed * 0x9E3779B1L + (s + 310) * 0x85EBCA6BL), bag.size());
         int ri = bag.remove(pick);
         int[] slot = slots.get(s);
-        d.enemyOverrides.add(new DropEntry(
-            slot[0], slot[1], BONUS_REWARDS[ri][0], BONUS_REWARDS[ri][1], REWARD_NAMES[ri]));
+        d.enemyOverrides.add(new OverrideEntry(
+            "DROP", slot[0], slot[1], BONUS_REWARDS[ri][0], BONUS_REWARDS[ri][1], REWARD_NAMES[ri]));
       }
     }
     return d;
@@ -188,18 +303,25 @@ final class ItemShuffle {
 
   static void appendConfig(StringBuilder c, Deal d) {
     c.append("items=1\n");
+    c.append("items_key_items=").append(d.randomizeKeyItems ? 1 : 0).append('\n');
     c.append("items_enemy_drops=").append(d.enemyDrops ? 1 : 0).append('\n');
     c.append("items_enemy_drop_pct=").append(d.enemyDropPct).append('\n');
     c.append("items_replace_snakes=").append(d.replaceSnakes ? 1 : 0).append('\n');
     c.append("items_bonus_start_ammo=").append(d.bonusStartAmmo ? 1 : 0).append('\n');
     c.append("items_peseta_pct=").append(d.pesetaDropPct).append('\n');
+    c.append("items_ammo_scale=").append(d.ammoScalePct).append('\n');
   }
 
   static byte[] formatItemsFile(Deal d) {
     StringBuilder b = new StringBuilder();
-    b.append("# True Randomizer Stage 3 item & enemy-drop overrides\n");
-    b.append("# Format: DROP <room_hex> <esl_no_hex> <item_id_hex> <num>\n");
-    for (DropEntry e : d.enemyOverrides) {
+    b.append("# True Randomizer Stage 3 item, key-item & enemy-drop overrides\n");
+    b.append("# Format: ITA <room_hex> <area_no_hex> <item_id_hex> <num>\n");
+    b.append("#         DROP <room_hex> <esl_no_hex> <item_id_hex> <num>\n");
+    for (OverrideEntry e : d.itaOverrides) {
+      b.append(String.format(Locale.ROOT, "ITA %03x %02x %02x %d\n",
+          e.room, e.index, e.itemId, e.itemNum));
+    }
+    for (OverrideEntry e : d.enemyOverrides) {
       b.append(String.format(Locale.ROOT, "DROP %03x %02x %02x %d\n",
           e.room, e.index, e.itemId, e.itemNum));
     }
@@ -207,15 +329,21 @@ final class ItemShuffle {
   }
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
-    sl.append("=== Item & Enemy-Drop Randomizer ===\n");
-    sl.append("World & Crate Supplies: Randomized | Replace Crate Snakes: ")
-        .append(d.replaceSnakes ? "ON" : "OFF").append('\n');
+    sl.append("=== Item, Key-Item & Enemy-Drop Randomizer ===\n");
+    sl.append("World & Crate Supplies: Randomized | Key Items: ")
+        .append(d.randomizeKeyItems ? ("Randomized (" + d.keySpoiler.size() + " keys)") : "Vanilla")
+        .append(" | Replace Snakes: ").append(d.replaceSnakes ? "ON" : "OFF").append('\n');
     sl.append("PC Enemy Drops: ").append(d.enemyDrops ? ("ON (" + d.enemyDropPct + "%)") : "OFF")
         .append(" | Start-Weapon Ammo Boost: ").append(d.bonusStartAmmo ? "ON" : "OFF")
-        .append(" | Peseta Ratio: ").append(d.pesetaDropPct).append("%\n");
+        .append(" | Peseta Ratio: ").append(d.pesetaDropPct).append("% | Ammo Scale: ")
+        .append(d.ammoScalePct).append("%\n");
+    if (!d.keySpoiler.isEmpty()) {
+      sl.append("Key Item Locations (Spoiler):\n");
+      for (String k : d.keySpoiler) sl.append(k).append('\n');
+    }
     if (!d.enemyOverrides.isEmpty()) {
-      sl.append("Bonus Enemy Weapon/Treasure Drops (verified live ESL slots):\n");
-      for (DropEntry e : d.enemyOverrides) {
+      sl.append("Enemy Drop Overrides (verified live ESL slots):\n");
+      for (OverrideEntry e : d.enemyOverrides) {
         sl.append(String.format(Locale.ROOT, "  - r%03x enemy 0x%02x -> %s (0x%02X)\n",
             e.room, e.index, e.label, e.itemId));
       }

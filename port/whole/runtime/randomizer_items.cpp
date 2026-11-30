@@ -264,6 +264,15 @@ void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id,
             num = defaultAmmoDropCount(chosen);
         }
     }
+    if (isAmmoId(id)) {
+        int ascale = re4_randomizer_config_int("items_ammo_scale", 100);
+        if (ascale != 100 && ascale >= 25 && ascale <= 250) {
+            int scaled = ((int)num * ascale + 50) / 100;
+            if (scaled < 1) scaled = 1;
+            if (scaled > 250) scaled = 250;
+            num = (unsigned short)scaled;
+        }
+    }
     *out_id = id;
     *out_num = num;
 }
