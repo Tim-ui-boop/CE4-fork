@@ -315,6 +315,89 @@ final class EnemyShuffle {
     DoorShuffle.Options doors = new DoorShuffle.Options();
     WeaponStatsShuffle.Options weapons = new WeaponStatsShuffle.Options();
 
+    /** Replace the complete PC settings set while leaving separate enemy-pool preferences alone. */
+    void copyFrom(PcSettings s) {
+      if (s == null || s == this) return;
+      preset = s.preset;
+      randomHp = s.randomHp;
+      hpRangeMode = s.hpRangeMode;
+      progressiveHpPct = s.progressiveHpPct;
+      safeCabin = s.safeCabin;
+      safeBingo = s.safeBingo;
+      plagaPct = s.plagaPct;
+      helmetPct = s.helmetPct;
+      shieldPct = s.shieldPct;
+      plagaHpMultPct = s.plagaHpMultPct;
+      shieldHpMultPct = s.shieldHpMultPct;
+      enableMerchant = s.enableMerchant;
+      enableBriefcase = s.enableBriefcase;
+      enableItems = s.enableItems;
+      enableDoors = s.enableDoors;
+      enableWeapons = s.enableWeapons;
+
+      briefcase.enabled = s.briefcase.enabled;
+      briefcase.caseMode = s.briefcase.caseMode;
+      briefcase.twoWeapons = s.briefcase.twoWeapons;
+      briefcase.weaponChance = s.briefcase.weaponChance;
+      briefcase.ghRatio = s.briefcase.ghRatio;
+      briefcase.randomPesetas = s.briefcase.randomPesetas;
+      briefcase.preventSameKind = s.briefcase.preventSameKind;
+      briefcase.forceHandgun = s.briefcase.forceHandgun;
+      briefcase.kindMask = s.briefcase.kindMask;
+
+      merchant.enabled = s.merchant.enabled;
+      merchant.priceMinPct = s.merchant.priceMinPct;
+      merchant.priceMaxPct = s.merchant.priceMaxPct;
+      merchant.tuneMinPct = s.merchant.tuneMinPct;
+      merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+      merchant.earlyTune = s.merchant.earlyTune;
+      merchant.fullShop = s.merchant.fullShop;
+      merchant.shuffleStock = s.merchant.shuffleStock;
+      merchant.replaceStock = s.merchant.replaceStock;
+      merchant.priceWeapons = s.merchant.priceWeapons;
+      merchant.priceCases = s.merchant.priceCases;
+      merchant.priceItems = s.merchant.priceItems;
+      merchant.priceUpgrades = s.merchant.priceUpgrades;
+      merchant.bonusStockCount = s.merchant.bonusStockCount;
+
+      items.enabled = s.items.enabled;
+      items.randomizeKeyItems = s.items.randomizeKeyItems;
+      items.enemiesDropKeyItems = s.items.enemiesDropKeyItems;
+      items.enemyDrops = s.items.enemyDrops;
+      items.enemyDropPct = s.items.enemyDropPct;
+      items.replaceSnakes = s.items.replaceSnakes;
+      items.bonusEnemyWeapons = s.items.bonusEnemyWeapons;
+      items.bonusStartAmmo = s.items.bonusStartAmmo;
+      items.bonusAmmoChance = s.items.bonusAmmoChance;
+      items.yellowHerbPct = s.items.yellowHerbPct;
+      items.pesetaMax = s.items.pesetaMax;
+      items.ammoMax = s.items.ammoMax.clone();
+      items.pesetaDropPct = s.items.pesetaDropPct;
+      items.ammoScalePct = s.items.ammoScalePct;
+
+      doors.enabled = s.doors.enabled;
+      doors.sameStageOnly = s.doors.sameStageOnly;
+
+      weapons.enabled = s.weapons.enabled;
+      weapons.randPower = s.weapons.randPower;
+      weapons.powerInc = s.weapons.powerInc;
+      weapons.randCap = s.weapons.randCap;
+      weapons.capInc = s.weapons.capInc;
+      weapons.randSpeed = s.weapons.randSpeed;
+      weapons.knifeMultPct = s.weapons.knifeMultPct;
+      weapons.ammoStack250 = s.weapons.ammoStack250;
+      weapons.grenadeStack = s.weapons.grenadeStack;
+      weapons.leonHpMode = s.weapons.leonHpMode;
+      weapons.ashleyHpMode = s.weapons.ashleyHpMode;
+    }
+
+    /** A deep, immutable-by-convention snapshot for the background deal worker. */
+    PcSettings snapshot() {
+      PcSettings copy = new PcSettings();
+      copy.copyFrom(this);
+      return copy;
+    }
+
     static PcSettings presetDefault() {
       return new PcSettings();
     }

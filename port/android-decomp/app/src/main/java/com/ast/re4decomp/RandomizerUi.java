@@ -7,7 +7,9 @@ import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -313,17 +315,17 @@ final class RandomizerUi {
 
     Runnable applyDefault = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
-      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET default");
     };
     Runnable applyNormal = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
-      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET normal");
     };
     Runnable applyHard = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
-      copyPreset(pc, s); savePc.run(); syncHubButtons.run();
+      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET hard");
     };
     pDef.setOnClickListener(v -> applyDefault.run());
@@ -358,6 +360,13 @@ final class RandomizerUi {
     guideBtn.setTextSize(12);
     guideBtn.setOnClickListener(v -> openGuidePage(act));
     body.addView(guideBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    Button seedLogBtn = new Button(act);
+    seedLogBtn.setText("View Seed Log");
+    seedLogBtn.setTextSize(12);
+    seedLogBtn.setOnClickListener(v -> showSeedLog(act, imports.root));
+    body.addView(seedLogBtn, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     // 4. Primary "Randomize Now" button
@@ -430,7 +439,14 @@ final class RandomizerUi {
     randStatus.setText(imports.root != null && EnemyShuffle.active(imports.root)
         ? act.getString(R.string.launch_rand_active) : act.getString(R.string.launch_rand_inactive));
 
+    final boolean[] generationRunning = {false};
+    final View[] generationControls = {
+        pDef, pNorm, pHard, btnEnemies, btnMerchant, btnWeapons, btnBriefcase, btnItems, btnDoors,
+        guideBtn, seedLogBtn, randNowBtn, seedField, rollSeed, turnOffBtn
+    };
+
     randNowBtn.setOnClickListener(v -> {
+      if (generationRunning[0]) return;
       long seed;
       try {
         seed = Long.parseLong(seedField.getText().toString().trim());
@@ -443,79 +459,72 @@ final class RandomizerUi {
         return;
       }
       randPrefs.edit().putLong(seedKey, seed).apply();
-      File data = imports.root;
+      final File data = imports.root;
       if (data == null) {
         randStatus.setText(R.string.launch_rand_no_disc);
         return;
       }
-      File disc = new File(data, "disc1/files");
+      final File disc = new File(data, "disc1/files");
       if (!disc.isDirectory()) {
         randStatus.setText(R.string.launch_rand_no_disc);
         return;
       }
-      randStatus.setText(R.string.launch_rand_working);
+
       final long s = seed;
       final int opts = options[0];
       final int opts2 = options2[0];
+      final int[] dealRatios = ratios.clone();
+      final EnemyShuffle.PcSettings dealSettings = pc.snapshot();
+      generationRunning[0] = true;
+      for (View control : generationControls) control.setEnabled(false);
+      randStatus.setText(R.string.launch_rand_working);
+
       new Thread(() -> {
-        EnemyShuffle.Result r = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, ratios, pc);
-        String details = r.message;
-        if (r.ok) {
-          File slog = EnemyShuffle.seedLogFile(data);
-          StringBuilder text = new StringBuilder();
-          try (BufferedReader br = new BufferedReader(new FileReader(slog))) {
-            String line;
-            while ((line = br.readLine()) != null) text.append(line).append('\n');
-          } catch (IOException ex) {
-            text.setLength(0);
-          }
-          if (text.length() > 0) details = text.toString();
+        EnemyShuffle.Result dealt;
+        try {
+          dealt = EnemyShuffle.dealRooms(data, disc, s, opts, opts2, dealRatios, dealSettings);
+        } catch (RuntimeException ex) {
+          dealt = new EnemyShuffle.Result();
+          dealt.message = "Randomizer stopped unexpectedly: " + ex.getMessage();
+          Log.e("EnemyShuffle", dealt.message, ex);
         }
-        final String resultText = details;
+        final EnemyShuffle.Result r = dealt;
         act.runOnUiThread(() -> {
+          generationRunning[0] = false;
+          for (View control : generationControls) control.setEnabled(true);
           randStatus.setText(r.ok
               ? ("Randomized! Seed " + s + " ready — start a New Game.")
-              : resultText);
-          if (r.ok) {
-            ScrollView sv = new ScrollView(act);
-            TextView tv = new TextView(act);
-            tv.setText(resultText);
-            tv.setTextSize(12);
-            tv.setPadding(dp(act, 12), dp(act, 8), dp(act, 12), dp(act, 8));
-            sv.addView(tv);
-            new AlertDialog.Builder(act)
-                .setTitle("Seed " + s + " Ready")
-                .setView(sv)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-          }
+              : r.message);
+          new AlertDialog.Builder(act)
+              .setTitle(r.ok ? ("Seed " + s + " Ready") : "Randomizer Not Ready")
+              .setMessage(r.message)
+              .setPositiveButton(android.R.string.ok, null)
+              .show();
         });
       }, "enemy-deal").start();
     });
   }
 
-  private static void copyPreset(EnemyShuffle.PcSettings pc, EnemyShuffle.PcSettings s) {
-    pc.preset = s.preset;
-    pc.randomHp = s.randomHp;
-    pc.hpRangeMode = s.hpRangeMode;
-    pc.progressiveHpPct = s.progressiveHpPct;
-    pc.safeCabin = s.safeCabin;
-    pc.safeBingo = s.safeBingo;
-    pc.plagaPct = s.plagaPct;
-    pc.helmetPct = s.helmetPct;
-    pc.shieldPct = s.shieldPct;
-    pc.plagaHpMultPct = s.plagaHpMultPct;
-    pc.shieldHpMultPct = s.shieldHpMultPct;
-    pc.merchant.priceMinPct = s.merchant.priceMinPct;
-    pc.merchant.priceMaxPct = s.merchant.priceMaxPct;
-    pc.merchant.tuneMinPct = s.merchant.tuneMinPct;
-    pc.merchant.tuneMaxPct = s.merchant.tuneMaxPct;
-    pc.briefcase.twoWeapons = s.briefcase.twoWeapons;
-    pc.items.enemyDropPct = s.items.enemyDropPct;
-    pc.items.pesetaDropPct = s.items.pesetaDropPct;
-    pc.weapons.powerInc = s.weapons.powerInc;
-    pc.weapons.capInc = s.weapons.capInc;
-    pc.weapons.leonHpMode = s.weapons.leonHpMode;
+  private static void showSeedLog(Activity act, File dataRoot) {
+    String text;
+    if (dataRoot == null || !EnemyShuffle.seedLogFile(dataRoot).isFile()) {
+      text = "No Seed Log is available yet. Run Randomize Now first.";
+    } else {
+      StringBuilder contents = new StringBuilder();
+      try (BufferedReader br = new BufferedReader(new FileReader(EnemyShuffle.seedLogFile(dataRoot)))) {
+        String line;
+        while ((line = br.readLine()) != null) contents.append(line).append('\n');
+        text = contents.length() > 0 ? contents.toString() : "The Seed Log is empty.";
+      } catch (IOException ex) {
+        text = "Could not read the Seed Log: " + ex.getMessage();
+      }
+    }
+    LinearLayout box = new LinearLayout(act);
+    TextView tv = new TextView(act);
+    tv.setText(text);
+    tv.setTextSize(12);
+    box.addView(tv);
+    showPage(act, "Seed Log", box);
   }
 
   private static void openEnemiesPage(Activity act, ImportManager imports,
@@ -595,17 +604,17 @@ final class RandomizerUi {
     LinearLayout hpMultRow = new LinearLayout(act);
     hpMultRow.setOrientation(LinearLayout.HORIZONTAL);
     Button plagaHpBtn = new Button(act); plagaHpBtn.setTextSize(12);
-    plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga HP: %.1fx", pc.plagaHpMultPct / 100.0));
+    plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga Host HP: %.1fx", pc.plagaHpMultPct / 100.0));
     plagaHpBtn.setOnClickListener(v -> {
       pc.plagaHpMultPct = pc.plagaHpMultPct == 150 ? 200 : 150;
-      plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga HP: %.1fx", pc.plagaHpMultPct / 100.0));
+      plagaHpBtn.setText(String.format(Locale.ROOT, "Plaga Host HP: %.1fx", pc.plagaHpMultPct / 100.0));
       savePc.run();
     });
     Button shieldHpBtn = new Button(act); shieldHpBtn.setTextSize(12);
-    shieldHpBtn.setText(String.format(Locale.ROOT, "Shield HP: %.1fx", pc.shieldHpMultPct / 100.0));
+    shieldHpBtn.setText(String.format(Locale.ROOT, "Shield Host HP: %.1fx", pc.shieldHpMultPct / 100.0));
     shieldHpBtn.setOnClickListener(v -> {
       pc.shieldHpMultPct = pc.shieldHpMultPct == 200 ? 300 : 200;
-      shieldHpBtn.setText(String.format(Locale.ROOT, "Shield HP: %.1fx", pc.shieldHpMultPct / 100.0));
+      shieldHpBtn.setText(String.format(Locale.ROOT, "Shield Host HP: %.1fx", pc.shieldHpMultPct / 100.0));
       savePc.run();
     });
     hpMultRow.addView(plagaHpBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1038,13 +1047,14 @@ final class RandomizerUi {
         "HOW TO USE THE RANDOMIZER\n"
         + "1. Choose a preset (PC Default / PC Normal / PC Hard), or open any of the 6 settings pages to customize your run.\n"
         + "2. Pick a Seed number (or tap Roll for a random seed).\n"
-        + "3. Tap Randomize Now. A summary and spoiler log is saved to randomizer/seedlog.txt.\n"
+        + "3. Tap Randomize Now. The current result is shown directly; View Seed Log opens the saved summary and spoilers.\n"
         + "4. Launch the game and start a New Game! Tap Turn Off anytime to return to the vanilla disc.\n\n"
         + "1. ENEMIES SETTINGS\n"
         + "• Randomize Enemy HP & HP Range: Rolls each enemy's health randomly (Low 50-100%, Normal 70-135%, High 100-200%).\n"
         + "• Stage HP Scaling: Boosts enemy HP in Castle (+X%) and Island (+2X%) just like the PC randomizer.\n"
         + "• Safe Village Square / Safe Luis Cabin: Keeps giants and heavy bosses out of the opening siege (r101) and cabin fight (r11c).\n"
         + "• Plaga / Helmet / Shield %: Chance for Ganados to spawn with plagas, helmets, or shields (helmets take priority over plagas).\n"
+        + "• Plaga Host HP / Shield Host HP: Multiplies the dealt host enemy's total HP when those flags are present. These are not separate Plaga-health or shield-resistance mechanics yet.\n"
         + "• Enemy Pool & 1-in-N Ratios: Choose which enemies can appear and how often (1-in-2 = common, 1-in-20 = rare). Includes Dogs, Novistadors, Spider Plagas, Mendez, and Saddler.\n\n"
         + "2. MERCHANT SETTINGS\n"
         + "• Buy & Upgrade Price Ranges: Scales shop and tune-up prices (Low 55-90%, Normal 60-160%, High 110-220%, Chaotic 55-250%).\n"

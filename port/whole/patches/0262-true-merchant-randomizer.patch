@@ -310,7 +310,7 @@
      }
 -    return (int) ((f32) price * rate);
 +    int finalPrice = (int) ((f32) price * rate);
-+    if (id != 0x40 && id != 0x37 && finalPrice > 0) {
++    if (id != 0x40 && finalPrice > 0) {
 +        finalPrice = re4_randomizer_merchant_scale(finalPrice, id, 1);
 +    }
 +    return finalPrice;

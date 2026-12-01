@@ -175,7 +175,9 @@ extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int sa
     if (salt == 2) {
         if (re4_randomizer_config_int("merchant_price_upgrades", 1) == 0) return base_price;
     } else {
-        if (item_id == 0x7D || item_id == 0x7E || item_id == 0x7F || item_id == 0xFE) {
+        // 0xFE is the vest's shop-stock sentinel; 0x37 is the item id passed by buyupPrice.
+        if (item_id == 0x7D || item_id == 0x7E || item_id == 0x7F
+            || item_id == 0xFE || item_id == 0x37) {
             if (re4_randomizer_config_int("merchant_price_cases", 1) == 0) return base_price;
         } else if (item_id == 0x01 || item_id == 0x02 || item_id == 0x05 || item_id == 0x06
                    || item_id == 0x0E || item_id == 0x19 || item_id == 0x1C

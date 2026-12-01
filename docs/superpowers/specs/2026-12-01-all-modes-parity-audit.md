@@ -154,3 +154,29 @@ not more sliders.
 
 Each PC setting must be labelled **supported**, **GameCube-adapted**, **missing**,
 **unsupported (asset absent)** or **not yet understood**.
+
+---
+
+## 9. Reliability repair follow-up (after `41d98e36`)
+
+The focused repair design is `2026-12-01-randomizer-reliability-fixes-design.md`. Source-level
+repairs below do not replace CI compilation or an on-phone playtest:
+
+- **Weapons master switch:** `weapons=0` now also returns vanilla knife damage, stack caps,
+  and Leon/Ashley starting HP. Firepower/capacity/firing speed already honored this gate.
+- **Tactical Vest prices:** the case/armor category recognizes both shop-stock ID `0xFE` and
+  purchase item ID `0x37`; the merchant price hook no longer excludes `0x37`. Scope ID `0x40`
+  remains protected.
+- **Complete presets:** `PcSettings.copyFrom` copies every master switch and nested option,
+  including a cloned ammo-maxima array. Separate enemy pool/ratio preference stores remain
+  user-controlled and are not reset by PC presets.
+- **Generation consistency:** the worker receives a deep settings snapshot and cloned ratios;
+  relevant launcher controls lock while a deal runs. The completion dialog displays the current
+  result on success or failure instead of silently substituting an older Seed Log. `View Seed
+  Log` is a separate user action.
+- **Honest enemy labels:** the controls now say `Plaga Host HP` and `Shield Host HP` and explain
+  that they multiply the dealt host's total HP. Correct Plaga emergence/health and physical
+  shield-resistance mechanics remain open in Phase 6.
+
+Phases 4–7 and the independent enemy master switch remain future work; none is claimed complete
+by this reliability patch.

@@ -133,6 +133,7 @@ extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base
 extern "C" int re4_randomizer_knife_damage(int base_val)
 {
     if (base_val <= 0) return base_val;
+    if (re4_randomizer_config_int("weapons", 0) == 0) return base_val;
     int mult = re4_randomizer_config_int("weapons_knife_mult", 100);
     if (mult <= 100) return base_val;
     if (mult > 500) mult = 500;
@@ -141,6 +142,7 @@ extern "C" int re4_randomizer_knife_damage(int base_val)
 
 extern "C" int re4_randomizer_stack_cap(int item_id, int item_type, int base_max)
 {
+    if (re4_randomizer_config_int("weapons", 0) == 0) return base_max;
     int out = base_max;
     if (item_type == 2 && re4_randomizer_config_int("ammo_stack_250", 0) != 0) {
         if (out < 250) out = 250;
@@ -157,6 +159,7 @@ extern "C" int re4_randomizer_stack_cap(int item_id, int item_type, int base_max
 
 extern "C" int re4_randomizer_start_hp(int is_ashley, int base_hp)
 {
+    if (re4_randomizer_config_int("weapons", 0) == 0) return base_hp;
     int cfg = re4_randomizer_config_int(is_ashley ? "ashley_hp_start" : "leon_hp_start", 0);
     if (cfg <= 0) return base_hp;
     if (is_ashley) {
