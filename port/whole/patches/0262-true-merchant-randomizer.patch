@@ -18,13 +18,14 @@
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
  #define LEVEL_MAX 32
-@@ -1190,15 +1195,268 @@
+@@ -1190,15 +1195,269 @@
      }
  }
  
 +#include <stdio.h>
 +extern "C" const char* re4_data_dir(void);
 +extern "C" int re4_randomizer_merchant_stock_map(int item_id);
++extern "C" unsigned long long re4_randomizer_config_seed(void);
 +
 +// PC randomizeMerchantStockCheckBox. Stock is PERSISTENT: Merchant::save() writes the
 +// session back into MERCHANT_DATA and merchantReleaseData() only restores price tables.
@@ -287,7 +288,7 @@
          return;
      }
      if (pG->game_cnt != 0) {
-@@ -1211,6 +1469,7 @@
+@@ -1211,6 +1470,7 @@
              stockDataAdd(merchantData, stock_ext_tompson);
          }
          merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
@@ -295,7 +296,7 @@
          return;
      }
      merchantChar.setChar(0, 0, 0, 0, 0);
-@@ -1402,6 +1661,7 @@
+@@ -1402,6 +1662,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
@@ -303,7 +304,7 @@
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2482,11 @@
+@@ -2222,7 +2483,11 @@
              }
          }
      }
@@ -316,7 +317,7 @@
  }
  
  // Pieces per purchase of `id`.
-@@ -2400,7 +2664,11 @@
+@@ -2400,7 +2665,11 @@
              break;
          }
      }
