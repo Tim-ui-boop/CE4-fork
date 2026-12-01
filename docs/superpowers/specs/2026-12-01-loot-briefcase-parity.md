@@ -7,20 +7,24 @@ Scope owner: the player (chose "Loot & briefcase parity" from the audit)
 ## 1. Problem
 
 The launcher claims "full PC settings" but only 52 settings are persisted, against
-169 keys in `Rnd_April_11_B/Profiles/PC/{Default,Normal,Hard}`. This package closes the
-eight loot/briefcase gaps. All are data changes: none alter traversal, so none can softlock.
+169 keys in `Rnd_April_11_B/Profiles/PC/{Default,Normal,Hard}`. That ratio is not a parity
+percentage: many PC keys are presentation state and many Android preferences encode whole
+pools. See `2026-12-01-all-modes-parity-audit.md`.
+
+These gaps are **not uniformly low risk**. Quantity settings are low risk; merchant stock
+continuity, key-item placement and runtime drop wiring are not, and were audited separately.
 
 ## 2. What the PC does, and what we will do
 
 | PC setting | PC meaning | Our implementation |
 |---|---|---|
-| `randomizeMerchantStockCheckBox` | Swap every item a merchant offers | In-place remap of existing `MERCHANT_DATA.stock.e[]` ids, category-preserving. Never resizes the table |
+| `randomizeMerchantStockCheckBox` | Swap every item a merchant offers | In-place remap of existing `MERCHANT_DATA.stock.e[]` ids, category-preserving. Applied **once per stock entry set**, never re-applied on revisit |
 | `handCannonAmmoTrackBar` … `handgunAmmoTrackBar` (8) | Max units per ammo drop | Per-id cap applied after the drop is rolled, lowering only |
-| `yellowHerbAmountTrackBar` | How many yellow herbs can drop | Add `0x1C` to the supply pool, bounded by its `maxNum` |
+| `yellowHerbAmountTrackBar` | How many yellow-herb placements are made | Frequency weighting in the supply pool (a hard placement quota needs a verified free-slot database, which does not exist yet) |
 | `pesetaAmountTrackBar` | Max pesetas per drop | Clamp the peseta multiplier payload |
 | `ammoBonusChanceTrackBar` | Chance a drop is starting-gun ammo | Replace the fixed 35% with a 0–5 chance setting |
 | `startingWeaponsChanceTrackBar` | Chance of a second starter gun | Second gun rolled against a 0–5 chance |
-| `ghItemRatio` | Grenade vs healing when no gun rolled | Fill slot from a ratio ramp |
+| `ghItemRatio` | Grenade vs healing in **merchant stock** | Briefcase spare-slot fill — an **adaptation**, not a demonstrated PC equivalent |
 | `balancedChicagoTWCheckBox` | Give 0x37 sane firepower/capacity | Special-case 0x37 in the weapon hook |
 
 ## 3. Non-goals (explicitly out of scope)

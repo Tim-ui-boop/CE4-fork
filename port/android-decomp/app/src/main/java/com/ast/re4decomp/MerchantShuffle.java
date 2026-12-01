@@ -163,6 +163,11 @@ final class MerchantShuffle {
         c.append("merchant_rep_").append(e.getKey()).append('=').append(e.getValue()).append('\n');
       }
     }
+    for (int i = 0; i < d.extraStock.size() && i < 16; i++) {
+      StockItem s = d.extraStock.get(i);
+      c.append("merchant_stock_").append(i).append('=').append(s.id).append('\n');
+      c.append("merchant_stock_num_").append(i).append('=').append(s.num).append('\n');
+    }
   }
 
   static void appendSeedLog(StringBuilder sl, Deal d) {

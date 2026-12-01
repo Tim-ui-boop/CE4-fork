@@ -584,7 +584,12 @@ final class EnemyShuffle {
     } else {
       c.append("briefcase=0\n");
     }
-    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, discFiles) : null;
+    // Keys that ride on an enemy must ride on the enemy that is actually spawned, not the
+    // imported disc's row: dealing can change an id/type into one the runtime drop rules
+    // reject, which would lose the key. Read the dealt lists when they exist.
+    File enemyLists = outDir(dataRoot);
+    File itemSource = new File(enemyLists, "etc/emleon00.esl").isFile() ? enemyLists : discFiles;
+    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, itemSource) : null;
     if (iDeal != null) {
       ItemShuffle.appendConfig(c, iDeal);
       File itf = ItemShuffle.itemsFile(dataRoot);

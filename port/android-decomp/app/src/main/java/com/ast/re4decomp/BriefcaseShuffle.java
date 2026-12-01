@@ -54,8 +54,8 @@ final class BriefcaseShuffle {
     boolean secondGun;
     String fillName = "-";
     int peseta = 10000;
-    int ammo0 = 0;
-    int ammo1 = 0;
+    int ammo0 = -1;
+    int ammo1 = -1;
     final List<Entry> items = new ArrayList<>();
   }
 
@@ -169,6 +169,7 @@ final class BriefcaseShuffle {
       w1 = allowed.get(pick(seed, 103, allowed.size()));
     }
     d.ammo0 = w1.ammoId;
+    d.ammo1 = -1;
     d.items.add(new Entry(w1.id, 1, w1.name, w1.w, w1.h));
     d.items.add(new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
 
@@ -243,8 +244,9 @@ final class BriefcaseShuffle {
     c.append("briefcase=1\n");
     c.append("briefcase_case=").append(d.caseId).append('\n');
     c.append("briefcase_peseta=").append(d.peseta).append('\n');
-    if (d.ammo0 > 0) c.append("briefcase_ammo_0=").append(d.ammo0).append('\n');
-    if (d.ammo1 > 0) c.append("briefcase_ammo_1=").append(d.ammo1).append('\n');
+    if (d.ammo0 >= 0) c.append("briefcase_ammo_0=").append(d.ammo0).append('\n');
+    if (d.ammo1 >= 0) c.append("briefcase_ammo_1=").append(d.ammo1).append('\n');
+    c.append("briefcase_item_count=").append(d.items.size()).append('\n');
     for (int i = 0; i < d.items.size() && i < 16; i++) {
       Entry e = d.items.get(i);
       c.append("briefcase_item_").append(i).append('=').append(e.id).append('\n');

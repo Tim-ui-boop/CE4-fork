@@ -18,19 +18,76 @@
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
  #define LEVEL_MAX 32
-@@ -1190,15 +1195,208 @@
+@@ -1190,15 +1195,268 @@
      }
  }
  
++#include <stdio.h>
++extern "C" const char* re4_data_dir(void);
 +extern "C" int re4_randomizer_merchant_stock_map(int item_id);
 +
-+// PC randomizeMerchantStockCheckBox: rewrite shop shelves in place. Only the item id
-+// changes, so the entry count, the 0xFFFF sentinel and the buy/tune bookkeeping stay
-+// exactly as the vanilla tables built them. merchant_rep_<old>=<new> comes from the
-+// launcher as a category-preserving bijection, so two shelves cannot collide.
++// PC randomizeMerchantStockCheckBox. Stock is PERSISTENT: Merchant::save() writes the
++// session back into MERCHANT_DATA and merchantReleaseData() only restores price tables.
++// Re-mapping a finished stock array on every room entry would map it repeatedly
++// (A->B then B->C) and drift across visits, purchases and saves. The transform therefore
++// runs once: a static latch covers the session, and a marker file carrying the seed stops
++// a loaded game from re-mapping the saved stock after an app restart. A new game
++// (game_cnt == 0) rebuilds stock from the vanilla tables and is mapped again.
++static int g_stock_mapped = 0;
++
++static void merchantStockMarkerPath(char* out, int n)
++{
++    const char* base = re4_data_dir();
++    if (!base || base[0] == '\0') {
++        out[0] = '\0';
++        return;
++    }
++    snprintf(out, (size_t) n, "%s/randomizer/merchant-stock.txt", base);
++}
++
++static int merchantStockMarkerMatchesSeed(void)
++{
++    char path[512];
++    merchantStockMarkerPath(path, sizeof(path));
++    if (path[0] == '\0') {
++        return 0;
++    }
++    FILE* f = fopen(path, "rb");
++    if (!f) {
++        return 0;
++    }
++    unsigned int seed = 0;
++    int got = fscanf(f, "%u", &seed);
++    fclose(f);
++    return got == 1 && seed == (unsigned int) re4_randomizer_config_seed();
++}
++
++static void merchantStockMarkerWrite(void)
++{
++    char path[512];
++    merchantStockMarkerPath(path, sizeof(path));
++    if (path[0] == '\0') {
++        return;
++    }
++    FILE* f = fopen(path, "wb");
++    if (!f) {
++        return;
++    }
++    fprintf(f, "%u\n", (unsigned int) re4_randomizer_config_seed());
++    fclose(f);
++}
++
 +static void merchantRemapStock()
 +{
++    if (g_stock_mapped != 0) {
++        return;
++    }
 +    if (re4_randomizer_config_int("merchant_replace_stock", 0) == 0) {
++        return;
++    }
++    // Continuing a saved game: the stock in the save is already transformed.
++    if (pG->game_cnt != 0 && merchantStockMarkerMatchesSeed()) {
++        g_stock_mapped = 1;
 +        return;
 +    }
 +    StockEntry* s = merchantData->stock.e;
@@ -51,8 +108,11 @@
 +            changed++;
 +        }
 +    }
++    g_stock_mapped = 1;
++    merchantStockMarkerWrite();
 +    if (changed > 0) {
-+        re4_log("randomizer: merchant stock replaced on %d shelves", changed);
++        re4_log("randomizer: merchant stock replaced on %d shelves (seed=%u)", changed,
++            (unsigned int) re4_randomizer_config_seed());
 +    }
 +}
 +
@@ -227,7 +287,7 @@
          return;
      }
      if (pG->game_cnt != 0) {
-@@ -1211,6 +1409,7 @@
+@@ -1211,6 +1469,7 @@
              stockDataAdd(merchantData, stock_ext_tompson);
          }
          merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
@@ -235,7 +295,7 @@
          return;
      }
      merchantChar.setChar(0, 0, 0, 0, 0);
-@@ -1402,6 +1601,7 @@
+@@ -1402,6 +1661,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
@@ -243,7 +303,7 @@
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2422,11 @@
+@@ -2222,7 +2482,11 @@
              }
          }
      }
@@ -256,7 +316,7 @@
  }
  
  // Pieces per purchase of `id`.
-@@ -2400,7 +2604,11 @@
+@@ -2400,7 +2664,11 @@
              break;
          }
      }

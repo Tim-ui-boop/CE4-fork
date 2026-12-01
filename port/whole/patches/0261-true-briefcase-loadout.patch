@@ -14,7 +14,7 @@
  
  
  // One weapon (22 bytes): item id, bullet attribute, weapon number/type, bullet item id, magazine size per
-@@ -273,6 +275,35 @@
+@@ -273,6 +275,39 @@
      dump(0x7D);
      dump(0x7E);
      dump(0x7F);
@@ -24,10 +24,14 @@
 +        get((u16) caseId, 0);
 +        int caseSize = caseId - 0x7C;
 +        int armed = 0;
-+        for (int k = 0; k < 16; k++) {
-+            int id = re4_randomizer_config_int_idx("briefcase_item_", k, 0);
++        /* The count bounds the list so item id 0 (magnum ammunition) stays valid. */
++        int itemCount = re4_randomizer_config_int("briefcase_item_count", 16);
++        if (itemCount < 0) itemCount = 0;
++        if (itemCount > 16) itemCount = 16;
++        for (int k = 0; k < itemCount; k++) {
++            int id = re4_randomizer_config_int_idx("briefcase_item_", k, -1);
 +            int num = re4_randomizer_config_int_idx("briefcase_num_", k, 1);
-+            if (id <= 0 || id >= 0x1000 || num <= 0) continue;
++            if (id < 0 || id >= 0x1000 || num <= 0) continue;
 +            PutInCase((u16) id, num, caseSize);
 +            if (itemType((u16) id) == 1) {
 +                cItem* wp = search((u16) id);
@@ -50,7 +54,7 @@
      get(0x7C, 0);
      get(0x23, 1);
      {
-@@ -1221,6 +1252,12 @@
+@@ -1221,6 +1256,12 @@
          }
          set_game(0);
          pG->peseta = pG->peseta_bak = 0;
