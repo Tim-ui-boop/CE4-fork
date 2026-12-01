@@ -39,6 +39,26 @@ final class RandomizerUi {
   private RandomizerUi() {}
 
   private static final String[] INC_LABELS = {"Low", "Normal", "High"};
+  private static final int[] AMMO_BONUS_PCT = {0, 15, 25, 35, 50, 65};
+  private static final String[] AMMO_PRESET_NAMES = {"Low", "Normal", "High"};
+  private static final int[] PESETA_MAX_STEPS = {500, 1000, 2500, 5000, 10000, 20000};
+
+  private static int clamp(int v, int lo, int hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  private static int ammoPresetIndex(int[] caps) {
+    int best = 1, bestDiff = Integer.MAX_VALUE;
+    for (int p = 0; p < 3; p++) {
+      int[] preset = ItemShuffle.ammoPreset(p);
+      int diff = 0;
+      for (int i = 0; i < preset.length; i++) {
+        diff += Math.abs(preset[i] - (caps != null && i < caps.length ? caps[i] : preset[i]));
+      }
+      if (diff < bestDiff) { bestDiff = diff; best = p; }
+    }
+    return best;
+  }
   /** PC startingWeaponsChanceTrackBar 0..5, shown as the chance of a second starter gun. */
   private static final int[] WEAPON_CHANCE_PCT = {0, 15, 30, 45, 60, 75};
 
@@ -148,6 +168,12 @@ final class RandomizerUi {
     pc.items.bonusStartAmmo = randPrefs.getBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo);
     pc.items.pesetaDropPct = randPrefs.getInt("pcItemPesetaPct", pc.items.pesetaDropPct);
     pc.items.ammoScalePct = randPrefs.getInt("pcItemAmmoScale", pc.items.ammoScalePct);
+    pc.items.bonusAmmoChance = randPrefs.getInt("pcItemAmmoChance", pc.items.bonusAmmoChance);
+    pc.items.yellowHerbPct = randPrefs.getInt("pcItemYellow", pc.items.yellowHerbPct);
+    pc.items.pesetaMax = randPrefs.getInt("pcItemPesetaMax", pc.items.pesetaMax);
+    for (int i = 0; i < pc.items.ammoMax.length; i++) {
+      pc.items.ammoMax[i] = randPrefs.getInt("pcItemAmmoMax" + i, pc.items.ammoMax[i]);
+    }
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
     pc.merchant.bonusStockCount = randPrefs.getInt("pcStockCount", pc.merchant.bonusStockCount);
@@ -210,6 +236,17 @@ final class RandomizerUi {
         .putBoolean("pcItemBonusAmmo", pc.items.bonusStartAmmo)
         .putInt("pcItemPesetaPct", pc.items.pesetaDropPct)
         .putInt("pcItemAmmoScale", pc.items.ammoScalePct)
+        .putInt("pcItemAmmoChance", pc.items.bonusAmmoChance)
+        .putInt("pcItemYellow", pc.items.yellowHerbPct)
+        .putInt("pcItemPesetaMax", pc.items.pesetaMax)
+        .putInt("pcItemAmmoMax0", pc.items.ammoMax[0])
+        .putInt("pcItemAmmoMax1", pc.items.ammoMax[1])
+        .putInt("pcItemAmmoMax2", pc.items.ammoMax[2])
+        .putInt("pcItemAmmoMax3", pc.items.ammoMax[3])
+        .putInt("pcItemAmmoMax4", pc.items.ammoMax[4])
+        .putInt("pcItemAmmoMax5", pc.items.ammoMax[5])
+        .putInt("pcItemAmmoMax6", pc.items.ammoMax[6])
+        .putInt("pcItemAmmoMax7", pc.items.ammoMax[7])
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
         .putInt("pcStockCount", pc.merchant.bonusStockCount)
@@ -898,10 +935,46 @@ final class RandomizerUi {
     snakesBox.setOnCheckedChangeListener((v, on) -> { pc.items.replaceSnakes = on; savePc.run(); });
     box.addView(snakesBox);
 
-    CheckBox startAmmo = new CheckBox(act); startAmmo.setText("Boost Ammo Drops for Starting Guns");
-    startAmmo.setChecked(pc.items.bonusStartAmmo);
-    startAmmo.setOnCheckedChangeListener((v, on) -> { pc.items.bonusStartAmmo = on; savePc.run(); });
+    Button startAmmo = new Button(act); startAmmo.setTextSize(12);
+    startAmmo.setText("Starting-Gun Ammo Chance: " + AMMO_BONUS_PCT[clamp(pc.items.bonusAmmoChance, 0, 5)] + "%");
+    startAmmo.setOnClickListener(v -> {
+      pc.items.bonusAmmoChance = (clamp(pc.items.bonusAmmoChance, 0, 5) + 1) % 6;
+      pc.items.bonusStartAmmo = pc.items.bonusAmmoChance > 0;
+      startAmmo.setText("Starting-Gun Ammo Chance: "
+          + AMMO_BONUS_PCT[pc.items.bonusAmmoChance] + "%");
+      savePc.run();
+    });
     box.addView(startAmmo);
+
+    Button ammoBtn = new Button(act); ammoBtn.setTextSize(12);
+    ammoBtn.setText("Max Ammo Per Drop: " + AMMO_PRESET_NAMES[ammoPresetIndex(pc.items.ammoMax)]);
+    ammoBtn.setOnClickListener(v -> {
+      int next = (ammoPresetIndex(pc.items.ammoMax) + 1) % AMMO_PRESET_NAMES.length;
+      pc.items.ammoMax = ItemShuffle.ammoPreset(next);
+      ammoBtn.setText("Max Ammo Per Drop: " + AMMO_PRESET_NAMES[next]);
+      savePc.run();
+    });
+    box.addView(ammoBtn);
+
+    Button pesetaMaxBtn = new Button(act); pesetaMaxBtn.setTextSize(12);
+    pesetaMaxBtn.setText("Max Pesetas Per Drop: " + pc.items.pesetaMax);
+    pesetaMaxBtn.setOnClickListener(v -> {
+      int at = 0;
+      for (int k = 0; k < PESETA_MAX_STEPS.length; k++) if (PESETA_MAX_STEPS[k] == pc.items.pesetaMax) at = k;
+      pc.items.pesetaMax = PESETA_MAX_STEPS[(at + 1) % PESETA_MAX_STEPS.length];
+      pesetaMaxBtn.setText("Max Pesetas Per Drop: " + pc.items.pesetaMax);
+      savePc.run();
+    });
+    box.addView(pesetaMaxBtn);
+
+    Button herbBtn = new Button(act); herbBtn.setTextSize(12);
+    herbBtn.setText("Yellow Herb Drops: " + pc.items.yellowHerbPct + "% of supply picks");
+    herbBtn.setOnClickListener(v -> {
+      pc.items.yellowHerbPct = (pc.items.yellowHerbPct + 5) % 20;
+      herbBtn.setText("Yellow Herb Drops: " + pc.items.yellowHerbPct + "% of supply picks");
+      savePc.run();
+    });
+    box.addView(herbBtn);
 
     Button pesetaBtn = new Button(act); pesetaBtn.setTextSize(12);
     pesetaBtn.setText("Pesetas vs Supplies Ratio: " + pc.items.pesetaDropPct + "% Pesetas");

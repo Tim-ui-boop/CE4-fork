@@ -212,13 +212,39 @@ unsigned short defaultAmmoDropCount(int ammo_id)
     case 0x20: return 50; // TMP
     case 0x00: return 5;  // Magnum
     case 0x46: return 3;  // Mine Darts
+    case 0x1A: return 10; // Chicago Typewriter
+    case 0x6A: return 10; // Handcannon
     default: return 10;
     }
 }
 
 bool isAmmoId(unsigned short id)
 {
-    return id == 0x04 || id == 0x18 || id == 0x07 || id == 0x20 || id == 0x00 || id == 0x46;
+    return id == 0x04 || id == 0x18 || id == 0x07 || id == 0x20 || id == 0x00
+        || id == 0x46 || id == 0x1A || id == 0x6A;
+}
+
+// PC per-ammo maxima (items_max_ammo_<id>) and the max-pesetas setting. Caps only lower a
+// value: they can never turn a real drop into nothing.
+unsigned short clampDrop(unsigned short id, unsigned short num)
+{
+    int cap = 0;
+    if (id == 0x78 || id == 0x79 || id == 0x71) {
+        int maxMoney = re4_randomizer_config_int("items_peseta_max", 0);
+        if (maxMoney > 0) {
+            int unit = (id == 0x78) ? 10 : (id == 0x79 ? 100 : 1000);
+            cap = maxMoney / unit;
+        }
+    } else if (isAmmoId(id)) {
+        cap = re4_randomizer_config_int_idx("items_max_ammo_", (int) id, 0);
+    }
+    if (cap > 0 && (int) num > cap) {
+        num = (unsigned short) cap;
+    }
+    if (num == 0) {
+        num = 1;
+    }
+    return num;
 }
 
 const SupplyPick kPesetaPool[] = {
@@ -236,7 +262,7 @@ void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id,
         int pn = (int)(sizeof(kPesetaPool) / sizeof(kPesetaPool[0]));
         int pi = (int)((h >> 8) % (unsigned long long)pn);
         *out_id = kPesetaPool[pi].id;
-        *out_num = kPesetaPool[pi].num;
+        *out_num = clampDrop(kPesetaPool[pi].id, kPesetaPool[pi].num);
         return;
     }
     const SupplyPick* pool = enemyDrop ? kEnemyDropPool : kSupplyPool;
@@ -246,20 +272,39 @@ void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id,
     int idx = (int)((h >> 8) % (unsigned long long)poolN);
     unsigned short id = pool[idx].id;
     unsigned short num = pool[idx].num;
-    // PC parity (bonusAmmoChanceCheckBox): bias 35% of ammo drops toward starting briefcase weapons.
-    if (isAmmoId(id) && re4_randomizer_config_int("items_bonus_start_ammo", 1) != 0
-        && ((h >> 20) % 100ULL) < 35ULL) {
-        int a0 = re4_randomizer_config_int("briefcase_ammo_0", 0);
-        int a1 = re4_randomizer_config_int("briefcase_ammo_1", 0);
-        int chosen = 0;
-        if (a0 > 0 && a1 > 0) {
+
+    // PC yellowHerbAmountTrackBar. There is no verified free-slot database for a hard
+    // placement quota, so this is a frequency: 0 removes yellow herbs, higher values make
+    // them more likely. Documented as an adaptation, not a quota.
+    int yellow = re4_randomizer_config_int("items_yellow_herb", -1);
+    if (yellow == 0 && id == 0x1C) {
+        id = 0x06;
+        num = 1;
+    } else if (yellow > 0 && ((h >> 34) % 100ULL) < (unsigned long long) yellow) {
+        id = 0x1C;
+        num = 1;
+    }
+
+    // PC ammoBonusChanceTrackBar: chance that an ammo drop favors the starting weapons.
+    // 0..5 maps to 0/15/25/35/50/65%; the legacy boolean keeps the old fixed 35%.
+    int bonusChance = re4_randomizer_config_int("items_bonus_ammo_chance", -1);
+    if (bonusChance < 0) {
+        bonusChance = re4_randomizer_config_int("items_bonus_start_ammo", 1) != 0 ? 3 : 0;
+    }
+    static const int kBonusPct[6] = {0, 15, 25, 35, 50, 65};
+    if (bonusChance > 5) bonusChance = 5;
+    if (isAmmoId(id) && ((h >> 20) % 100ULL) < (unsigned long long) kBonusPct[bonusChance]) {
+        int a0 = re4_randomizer_config_int("briefcase_ammo_0", -1);
+        int a1 = re4_randomizer_config_int("briefcase_ammo_1", -1);
+        int chosen = -1;
+        if (a0 >= 0 && a1 >= 0) {
             chosen = (((h >> 28) & 1ULL) == 0ULL) ? a0 : a1;
-        } else if (a0 > 0) {
+        } else if (a0 >= 0) {
             chosen = a0;
-        } else if (a1 > 0) {
+        } else if (a1 >= 0) {
             chosen = a1;
         }
-        if (chosen > 0 && isAmmoId((unsigned short)chosen)) {
+        if (chosen >= 0 && isAmmoId((unsigned short)chosen)) {
             id = (unsigned short)chosen;
             num = defaultAmmoDropCount(chosen);
         }
@@ -274,7 +319,7 @@ void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id,
         }
     }
     *out_id = id;
-    *out_num = num;
+    *out_num = clampDrop(id, num);
 }
 
 }  // namespace
@@ -298,7 +343,7 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
         if (g_ovr[i].kind == 0 && g_ovr[i].room == (unsigned short)room_id
             && g_ovr[i].index == (unsigned short)area_no) {
             *item_id = g_ovr[i].item_id;
-            *item_num = g_ovr[i].item_num;
+            *item_num = clampDrop(g_ovr[i].item_id, g_ovr[i].item_num);
             if (eff_type) *eff_type = 6; // auto-select item effect beam color
             return;
         }
@@ -347,7 +392,7 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
         if (g_ovr[i].kind == 1 && g_ovr[i].room == (unsigned short)room_id
             && g_ovr[i].index == (unsigned short)emset_no) {
             *out_id = g_ovr[i].item_id;
-            *out_num = g_ovr[i].item_num;
+            *out_num = clampDrop(g_ovr[i].item_id, g_ovr[i].item_num);
             return 1;
         }
     }

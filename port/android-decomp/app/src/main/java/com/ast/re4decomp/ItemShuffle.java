@@ -35,8 +35,31 @@ final class ItemShuffle {
     boolean replaceSnakes = true;
     boolean bonusEnemyWeapons = true;
     boolean bonusStartAmmo = true;       // PC bonusAmmoChanceCheckBox
+    int bonusAmmoChance = 3;             // PC ammoBonusChanceTrackBar 0..5
+    int yellowHerbPct = 0;               // PC yellowHerbAmountTrackBar, applied as frequency (0..15)
+    int pesetaMax = 10000;               // PC pesetaAmountTrackBar, max pesetas per drop
+    int[] ammoMax = defaultAmmoMax();    // PC per-ammo maxima, keyed by AMMO_IDS order
     int pesetaDropPct = 25;              // PC itemPesetaDropRatioTrackBar (15/25/45/65%)
     int ammoScalePct = 100;              // 65=Low, 100=Normal, 150=High
+  }
+
+  /** Ammo ids in the order the PC sliders list them, with the Default profile maxima. */
+  static final int[] AMMO_IDS = {0x04, 0x18, 0x20, 0x07, 0x00, 0x46, 0x1A, 0x6A};
+  static final String[] AMMO_NAMES = {
+      "Handguns", "Shotguns", "TMP", "Rifles", "Magnums", "Mine Darts",
+      "Chicago Typewriter", "Handcannon"};
+  private static final int[] AMMO_DEFAULT = {40, 16, 100, 15, 15, 15, 80, 15};
+  private static final int[] AMMO_LOW = {25, 10, 50, 10, 8, 8, 40, 8};
+  private static final int[] AMMO_HIGH = {60, 25, 150, 25, 25, 25, 120, 25};
+
+  static int[] defaultAmmoMax() {
+    return AMMO_DEFAULT.clone();
+  }
+
+  static int[] ammoPreset(int which) {
+    if (which == 0) return AMMO_LOW.clone();
+    if (which == 2) return AMMO_HIGH.clone();
+    return AMMO_DEFAULT.clone();
   }
 
   static final class OverrideEntry {
@@ -59,6 +82,10 @@ final class ItemShuffle {
     int enemyDropPct;
     boolean replaceSnakes;
     boolean bonusStartAmmo;
+    int bonusAmmoChance;
+    int yellowHerbPct;
+    int pesetaMax;
+    int[] ammoMax;
     int pesetaDropPct;
     int ammoScalePct;
     final List<OverrideEntry> itaOverrides = new ArrayList<>();
@@ -222,6 +249,14 @@ final class ItemShuffle {
     d.enemyDropPct = Math.max(0, Math.min(100, o.enemyDropPct));
     d.replaceSnakes = o.replaceSnakes;
     d.bonusStartAmmo = o.bonusStartAmmo;
+    d.bonusAmmoChance = Math.max(0, Math.min(5, o.bonusAmmoChance));
+    d.yellowHerbPct = Math.max(0, Math.min(15, o.yellowHerbPct));
+    d.pesetaMax = Math.max(100, Math.min(200000, o.pesetaMax));
+    d.ammoMax = o.ammoMax != null && o.ammoMax.length == AMMO_IDS.length
+        ? o.ammoMax.clone() : defaultAmmoMax();
+    for (int i = 0; i < d.ammoMax.length; i++) {
+      d.ammoMax[i] = Math.max(1, Math.min(999, d.ammoMax[i]));
+    }
     d.pesetaDropPct = Math.max(0, Math.min(90, o.pesetaDropPct));
     d.ammoScalePct = Math.max(25, Math.min(250, o.ammoScalePct));
 
@@ -310,6 +345,12 @@ final class ItemShuffle {
     c.append("items_bonus_start_ammo=").append(d.bonusStartAmmo ? 1 : 0).append('\n');
     c.append("items_peseta_pct=").append(d.pesetaDropPct).append('\n');
     c.append("items_ammo_scale=").append(d.ammoScalePct).append('\n');
+    c.append("items_bonus_ammo_chance=").append(d.bonusAmmoChance).append('\n');
+    c.append("items_yellow_herb=").append(d.yellowHerbPct).append('\n');
+    c.append("items_peseta_max=").append(d.pesetaMax).append('\n');
+    for (int i = 0; i < AMMO_IDS.length; i++) {
+      c.append("items_max_ammo_").append(AMMO_IDS[i]).append('=').append(d.ammoMax[i]).append('\n');
+    }
   }
 
   static byte[] formatItemsFile(Deal d) {
@@ -337,6 +378,13 @@ final class ItemShuffle {
         .append(" | Start-Weapon Ammo Boost: ").append(d.bonusStartAmmo ? "ON" : "OFF")
         .append(" | Peseta Ratio: ").append(d.pesetaDropPct).append("% | Ammo Scale: ")
         .append(d.ammoScalePct).append("%\n");
+    sl.append("Ammo Max Per Drop: ");
+    for (int i = 0; i < AMMO_IDS.length; i++) {
+      sl.append(AMMO_NAMES[i]).append(' ').append(d.ammoMax[i]).append(i + 1 == AMMO_IDS.length ? "" : ", ");
+    }
+    sl.append(" | Max Pesetas: ").append(d.pesetaMax)
+        .append(" | Yellow Herb: ").append(d.yellowHerbPct).append("%")
+        .append(" | Bonus Ammo Chance: ").append(d.bonusAmmoChance).append("/5\n");
     if (!d.keySpoiler.isEmpty()) {
       sl.append("Key Item Locations (Spoiler):\n");
       for (String k : d.keySpoiler) sl.append(k).append('\n');
