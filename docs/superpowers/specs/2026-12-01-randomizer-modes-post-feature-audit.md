@@ -93,3 +93,28 @@ and CI run; no old test output substitutes for the GitHub build.
 - No real-phone assurance until the user plays the build.
 - No true Plaga emergence/shield mechanics, independent enemy master toggle, PC door-path
   generator, or fully corrected optional recoil-state timing.
+
+## 2026-12-03 weapon-motion timing follow-up
+
+The optional experimental feature remains default-off. A focused source audit found and corrected
+three timing defects without restoring the abandoned TMP/rifle state-machine rewrite:
+
+- The generic non-fire/reload reset no longer overwrites the Striker's own 1.4x draw speed. The
+  original shotgun ready routine still restores 1.0 when the draw ends.
+- Held-model speed is selected after `moveFire`/`moveReload` initializes its motion. This matters
+  for the bolt-action rifle object, whose fire routine deliberately resets `Seq_speed` to 1.0.
+- Rifle recoil, aim-release, and post-shot lockout thresholds now convert animation frames to real
+  game frames with `vanilla frames / motion rate`. At rate 1.0 these are the original comparisons
+  and 10-frame lockout; faster/slower opt-in motion shortens/lengthens the waits accordingly.
+
+`port/tests/test_weapon_motion_sources.py` was run red against the previous prepared tree for all
+three defects, then green after the change. Its standalone mode prepares the real patched sources
+from scratch. `whole_prepare.py`, the existing native rate/opt-in checks, path-case validation, and
+Android ARM64 compilation of all five weapon-motion source units pass locally. These checks do not
+replace phone playtesting of recoil appearance, animation transitions, or sound synchronization.
+
+Focused phone test: compare Experimental motion OFF and ON using the same seed. Draw/fire/reload a
+Striker; fire a bolt-action rifle while holding aim, then release aim during recoil; fire a
+semi-auto rifle repeatedly and cancel a reload. Watch the player and held gun together, check that
+the magazine refills at the visible reload event, and compare slow and fast rolls. Report the seed,
+weapon, upgrade levels, approximate speed, and exactly which animation or timing looks wrong.

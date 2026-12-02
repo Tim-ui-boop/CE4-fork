@@ -1,5 +1,6 @@
 # True Randomizer Phase 1 (patch 0265): Weapon Stats (Firepower, Capacity, Firing Speed),
-# Knife Damage Multiplier, 250-Round Ammo & Grenade Stacks, and Leon/Ashley Starting HP.
+# Knife Damage Multiplier, 250-Round Ammo & Grenade Stacks, Leon/Ashley Starting HP,
+# and opt-in experimental fire/reload animation timing synchronization.
 --- a/src/game/em_dm_val.cpp
 +++ b/src/game/em_dm_val.cpp
 @@ -5,6 +5,9 @@
@@ -125,10 +126,10 @@
  
  // Player weapon object: the model the player holds, its mode dispatch (stay / ready / fire /
  // down / reload / drop), the laser sight and the debug collision display.
-@@ -51,6 +52,13 @@
- // flag bit0 was requested this frame (bit1 remembers it for the next).
- void cObjWep::move()
- {
+@@ -71,6 +72,13 @@
+         moveDrop();
+         break;
+     }
 +    if (r_no_0 == S_FIRE || r_no_0 == S_RELOAD) {
 +        Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
 +            pG->weapon_no, r_no_0 == S_RELOAD ? pG->weapon_lv_reload : pG->weapon_lv_speed,
@@ -136,9 +137,9 @@
 +    } else {
 +        Motion.Seq_speed = 1.0f;
 +    }
-     switch (r_no_0) {
-     default:
-         moveStay();
+     moveAll();
+     if (!flag.check(F_DISP_0) || !flag.check(F_DISP_1) || !flag.check(F_DISP_2) ||
+         (m_pParent && (m_pParent->isTrans() == 0 || (DpfFlagChk(pG, DPF_PL))))) {
 --- a/src/wep/pl_handgun.cpp
 +++ b/src/wep/pl_handgun.cpp
 @@ -30,6 +30,18 @@
@@ -199,7 +200,7 @@
          wep11_r2_set,
 --- a/src/wep/pl_rifle.cpp
 +++ b/src/wep/pl_rifle.cpp
-@@ -32,6 +32,18 @@
+@@ -31,6 +31,18 @@
      }
  }
  
@@ -218,7 +219,7 @@
  static void wep09_r2_ready(cPlayer* pl);
  static void wep09_r3_ready00(cPlayer* pl);
  static void wep09_r3_ready10(cPlayer* pl);
-@@ -51,6 +63,7 @@
+@@ -50,6 +62,7 @@
  // WeaponMoveFunc of the rifle modules: dispatches on r_no_2 (0..5) and runs the lock-on stick control.
  void PlRifleMove(cPlayer* pl)
  {
@@ -226,6 +227,35 @@
      static void (*func_tbl[])(cPlayer*) = {
          wep09_r2_ready,
          wep09_r2_set,
+@@ -283,18 +296,24 @@
+ static void wep09_r3_fire10(cPlayer* pl)
+ {
+     cPlWep* w;
++    f32 motionRate;
++    f32 shotFrame;
++    f32 releaseFrame;
+-
++
+     pl->motionMove();
+     pl->m_Work4 = pl->m_Work4 + 1;   // reference store: the pG load stays below it
+     w = pl->Wep;
+-    if (pl->m_Work4 > (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) {
++    motionRate = re4_randomizer_weapon_motion_rate(pG->weapon_no, pG->weapon_lv_speed, 0);
++    shotFrame = PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed] / motionRate;
++    releaseFrame = 10.0f / motionRate;
++    if ((f32) pl->m_Work4 > shotFrame) {
+         if (pG->weapon_no != 9 || w->m_pWep->bulletNum() == 0) {
+             pl->setRno(0, 6, 1, 0);
+-            pl->m_Work4 = 10;
++            pl->m_Work4 = (int) ceilf(releaseFrame);
+         } else {
+             pl->r_no_3 = 2;
+         }
+-    } else if (pG->weapon_no != 9 && pl->m_Work4 > 10 && joyKamae() == 0) {
++    } else if (pG->weapon_no != 9 && (f32) pl->m_Work4 > releaseFrame && joyKamae() == 0) {
+         pl->setRno(0, 6, 3, 0);
+         pl->m_Work0 = 0;
+     }
 --- a/src/wep/pl_shotgun.cpp
 +++ b/src/wep/pl_shotgun.cpp
 @@ -18,6 +18,18 @@
@@ -239,7 +269,7 @@
 +        int lv = pl->r_no_2 == 4 ? pG->weapon_lv_reload : pG->weapon_lv_speed;
 +        pl->Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
 +            pG->weapon_no, lv, pl->r_no_2 == 4);
-+    } else {
++    } else if (pG->weapon_no != 8 || pl->r_no_2 != 0) {
 +        pl->Motion.Seq_speed = 1.0f;
 +    }
 +}
