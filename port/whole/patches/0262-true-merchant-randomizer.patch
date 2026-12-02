@@ -6,7 +6,7 @@
 # Early tune-ups covers every firearm in WEAPON_POOL (including Punisher/Striker/Killer7/Matilda).
 --- a/src/game/merchant.cpp
 +++ b/src/game/merchant.cpp
-@@ -7,6 +7,11 @@
+@@ -7,6 +7,12 @@
  #include "room_data.h"
  #include "merchant.h"
  
@@ -14,11 +14,12 @@
 +extern "C" int re4_randomizer_config_int(const char* key, int fallback);
 +extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 +extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
++extern "C" int re4_randomizer_merchant_resale(int base_resale, int item_id, int base_purchase);
 +
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
  #define LEVEL_MAX 32
-@@ -1190,15 +1195,269 @@
+@@ -1190,15 +1196,288 @@
      }
  }
  
@@ -87,7 +88,9 @@
 +        return;
 +    }
 +    // Continuing a saved game: the stock in the save is already transformed.
-+    if (pG->game_cnt != 0 && merchantStockMarkerMatchesSeed()) {
++    // A loaded first-play save also has game_cnt == 0. The actual load flag persists
++    // after cGameSave::load restores the saved merchant array, so it must never remap it.
++    if (SysFlagChk(pG, SYS_LOAD_GAME) && merchantStockMarkerMatchesSeed()) {
 +        g_stock_mapped = 1;
 +        return;
 +    }
@@ -272,6 +275,23 @@
 +            levelDataAddQuiet(merchantData, baseLv);
 +        }
 +    }
++    // New deals contain one persistent, add-once entry per newly reached merchant.
++    for (int slot = 0; slot < 4; slot++) {
++        char key[96];
++        snprintf(key, sizeof(key), "merchant_room_stock_%d_%d", pG->room_id, slot);
++        int id = re4_randomizer_config_int(key, -1);
++        if (id < 0) break;
++        if (id == 0 || id == 0xFFFF) continue;
++        StockEntry bonus[2];
++        bonus[0].id = (u16)id;
++        bonus[0].num = 1;
++        bonus[0].isNew = 1;
++        bonus[0].pad_5[0] = 0;
++        bonus[0].pad_5[1] = 0;
++        bonus[0].pad_5[2] = 0;
++        bonus[1].id = 0xFFFF;
++        stockDataAddOnce(merchantData, bonus);
++    }
 +    merchantRemapStock();
 +}
 +
@@ -304,16 +324,13 @@
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
  
-@@ -2222,7 +2483,11 @@
+@@ -2222,7 +2485,8 @@
              }
          }
      }
 -    return (int) ((f32) price * rate);
-+    int finalPrice = (int) ((f32) price * rate);
-+    if (id != 0x40 && finalPrice > 0) {
-+        finalPrice = re4_randomizer_merchant_scale(finalPrice, id, 1);
-+    }
-+    return finalPrice;
++    // The resale already follows this item's seeded purchase price; do not roll twice.
++    return re4_randomizer_merchant_resale((int) ((f32) price * rate), (int)id, price);
  }
  
  // Pieces per purchase of `id`.

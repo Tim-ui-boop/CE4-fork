@@ -167,46 +167,85 @@ extern "C" unsigned long long re4_randomizer_config_seed(void)
     return parsed;
 }
 
-extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt)
+namespace {
+
+int merchantCategory(int item_id, int salt)
 {
-    if (base_price <= 0) return base_price;
-    if (re4_randomizer_config_int("merchant", 0) == 0) return base_price;
-    // Respect PC-parity per-category price toggles (all default to 1).
-    if (salt == 2) {
-        if (re4_randomizer_config_int("merchant_price_upgrades", 1) == 0) return base_price;
-    } else {
-        // 0xFE is the vest's shop-stock sentinel; 0x37 is the item id passed by buyupPrice.
-        if (item_id == 0x7D || item_id == 0x7E || item_id == 0x7F
-            || item_id == 0xFE || item_id == 0x37) {
-            if (re4_randomizer_config_int("merchant_price_cases", 1) == 0) return base_price;
-        } else if (item_id == 0x01 || item_id == 0x02 || item_id == 0x05 || item_id == 0x06
-                   || item_id == 0x0E || item_id == 0x19 || item_id == 0x1C
-                   || item_id == 0xA9 || item_id == 0x54 || item_id == 0x55) {
-            if (re4_randomizer_config_int("merchant_price_items", 1) == 0) return base_price;
-        } else {
-            if (re4_randomizer_config_int("merchant_price_weapons", 1) == 0) return base_price;
-        }
-    }
-    int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 55);
-    int hi = re4_randomizer_config_int(salt == 2 ? "merchant_tune_max" : "merchant_price_max", 175);
-    // Keep buy price >= 55% so sellPrice always exceeds vanilla 50% buyupPrice (no buy-sell exploit).
-    int minClamp = (salt == 1) ? 55 : 10;
-    if (lo < minClamp) lo = minClamp;
-    if (hi < lo) hi = lo;
-    if (hi > 400) hi = 400;
+    if (salt == 2) return 3;
+    // 0xFE is the vest's shop-stock sentinel; 0x37 is the item id passed by buyupPrice.
+    if (item_id == 0x7D || item_id == 0x7E || item_id == 0x7F
+        || item_id == 0xFE || item_id == 0x37) return 1;
+    if (item_id == 0x01 || item_id == 0x02 || item_id == 0x05 || item_id == 0x06
+        || item_id == 0x0E || item_id == 0x19 || item_id == 0x1C
+        || item_id == 0xA9 || item_id == 0x54 || item_id == 0x55) return 2;
+    return 0;
+}
+
+int merchantRandomPrice(int item_id, int salt, int lo, int hi)
+{
     unsigned long long seed = re4_randomizer_config_seed();
-    unsigned long long x = seed * 0x9E3779B1ULL ^ ((unsigned long long)(unsigned int)item_id * 0x85EBCA6BULL)
+    unsigned long long x = seed * 0x9E3779B1ULL
+                         ^ ((unsigned long long)(unsigned int)item_id * 0x85EBCA6BULL)
                          ^ ((unsigned long long)(unsigned int)salt * 0xC2B2AE35ULL);
     x ^= x >> 33;
     x *= 0xFF51AFD7ED558CCDULL;
     x ^= x >> 33;
-    int span = hi - lo + 1;
-    int pct = lo + (int)(x % (unsigned long long)span);
-    long long scaled = ((long long)base_price * (long long)pct) / 100LL;
-    scaled = ((scaled + 50LL) / 100LL) * 100LL;
-    if (scaled < 100LL) scaled = 100LL;
-    if (scaled > 9999900LL) scaled = 9999900LL;
-    return (int)scaled;
+    int units = (hi - lo) / 100 + 1;
+    return lo + 100 * (int)(x % (unsigned long long)units);
+}
+
+}  // namespace
+
+extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt)
+{
+    if (base_price <= 0) return base_price;
+    if (re4_randomizer_config_int("merchant", 0) == 0) return base_price;
+    int category = merchantCategory(item_id, salt);
+    if (category == 0 && re4_randomizer_config_int("merchant_price_weapons", 1) == 0) return base_price;
+    if (category == 1 && re4_randomizer_config_int("merchant_price_cases", 1) == 0) return base_price;
+    if (category == 2 && re4_randomizer_config_int("merchant_price_items", 1) == 0) return base_price;
+    if (category == 3 && re4_randomizer_config_int("merchant_price_upgrades", 1) == 0) return base_price;
+
+    static const int kLow[4] = {1000, 1000, 100, 1000};
+    static const int kHighNormal[4] = {75000, 80000, 15000, 20000};
+    static const int kHighLow[4] = {40000, 40000, 8000, 20000};
+    static const int kHighChaotic[4] = {160000, 160000, 50000, 80000};
+    const char* key = category == 0 ? "merchant_weapon_price_mode"
+                    : category == 1 ? "merchant_case_price_mode"
+                    : category == 2 ? "merchant_item_price_mode"
+                    : "merchant_upgrade_price_mode";
+    int mode = re4_randomizer_config_int(key, -1);
+    if (mode < 0) {
+        // Backward compatibility for a config generated before category parity.
+        int lo = re4_randomizer_config_int(salt == 2 ? "merchant_tune_min" : "merchant_price_min", 55);
+        int hi = re4_randomizer_config_int(salt == 2 ? "merchant_tune_max" : "merchant_price_max", 175);
+        if (lo < 10) lo = 10;
+        if (hi < lo) hi = lo;
+        if (hi > 400) hi = 400;
+        long long scaled = (long long)merchantRandomPrice(item_id, salt, lo, hi) * base_price / 100LL;
+        scaled = ((scaled + 50LL) / 100LL) * 100LL;
+        if (scaled < 100LL) scaled = 100LL;
+        return (int)scaled;
+    }
+    if (category == 3 && mode == 3) return 25000;
+    if (category == 3 && mode == 4) return 50000;
+    if (mode < 0) mode = 1;
+    if (mode > 2) mode = 2;
+    int lo = kLow[category];
+    int hi = mode == 0 ? kHighLow[category] : mode == 1 ? kHighNormal[category] : kHighChaotic[category];
+    return merchantRandomPrice(item_id, salt, lo, hi);
+}
+
+extern "C" int re4_randomizer_merchant_resale(int base_resale, int item_id, int base_purchase)
+{
+    if (base_resale <= 0 || base_purchase <= 0) return base_resale;
+    if (re4_randomizer_config_int("merchant", 0) == 0) return base_resale;
+    int purchase = re4_randomizer_merchant_scale(base_purchase, item_id, 1);
+    long long resale = (long long)base_resale * purchase / base_purchase;
+    resale = ((resale + 50LL) / 100LL) * 100LL;
+    if (resale < 0LL) resale = 0LL;
+    if (resale > 9999900LL) resale = 9999900LL;
+    return (int)resale;
 }
 
 extern "C" int re4_randomizer_merchant_stock_map(int item_id)

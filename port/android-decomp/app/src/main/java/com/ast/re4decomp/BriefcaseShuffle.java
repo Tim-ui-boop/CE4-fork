@@ -3,6 +3,8 @@ package com.ast.re4decomp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Starting Briefcase Loadout randomizer (True Randomizer Stage 2).
@@ -22,7 +24,8 @@ final class BriefcaseShuffle {
     boolean randomPesetas = true;
     boolean preventSameKind = true; // PC preventSameWeaponKindRollCheckBox
     boolean forceHandgun = false;   // PC forceHandgunCheckBox
-    int kindMask = 0x3F;            // bits 0..5: Handgun, Shotgun, Rifle, TMP, Magnum, Mine
+    int kindMask = 0x3F;            // legacy six-class preference, migrated to weaponMask
+    int weaponMask = (1 << 15) - 1; // PC default: 17 choices, Rocket and Chicago excluded
   }
 
   static final class WeaponSpec {
@@ -53,29 +56,67 @@ final class BriefcaseShuffle {
     int weaponChancePct = 45;
     boolean secondGun;
     String fillName = "-";
+    String error;
+    int directCount;
     int peseta = 10000;
     int ammo0 = -1;
     int ammo1 = -1;
     final List<Entry> items = new ArrayList<>();
   }
 
-  // Exact piece_info[] dimensions from src/game/puzzle.cpp:34-94.
+  // PC checkbox order; dimensions come from the GameCube piece_info table.
   static final WeaponSpec[] WEAPONS = {
     new WeaponSpec(0x23, "Handgun",           3, 2, 0x04, 30, 0),
-    new WeaponSpec(0x21, "Punisher",          3, 2, 0x04, 30, 0),
-    new WeaponSpec(0x25, "Red9",              4, 2, 0x04, 30, 0),
-    new WeaponSpec(0x27, "Blacktail",         3, 2, 0x04, 30, 0),
-    new WeaponSpec(0x03, "Matilda",           3, 2, 0x04, 40, 0),
+    new WeaponSpec(0x03, "Matilda",           3, 2, 0x04, 40, 0), // handgun family
     new WeaponSpec(0x2C, "Shotgun",           8, 2, 0x18, 15, 1),
-    new WeaponSpec(0x94, "Riot Gun",          8, 2, 0x18, 15, 1),
     new WeaponSpec(0x2D, "Striker",           5, 2, 0x18, 15, 1),
+    new WeaponSpec(0x25, "Red9",              4, 2, 0x04, 30, 0),
     new WeaponSpec(0x2E, "Rifle",             9, 1, 0x07, 10, 2),
-    new WeaponSpec(0x2F, "Semi-Auto Rifle",   7, 2, 0x07, 10, 2),
+    new WeaponSpec(0x27, "Blacktail",         3, 2, 0x04, 30, 0),
+    new WeaponSpec(0x21, "Punisher",          3, 2, 0x04, 30, 0),
+    // Matilda is classified above as a handgun through its kind value.
+    new WeaponSpec(0x94, "Riot Gun",          8, 2, 0x18, 15, 1),
+    new WeaponSpec(0x2A, "Killer7",           4, 2, 0x00, 10, 4),
     new WeaponSpec(0x30, "TMP",               3, 2, 0x20, 100, 3),
     new WeaponSpec(0x29, "Broken Butterfly",  4, 2, 0x00, 10, 4),
-    new WeaponSpec(0x2A, "Killer7",           4, 2, 0x00, 10, 4),
     new WeaponSpec(0x36, "Mine Thrower",      5, 2, 0x46, 5, 5),
+    new WeaponSpec(0x2F, "Semi-Auto Rifle",   7, 2, 0x07, 10, 2),
+    new WeaponSpec(0x35, "Rocket Launcher",   8, 2, -1, 0, 6),
+    new WeaponSpec(0x34, "Handcannon",        7, 3, 0x6A, 10, 4),
+    new WeaponSpec(0x3E, "Chicago Typewriter",4, 2, 0x1A, 100, 3),
   };
+
+  static String validate(Options o) {
+    if (o == null) return null;
+    List<WeaponSpec> selected = selectedWeapons(o);
+    if (selected.isEmpty()) return "Select at least one starting weapon.";
+    if (o.forceHandgun) {
+      boolean handgun = false;
+      for (WeaponSpec w : selected) if (w.kind == 0) handgun = true;
+      if (!handgun) return "Guarantee Handgun needs at least one selected handgun.";
+    }
+    if (o.caseMode >= 1 && o.caseMode <= 4 && selected.size() <= 2) {
+      List<Entry> mandatory = new ArrayList<>();
+      for (WeaponSpec w : selected) addWeapon(mandatory, w);
+      if (!fitsInCase(0x7C + o.caseMode - 1, mandatory)) {
+        return "The selected weapons and matching ammo do not fit this fixed case. Choose a larger or random case.";
+      }
+    }
+    if (selected.size() > 2 && o.twoWeapons && o.preventSameKind) {
+      Set<Integer> kinds = new LinkedHashSet<>();
+      for (WeaponSpec w : selected) kinds.add(w.kind);
+      if (kinds.size() < 2) return "Prevent Same Kind needs weapons from at least two kinds in the random pool.";
+    }
+    return null;
+  }
+
+  private static List<WeaponSpec> selectedWeapons(Options o) {
+    List<WeaponSpec> selected = new ArrayList<>();
+    for (int i = 0; i < WEAPONS.length; i++) {
+      if ((o.weaponMask & (1 << i)) != 0) selected.add(WEAPONS[i]);
+    }
+    return selected;
+  }
 
   private static final int[][] CASE_DIMS = {
     {10, 6}, // 0x7C S
@@ -142,93 +183,92 @@ final class BriefcaseShuffle {
   static Deal generate(long seed, Options opts) {
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
-    if (o.caseMode >= 1 && o.caseMode <= 4) {
-      d.caseId = 0x7C + (o.caseMode - 1);
-    } else {
-      d.caseId = 0x7C + pick(seed, 101, 4);
-    }
-    d.peseta = o.randomPesetas ? (2 + pick(seed, 102, 19)) * 1000 : 10000;
-
-    // Filter weapons by user's selected weapon-kind pool (falls back to all if mask is 0).
-    List<WeaponSpec> allowed = new ArrayList<>();
-    for (WeaponSpec w : WEAPONS) {
-      if ((o.kindMask & (1 << w.kind)) != 0) allowed.add(w);
-    }
-    if (allowed.isEmpty()) {
-      for (WeaponSpec w : WEAPONS) allowed.add(w);
-    }
-
-    // Primary weapon + matching ammo (guaranteed fit). Optional PC forceHandgunCheckBox.
-    WeaponSpec w1;
-    if (o.forceHandgun) {
-      List<WeaponSpec> hgs = new ArrayList<>();
-      for (WeaponSpec w : allowed) if (w.kind == 0) hgs.add(w);
-      if (hgs.isEmpty()) for (int i = 0; i < 5; i++) hgs.add(WEAPONS[i]);
-      w1 = hgs.get(pick(seed, 103, hgs.size()));
-    } else {
-      w1 = allowed.get(pick(seed, 103, allowed.size()));
-    }
-    d.ammo0 = w1.ammoId;
-    d.ammo1 = -1;
-    d.items.add(new Entry(w1.id, 1, w1.name, w1.w, w1.h));
-    d.items.add(new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
-
-    // Optional secondary weapon. PC startingWeaponsChanceTrackBar is a chance, not a plain
-    // toggle, so the second slot rolls against a 0/15/30/45/60/75% ramp (index 0..5).
+    d.error = validate(o);
+    if (d.error != null) return d;
+    List<WeaponSpec> allowed = selectedWeapons(o);
+    d.directCount = Math.min(2, allowed.size());
+    List<WeaponSpec> handguns = new ArrayList<>();
+    for (WeaponSpec w : allowed) if (w.kind == 0) handguns.add(w);
     int chancePct = CHANCE_PCT[Math.max(0, Math.min(CHANCE_PCT.length - 1, o.weaponChance))];
     d.weaponChancePct = chancePct;
-    boolean rollSecond = o.twoWeapons && chancePct > 0
-        && pick(seed, 107, 100) < chancePct;
-    if (rollSecond) {
-      List<WeaponSpec> pool2 = new ArrayList<>();
-      for (WeaponSpec w : allowed) {
-        if (w.id == w1.id) continue;
-        if (o.preventSameKind && w.kind == w1.kind) continue;
-        pool2.add(w);
+
+    List<WeaponSpec> fixed = null;
+    if (o.caseMode >= 1 && o.caseMode <= 4) {
+      d.caseId = 0x7C + o.caseMode - 1;
+      fixed = chooseWeapons(seed, o, allowed, handguns, chancePct);
+      d.secondGun = fixed.size() == 2;
+      for (WeaponSpec w : fixed) addWeapon(d.items, w);
+      if (!fitsInCase(d.caseId, d.items)) {
+        d.error = "The selected weapons and matching ammo do not fit this case. Choose a larger or random case.";
+        return d;
       }
-      if (!pool2.isEmpty()) {
-        WeaponSpec w2 = pool2.get(pick(seed, 104, pool2.size()));
-        List<Entry> trial = new ArrayList<>(d.items);
-        trial.add(new Entry(w2.id, 1, w2.name, w2.w, w2.h));
-        trial.add(new Entry(w2.ammoId, w2.ammoCount, w2.name + " ammo", 2, 1));
-        if (fitsInCase(d.caseId, trial)) {
-          d.items.clear();
-          d.items.addAll(trial);
-          d.ammo1 = w2.ammoId;
-          d.secondGun = true;
+    } else {
+      for (int attempt = 0; attempt < 16 && fixed == null; attempt++) {
+        d.caseId = 0x7C + pick(seed, 101 + attempt * 19, 4);
+        List<WeaponSpec> chosen = chooseWeapons(seed + attempt * 997L, o, allowed, handguns, chancePct);
+        List<Entry> mandatory = new ArrayList<>();
+        for (WeaponSpec w : chosen) addWeapon(mandatory, w);
+        if (fitsInCase(d.caseId, mandatory)) {
+          fixed = chosen;
+          d.items.addAll(mandatory);
         }
       }
+      if (fixed == null) {
+        d.error = "No valid random case could fit the selected weapon pool and matching ammo.";
+        return d;
+      }
+      d.secondGun = fixed.size() == 2;
     }
 
-    // PC ghItemRatio: when no second weapon rolled, the spare slot is filled from a
-    // grenade-vs-healing ramp instead of always giving both.
+    WeaponSpec w1 = fixed.get(0);
+    d.ammo0 = w1.ammoId;
+    d.ammo1 = d.secondGun ? fixed.get(1).ammoId : -1;
+    d.peseta = o.randomPesetas ? (2 + pick(seed, 102, 19)) * 1000 : 10000;
     if (!d.secondGun) {
       boolean wantNade = pick(seed, 108, 100) < o.ghRatio * 20;
-      Entry fill = wantNade
-          ? new Entry(0x01, 1, "Hand Grenade", 1, 2)
-          : new Entry(0x06, 1, "Green Herb", 1, 2);
+      Entry fill = wantNade ? new Entry(0x01, 1, "Hand Grenade", 1, 2)
+                            : new Entry(0x06, 1, "Green Herb", 1, 2);
       d.fillName = fill.name;
       tryAdd(d, fill);
     }
-
-    // Healing item (First Aid Spray 0x05 or Green Herb 0x06, both 1x2).
-    Entry heal = pick(seed, 105, 2) == 0
-        ? new Entry(0x05, 1, "First Aid Spray", 1, 2)
-        : new Entry(0x06, 1, "Green Herb", 1, 2);
+    Entry heal = pick(seed, 105, 2) == 0 ? new Entry(0x05, 1, "First Aid Spray", 1, 2)
+                                        : new Entry(0x06, 1, "Green Herb", 1, 2);
     tryAdd(d, heal);
-
-    // One grenade (Frag 0x01, Incendiary 0x02, or Flash 0x0E — all 1x2).
     int gPick = pick(seed, 106, 3);
     Entry nade = gPick == 0 ? new Entry(0x01, 1, "Hand Grenade", 1, 2)
         : (gPick == 1 ? new Entry(0x02, 1, "Incendiary Grenade", 1, 2)
             : new Entry(0x0E, 1, "Flash Grenade", 1, 2));
     tryAdd(d, nade);
-
-    // Bonus ammo stack for primary if room remains.
-    tryAdd(d, new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
-    // Emit largest items first so C++ PutInCase(..., caseSize) packs in the exact order fitsInCase verified.
+    if (w1.ammoId >= 0) tryAdd(d, new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
     d.items.sort((a, b) -> Integer.compare(b.w * b.h, a.w * a.h));
     return d;
+  }
+
+  private static List<WeaponSpec> chooseWeapons(long seed, Options o, List<WeaponSpec> allowed,
+      List<WeaponSpec> handguns, int chancePct) {
+    List<WeaponSpec> chosen = new ArrayList<>();
+    if (allowed.size() <= 2) {
+      chosen.addAll(allowed);
+      return chosen;
+    }
+    List<WeaponSpec> primary = o.forceHandgun ? handguns : allowed;
+    WeaponSpec w1 = primary.get(pick(seed, 103, primary.size()));
+    chosen.add(w1);
+    boolean second = o.twoWeapons && chancePct > 0 && pick(seed, 107, 100) < chancePct;
+    if (!second) return chosen;
+    for (int attempt = 0; attempt < allowed.size() * 2; attempt++) {
+      WeaponSpec w2 = allowed.get(pick(seed, 104 + attempt * 13, allowed.size()));
+      if (w2.id == w1.id) continue;
+      if (o.preventSameKind && w2.kind == w1.kind) continue;
+      chosen.add(w2);
+      break;
+    }
+    return chosen;
+  }
+
+  private static void addWeapon(List<Entry> items, WeaponSpec w) {
+    items.add(new Entry(w.id, 1, w.name, w.w, w.h));
+    if (w.ammoId >= 0) items.add(new Entry(w.ammoId, w.ammoCount, w.name + " ammo", 2, 1));
   }
 
   private static void tryAdd(Deal d, Entry e) {
@@ -255,11 +295,20 @@ final class BriefcaseShuffle {
   }
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
+    if (d.error != null) {
+      sl.append("Briefcase refused: ").append(d.error).append("\n\n");
+      return;
+    }
     int ci = Math.max(0, Math.min(CASE_NAMES.length - 1, d.caseId - 0x7C));
     sl.append("=== Starting Briefcase Loadout ===\n");
     sl.append("Case: ").append(CASE_NAMES[ci]).append(" | Starting Pesetas: ").append(d.peseta).append('\n');
-    sl.append("Second Gun Chance: ").append(d.weaponChancePct).append("% -> ")
-        .append(d.secondGun ? "rolled" : "not rolled, spare slot: " + d.fillName).append('\n');
+    if (d.directCount > 0) {
+      sl.append("Direct weapon selection: ").append(d.directCount)
+          .append(d.directCount == 1 ? " weapon\n" : " weapons\n");
+    } else {
+      sl.append("Second Gun Chance: ").append(d.weaponChancePct).append("% -> ")
+          .append(d.secondGun ? "rolled" : "not rolled, spare slot: " + d.fillName).append('\n');
+    }
     for (Entry e : d.items) {
       sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) x%d\n", e.name, e.id, e.num));
     }

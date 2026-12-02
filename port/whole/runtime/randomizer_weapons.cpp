@@ -110,6 +110,21 @@ extern "C" int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap)
     return cap;
 }
 
+extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload)
+{
+    if (wep_no <= 0 || lv < 0 || lv > 6) return 1.0f;
+    if (re4_randomizer_config_int("weapons", 0) == 0) return 1.0f;
+    if (re4_randomizer_config_int("weapons_motion_experiment", 0) == 0) return 1.0f;
+    const char* key = is_reload ? "weapons_rand_reload" : "weapons_rand_speed";
+    if (re4_randomizer_config_int(key, 0) == 0) return 1.0f;
+    unsigned long long seed = re4_randomizer_config_seed();
+    unsigned long long salt = is_reload ? 0xA11E04ULL : 0xF1AE04ULL;
+    unsigned long long h = mix64(seed * 0x9E3779B1ULL
+        ^ ((unsigned long long)(unsigned int)wep_no * 0x85EBCA6BULL)
+        ^ ((unsigned long long)(unsigned int)lv * 0xC2B2AE35ULL) ^ salt);
+    return (75.0f + (float)(h % 76ULL)) / 100.0f;
+}
+
 extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame)
 {
     // Never exceed vanilla base_frame (protects MotionCheckCrossFrame from hanging animations).

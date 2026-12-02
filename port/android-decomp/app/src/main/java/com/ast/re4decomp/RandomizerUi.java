@@ -178,7 +178,11 @@ final class RandomizerUi {
     }
     pc.merchant.earlyTune = randPrefs.getBoolean("pcEarlyTune", pc.merchant.earlyTune);
     pc.merchant.fullShop = randPrefs.getBoolean("pcFullShop", pc.merchant.fullShop);
-    pc.merchant.bonusStockCount = randPrefs.getInt("pcStockCount", pc.merchant.bonusStockCount);
+    pc.merchant.newStockChance = randPrefs.getInt("pcStockCount", pc.merchant.newStockChance);
+    pc.merchant.weaponPriceMode = randPrefs.getInt("pcWeaponPriceMode", pc.merchant.weaponPriceMode);
+    pc.merchant.casePriceMode = randPrefs.getInt("pcCasePriceMode", pc.merchant.casePriceMode);
+    pc.merchant.itemPriceMode = randPrefs.getInt("pcItemPriceMode", pc.merchant.itemPriceMode);
+    pc.merchant.upgradePriceMode = randPrefs.getInt("pcUpgradePriceMode", pc.merchant.upgradePriceMode);
     pc.merchant.replaceStock = randPrefs.getBoolean("pcMerchantReplace", pc.merchant.replaceStock);
     pc.merchant.priceMinPct = randPrefs.getInt("pcPriceMin", pc.merchant.priceMinPct);
     pc.merchant.priceMaxPct = randPrefs.getInt("pcPriceMax", pc.merchant.priceMaxPct);
@@ -196,11 +200,23 @@ final class RandomizerUi {
     pc.briefcase.forceHandgun = randPrefs.getBoolean("pcForceHandgun", pc.briefcase.forceHandgun);
     pc.briefcase.randomPesetas = randPrefs.getBoolean("pcRandPesetas", pc.briefcase.randomPesetas);
     pc.briefcase.kindMask = randPrefs.getInt("pcGunKindMask", pc.briefcase.kindMask);
+    if (randPrefs.contains("pcBriefWeaponMask")) {
+      pc.briefcase.weaponMask = randPrefs.getInt("pcBriefWeaponMask", pc.briefcase.weaponMask);
+    } else {
+      // Migrate the old broad class pool once; new saves always use individual weapons.
+      int mask = 0;
+      for (int i = 0; i < BriefcaseShuffle.WEAPONS.length; i++) {
+        if ((pc.briefcase.kindMask & (1 << BriefcaseShuffle.WEAPONS[i].kind)) != 0) mask |= 1 << i;
+      }
+      pc.briefcase.weaponMask = mask;
+    }
     pc.weapons.randPower = randPrefs.getBoolean("pcWepPow", pc.weapons.randPower);
     pc.weapons.powerInc = randPrefs.getInt("pcWepPowInc", pc.weapons.powerInc);
     pc.weapons.randCap = randPrefs.getBoolean("pcWepCap", pc.weapons.randCap);
     pc.weapons.capInc = randPrefs.getInt("pcWepCapInc", pc.weapons.capInc);
     pc.weapons.randSpeed = randPrefs.getBoolean("pcWepSpd", pc.weapons.randSpeed);
+    pc.weapons.randReload = randPrefs.getBoolean("pcWepReload", pc.weapons.randReload);
+    pc.weapons.motionExperiment = randPrefs.getBoolean("pcWepMotionExperiment", false);
     pc.weapons.knifeMultPct = randPrefs.getInt("pcKnifeMult", pc.weapons.knifeMultPct);
     pc.weapons.ammoStack250 = randPrefs.getBoolean("pcAmmo250", pc.weapons.ammoStack250);
     pc.weapons.grenadeStack = randPrefs.getBoolean("pcNadeStack", pc.weapons.grenadeStack);
@@ -251,7 +267,11 @@ final class RandomizerUi {
         .putInt("pcItemAmmoMax7", pc.items.ammoMax[7])
         .putBoolean("pcEarlyTune", pc.merchant.earlyTune)
         .putBoolean("pcFullShop", pc.merchant.fullShop)
-        .putInt("pcStockCount", pc.merchant.bonusStockCount)
+        .putInt("pcStockCount", pc.merchant.newStockChance)
+        .putInt("pcWeaponPriceMode", pc.merchant.weaponPriceMode)
+        .putInt("pcCasePriceMode", pc.merchant.casePriceMode)
+        .putInt("pcItemPriceMode", pc.merchant.itemPriceMode)
+        .putInt("pcUpgradePriceMode", pc.merchant.upgradePriceMode)
         .putBoolean("pcMerchantReplace", pc.merchant.replaceStock)
         .putInt("pcPriceMin", pc.merchant.priceMinPct)
         .putInt("pcPriceMax", pc.merchant.priceMaxPct)
@@ -269,11 +289,14 @@ final class RandomizerUi {
         .putBoolean("pcForceHandgun", pc.briefcase.forceHandgun)
         .putBoolean("pcRandPesetas", pc.briefcase.randomPesetas)
         .putInt("pcGunKindMask", pc.briefcase.kindMask)
+        .putInt("pcBriefWeaponMask", pc.briefcase.weaponMask)
         .putBoolean("pcWepPow", pc.weapons.randPower)
         .putInt("pcWepPowInc", pc.weapons.powerInc)
         .putBoolean("pcWepCap", pc.weapons.randCap)
         .putInt("pcWepCapInc", pc.weapons.capInc)
         .putBoolean("pcWepSpd", pc.weapons.randSpeed)
+        .putBoolean("pcWepReload", pc.weapons.randReload)
+        .putBoolean("pcWepMotionExperiment", pc.weapons.motionExperiment)
         .putInt("pcKnifeMult", pc.weapons.knifeMultPct)
         .putBoolean("pcAmmo250", pc.weapons.ammoStack250)
         .putBoolean("pcNadeStack", pc.weapons.grenadeStack)
@@ -661,6 +684,24 @@ final class RandomizerUi {
     showPage(act, "Enemies Settings", box);
   }
 
+  private interface IntSetting {
+    void set(int value);
+  }
+
+  private static void addMerchantModeButton(LinearLayout box, Activity act, String label,
+      String[] values, int current, IntSetting setting) {
+    Button button = new Button(act);
+    button.setTextSize(12);
+    final int[] selected = {clamp(current, 0, values.length - 1)};
+    button.setText(label + values[selected[0]]);
+    button.setOnClickListener(v -> {
+      selected[0] = (selected[0] + 1) % values.length;
+      setting.set(selected[0]);
+      button.setText(label + values[selected[0]]);
+    });
+    box.addView(button);
+  }
+
   private static void openMerchantPage(Activity act, EnemyShuffle.PcSettings pc,
       Runnable savePc, Runnable syncHub) {
     LinearLayout box = new LinearLayout(act);
@@ -673,30 +714,21 @@ final class RandomizerUi {
     en.setOnCheckedChangeListener((v, on) -> { pc.enableMerchant = on; savePc.run(); syncHub.run(); });
     box.addView(en);
 
-    box.addView(sectionHeader(act, "Price Ranges (PC Style)"));
-    Button buyRangeBtn = new Button(act);
-    buyRangeBtn.setTextSize(12);
-    buyRangeBtn.setText("Buy Prices: " + PRICE_RANGE_NAMES[priceRangeIndex(pc.merchant.priceMinPct, pc.merchant.priceMaxPct)]);
-    buyRangeBtn.setOnClickListener(v -> {
-      int next = (priceRangeIndex(pc.merchant.priceMinPct, pc.merchant.priceMaxPct) + 1) % PRICE_RANGES.length;
-      pc.merchant.priceMinPct = PRICE_RANGES[next][0];
-      pc.merchant.priceMaxPct = PRICE_RANGES[next][1];
-      buyRangeBtn.setText("Buy Prices: " + PRICE_RANGE_NAMES[next]);
-      savePc.run();
-    });
-    box.addView(buyRangeBtn);
-
-    Button tuneRangeBtn = new Button(act);
-    tuneRangeBtn.setTextSize(12);
-    tuneRangeBtn.setText("Upgrade Prices: " + PRICE_RANGE_NAMES[priceRangeIndex(pc.merchant.tuneMinPct, pc.merchant.tuneMaxPct)]);
-    tuneRangeBtn.setOnClickListener(v -> {
-      int next = (priceRangeIndex(pc.merchant.tuneMinPct, pc.merchant.tuneMaxPct) + 1) % PRICE_RANGES.length;
-      pc.merchant.tuneMinPct = PRICE_RANGES[next][0];
-      pc.merchant.tuneMaxPct = PRICE_RANGES[next][1];
-      tuneRangeBtn.setText("Upgrade Prices: " + PRICE_RANGE_NAMES[next]);
-      savePc.run();
-    });
-    box.addView(tuneRangeBtn);
+    box.addView(sectionHeader(act, "Category Price Ranges (PC Style)"));
+    final String[] weaponPrices = {"1,000-40,000", "1,000-75,000", "1,000-160,000"};
+    final String[] casePrices = {"1,000-40,000", "1,000-80,000", "1,000-160,000"};
+    final String[] supplyPrices = {"100-8,000", "100-15,000", "100-50,000"};
+    final String[] upgradePrices = {
+        "Random 1,000-20,000", "Random 5,000-40,000", "Random 10,000-80,000",
+        "Fixed 25,000", "Fixed 50,000"};
+    addMerchantModeButton(box, act, "Weapon prices: ", weaponPrices,
+        pc.merchant.weaponPriceMode, value -> { pc.merchant.weaponPriceMode = value; savePc.run(); });
+    addMerchantModeButton(box, act, "Case / vest prices: ", casePrices,
+        pc.merchant.casePriceMode, value -> { pc.merchant.casePriceMode = value; savePc.run(); });
+    addMerchantModeButton(box, act, "Herbs / grenades / parts: ", supplyPrices,
+        pc.merchant.itemPriceMode, value -> { pc.merchant.itemPriceMode = value; savePc.run(); });
+    addMerchantModeButton(box, act, "Upgrade prices: ", upgradePrices,
+        pc.merchant.upgradePriceMode, value -> { pc.merchant.upgradePriceMode = value; savePc.run(); });
 
     box.addView(sectionHeader(act, "Randomize Prices For:"));
     CheckBox pWep = new CheckBox(act); pWep.setText("Weapons & Parts"); pWep.setChecked(pc.merchant.priceWeapons);
@@ -715,12 +747,14 @@ final class RandomizerUi {
     box.addView(sectionHeader(act, "Shop Stock & Tune-Up Unlocks"));
     Button stockBtn = new Button(act);
     stockBtn.setTextSize(12);
-    stockBtn.setText("Early Bonus Stock: " + pc.merchant.bonusStockCount + " items");
+    stockBtn.setText("New weapon/case per new merchant: "
+        + MerchantShuffle.NEW_STOCK_LABELS[clamp(pc.merchant.newStockChance, 0,
+            MerchantShuffle.NEW_STOCK_LABELS.length - 1)]);
     stockBtn.setOnClickListener(v -> {
-      int at = 1;
-      for (int k = 0; k < STOCK_COUNT_STEPS.length; k++) if (STOCK_COUNT_STEPS[k] == pc.merchant.bonusStockCount) at = k;
-      pc.merchant.bonusStockCount = STOCK_COUNT_STEPS[(at + 1) % STOCK_COUNT_STEPS.length];
-      stockBtn.setText("Early Bonus Stock: " + pc.merchant.bonusStockCount + " items");
+      pc.merchant.newStockChance = (clamp(pc.merchant.newStockChance, 0,
+          MerchantShuffle.NEW_STOCK_LABELS.length - 1) + 1) % MerchantShuffle.NEW_STOCK_LABELS.length;
+      stockBtn.setText("New weapon/case per new merchant: "
+          + MerchantShuffle.NEW_STOCK_LABELS[pc.merchant.newStockChance]);
       savePc.run();
     });
     box.addView(stockBtn);
@@ -779,10 +813,33 @@ final class RandomizerUi {
     });
     box.addView(capBtn);
 
-    CheckBox spdBox = new CheckBox(act); spdBox.setText("Randomize Firing Speed (animation-safe)");
+    CheckBox experimentBox = new CheckBox(act);
+    experimentBox.setText("Experimental: animation speed (75-150%, off unless enabled)");
+    experimentBox.setChecked(pc.weapons.motionExperiment);
+    box.addView(experimentBox);
+    TextView experimentWarning = new TextView(act);
+    experimentWarning.setText("Experimental: some weapon recoil and shot timing combinations need phone testing. With this off, fire/reload animations stay vanilla.");
+    experimentWarning.setTextSize(12);
+    box.addView(experimentWarning);
+
+    CheckBox spdBox = new CheckBox(act); spdBox.setText("Fire animation: 75-150% (Experimental only)");
     spdBox.setChecked(pc.weapons.randSpeed);
+    spdBox.setEnabled(pc.weapons.motionExperiment);
     spdBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randSpeed = on; savePc.run(); });
     box.addView(spdBox);
+
+    CheckBox reloadBox = new CheckBox(act);
+    reloadBox.setText("Reload animation/refill: 75-150% (Experimental only)");
+    reloadBox.setChecked(pc.weapons.randReload);
+    reloadBox.setEnabled(pc.weapons.motionExperiment);
+    reloadBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randReload = on; savePc.run(); });
+    box.addView(reloadBox);
+    experimentBox.setOnCheckedChangeListener((v, on) -> {
+      pc.weapons.motionExperiment = on;
+      spdBox.setEnabled(on);
+      reloadBox.setEnabled(on);
+      savePc.run();
+    });
 
     box.addView(sectionHeader(act, "Gameplay & Stack Rules"));
     Button knifeBtn = new Button(act); knifeBtn.setTextSize(12);
@@ -882,18 +939,20 @@ final class RandomizerUi {
     randGold.setOnCheckedChangeListener((v, on) -> { pc.briefcase.randomPesetas = on; savePc.run(); });
     box.addView(randGold);
 
-    box.addView(sectionHeader(act, "Allowed Starting Weapon Classes"));
-    for (int k = 0; k < GUN_KIND_NAMES.length; k++) {
+    box.addView(sectionHeader(act, "Starting Weapon Pool (1 = exact weapon, 2 = exact pair, 3+ = random)"));
+    for (int k = 0; k < BriefcaseShuffle.WEAPONS.length; k++) {
       final int bit = 1 << k;
       CheckBox cb = new CheckBox(act);
-      cb.setText(GUN_KIND_NAMES[k]);
-      cb.setChecked((pc.briefcase.kindMask & bit) != 0);
+      cb.setText(BriefcaseShuffle.WEAPONS[k].name);
+      cb.setChecked((pc.briefcase.weaponMask & bit) != 0);
       cb.setOnCheckedChangeListener((v, on) -> {
-        pc.briefcase.kindMask = on ? (pc.briefcase.kindMask | bit) : (pc.briefcase.kindMask & ~bit);
+        pc.briefcase.weaponMask = on ? (pc.briefcase.weaponMask | bit) : (pc.briefcase.weaponMask & ~bit);
         savePc.run();
       });
       box.addView(cb);
     }
+    box.addView(helperNote(act,
+        "Choose one weapon to guarantee it, or two for that exact pair. Three or more uses the random second-weapon chance. Impossible fixed-case loadouts are refused before a deal is activated."));
 
     showPage(act, "Briefcase Settings", box);
   }

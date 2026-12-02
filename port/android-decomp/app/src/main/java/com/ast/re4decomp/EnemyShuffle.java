@@ -344,12 +344,18 @@ final class EnemyShuffle {
       briefcase.preventSameKind = s.briefcase.preventSameKind;
       briefcase.forceHandgun = s.briefcase.forceHandgun;
       briefcase.kindMask = s.briefcase.kindMask;
+      briefcase.weaponMask = s.briefcase.weaponMask;
 
       merchant.enabled = s.merchant.enabled;
       merchant.priceMinPct = s.merchant.priceMinPct;
       merchant.priceMaxPct = s.merchant.priceMaxPct;
       merchant.tuneMinPct = s.merchant.tuneMinPct;
       merchant.tuneMaxPct = s.merchant.tuneMaxPct;
+      merchant.weaponPriceMode = s.merchant.weaponPriceMode;
+      merchant.casePriceMode = s.merchant.casePriceMode;
+      merchant.itemPriceMode = s.merchant.itemPriceMode;
+      merchant.upgradePriceMode = s.merchant.upgradePriceMode;
+      merchant.newStockChance = s.merchant.newStockChance;
       merchant.earlyTune = s.merchant.earlyTune;
       merchant.fullShop = s.merchant.fullShop;
       merchant.shuffleStock = s.merchant.shuffleStock;
@@ -384,6 +390,8 @@ final class EnemyShuffle {
       weapons.randCap = s.weapons.randCap;
       weapons.capInc = s.weapons.capInc;
       weapons.randSpeed = s.weapons.randSpeed;
+      weapons.randReload = s.weapons.randReload;
+      weapons.motionExperiment = s.weapons.motionExperiment;
       weapons.knifeMultPct = s.weapons.knifeMultPct;
       weapons.ammoStack250 = s.weapons.ammoStack250;
       weapons.grenadeStack = s.weapons.grenadeStack;
@@ -838,6 +846,13 @@ final class EnemyShuffle {
       PcSettings pc) {
     PcSettings cfg = pc != null ? pc : PcSettings.presetDefault();
     Plan p = new Plan();
+    if (cfg.enableBriefcase) {
+      String invalid = BriefcaseShuffle.validate(cfg.briefcase);
+      if (invalid != null) {
+        p.error = "Briefcase: " + invalid;
+        return p;
+      }
+    }
     int[] ratio = new int[POOL.length];
     for (int i = 0; i < POOL.length; i++) {
       ratio[i] = ratios != null && i < ratios.length ? ratios[i] : POOL[i].ratio;

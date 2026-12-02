@@ -24,6 +24,8 @@ final class WeaponStatsShuffle {
     boolean randCap = true;
     int capInc = 1;         // 0=Low, 1=Normal, 2=High
     boolean randSpeed = true;
+    boolean randReload = true;
+    boolean motionExperiment = false;
     int knifeMultPct = 100; // 100..500 (1x..5x)
     boolean ammoStack250 = true;
     boolean grenadeStack = true;
@@ -38,6 +40,8 @@ final class WeaponStatsShuffle {
     boolean randCap;
     int capInc;
     boolean randSpeed;
+    boolean randReload;
+    boolean motionExperiment;
     int knifeMultPct;
     boolean ammoStack250;
     boolean grenadeStack;
@@ -64,7 +68,9 @@ final class WeaponStatsShuffle {
     d.powerInc = Math.max(0, Math.min(2, o.powerInc));
     d.randCap = o.randCap;
     d.capInc = Math.max(0, Math.min(2, o.capInc));
-    d.randSpeed = o.randSpeed;
+    d.motionExperiment = o.motionExperiment;
+    d.randSpeed = o.randSpeed && o.motionExperiment;
+    d.randReload = o.randReload && o.motionExperiment;
     d.knifeMultPct = Math.max(100, Math.min(500, o.knifeMultPct));
     d.ammoStack250 = o.ammoStack250;
     d.grenadeStack = o.grenadeStack;
@@ -97,6 +103,8 @@ final class WeaponStatsShuffle {
     c.append("weapons_rand_cap=").append(d.randCap ? 1 : 0).append('\n');
     c.append("weapons_cap_inc=").append(d.capInc).append('\n');
     c.append("weapons_rand_speed=").append(d.randSpeed ? 1 : 0).append('\n');
+    c.append("weapons_rand_reload=").append(d.randReload ? 1 : 0).append('\n');
+    c.append("weapons_motion_experiment=").append(d.motionExperiment ? 1 : 0).append('\n');
     c.append("weapons_knife_mult=").append(d.knifeMultPct).append('\n');
     c.append("ammo_stack_250=").append(d.ammoStack250 ? 1 : 0).append('\n');
     c.append("grenade_stack=").append(d.grenadeStack ? 1 : 0).append('\n');
@@ -107,9 +115,11 @@ final class WeaponStatsShuffle {
   static void appendSeedLog(StringBuilder sl, Deal d) {
     sl.append("=== Weapon Stats & Gameplay Rules ===\n");
     sl.append("Weapon Stats: ").append(d.enabled ? "ON" : "OFF")
+        .append(" | Experimental Motion: ").append(d.motionExperiment ? "ON - phone testing needed" : "OFF (vanilla animations)")
         .append(" | Firepower: ").append(d.enabled && d.randPower ? INC_NAMES[d.powerInc] : "Vanilla")
         .append(" | Capacity: ").append(d.enabled && d.randCap ? INC_NAMES[d.capInc] : "Vanilla")
-        .append(" | Fire Speed: ").append(d.enabled && d.randSpeed ? "Randomized" : "Vanilla").append('\n');
+        .append(" | Fire Speed: ").append(d.enabled && d.randSpeed ? "75-150% animation/timing" : "Vanilla")
+        .append(" | Reload Speed: ").append(d.enabled && d.randReload ? "75-150% animation/timing" : "Vanilla").append('\n');
     sl.append(String.format(Locale.ROOT, "Knife Damage: %.1fx | 250 Ammo Stacks: %s | Stackable Grenades/RL: %s\n",
         d.knifeMultPct / 100.0, d.ammoStack250 ? "ON" : "OFF", d.grenadeStack ? "ON" : "OFF"));
     sl.append("Leon Start HP: ").append(d.leonStartHp > 0 ? String.valueOf(d.leonStartHp) : "Vanilla (1200)")

@@ -115,41 +115,143 @@
  }
  
  // Common player construction (before the character's own setModel): pPL = this, life from the
+--- a/src/game/objWep.cpp
++++ b/src/game/objWep.cpp
+@@ -18,6 +18,7 @@
+ #include "camera.h"
+ #include "motion.h"
+ #include "em_sub.h"
++extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload);
+ 
+ // Player weapon object: the model the player holds, its mode dispatch (stay / ready / fire /
+ // down / reload / drop), the laser sight and the debug collision display.
+@@ -51,6 +52,13 @@
+ // flag bit0 was requested this frame (bit1 remembers it for the next).
+ void cObjWep::move()
+ {
++    if (r_no_0 == S_FIRE || r_no_0 == S_RELOAD) {
++        Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
++            pG->weapon_no, r_no_0 == S_RELOAD ? pG->weapon_lv_reload : pG->weapon_lv_speed,
++            r_no_0 == S_RELOAD);
++    } else {
++        Motion.Seq_speed = 1.0f;
++    }
+     switch (r_no_0) {
+     default:
+         moveStay();
 --- a/src/wep/pl_handgun.cpp
 +++ b/src/wep/pl_handgun.cpp
-@@ -28,6 +28,7 @@
- #include "math_sub.h"
- /* PORT (patch 0230): the reload motion's level (runtime/cheats.cpp) */
+@@ -30,6 +30,18 @@
  extern "C" int re4_story_char_reload_level(int lv);
-+extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+ extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
  
++extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload);
++static void randomizerPlayerMotion(cPlayer* pl)
++{
++    if (pl->r_no_2 == 2 || pl->r_no_2 == 4) {
++        int lv = pl->r_no_2 == 4 ? pG->weapon_lv_reload : pG->weapon_lv_speed;
++        pl->Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
++            pG->weapon_no, lv, pl->r_no_2 == 4);
++    } else {
++        pl->Motion.Seq_speed = 1.0f;
++    }
++}
++
  static void wep02_r2_ready(cPlayer* pl);
  static void wep02_r3_ready00(cPlayer* pl);
-@@ -399,7 +401,7 @@
- static void wep02_r3_fire10(cPlayer* pl)
+ static void wep02_r3_ready10(cPlayer* pl);
+@@ -54,6 +66,7 @@
+ // 3 = down has no entry, wepDown leaves the routine directly) and runs the lock-on stick control.
+ void PlHandgunMove(cPlayer* pl)
  {
-     pl->motionMove();
--    if (MotionCheckCrossFrame(&pl->Motion, (f32) ((int) (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed] - 2))) {
-+    if (MotionCheckCrossFrame(&pl->Motion, (f32) ((int) (u8) re4_randomizer_weapon_shot_frame(pG->weapon_no, pG->weapon_lv_speed, PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) - 2))) {
-         if (pG->weapon_no == 2) {
-             WEP_ATARI(pl)->onOba();
-         }
++    randomizerPlayerMotion(pl);
+     static void (*func_tbl[])(cPlayer*) = {
+         wep02_r2_ready,
+         wep02_r2_set,
+--- a/src/wep/pl_machine.cpp
++++ b/src/wep/pl_machine.cpp
+@@ -22,6 +22,18 @@
+ u8 lockCtr = 0;
+ 
+ static void foo22(cPlayer* pl);
++extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload);
++static void randomizerPlayerMotion(cPlayer* pl)
++{
++    if (pl->r_no_2 == 2 || pl->r_no_2 == 4) {
++        int lv = pl->r_no_2 == 4 ? pG->weapon_lv_reload : pG->weapon_lv_speed;
++        pl->Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
++            pG->weapon_no, lv, pl->r_no_2 == 4);
++    } else {
++        pl->Motion.Seq_speed = 1.0f;
++    }
++}
++
+ static void wep11_r2_ready(cPlayer* pl);
+ static void wep11_r3_ready00(cPlayer* pl);
+ static void wep11_r3_ready10(cPlayer* pl);
+@@ -39,6 +51,7 @@
+ // WeaponMoveFunc of the machine gun modules: dispatches on r_no_2 and runs the lock-on stick control.
+ void PlMachineMove(cPlayer* pl)
+ {
++    randomizerPlayerMotion(pl);
+     static void (*func_tbl[])(cPlayer*) = {
+         wep11_r2_ready,
+         wep11_r2_set,
 --- a/src/wep/pl_rifle.cpp
 +++ b/src/wep/pl_rifle.cpp
-@@ -15,6 +15,7 @@
- #include "math_sub.h"
- /* PORT (patch 0230): the reload motion's level (runtime/cheats.cpp) */
- extern "C" int re4_story_char_reload_level(int lv);
-+extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+@@ -32,6 +32,18 @@
+     }
+ }
+ 
++extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload);
++static void randomizerPlayerMotion(cPlayer* pl)
++{
++    if (pl->r_no_2 == 2 || pl->r_no_2 == 4) {
++        int lv = pl->r_no_2 == 4 ? pG->weapon_lv_reload : pG->weapon_lv_speed;
++        pl->Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
++            pG->weapon_no, lv, pl->r_no_2 == 4);
++    } else {
++        pl->Motion.Seq_speed = 1.0f;
++    }
++}
++
+ static void wep09_r2_ready(cPlayer* pl);
+ static void wep09_r3_ready00(cPlayer* pl);
+ static void wep09_r3_ready10(cPlayer* pl);
+@@ -51,6 +63,7 @@
+ // WeaponMoveFunc of the rifle modules: dispatches on r_no_2 (0..5) and runs the lock-on stick control.
+ void PlRifleMove(cPlayer* pl)
+ {
++    randomizerPlayerMotion(pl);
+     static void (*func_tbl[])(cPlayer*) = {
+         wep09_r2_ready,
+         wep09_r2_set,
+--- a/src/wep/pl_shotgun.cpp
++++ b/src/wep/pl_shotgun.cpp
+@@ -18,6 +18,18 @@
  
  
- // Store through a scalar reference: the following global load stays below it.
-@@ -287,7 +288,7 @@
-     pl->motionMove();
-     pl->m_Work4 = pl->m_Work4 + 1;   // reference store: the pG load stays below it
-     w = pl->Wep;
--    if (pl->m_Work4 > (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) {
-+    if (pl->m_Work4 > (u8) re4_randomizer_weapon_shot_frame(pG->weapon_no, pG->weapon_lv_speed, PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed])) {
-         if (pG->weapon_no != 9 || w->m_pWep->bulletNum() == 0) {
-             pl->setRno(0, 6, 1, 0);
-             pl->m_Work4 = 10;
+ 
++extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload);
++static void randomizerPlayerMotion(cPlayer* pl)
++{
++    if (pl->r_no_2 == 2 || pl->r_no_2 == 4) {
++        int lv = pl->r_no_2 == 4 ? pG->weapon_lv_reload : pG->weapon_lv_speed;
++        pl->Motion.Seq_speed = re4_randomizer_weapon_motion_rate(
++            pG->weapon_no, lv, pl->r_no_2 == 4);
++    } else {
++        pl->Motion.Seq_speed = 1.0f;
++    }
++}
++
+ static void wep07_r2_ready(cPlayer* pl);
+ static void wep07_r3_ready00(cPlayer* pl);
+ static void wep07_r3_ready10(cPlayer* pl);
+@@ -38,6 +50,7 @@
+ // counts the shot timer m_ShotTimer down.
+ void PlShotgunMove(cPlayer* pl)
+ {
++    randomizerPlayerMotion(pl);
+     static void (*func_tbl[])(cPlayer*) = {
+         wep07_r2_ready,
+         wep07_r2_set,
