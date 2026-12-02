@@ -1,6 +1,112 @@
 <img width="1000" height="333" alt="image" src="https://github.com/user-attachments/assets/e73dfdba-2372-4a4e-9c7e-b84dc76e619d" />
 
-# CubeEvil4
+# CubeEvil4 — True Randomizer Fork
+
+**An unofficial, on-device randomizer for Resident Evil 4 on Android, built on
+[Andiweli's CubeEvil4 port](https://github.com/Andiweli/CubeEvil4-Android).**
+
+> [!IMPORTANT]
+> The randomizer is **beta** and needs more full-game testing. **Experimental: animation speed** is
+> a separate, default-off option. Import your game and configure graphics and controls as usual,
+> then use the **True Randomizer** section on the launcher's main page. No game data is included.
+
+**[WHAT THIS FORK ADDS](#what-this-fork-adds) • [PROJECT STATUS](#project-status) •
+[HOW TO RANDOMIZE](#how-to-randomize) • [TEST BUILDS](#test-builds) •
+[UPSTREAM DOCUMENTATION](#upstream-cubeevil4-documentation)**
+
+This fork keeps Andiweli's native Android port as its foundation and adds a unified randomizer to
+the launcher. One seed controls enemies, shops, the starting briefcase, items and key items, doors,
+weapon upgrades, and optional gameplay changes. The in-app guide explains the individual settings.
+
+The randomizer is inspired by the PC tool, but it is **not a seed-for-seed PC port**. Some behavior
+is adapted to the GameCube engine, and the limitations below matter. Reusing a seed and the same
+settings should reproduce this fork's generated setup; it should not be expected to reproduce a PC
+seed.
+
+## What this fork adds
+
+- **One hub and one shared seed.** Choose PC-style presets or customize the randomizers separately,
+  then tap **Randomize Now**. The result and a spoiler/seed log are available from the launcher.
+- **Enemies and encounter rules.** Randomize enemy selections and ratios, health, stage scaling,
+  and optional safe-event rules. Weapon, appearance, helmet, shield, and Plaga-related options have
+  engine-specific limits; read their in-app descriptions rather than assuming full PC behavior.
+- **Merchant.** Randomize stock and category prices, upgrades, and the chance of finding an extra
+  weapon or case at newly reached merchants. Shop schedules and prices are generated consistently
+  for a seed instead of being rerolled whenever a shop is opened.
+- **Starting briefcase.** Randomize the starting guns and ammunition, or select an exact one- or
+  two-weapon pool from 17 supported weapons. The generator checks that the selected loadout fits.
+- **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
+  and yellow herbs. Key placement uses an offline reachability check, with safe fallback pickups.
+- **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
+  an offline reachability check. This is a conservative adaptation, not the PC tool's complete
+  scripted main-path generator.
+- **Weapons and gameplay.** Change upgrade curves and optional stack limits, knife damage, and
+  starting health. Optional fire/reload animation speed ranges from 75% to 150% of normal.
+
+The launcher writes randomizer files in the app's own data folder before play. **Your disc imports
+and save files are not rewritten.** **Turn Off** removes the generated overrides so the game reads
+the discs normally again. Use a separate save for a randomized run: changing or disabling a seed is
+not a supported way to continue an existing randomized save.
+
+## Project status
+
+**Beta / needs playtesting:** the unified hub and all six settings groups are implemented, and the
+project has offline generation checks, source regression tests, and Android build verification.
+Those checks cannot prove that every scripted room, cutscene, Ashley segment, or full-game route is
+playable. A successful seed check is not the same as a completed playthrough.
+
+**Experimental — off by default:** fire/reload animation speed. It changes existing player and held
+weapon animations and their timing without replacing animation assets. Recoil, reload cancellation,
+sound synchronization, and weapon-specific behavior still need phone testing. Leave this disabled
+if you want the most vanilla weapon behavior.
+
+**Still work in progress or intentionally limited:**
+
+- No PC seed-for-seed equivalence or claim that every PC formula has been recovered.
+- Door randomization covers verified door pairs, not every scripted room jump or the PC main path.
+  One-way geometry, story teleports, locked doors, and Ashley events need special care.
+- True Plaga emergence and shield mechanics are not implemented as full PC-style systems. Related
+  percentage/HP controls are limited to what their in-app labels actually describe.
+- Enemy settings remain grouped with the shared randomizer configuration; a fully independent
+  enemy master switch is unfinished.
+- More real-phone and full-seed testing is needed, including saves, revisits, disc transitions, and
+  less common weapons and encounters.
+
+Please report the **seed, enabled options, room, and exact problem**. For weapon animation issues,
+also include the weapon, upgrade levels, and whether Experimental animation speed was enabled.
+
+## How to randomize
+
+1. Follow [How to use?](#how-to-use) below to install the app and import your own discs.
+2. Open **True Randomizer** on the main launcher page.
+3. Choose a preset or adjust the individual randomizer pages. Leave **Experimental: animation
+   speed** off unless you specifically want to test it.
+4. Enter a seed or tap **Roll**, then tap **Randomize Now** and check the result.
+5. Start a new game and use a separate save slot. **Turn Off** disables generated content before a
+   normal, unrandomized run.
+
+## Test builds
+
+This fork's development APKs are produced by the **Android core APK** workflow on
+[GitHub Actions](https://github.com/Tim-ui-boop/CE4-fork/actions/workflows/android.yml).
+Open a successful run for `ci/true-randomizer` and download **CubeEvil4-core-debug-apk**. These are
+debug test artifacts, not curated upstream releases. Do not confuse them with Andiweli's official
+packages.
+
+Andiweli's port supports the European, US, and Japanese GameCube releases. The current randomizer
+was developed and checked primarily against the **US G4BE08** data and engine layout. Other disc
+regions, extra modes, and every combined-settings configuration are not equally verified.
+
+---
+
+## Upstream CubeEvil4 documentation
+
+The remainder of this README is Andiweli's original port documentation. Requirements, controls,
+installation, graphics options, building, troubleshooting, and legal information still apply unless
+the fork-specific section above says otherwise. Upstream release links lead to the original port,
+not to randomizer-enabled test builds.
+
+### CubeEvil4
 
 ![Release](https://img.shields.io/badge/Status-Release-2EA44F)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
