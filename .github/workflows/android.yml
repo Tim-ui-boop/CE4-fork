@@ -26,6 +26,10 @@ jobs:
         with:
           fetch-depth: 0   # the whole history: the versionCode comes from the commit count
 
+      - name: Check for case-only path clashes
+        shell: bash
+        run: python3 port/tools/check_path_case.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

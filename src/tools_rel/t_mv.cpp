@@ -16,7 +16,7 @@
 #include "motion.h"
 #include "tools.h"
 
-// Motion viewer debug tool (Tools/t_mv.cpp): a three-step menu (init / main / quit through mvFunc) around
+// Motion viewer debug tool (tools_rel/t_mv.cpp): a three-step menu (init / main / quit through mvFunc) around
 // db_mod's model viewer, with the debug camera on the Z button.
 
 int SetToolLight(int no);      // db_light_tools.cpp exports it (asm .globl; static in db_light.cpp)

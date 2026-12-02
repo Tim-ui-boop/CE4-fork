@@ -67,8 +67,8 @@
  {
      cEm* sub = pSUB;
      if (sub && sub->id == 3 && sub->hp <= 0 && r_no_0 == 0) {
---- a/src/Tools/db_toolbase.cpp
-+++ b/src/Tools/db_toolbase.cpp
+--- a/src/tools_rel/db_toolbase.cpp
++++ b/src/tools_rel/db_toolbase.cpp
 @@ -151,3 +151,6 @@
      }
  }

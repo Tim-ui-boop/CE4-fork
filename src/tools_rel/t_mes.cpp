@@ -8,7 +8,7 @@
 #include <string.h>
 
 
-// Message debug tool (Tools/t_mes.cpp): shows one message of the current message data set, lets the pad
+// Message debug tool (tools_rel/t_mes.cpp): shows one message of the current message data set, lets the pad
 // move it and edit the message colour table.
 
 // simple vertical text menu: tbl[0] is the header, the list ends with "\\"

@@ -16,7 +16,7 @@
 #include <string.h>
 
 
-// TPL viewer debug tool (Tools/t_tplview.cpp): lists the sub-screen viewer TPLs, draws the selected one
+// TPL viewer debug tool (tools_rel/t_tplview.cpp): lists the sub-screen viewer TPLs, draws the selected one
 // and lets the pad move / resize it.
 
 struct TplViewWork {

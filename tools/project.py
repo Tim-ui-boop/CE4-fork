@@ -16,6 +16,7 @@ import math
 import os
 import platform
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import (
@@ -361,7 +362,10 @@ def check_path_case(path: Path):
                 sys.exit(f"Cannot access: {curr}")
             _listdir_cache[curr] = entries
 
-        # exact match first: src/tools (shared tool sources) and src/Tools (the Tools REL) coexist
+        # exact match first: src/tools (shared tool sources) and src/tools_rel
+        # (the Tools REL) coexist. The REL folder is NOT src/Tools: Android shared
+        # storage and Windows fold case, so both would become one directory and
+        # silently overwrite each other. port/tools/check_path_case.py guards it.
         if part in entries:
             curr = curr / part
             continue
@@ -536,6 +540,16 @@ def load_build_config(
 
 # Generate build.ninja, objdiff.json and compile_commands.json
 def generate_build(config: ProjectConfig) -> None:
+    # Case-only path differences destroy files on Android shared storage and
+    # Windows checkouts. Refuse such a tree before anything is compiled.
+    check = subprocess.run(
+        [sys.executable, "port/tools/check_path_case.py"],
+        capture_output=True,
+        text=True,
+    )
+    if check.returncode:
+        sys.exit(check.stdout.strip() or check.stderr.strip())
+
     config.validate()
     objects = config.objects()
     build_config = load_build_config(config, config.out_path() / "config.json")

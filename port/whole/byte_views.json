@@ -84,7 +84,7 @@
   "reason": "word over byte fields: bytes in GameCube order"
  },
  {
-  "file": "src/Tools/t_rck.cpp",
+  "file": "src/tools_rel/t_rck.cpp",
   "line": 1193,
   "text": "(u32*) &l",
   "use": "deref",
@@ -92,13 +92,13 @@
   "element": null,
   "object": "RTP_LINE",
   "sites": [
-   "src/Tools/t_rck.cpp:1193"
+   "src/tools_rel/t_rck.cpp:1193"
   ],
   "action": "keep",
   "reason": "copies 4 raw bytes (RTP_LINE) from the data as they are: byte order neutral"
  },
  {
-  "file": "src/Tools/t_vib.cpp",
+  "file": "src/tools_rel/t_vib.cpp",
   "line": 1223,
   "text": "(u32*) &c",
   "use": "deref",
@@ -106,13 +106,13 @@
   "element": 1,
   "object": "GXColor",
   "sites": [
-   "src/Tools/t_vib.cpp:1223"
+   "src/tools_rel/t_vib.cpp:1223"
   ],
   "action": "be",
   "reason": "word over byte fields: bytes in GameCube order"
  },
  {
-  "file": "src/Tools/t_vib.cpp",
+  "file": "src/tools_rel/t_vib.cpp",
   "line": 1259,
   "text": "(u32*) &c",
   "use": "deref",
@@ -120,7 +120,7 @@
   "element": 1,
   "object": "GXColor",
   "sites": [
-   "src/Tools/t_vib.cpp:1259"
+   "src/tools_rel/t_vib.cpp:1259"
   ],
   "action": "be",
   "reason": "word over byte fields: bytes in GameCube order"

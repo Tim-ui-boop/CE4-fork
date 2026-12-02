@@ -17,7 +17,7 @@
 #include "math_sub.h"
 #include "model.h"
 
-// Enemy placement info editor (Tools/t_eminfo.cpp): edits the per-room .emi point list (position,
+// Enemy placement info editor (tools_rel/t_eminfo.cpp): edits the per-room .emi point list (position,
 // direction and three work bytes per typed point) with a screen cursor, draws the points and the
 // routes/areas some enemies build from them.
 

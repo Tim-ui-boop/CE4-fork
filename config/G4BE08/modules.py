@@ -442,7 +442,7 @@ UNITS = {
         ("t_event/db_sctrl.cpp", "SctrlInitAxisRange", "tools/db_sctrl.cpp", {".rodata": 0x1640}),
         # Tools' db_toolbase.cpp object (its linkonce base-class inlines end it), then the cFileList object;
         # the file list instance (unreferenced from its own code) is the first 0x18 of .bss after db_light
-        ("t_event/db_toolbase.cpp", "MakeCol", "Tools/db_toolbase.cpp"),
+        ("t_event/db_toolbase.cpp", "MakeCol", "tools_rel/db_toolbase.cpp"),
         ("t_event/db_filelist.cpp", "cFileList::init", "tools/db_filelist.cpp", {".rodata": 0x1A20, ".bss": 0xAC}),
         ("t_event/t_event.cpp", "ToolEvent", None, {".rodata": 0x1A80, ".bss": 0xC4}),
         ("t_event/t_util.cpp", "TutilInitDefault", "tools/t_util_menu.cpp", {".rodata": 0x2508}),
@@ -524,30 +524,30 @@ UNITS = {
     # t_mv (ToolMotionViewer), the full t_prim.cpp (18 functions), t_rck.cpp, t_sce_at.cpp (the same
     # object as t_sce's), t_tplview, the full t_util.cpp (TutilGet3DPosXZ* etc.), t_vib, tools.cpp.
     "Tools": [
-        ("Tools/db_light.cpp", None, "tools/db_light_tools.cpp"),
-        ("Tools/db_mod.cpp", "dbModSetViewFlag", "tools/db_mod.cpp", {".rodata": 0x1640}),
-        ("Tools/db_toolbase.cpp", "MakeCol"),
+        ("tools_rel/db_light.cpp", None, "tools/db_light_tools.cpp"),
+        ("tools_rel/db_mod.cpp", "dbModSetViewFlag", "tools/db_mod.cpp", {".rodata": 0x1640}),
+        ("tools_rel/db_toolbase.cpp", "MakeCol"),
         # t_atari.cpp's header-string group starts with atari.h's cFlag.set() message (0x2578), like the rooms'
-        ("Tools/t_atari.cpp", "ToolAtari", None, {".rodata": 0x2578}),
-        ("Tools/t_cons.cpp", "ToolCons", None, {".rodata": 0x29C8}),
-        ("Tools/t_dr.cpp", "tDrExit", None, {".rodata": 0x2D6C}),
+        ("tools_rel/t_atari.cpp", "ToolAtari", None, {".rodata": 0x2578}),
+        ("tools_rel/t_cons.cpp", "ToolCons", None, {".rodata": 0x29C8}),
+        ("tools_rel/t_dr.cpp", "tDrExit", None, {".rodata": 0x2D6C}),
         # t_eminfo.cpp's group starts with atari.h's cFlag.set() message (0x3088, 8-aligned: the 4-byte pad
         # before it is the linker's, t_dr's .rodata ends at 0x3084)
-        ("Tools/t_eminfo.cpp", "ToolEmInfo", None, {".rodata": 0x3088}),
-        ("Tools/t_esp_area.cpp", "IsWorkAlive", None, {".rodata": 0x3468}),
-        ("Tools/t_flr_at.cpp", "flrAtInit", None, {".rodata": 0x3A88}),
-        ("Tools/t_lightarea.cpp", "__builtin_new", None, {".rodata": 0x3FF8}),
-        ("Tools/t_mes.cpp", "ToolMes", None, {".rodata": 0x4680, ".data": 0x2170}),
-        ("Tools/t_motseq.cpp", "ToolMotSeq", None, {".rodata": 0x4860}),
-        ("Tools/t_mv.cpp", "ToolMotionViewer", None, {".rodata": 0x4E10, ".bss": 0x13DAD0}),
-        ("Tools/t_prim.cpp", "TprimInitEnv2D3D"),
+        ("tools_rel/t_eminfo.cpp", "ToolEmInfo", None, {".rodata": 0x3088}),
+        ("tools_rel/t_esp_area.cpp", "IsWorkAlive", None, {".rodata": 0x3468}),
+        ("tools_rel/t_flr_at.cpp", "flrAtInit", None, {".rodata": 0x3A88}),
+        ("tools_rel/t_lightarea.cpp", "__builtin_new", None, {".rodata": 0x3FF8}),
+        ("tools_rel/t_mes.cpp", "ToolMes", None, {".rodata": 0x4680, ".data": 0x2170}),
+        ("tools_rel/t_motseq.cpp", "ToolMotSeq", None, {".rodata": 0x4860}),
+        ("tools_rel/t_mv.cpp", "ToolMotionViewer", None, {".rodata": 0x4E10, ".bss": 0x13DAD0}),
+        ("tools_rel/t_prim.cpp", "TprimInitEnv2D3D"),
         # t_rck.cpp's header-string group starts with atari.h's cFlag.set() message (0x5000)
-        ("Tools/t_rck.cpp", "ToolRctRouteCheck", None, {".rodata": 0x5000}),
-        ("Tools/t_sce_at.cpp", "ToolSceAt", "tools/t_sce_at.cpp", {".rodata": 0x53B8}),
-        ("Tools/t_tplview.cpp", "ToolTplView", None, {".rodata": 0x61B8}),
-        ("Tools/t_util.cpp", "TutilInitDefault", None, {".rodata": 0x6370}),
-        ("Tools/t_vib.cpp", "ToolVibEdit"),
-        ("Tools/tools.cpp", "_prolog"),
+        ("tools_rel/t_rck.cpp", "ToolRctRouteCheck", None, {".rodata": 0x5000}),
+        ("tools_rel/t_sce_at.cpp", "ToolSceAt", "tools/t_sce_at.cpp", {".rodata": 0x53B8}),
+        ("tools_rel/t_tplview.cpp", "ToolTplView", None, {".rodata": 0x61B8}),
+        ("tools_rel/t_util.cpp", "TutilInitDefault", None, {".rodata": 0x6370}),
+        ("tools_rel/t_vib.cpp", "ToolVibEdit"),
+        ("tools_rel/tools.cpp", "_prolog"),
     ],
     # t_esp: yet another db_light.cpp build, a db_mod.cpp build with the model-set loader
     # (dbModBinName..dbModelSetCamera), db_port.cpp (GetActiveModel/MakeCol/DB_* helpers, the EspTool*
@@ -624,7 +624,7 @@ CFLAGS = {
 # ~cDbgWindow (the two in-class destructors), and the two base vtables come out WindowBase then
 # ButtonBase, which needs both destructors deferred (see the db_toolbase.h notes).
 UNIT_CFLAGS = {
-    "Tools/db_toolbase.cpp": ["-fimplement-inlines"],
+    "tools_rel/db_toolbase.cpp": ["-fimplement-inlines"],
     "t_event/db_toolbase.cpp": ["-fimplement-inlines"],
 }
 
@@ -656,7 +656,7 @@ STRIP_UNUSED = {
     # db_sctrl.cpp starts with the pool of a dead-stripped function
     "t_id/db_sctrl.cpp", "t_event/db_sctrl.cpp",
     # db_toolbase.cpp: cDbgWindow::CursorMove / ButtonPushCheck are inlined into LocalUpdate, no out-of-line copy
-    "Tools/db_toolbase.cpp", "t_event/db_toolbase.cpp",
+    "tools_rel/db_toolbase.cpp", "t_event/db_toolbase.cpp",
     # db_widget.cpp: the never-called DB_SLIDEBAR constructor (pool kept) and the dead delete-all
     # helper that makes our cc1plus synthesize the implicit destructors
     "t_esp/db_widget.cpp",
@@ -672,7 +672,7 @@ STRIP_UNUSED = {
     # db_mod.cpp: one object (src/tools/db_mod.cpp) in both modules; Tools lost the t_esp loader entry
     # points / DB_MODEL_FILES::append / dbModMotionSet, t_esp the view-flag getters / dbModMotionSetSeq /
     # dbModGetMotFilename (strings and pools of both stay, .rodata/.data are identical)
-    "Tools/db_mod.cpp", "t_esp/db_mod.cpp",
+    "tools_rel/db_mod.cpp", "t_esp/db_mod.cpp",
 } | {
     # the grenade player routines: two never-called routines between set10 and set20 whose pools and
     # static Vec stayed (src/wep/pl_grenade.cpp wep19_r3_set50/set60)

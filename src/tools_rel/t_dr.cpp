@@ -13,7 +13,7 @@
 #include <string.h>
 #include <stdio.h>
 
-// Data-read area editor (Tools/t_dr.cpp): trigger areas of a room saved as a `.dra` file (header, area
+// Data-read area editor (tools_rel/t_dr.cpp): trigger areas of a room saved as a `.dra` file (header, area
 // records, file-name strings). The tool entry is gone from tools.cpp; the routine table and the
 // routines remain.
 

@@ -18,7 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// Route check point editor (Tools/t_rck.cpp): places route points, connects them (two-way / one-way
+// Route check point editor (tools_rel/t_rck.cpp): places route points, connects them (two-way / one-way
 // lines), computes the next-hop table with Dijkstra and saves the room's .rtp file.
 
 

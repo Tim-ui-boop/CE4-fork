@@ -11,7 +11,7 @@
 #include "rnd.h"
 #include "t_util.h"
 
-// Scenario collision editor (Tools/t_atari.cpp): walks the polygons of the room (SatMgr) or effect
+// Scenario collision editor (tools_rel/t_atari.cpp): walks the polygons of the room (SatMgr) or effect
 // (EatMgr) collision set, shows their attributes and lets a sphere / a line probe the collision.
 
 struct AtariToolWork {

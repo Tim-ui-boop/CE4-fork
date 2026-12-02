@@ -14,7 +14,7 @@
 #include <string.h>
 #include "light_area.h"
 
-// Light area editor (Tools/t_lightarea.cpp): a cDbgToolMain<LIGHT_AREA> over the room's 32 light
+// Light area editor (tools_rel/t_lightarea.cpp): a cDbgToolMain<LIGHT_AREA> over the room's 32 light
 // areas (.sar files, game/light_area.cpp's LightAreaData). The works and the file image live on the
 // debug heap; every frame the image is rebuilt and handed to LightAreaDataLoad so the game shows it.
 

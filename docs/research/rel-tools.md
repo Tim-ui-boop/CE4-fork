@@ -134,7 +134,7 @@
   gcse time excludes cse-deleted dead initialisers; `asm volatile("")` before a loop disables its
   invariant motion (exception `ErrorHandler`, t_bugcheck).
 
-- Tools REL, fourth pass (t_motseq 15/21 written, src/Tools/t_motseq.cpp; t_rck 13/33 written, src/Tools/t_rck.cpp;
+- Tools REL, fourth pass (t_motseq 15/21 written, src/tools_rel/t_motseq.cpp; t_rck 13/33 written, src/tools_rel/t_rck.cpp;
   neither Matching; include/db_mod.h grew `DbModSlot::seqFlag` (0x148) and the dbModSetViewFlag/UnsetViewFlag/
   MotionSetSeq(int, void*, u16, u16)/GetMotFilename declarations plus the `dbModMotionSetSeqI` u32-argument alias
   (COMPILER-DIFF 4), 2026-09):
@@ -761,7 +761,7 @@
 
 - Harness: /tmp/tools_p2 (copies of /tmp/tools_p's mcmp.py/tryv.py/vapply.py/rodiff.py/mdump.sh with the paths
   rewritten). Nothing flipped: no unit reached byte-identity.
-- t_rck .rodata/.data (src/Tools/t_rck.cpp): the menu string arrays (`menu_str`, `save_str`, `clear_str`,
+- t_rck .rodata/.data (src/tools_rel/t_rck.cpp): the menu string arrays (`menu_str`, `save_str`, `clear_str`,
   `load_str`) are file-scope statics DEFINED right before the mode function that uses them (their strings are
   emitted at the definition, so they land between the previous function's pool and the next function's own
   strings), the six `GXColor` statics after `load_str`, and the `asm(".section .data; .balign 8")` pad after
@@ -4159,7 +4159,7 @@ them in a given order.
   lays the arms out in source order, so this is exactly the t_event closer's "header copy reordered" form. Per includer:
   t_event/t_event SubToolMessMove 274 -> 106 words (unit 336 -> 168, 59/69), Tools/t_esp_area ToolEspArea 399 -> 287 (unit 431 ->
   319, 32/38), Tools/t_lightarea ToolLightAreaMain 462 -> 121 (37/38), Tools/db_toolbase stays IDENTICAL, t_id/t_id (does not include
-  dbg_tool.h) unchanged at 574 words 58/69. Objects: `/bin/rm build/G4BE08/src/Tools/*.o build/G4BE08/src/t_*/*.o` then the
+  dbg_tool.h) unchanged at 574 words 58/69. Objects: `/bin/rm build/G4BE08/src/tools_rel/*.o build/G4BE08/src/t_*/*.o` then the
   flock'd `ninja -k 0`; `dtk shasum -c` 111 OK.
 - **Rejected: source order 0,1,2,6,3,7,4,8,5 (case 5 `ret = 0` last in the source): SubToolMessMove 175 words** (worse than 106) and
   the register allocation shifts from the prologue on. Keep 5 before 8.
@@ -4286,8 +4286,8 @@ them in a given order.
 
 ### Tool RELs, lightarea/esp_area/t_event closer (paused after 10 min; Tools/t_lightarea ToolLightAreaMain 121 -> 80 words in a VARIANT only, nothing applied; 2026-09-11)
 
-Harness ~/.cache/tools_la (deleted): `tools/research/kit/variant.sh Tools/t_lightarea <copy> --no-diff` on a copy of src/Tools/t_lightarea.cpp; no tree, build/ or config edit was made.
-- **Verified (variant, not applied): ToolLightAreaMain 121 -> 80 by deleting the display loop's `AreaData* a = &w->area;` local and writing `&w->area` / `w->area.u.xz4.h` at each of its four uses** (src/Tools/t_lightarea.cpp:441-451). The `a` variable is a second DEST_REG giv: loop.c combines it with the address-giv base (`addi r30,w,4`) as `mr r29,r30`, live across the loop's calls, costing one callee-saved register (i/mfcr/&pos/lis shifted r27..r24 -> r26..r24 and r29 for w). The target's shape is the base giv r30 for `AreaGetCenterPos(&pos, &w->area)`/the `lfs 8(r30)`/`lbz -2(r30)` refs plus a block-local `mr r10,r30` after `bl GetScreenPos` feeding both `AreaDataDisp(&w->area, ..)` arms (PRE of the arms' common `(plus w 4)` at the join, combined by loop.c into `r10 = r30 + 0`). Also the whole 0x1920-0x1adc register naming.
+Harness ~/.cache/tools_la (deleted): `tools/research/kit/variant.sh Tools/t_lightarea <copy> --no-diff` on a copy of src/tools_rel/t_lightarea.cpp; no tree, build/ or config edit was made.
+- **Verified (variant, not applied): ToolLightAreaMain 121 -> 80 by deleting the display loop's `AreaData* a = &w->area;` local and writing `&w->area` / `w->area.u.xz4.h` at each of its four uses** (src/tools_rel/t_lightarea.cpp:441-451). The `a` variable is a second DEST_REG giv: loop.c combines it with the address-giv base (`addi r30,w,4`) as `mr r29,r30`, live across the loop's calls, costing one callee-saved register (i/mfcr/&pos/lis shifted r27..r24 -> r26..r24 and r29 for w). The target's shape is the base giv r30 for `AreaGetCenterPos(&pos, &w->area)`/the `lfs 8(r30)`/`lbz -2(r30)` refs plus a block-local `mr r10,r30` after `bl GetScreenPos` feeding both `AreaDataDisp(&w->area, ..)` arms (PRE of the arms' common `(plus w 4)` at the join, combined by loop.c into `r10 = r30 + 0`). Also the whole 0x1920-0x1adc register naming.
 - **Remaining 80 (read, not tried):** (a) 4 words are the vtable relocs `_vt.20cDbgFileSelectWindow`/`_vt.18cDbgOkCancelWindow` (+0x28c/+0x294/+0x4cc/+0x4dc): the target references t_esp_area's linkonce copy (Tools .rodata 0x39d8/0x3988), ours WEAK and unresolved in Tools.elf falls back to our own copy (0x45d0/0x4580) -- a module-link artefact, resolved only once Tools/t_esp_area (the first definer) is Matching; **t_lightarea cannot flip alone**, make_rel --verify would see the reference to the second copy. (b) `lwz r11,4(r22)` / `lwz r0,0x1c(r22)` (target reads `tool.pEdit`/`tool.mode` through the `&tool` pseudo r22 = r1+8) vs ours `lwz 0xc(r1)`/`0x24(r1)` at the body's direct `tool.pEdit->GetCurrentNo()` (:447) and `tool.mode == 4` (:469); t_esp_area's ToolEspArea has the identical residue at its `tool.mode == 4` (target `lwz r0,0x1c(r23)`, ours `0x24(r1)`) while the following `tool.mode == 2/3` chain (`lwz r0,0x1c(r22)`) and the inlined Update() accesses already go through the pseudo -- so the original's body accesses were inside inlined cDbgToolMain members (`this`), e.g. a mode getter / an edit-current-no getter; header-side, not tried. (c) HEADER: `MakeSaveData` first loop: target `li cnt,0; mr w,work; li i,0; cmplw i,num` = a stepped `T* w = work` assigned BEFORE the loop entry test (ours `&work[i]` is an address giv whose init `mr r31,r24` lands in the preheader after the hoisted `lis`es), in both the inlined case-7 SaveData (+0x1640) and the body's `tool.MakeSaveData` call (+0x1c7c); and the second loop's `src = work` issued before `dst = mem + 1` (target `mr r31,r24; mr r29,r23`, ours reversed: sched1 LUID tie -> put `src = work` textually before `dst = (T*)(mem + 1)`). Not verified (dbg_tool.h not editable in this pass). (d) HEADER: case-5 `li r18,0` laid out last after case 8's `stw r31,0x1c(r22); b end` (the t_event closer's finding (3)); in t_lightarea `ret`'s 1 is also the constant of every KeyCheck `stw r18` store. Not re-tried.
 - t_esp_area (32/38, ToolEspArea 287 + the five template members owned by the header) and t_event (59/69) not started.
 
@@ -4299,7 +4299,7 @@ Harness ~/.cache/tools_ea (kept for the header pass; delete when dbg_tool.h is a
 `inc/dbg_tool.v4.h` (the verified header), `inc/dbg_tool.v5.h` (v4 + member getters). Mechanisms read with `GDBG=1`/`LADBG=1
 CC1DIR=tools/research/sngdbg` and `tools/research/kit/rtl.sh` (rtl4/, rtl5/). include/dbg_tool.h itself was not edited.
 
-**Applied in the tree (src/Tools/t_esp_area.cpp, src/Tools/t_lightarea.cpp only):**
+**Applied in the tree (src/tools_rel/t_esp_area.cpp, src/tools_rel/t_lightarea.cpp only):**
 - **(1) The display loop's `AreaData* a = &w->area;` local removed; `&w->area` / `w->area.u.xz4.h` at its four uses (both
   units).** t_lightarea 121 -> 80 as the previous closer measured; t_esp_area 287 -> 169 AND its five "template member" diffs
   (`cutBuffer`/`fn_Tools_28718`/`LocalUpdate`/`execCopyWindow`/`fn_Tools_2683C`, 24/3/2/2/1 words) vanished: they were never
@@ -4365,8 +4365,8 @@ include/dbg_tool.h now carries the "esp_area/lightarea closer 2" verified change
 - H2 copy loop: `T* src = work;` declared, then `dst = (T*) (mem + 1);` inside the same block.
 - H3 `Update()` arms in source order 0,1,2,6,3,7,4,8,5 (case 5 last: its `li ret,0` falls through into the caller's `cmpwi`).
 - `int GetMode()` / `cDbgEditWindow<T>* GetEdit()` members; the file-local `ToolMode(&tool)`/`ToolEdit(&tool)` stand-ins in
-  src/Tools/t_esp_area.cpp and src/Tools/t_lightarea.cpp are gone, the bodies use `tool.GetMode()`/`tool.GetEdit()` (byte-equal).
-- ninja does not track the header: after a dbg_tool.h edit `/bin/rm build/G4BE08/src/Tools/*.o build/G4BE08/src/t_*/*.o` first.
+  src/tools_rel/t_esp_area.cpp and src/tools_rel/t_lightarea.cpp are gone, the bodies use `tool.GetMode()`/`tool.GetEdit()` (byte-equal).
+- ninja does not track the header: after a dbg_tool.h edit `/bin/rm build/G4BE08/src/tools_rel/*.o build/G4BE08/src/t_*/*.o` first.
   Includers are exactly Tools/{t_esp_area,t_lightarea,db_toolbase} and t_event/{t_event,db_toolbase}.
 - Pre-checked with variant.sh against the CURRENT t_event source (the t_event agent had moved on since closer 2: 163 in-tree,
   141 under the header) before the tree edit; the tree build reproduced every variant number.
@@ -6297,7 +6297,7 @@ Scratch /tmp/tea/ kept (e1/f1/f2 header variants, vwy*.cpp = caller with `int wy
 - Conclusion of the two passes: the target's ctor block is reproduced exactly by one codeless post-strlen anchor (d1), and the vendor's
   build must have had either the same extra insn plus different global lengths, or an RA-time-only insn between `stw x` and `stw pWork`
   that we cannot construct without moving `li 25` (sched2 LUID) or `li 5` (call crossing). Flags unchanged: Tools/t_esp_area 7w (+4
-  reloc), Tools/t_lightarea 4w, t_event/t_event IDENTICAL, db_toolbase IDENTICAL; include/dbg_tool.h, src/Tools/t_esp_area.cpp untouched.
+  reloc), Tools/t_lightarea 4w, t_event/t_event IDENTICAL, db_toolbase IDENTICAL; include/dbg_tool.h, src/tools_rel/t_esp_area.cpp untouched.
 - Next: (1) find a natural source of one FEWER sched1 insn in ToolEspArea's blocks 3-27 (or 7 more) that is byte-neutral - then d1
   closes t_esp_area (t_event's SubToolMessInit needs the same accounting for its two pairs); (2) alternatively a sched2-only dependent
   for a moved `li r0,25` (a fifth dependent of r0 in the region, or one fewer for `addi r9`).
@@ -6380,7 +6380,7 @@ ToolEspArea/SubToolMessInit) and sums the `;; LL` segments per pseudo).
 - gcse hash-table sizes are `(n/2)|1` and `(n/4)|1` (odd), n = 'i'-class insns at gcse entry = cse1 dump count + purge_addressof's
   insertions (SubToolMessInit: 1151 + 68). Read S straight off the -dG dump ("Expression hash table (S buckets").
 - **Applied (tree):** include/dbg_tool.h `asm("" : "=m"(x) : "r"(name));` right after `w = strlen(name)` in the cDbgEditWindow ctor
-  (tag `candidate (local-alloc qty order)`); src/Tools/t_esp_area.cpp `asm("" : "=m"(buf[0]) : "r"(path1));` before `tool.InitAllWork()`
+  (tag `candidate (local-alloc qty order)`); src/tools_rel/t_esp_area.cpp `asm("" : "=m"(buf[0]) : "r"(path1));` before `tool.InitAllWork()`
   (tag #17); src/t_event/t_event.cpp the 17-insn dead test before `EvtMessRead(m, path)` (tag `candidate (gcse table size)`). Locked
   `ninja -k 0` after deleting the five includer objects: t_esp_area 4 words + t_lightarea 4 words = the `_vt.20cDbgFileSelectWindow` /
   `_vt.18cDbgOkCancelWindow` linkonce relocs resolved to t_event's copies while Tools' own objects were unlinked; t_event, Tools/db_toolbase,

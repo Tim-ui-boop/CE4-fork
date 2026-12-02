@@ -21,7 +21,7 @@
 #include "tools.h"
 #include "eprintf.h"
 
-// Motion sequence editor (Tools/t_motseq.cpp): edits the key sequence (u16 count + SEQUENCE_DATA[])
+// Motion sequence editor (tools_rel/t_motseq.cpp): edits the key sequence (u16 count + SEQUENCE_DATA[])
 // of the motion shown in db_mod's slot 0 and saves it as a .seq file.
 
 int SetToolLight(int no);      // db_light_tools.cpp

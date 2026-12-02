@@ -144,7 +144,13 @@ by the ADX audio track (`adx_*`, `sfd_adxt`, `sfd_tst` time stabiliser), fed fro
 DVD (`gcci`, `cri_cvfs`); the whole stack is single-threaded, driven by one `ADXM_ExecMain()` per frame.
 ADX is only used for movie audio; the rest of the library is linked but dead.
 
-## Debug tools (`src/tools`, `src/Tools`, `src/t_*`)
+## Debug tools (`src/tools`, `src/tools_rel`, `src/t_*`)
+
+`src/tools` holds the tool sources shared between modules; `src/tools_rel` holds the `Tools` REL
+module own units. The REL folder used to be `src/Tools`: it was renamed so that no two repository
+paths differ only in letter case, which Android shared storage and Windows checkouts cannot hold
+(`port/tools/check_path_case.py` refuses such a tree, and CI runs the same check). The module and its
+configuration directory are still called `Tools`; only source and unit paths changed, not game code.
 
 The debug build ships the developers' in-game editors as REL modules: every tool module ends with
 `tools.cpp` (`ToolsTask` -> `DebugMenuSelected`), pauses the game through `TutilInitDefault`, draws

@@ -65,10 +65,10 @@ The following checks have run successfully against the final behavior or its exa
 - Nine changed native game files compile for ARM64 using the whole-port prelude and the actual
   prepared sources: `game/merchant`, `game/item`, `game/em_dm_val`, `game/player`, `game/objWep`,
   `wep/pl_handgun`, `wep/pl_machine`, `wep/pl_rifle`, `wep/pl_shotgun`.
-- Full patch preparation is run from exact Git blob contents by
-  `.harness/analysis/prepare_local_validation.py`. This is necessary because Android merges
-  `src/Tools` with `src/tools` during a live directory mirror on this phone. It is a local
-  validation workaround, not a claim that the phone filesystem can hold the full source layout.
+- At the time of this audit, full patch preparation ran from exact Git blob contents through
+  `.harness/analysis/prepare_local_validation.py`, because Android merged the former `src/Tools`
+  with `src/tools`. Follow-up: the module folder is now `src/tools_rel`, so current checkouts run
+  `port/tools/whole_prepare.py` directly in the normal workspace; that workaround is no longer needed.
 
 The final full test/prepared-source/compile/whitespace results must be recorded with the commit
 and CI run; no old test output substitutes for the GitHub build.

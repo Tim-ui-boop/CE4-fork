@@ -7,7 +7,7 @@
 extern "C" unsigned int strlen(const char* s);
 extern "C" char* strcpy(char* dst, const char* src);
 
-// Debug tool window/button base (D:/Bio4/Prog/db_toolbase.h; bodies in Tools/db_toolbase.cpp, the same
+// Debug tool window/button base (D:/Bio4/Prog/db_toolbase.h; bodies in tools_rel/db_toolbase.cpp, the same
 // object is t_event's db_filelist.cpp and most of Sscrn's ss_term.cpp). The string-returning inlines
 // reproduce the header's parse-time strings (none of the four polymorphic classes may own them: every
 // in-class inline of a vtable-owning class is emitted out of line).

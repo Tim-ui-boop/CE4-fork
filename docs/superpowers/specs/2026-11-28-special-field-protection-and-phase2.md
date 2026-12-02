@@ -112,6 +112,10 @@ python3 .harness/analysis/stress_all_on.py               # 43 seeds
 python3 port/tools/whole_prepare.py --out $HARNESS_SCRATCH/ce4case
 ```
 
+Follow-up: the old case-sensitive `ce4case` source copy is obsolete. With `src/Tools` renamed to
+`src/tools_rel`, run `python3 port/tools/whole_prepare.py --out <output-directory>` from the normal
+checkout; the output directory may still live in scratch storage.
+
 TDD order: write `check_special_fields.py` first and watch it fail against the
 current code, then change the dealer/generator. Every new assertion must have
 been observed failing for the intended reason.

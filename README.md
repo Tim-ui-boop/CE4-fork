@@ -329,8 +329,9 @@ original, and `python3 tools/fdiff.py game/foo <symbol>` shows one function side
 ### What's where
 
 - `src/game/` is the game itself. `src/em*/` are the enemies, `src/wep*/` the weapons, `src/pl*/` the
-  player characters and `src/st*/` the rooms, one REL per room. `src/t_*/`, `src/Tools/` and
-  `src/tools/` are the in-game debug editors, `src/Sscrn/` the menu screens and `src/lib/` the SDK,
+  player characters and `src/st*/` the rooms, one REL per room. `src/t_*/`, `src/tools_rel/` (the
+  `Tools` REL module) and `src/tools/` (the tool sources those modules share) are the in-game debug
+  editors, `src/Sscrn/` the menu screens and `src/lib/` the SDK,
   CRI and runtime libraries.
 - `include/` has the headers, including the reconstructed structs.
 - `config/G4BE08/` has the unit lists, symbols, splits, linker scripts and per-REL data.

@@ -116,7 +116,7 @@
   - pl_wep/pl_sub: `EspDataRelease` is now declared in esp.h (`extern "C" int (u32, int, int)`); a
     unit-local C declaration with `int` parameters is a compile error.
 
-- Tools REL debug-tool units (src/Tools/, 2026-09): the module (and t_event, the same db_toolbase object)
+- Tools REL debug-tool units (src/tools_rel/, 2026-09): the module (and t_event, the same db_toolbase object)
   is compiled with `-fno-implement-inlines` (modules.py CFLAGS): `cDbgWindow::AddButton` inlines the
   in-class `cDbgButton(x, y, name, cx, cy)` constructor (`pButton[num] = b = new cDbgButton(...)`: the
   slot address is computed before `__builtin_new` because the RHS is not a CALL_EXPR; a helper call as RHS
@@ -138,9 +138,9 @@
   (`extern const f32 X; const f32 X = C;`); unused locals, dead expressions and `static const` locals
   emit nothing (mark_constant_pool drops unreferenced pool entries).
 - A shared source can carry the "full" build of a file behind a define (`TPRIM_FULL`, `T_UTIL_FULL`;
-  src/Tools/t_prim.cpp and t_util.cpp are 3-line includes): the extra functions' pools replace the
+  src/tools_rel/t_prim.cpp and t_util.cpp are 3-line includes): the extra functions' pools replace the
   parse-time template hacks the dead-stripped builds needed (their constants were those pools).
-  `configure.py`/tools/project.py now prefers an exact-case directory match, so src/Tools and
+  `configure.py`/tools/project.py now prefers an exact-case directory match, so src/tools_rel and
   src/tools coexist.
 - Byte-store chains `p->a = p->b = 0` load the pointer once for both stores; a following separate byte
   store reloads it (t_mv `pMv->step = pMv->cursor = 0; pMv->camMode = 0;`).
@@ -594,7 +594,7 @@
       rerun loop pass reduces (obj increment first, 3 words). Row pointers `&tbl[i*3]` before the k loop turn the
       loop into a pointer-compare loop (128 words). The "dead test" / no-leaf (`if (hp > 0) {..}`) forms changed
       nothing here (both tail blocks are leaves anyway).
-- Tools REL, third pass (t_atari 16/17 functions, t_dr 13/15; src/Tools/t_atari.cpp, t_dr.cpp, 2026-09):
+- Tools REL, third pass (t_atari 16/17 functions, t_dr 13/15; src/tools_rel/t_atari.cpp, t_dr.cpp, 2026-09):
   - `cSat` has a constructor, `cSat() : cUnit(1) { flags = 0; }` (include/atari.h): t_atari's two
     `static cSat tbl[10]` arrays are built by the static-init loop as `stw 1; stw _vt.4cSat; stb 0,0x2a`
     and ss_map's `cSat` locals show the same three stores. game/atari.cpp `cSatMgr::construct` hand-wrote

@@ -13,7 +13,7 @@
 #include <stdio.h>
 
 
-// Room constant editor (Tools/t_cons.cpp): edits the per-room / core `.cns` limit tables (work counts) and
+// Room constant editor (tools_rel/t_cons.cpp): edits the per-room / core `.cns` limit tables (work counts) and
 // writes them back to the host.
 
 // one .cns table: `num` limits, an enable bitmap and the values (0x1A0 bytes)

@@ -637,7 +637,7 @@ REL_NON_MATCHING = set(getattr(modules_mod, "NON_MATCHING", ()))
 REL_STRIP_UNUSED = set(getattr(modules_mod, "STRIP_UNUSED", ()))
 # extra compiler flags of a module (config/G4BE08/modules.py CFLAGS: Sscrn's -fno-implement-inlines)
 REL_CFLAGS: Dict[str, List[str]] = getattr(modules_mod, "CFLAGS", {})
-# per-unit additions appended after the module's (modules.py UNIT_CFLAGS: Tools/db_toolbase.cpp was
+# per-unit additions appended after the module's (modules.py UNIT_CFLAGS: tools_rel/db_toolbase.cpp was
 # built with the default -fimplement-inlines, its in-class cDbgWindow::Init is in the object)
 REL_UNIT_CFLAGS: Dict[str, List[str]] = getattr(modules_mod, "UNIT_CFLAGS", {})
 rel_objects: List[Object] = []

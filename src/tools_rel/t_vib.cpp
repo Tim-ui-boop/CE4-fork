@@ -12,7 +12,7 @@
 #include "t_util.h"
 #include <stdio.h>
 
-// Pad vibration pattern editor (Tools/t_vib.cpp): 64 patterns of up to 16 keys (VIB_DATA), edited
+// Pad vibration pattern editor (tools_rel/t_vib.cpp): 64 patterns of up to 16 keys (VIB_DATA), edited
 // on a level/frame grid and saved as the room's .vib file.
 
 struct TvibData {
