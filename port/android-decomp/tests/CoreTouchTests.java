@@ -28,6 +28,7 @@ public final class CoreTouchTests {
     @Override public void latched(String action, boolean on) { calls.add(action + " " + on); }
     @Override public void r3(boolean down) { calls.add("r3 " + down); }
     @Override public void zoom(int direction, boolean down) { calls.add("zoom " + direction + " " + down); }
+    @Override public void melee(int kind) { calls.add("melee " + kind); }
   }
 
   public static void main(String[] args) {
@@ -81,6 +82,21 @@ public final class CoreTouchTests {
     check(in.pad()[0] == CoreInput.GC_L && in.pad()[5] == 255);
     t.action(CoreTouch.L, false);
     check(in.pad()[0] == 0 && in.pad()[5] == 0 && host.calls.isEmpty());
+
+    // Character-native manual melee actions are app commands, never GameCube buttons. A release
+    // and a control reset do not repeat a request, and the actions have editor-safe text labels.
+    check(CoreTouch.label(CoreTouch.STRIKE).equals("HIT"));
+    check(CoreTouch.label(CoreTouch.GRAPPLE).equals("GRAB"));
+    t.action(CoreTouch.STRIKE, true);
+    t.action(CoreTouch.STRIKE, false);
+    t.action(CoreTouch.GRAPPLE, true);
+    t.action(CoreTouch.GRAPPLE, false);
+    check(in.pad()[0] == 0 && host.calls.equals(List.of("melee 1", "melee 2")));
+    t.action(CoreTouch.STRIKE, true);
+    t.reset();
+    check(in.pad()[0] == 0 && host.calls.equals(List.of("melee 1", "melee 2", "melee 1")));
+    host.calls.clear();
+
     // switching to latching while L is held lets it go
     t.action(CoreTouch.L, true);
     t.setLatch(true);
@@ -543,7 +559,7 @@ public final class CoreTouchTests {
       check(!CoreTouch.LABELS[i].isEmpty() && CoreTouch.LABELS[i].length() <= 5);
       check(CoreTouch.label(a).equals(CoreTouch.LABELS[i]));
       boolean noButton = a.equals(CoreTouch.MENU) || a.equals(CoreTouch.R3) || CoreTouch.isStick(a)
-          || CoreTouch.isZoom(a);  // app / C stick / zoom actions
+          || CoreTouch.isZoom(a) || a.equals(CoreTouch.STRIKE) || a.equals(CoreTouch.GRAPPLE);
       check(noButton ? CoreTouch.gcButton(a) == 0 : CoreTouch.gcButton(a) != 0);
     }
     Set<String> ids = new HashSet<>(), used = new HashSet<>();
@@ -570,7 +586,9 @@ public final class CoreTouchTests {
     placed.remove(CoreTouch.ZOOM_OUT);
     placed.remove(CoreTouch.AIM_STICK);
     placed.remove(CoreTouch.KNIFE_STICK);
-    // (room for R3 and the two zoom buttons the editor adds, 0.99.15)
+    placed.remove(CoreTouch.STRIKE);
+    placed.remove(CoreTouch.GRAPPLE);
+    // (room for R3, the two zoom buttons, and the two melee buttons the editor adds)
     check(used.equals(placed) && buttons + 3 <= 16 && sticks == 1 && looks == 1 && pads == 1);
     // one move stick in the default layout, room for one more stick the editor adds: the C stick, the aim stick or
     // the knife stick (RetroTouch: at most two sticks, its editor skips a stick action when two are placed)

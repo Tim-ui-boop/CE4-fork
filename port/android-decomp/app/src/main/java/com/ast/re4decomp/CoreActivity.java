@@ -1561,6 +1561,10 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreActivity.this.send();
     }
 
+    @Override public void melee(int kind) {
+      if (kind == 1 || kind == 2) CoreBridge.meleeAction(kind);
+    }
+
     @Override public void r3(boolean down) {
       Log.i(TAG, "touch R3 -> app " + (tools ? "graphics capture" : "nothing (tools off)"));
       if (down) capture();

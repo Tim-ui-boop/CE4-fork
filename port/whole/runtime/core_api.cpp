@@ -33,6 +33,7 @@ extern "C" void re4_cheats_set(int bits);
 extern "C" int re4_cheats_wanted(void);
 extern "C" int re4_cheat_queue(int what);
 extern "C" int re4_cheat_perform(int what);
+extern "C" int re4_melee_request(int kind);
 // the card library's control blocks (src/lib/__card.h, CARDControl): the
 // first word of slot A's says whether the library has the card mounted
 extern "C" char __CARDBlock[];
@@ -732,6 +733,7 @@ int re4_core_cheat_action(int what)
         re4_speed_set_level(what - 11);
         return 1;
     }
+    if (what == 26 || what == 27) return re4_melee_request(what - 25);
     if (what < 1 || what > 10) return 0;  // (10: "Refill ammo")
     pthread_mutex_lock(&gPauseLock);
     if (!gPaused || !gPauseWanted || gInstantBusy || gCheatPending) {

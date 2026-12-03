@@ -29,15 +29,10 @@ import java.util.Set;
  * <p>Excludes r212/r216 (r212 requires Ashley for its shutter switches), r317 (Krauser
  * knife QTE arena), and r321 (sets cross-room SCF_R321_HERI_DOWN helicopter flag).
  *
- * <p>Because every permuted room has 100% open internal traversal between all of its doorways,
- * zero key items or key-use gates, zero Ashley-only geometry, zero cross-room scenario flags,
- * zero one-way drops, and zero SceAtExecRoomJump / SceAtSetDoorFunc / room_id_prev traps,
- * the resulting campaign graph is strictly isomorphic to vanilla RE4:
- * <ul>
- *   <li>Every door link is 100% symmetric (2-way).</li>
- *   <li>Every progression component, locked door, key item, boss, and chapter transition
- *       remains 100% reachable in valid order (zero softlocks possible).</li>
- * </ul>
+ * <p>The generator proves isomorphism of the modelled door graph: two-way links, room degree,
+ * and key-free/use-free traversal in the selected rooms. This is not a proof of every scripted
+ * jump, arrival position, Ashley interaction, or piece of geometry on a real phone. Full-game
+ * playtesting is still required.
  */
 final class DoorShuffle {
   static final class Options {
@@ -329,7 +324,7 @@ final class DoorShuffle {
     sl.append("Proof: ").append(d.proven ? "PROVEN (Graph-Isomorphic)" : "REFUSED")
         .append(" | Rewired 2-way pairs: ").append(d.swappedPairs)
         .append(" / ").append(d.links.size())
-        .append(" (0 one-way traps, 0 stranded keys)\n");
+        .append(" (0 one-way links / 0 stranded keys in the door graph)\n");
     if (!d.roomSwaps.isEmpty()) {
       sl.append("Permuted Room Slots:\n");
       for (String rs : d.roomSwaps) {

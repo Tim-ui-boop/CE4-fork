@@ -1,0 +1,669 @@
+# Manual character-native melee actions (Strike/Grapple overlay commands).
+# Shared main-DOL routines, safe no-target whiffs, and em10 nearest-target dispatch.
+--- a/include/pl_sub.h
++++ b/include/pl_sub.h
+@@ -19,6 +19,14 @@
+ void SubCharSetHand(int type);
+ void SetPlDamage(cEm* em, void (*func)(cPlayer*));
+ void EndPlDamage();
++// Shared current-character melee routines and manual Strike (1) / Grapple (2) dispatch.
++void plMeleeKick(cPlayer* pl);
++void plMeleeKick2(cPlayer* pl);
++void plMeleeShowtay(cPlayer* pl);
++void plMeleeKneeKick(cPlayer* pl);
++void plMeleeFS(cPlayer* pl);
++int plManualMeleeReady(int kind);
++int plManualMelee(int kind, cEm* target);
+ void SetSubAux(void (*ft)(cEm*), void (*ftdm)(cEm*));
+ void SetSubBulldozer(void (*ft)(cEm*), void (*ftdm)(cEm*));
+ void EndSubDamage();
+--- a/src/game/pl_sub.cpp
++++ b/src/game/pl_sub.cpp
+@@ -19,6 +19,9 @@
+ #include "act_btn.h"
+ #include "rnd.h"
+ #include "math_sub.h"
++#include "motion.h"
++#include "pl_wep.h"
++#include "game.h"
+ #include <string.h>
+ #include "read.h"
+
+@@ -266,6 +269,397 @@
+     pl->r_no_3 = 0;
+ }
+
++// Manual Strike/Grapple support. Shared current-character player routines, also used
++// with a null target for legal no-enemy whiffs (never for physical grabs).
++static void plMeleeKickCamMove(cPlayer* pl, int a)
++{
++    Vec pos;
++    Vec rot;
++    f32 tmp[2];
++    (void) pl;
++    (void) a;
++    (void) pos;
++    (void) rot;
++    (void) tmp;
++}
++
++void plMeleeKick(cPlayer* pl)
++{
++    cEm* em = pl->pEmCatch;
++    Vec v;
++
++    pl->subArc = em ? em->subArc : pG->pPlayer;
++    pl->dmg.set(0, 0x1E);
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    switch (pl->r_no_2) {
++    case 0:
++        if (pl->r_no_3) {
++            MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pG->pPlayer, 0x25), 0, 6, 1, 0);
++            pl->m_Work0 = 0x11;
++            pl->m_Work1 = 12;
++            pl->m_Work2 = 0x23;
++            if (pG->pl_type == 5) {
++                pl->m_Work0 = 0x10;
++                pl->m_Work2 = 0x30;
++                EstSet(pl, -1, 0, 0, EFF_EM10, 0x93, 0, ESP_CORE_KIND_NONE, pl, 0);
++                EstSet(pl, -1, 0, 0, EFF_PL00, 9, 0, ESP_CORE_KIND_NONE, pl, 0);
++                SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++            }
++            if (pG->pl_type == 2) {
++                pl->m_Work0 = 0xD;
++                EstSet(pl, -1, 0, 0, EFF_EM10, 0x95, 0, ESP_CORE_KIND_NONE, pl, 0);
++                EstSet(pl, -1, 0, 0, EFF_PL00, 8, 0, ESP_CORE_KIND_NONE, pl, 0);
++                SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++            }
++            if (pG->pl_type == 3) {
++                pl->m_Work0 = 12;
++                pl->m_Work2 = 0x32;
++                EstSet(pl, -1, 0, 0, EFF_EM10, 0x92, 0, ESP_CORE_KIND_NONE, pl, 0);
++                EstSet(pl, -1, 0, 0, EFF_PL00, 9, 0, ESP_CORE_KIND_NONE, pl, 0);
++                SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++            }
++        } else {
++            MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x29D), 0, 6, 1, 0);
++            pl->m_Work0 = 0x11;
++            pl->m_Work1 = 0xA;
++            pl->m_Work2 = 0x21;
++            if (pG->pl_type == 2) {
++                EstSet(pl, -1, 0, 0, EFF_EM10, 0x94, 0, ESP_CORE_KIND_NONE, pl, 0);
++                EstSet(pl, -1, 0, 0, EFF_PL00, 9, 0, ESP_CORE_KIND_NONE, pl, 0);
++                SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++            }
++        }
++        GameAddPoint(LVADD_CRITICALHIT);
++        pl->r_no_3 = Rnd() & 3;
++        pl->r_no_2++;
++    case 1:
++        if (pl->m_Work1) {
++            pl->m_Work1--;
++            if (pl->pEmCatch) {
++                pl->ang.y += Muku(&pl->pos, &pl->pEmCatch->pos, pl->ang.y, 0.19634955f);
++            }
++            pl->ang.y = LIMIT_ANGLE(pl->ang.y);
++            if (pl->m_Work1 == 0) {
++                SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++                SndCall(1, 0x10, &pl->pos, 0, 0, pPL);
++            }
++        }
++        if (pl->m_Work0) {
++            pl->m_Work0--;
++            if (pl->m_Work0 == 0) {
++                v.x = 0.0f;
++                v.y = 1500.0f;
++                v.z = 300.0f;
++                PSMTXMultVec(pPL->mat, &v, &v);
++                if (PlWepHitCheck3(&v, 0x14, 1200.0f, 0xA)) {
++                    SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++                }
++                v.x = 0.0f;
++                v.y = 1000.0f;
++                v.z = 300.0f;
++                PSMTXMultVec(pPL->mat, &v, &v);
++                if (PlWepHitCheck3(&v, 0x14, 1200.0f, 0xA)) {
++                    SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++                }
++            }
++        }
++        if (MotionMove(pl, 0)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        } else if (pl->m_Work2) {
++            pl->m_Work2--;
++        } else if (joyKamae() || (Key.on & 0x10F)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        }
++        break;
++    }
++    plMeleeKickCamMove(pl, pl->r_no_3);
++    pl->subArc = pl->subArc2;
++}
++
++void plMeleeKick2(cPlayer* pl)
++{
++    cEm* em = pl->pEmCatch;
++    Vec v;
++
++    pl->subArc = em ? em->subArc : pG->pPlayer;
++    pl->dmg.set(0, 0x1E);
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    switch (pl->r_no_2) {
++    case 0:
++        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x29D), PL_ARC_PTR(pl->subArc, 0x29E), 6, 1, 0);
++        pl->m_Work1 = 10;
++        pl->m_Work2 = 0x42;
++        pl->m_Work3 = 0;
++        EstSet(pl, -1, 0, 0, EFF_PL00, 8, 0, ESP_CORE_KIND_NONE, pl, 0);
++        SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++        GameAddPoint(LVADD_CRITICALHIT);
++        pl->r_no_2++;
++    case 1:
++        if (pl->m_Work1) {
++            pl->m_Work1--;
++            if (pl->pEmCatch) {
++                pl->ang.y += Muku(&pl->pos, &pl->pEmCatch->pos, pl->ang.y, 0.19634955f);
++            }
++            pl->ang.y = LIMIT_ANGLE(pl->ang.y);
++        }
++        if (pl->Motion.Seq_old.Free & 4) {
++            if (pl->m_Work3) {
++                SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++                SndCall(1, 0x43, &pl->pos, 0, 0, pPL);
++            } else {
++                SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++                SndCall(1, 0x10, &pl->pos, 0, 0, pPL);
++            }
++            pl->m_Work3 = 1;
++        }
++        if (pl->Motion.Seq_old.Free & 1) {
++            v.x = 0.0f;
++            v.y = 1500.0f;
++            v.z = 300.0f;
++            PSMTXMultVec(pPL->mat, &v, &v);
++            if (PlWepHitCheck3(&v, 0x24, 1200.0f, 0xA)) {
++                SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++            }
++            v.x = 0.0f;
++            v.y = 1000.0f;
++            v.z = 300.0f;
++            PSMTXMultVec(pPL->mat, &v, &v);
++            if (PlWepHitCheck3(&v, 0x24, 1200.0f, 0xA)) {
++                SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++            }
++        }
++        if (pl->Motion.Seq_old.Free & 2) {
++            v.x = 0.0f;
++            v.y = 1500.0f;
++            v.z = 300.0f;
++            PSMTXMultVec(pPL->mat, &v, &v);
++            if (PlWepHitCheck3(&v, 0x14, 1200.0f, 0xA)) {
++                SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++            }
++            v.x = 0.0f;
++            v.y = 1000.0f;
++            v.z = 300.0f;
++            PSMTXMultVec(pPL->mat, &v, &v);
++            if (PlWepHitCheck3(&v, 0x14, 1200.0f, 0xA)) {
++                SndCall(1, 0xF, &pl->pos, 0, 0, pPL);
++            }
++        }
++        if (MotionMove(pl, 0)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        } else if (pl->m_Work2) {
++            pl->m_Work2--;
++        } else if (joyKamae() || (Key.on & 0x10F)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        }
++        break;
++    }
++    pl->subArc = pl->subArc2;
++}
++
++void plMeleeKneeKick(cPlayer* pl)
++{
++    cEm* em = pl->pEmCatch;
++
++    pl->subArc = em ? em->subArc : pG->pPlayer;
++    pl->dmg.set(0, 0x1E);
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    switch (pl->r_no_2) {
++    case 0:
++        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x2B4), 0, 0, 1, 0);
++        GameAddPoint(LVADD_CRITICALHIT);
++        EstSet(pl, -1, 0, 0, EFF_PL00, 9, 0, ESP_CORE_KIND_NONE, pl, 0);
++        pl->atari.m_flag |= 8;
++        pl->r_no_3 = Rnd() & 1;
++        pl->r_no_2++;
++    case 1:
++        if (pl->Motion.Seq_frame > 17.7f && pl->Motion.Seq_frame < 18.3f) {
++            SndCall(1, 0x3B, &pl->pos, 0, 0, pPL);
++            SndCall(1, 0x3D, &pl->pos, 0, 0, pPL);
++        }
++        if (pl->Motion.Seq_frame > 35.7f && pl->Motion.Seq_frame < 36.3f) {
++            SndCall(5, 2, &pl->pos, 0, 0, pl);
++        }
++        if ((pl->Motion.Seq_frame > 9.7f && pl->Motion.Seq_frame < 10.3f) || (pl->Motion.Seq_frame > 46.7f && pl->Motion.Seq_frame < 47.3f)) {
++            SndCall(5, 3, &pl->pos, 0, 0, pl);
++        }
++        if (MotionMove(pl, 0)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        }
++        break;
++    }
++    pl->subArc = pl->subArc2;
++}
++
++void plMeleeShowtay(cPlayer* pl)
++{
++    cEm* em = pl->pEmCatch;
++    f32 f;
++
++    pl->subArc = em ? em->subArc : pG->pPlayer;
++    pl->dmg.set(0, 0x1E);
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    switch (pl->r_no_2) {
++    case 0:
++        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x2B4), 0, 3, 1, 0);
++        pl->m_Work1 = 12;
++        pl->m_Work2 = 0x37;
++        GameAddPoint(LVADD_CRITICALHIT);
++        pl->m_Work0 = 0x11;
++        pl->r_no_3 = Rnd() & 3;
++        pl->Wep->setTrans(0, 0);
++        pl->setRightHand(0);
++        pl->setLeftHand(0);
++        EstSet(pl, -1, 0, 0, EFF_EM10, 0x91, 0, ESP_CORE_KIND_NONE, pl, 0);
++        EstSet(pl, -1, 0, 0, EFF_PL00, 8, 0, ESP_CORE_KIND_NONE, pl, 0);
++        SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++        pl->r_no_2++;
++    case 1:
++        if (pl->m_Work1) {
++            pl->m_Work1--;
++            if (pl->pEmCatch) {
++                pl->ang.y += Muku(&pl->pos, &pl->pEmCatch->pos, pl->ang.y, 0.19634955f);
++            }
++            pl->ang.y = LIMIT_ANGLE(pl->ang.y);
++            if (pl->m_Work1 == 0) {
++                SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++                SndCall(1, 0x10, &pl->pos, 0, 0, pPL);
++            }
++        }
++        if (pl->Motion.Seq_frame > 12.7f && pl->Motion.Seq_frame < 13.3f) {
++            SndCall(1, 0x50, &pl->pos, 0, 0, pl);
++        }
++        f = pl->Motion.Seq_frame;
++        if ((f > 12.7f && f < 13.3f) || (f > 13.7f && f < 14.3f) || (f > 14.7f && f < 15.3f) || (f > 15.7f && f < 16.3f) ||
++            (f > 16.7f && f < 17.3f)) {
++            if (PlWepHitCheck3(&pl->getPartsPtr(10)->world, 0x25, 800.0f, 0xA)) {
++                SndCall(1, 0x51, &pl->pos, 0, 0, pPL);
++            }
++        }
++        if (MotionMove(pl, 0)) {
++            pl->Wep->setTrans(1, 0);
++            pl->setRightHand(1);
++            pl->setLeftHand(0x63);
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        } else if (pl->m_Work2) {
++            pl->m_Work2--;
++        } else if (joyKamae() || (Key.on & 0x10F)) {
++            pl->Wep->setTrans(1, 0);
++            pl->setRightHand(1);
++            pl->setLeftHand(0x63);
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        }
++        break;
++    }
++    pl->subArc = pl->subArc2;
++}
++void plMeleeFS(cPlayer* pl)
++{
++    cEm* em = pl->pEmCatch;
++    if (!em) {
++        EndPlDamage();
++        pl->dmg.set(0, 0xF);
++        return;
++    }
++
++    pl->subArc = em ? em->subArc : pG->pPlayer;
++    pl->dmg.set(0, 0x1E);
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    switch (pl->r_no_2) {
++    case 0:
++        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0xD6), 0, 0, 1, 0);
++        GameAddPoint(LVADD_CRITICALHIT);
++        pl->atari.m_flag |= 8;
++        pl->r_no_3 = Rnd() & 1;
++        pl->r_no_2++;
++    case 1:
++        if (pl->Motion.Seq_frame > 9.7f && pl->Motion.Seq_frame < 10.3f) {
++            SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++            SndCall(1, 0x10, &pl->pos, 0, 0, pPL);
++        }
++        if (pl->Motion.Seq_frame > 60.7f && pl->Motion.Seq_frame < 61.3f) {
++            SndCall(1, 0x43, &pl->pos, 0, 0, pPL);
++            SndCall(1, 0x44, &pl->pos, 0, 0, pPL);
++        }
++        if (MotionMove(pl, 0)) {
++            EndPlDamage();
++            pl->dmg.set(0, 0xF);
++        }
++        break;
++    }
++    pl->subArc = pl->subArc2;
++}
++
++
++int plManualMeleeReady(int kind)
++{
++    cPlayer* pl = pPL;
++    if (!pl || pG->pl_type == 1 || pl->hp <= 0 || pl->r_no_0 != 0 || !pl->actCheck()) return 0;
++    if (SpfFlagChk(pG, SPF_ACTBTN) || StaFlagChk(pG, STA_PL_CATCHED)
++        || StaFlagChk(pG, STA_DIEDEMO)) return 0;
++    return kind == 1 || kind == 2;
++}
++
++static int plManualTargetRequired(int kind)
++{
++    if (pG->pl_type == 3 && kind == 1) return 1;  // HUNK: physical Neckbreaker grab
++    if (pG->pl_type == 0 && kind == 2) return 1;  // Leon: category includes Suplex
++    return 0;
++}
++
++int plManualMelee(int kind, cEm* target)
++{
++    cPlayer* pl = pPL;
++    if (!plManualMeleeReady(kind)) return 0;
++    if (target && target->hp <= 0) return 0;
++    if (!target && plManualTargetRequired(kind)) return 0;
++
++    if (kind == 1) {
++        switch (pG->pl_type) {
++        case 3:
++            return 0;  // HUNK's target-driven Neckbreaker sequence is wired by the em10 path.
++        case 4:
++            SetPlDamage(target, plMeleeKick2);
++            break;
++        case 5:
++            SetPlDamage(target, plMeleeShowtay);
++            break;
++        case 0:
++        case 2:
++            SetPlDamage(target, plMeleeKick);
++            pl->r_no_3 = 0;
++            break;
++        default:
++            return 0;
++        }
++    } else {
++        switch (pG->pl_type) {
++        case 0:
++            return 0;  // Leon's enemy-family Suplex/Grapple is selected by the em10 path.
++        case 4:
++            SetPlDamage(target, plMeleeKneeKick);
++            break;
++        case 2:
++        case 3:
++        case 5:
++            SetPlDamage(target, plMeleeKick);
++            pl->r_no_3 = 1;
++            break;
++        default:
++            return 0;
++        }
++    }
++    pl->dmg.set(0, 0x1E);
++    if (pSUB && !pSUB->dmg.isDamage()) pSUB->dmg.set(0, 0x1E);
++    return 1;
++}
++
+ // Shows / hides the weapon hand model (type 1 = display slot 0, else slot 1) through cPlWep::setTrans.
+ void PlSetHand(int mode, int flag)
+ {
+--- a/src/game/em.cpp
++++ b/src/game/em.cpp
+@@ -5,6 +5,7 @@
+ #include "ctrl.h"
+ #include "em.h"
+ #include "player.h"
++#include "pl_sub.h"
+ #include "emobj.h"
+ #include "emdoor.h"
+ #include "emwep.h"
+@@ -28,6 +29,8 @@
+ #include "at_mod.h"
+ #include "route_ck.h"
+ #include "em_sub.h"
++
++extern "C" int re4_melee_take(void);
+ #include "read.h"
+ #include "shape.h"
+
+@@ -221,10 +224,30 @@
+ {
+     dieCheck();
+     RouteCk();
+-    if (!SpfFlagChk(pG, SPF_EM)) {
++    bool emStopped = SpfFlagChk(pG, SPF_EM);
++    if (!emStopped) {
+         applyFuncAll(emMove);
+     } else if (pSUB && !SpfFlagChk(pG, SPF_SUBCHAR)) {
+         emMove(pSUB);
++    }
++    // Never leave a tap pending while cutscenes or events stop enemy updates.
++    // Refuse it without starting a whiff; it must not fire after the event.
++    if (emStopped) {
++        re4_melee_take();
++        return;
++    }
++    // A whiff must work in a room with no Ganado module to consume the overlay request.
++    // With Ganados present, em10's targeting path consumes it instead.
++    bool ganadoPresent = false;
++    for (cEm* em = getActiveWork(); em; em = getNext(em)) {
++        if (em->isAlive() && em->id >= 0x10 && em->id <= 0x17) {
++            ganadoPresent = true;
++            break;
++        }
++    }
++    if (!ganadoPresent) {
++        int kind = re4_melee_take();
++        if (kind) plManualMelee(kind, 0);
+     }
+ }
+
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -33,6 +33,8 @@
+ #include "player.h"
+ #include "pl_npc.h"
+ #include "pl_sub.h"
++
++extern "C" int re4_melee_take(void);
+ #include "pl_wep.h"
+ #include "pl_cloth.h"
+ #include "cockpit.h"
+@@ -248,6 +250,7 @@
+ static void plem10Kick(cPlayer* pl);
+ static void plem10Kick2(cPlayer* pl);
+ static void em10FSAction(cEm10* em);
++static void em10ManualMeleeRequest();
+ static void plem10FS(cPlayer* pl);
+ static void plem10KneeKick(cPlayer* pl);
+ static void plem10NeckBreak(cPlayer* pl);
+@@ -2428,6 +2431,7 @@
+ // then the model post processing, collision, SEs, the lit dynamite countdown and the hit boxes.
+ void cEm10::move()
+ {
++    em10ManualMeleeRequest();
+     FREE_EM10* w = EM10_WK(this);
+     f32 dist;
+     Mtx m;
+@@ -24153,13 +24157,13 @@
+ {
+     switch (pG->pl_type) {
+     default:
+-        SetPlDamage(em, plem10Kick);
++        SetPlDamage(em, plMeleeKick);
+         break;
+     case 5:
+-        SetPlDamage(em, plem10Showtay);
++        SetPlDamage(em, plMeleeShowtay);
+         break;
+     case 4:
+-        SetPlDamage(em, plem10Kick2);
++        SetPlDamage(em, plMeleeKick2);
+         break;
+     case 3:
+         em->setRno(2, 0x15, 0, 0);
+@@ -24179,15 +24183,15 @@
+ {
+     switch (pG->pl_type) {
+     case 4:
+-        SetPlDamage(em, plem10Kick2);
++        SetPlDamage(em, plMeleeKick2);
+         break;
+     case 3:
+     case 5:
+-        SetPlDamage(em, plem10Kick);
++        SetPlDamage(em, plMeleeKick);
+         pPL->r_no_3 = 1;
+         break;
+     default:
+-        SetPlDamage(em, plem10Kick);
++        SetPlDamage(em, plMeleeKick);
+         pPL->r_no_3 = 1;
+         break;
+     }
+@@ -24432,7 +24436,7 @@
+     if (!em->dmg.isDamage()) {
+         if (pG->pl_type == 4) {
+             em->setRno(2, 0x14, 0, 0);
+-            SetPlDamage(em, plem10KneeKick);
++            SetPlDamage(em, plMeleeKneeKick);
+             em->dmg.set(0, 0x1E);
+             pPL->dmg.set(0, 0x1E);
+             if (pSUB && !pSUB->dmg.isDamage()) {
+@@ -24440,7 +24444,7 @@
+             }
+         } else {
+             em->setRno(2, 0x10, 0, 0);
+-            SetPlDamage(em, plem10FS);
++            SetPlDamage(em, plMeleeFS);
+             em->dmg.set(0, 0x1E);
+             pPL->dmg.set(0, 0x1E);
+             if (pSUB && !pSUB->dmg.isDamage()) {
+@@ -27523,3 +27527,107 @@
+ // The original em10.cpp object has an 8-aligned .data (the split object's sh_addralign); the size is already
+ // a multiple of 8, so this only raises the section alignment (the REL places .data at +0x460D0, not +0x460CC).
+ asm(".section .data\n\t.balign 8\n\t.text");
++// Manual melee targeting. One request is consumed at the first Ganado move, then the closest
++// valid enemy receives the same native action callback as the corresponding ordinary prompt.
++static int em10ManualTargetState(cEm10* em)
++{
++    if (!em->isAlive() || em->hp <= 0 || em->dmg.isDamage()) return 0;
++    if (em->r_no_0 == 2 && (em->r_no_1 == 0x10 || em->r_no_1 == 0x14 || em->r_no_1 == 0x15)) return 0;
++    return 1;
++}
++
++static int em10ManualKickCheck(cEm10* em)
++{
++    Vec a;
++    Vec b;
++    if (!em10ManualTargetState(em)) return 0;
++    switch (pG->pl_type) {
++    case 4:
++        if (em->l_pl > 4000000.0f) return 0;
++        break;
++    default:
++        if (em->l_pl > 2250000.0f) return 0;
++        break;
++    }
++    if (fabsf(Muku(&pPL->pos, &em->pos, pPL->ang.y, 3.1415927f)) > 1.0471976f) return 0;
++    if (em->type == 10 || em->type == 13 || em->type == 2 || em->type == 0x16) return 0;
++    if (fabsf(em->pos.y - pPL->pos.y) > 700.0f) return 0;
++    EM10_KICK_LINE(a, b, em);
++    if (SatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) return 0;
++    if (pG->pl_type == 3) {
++        EM10_KICK_LINE(a, b, em);
++        if (EatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) return 0;
++    }
++    return 1;
++}
++
++static int em10ManualFSCheck(cEm10* em)
++{
++    FREE_EM10* w = EM10_WK(em);
++    Vec a;
++    Vec b;
++    if (!em10ManualTargetState(em)) return 0;
++    if (em->l_pl > 1000000.0f) return 0;
++    if (fabsf(Muku(&pPL->pos, &em->pos, pPL->ang.y, 3.1415927f)) > 1.0471976f) return 0;
++    if (em->type == 10 || em->type == 13 || em->type == 2 || em->type == 0x16) return 0;
++    if (pG->pl_type != 4 && w->Ganado == 0) return 0;
++    if (fabsf(em->pos.y - pPL->pos.y) > 700.0f) return 0;
++    a = em->pos;
++    b = pPL->pos;
++    a.y += 1500.0f;
++    b.y += 1500.0f;
++    if (SatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) return 0;
++    a = em->pos;
++    b = pPL->pos;
++    a.y += 1500.0f;
++    b.y += 1500.0f;
++    if (EatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) return 0;
++    return 1;
++}
++
++static int em10ManualUsesFS(int kind, cEm10* em)
++{
++    return kind == 2 && (pG->pl_type == 4 || (pG->pl_type == 0 && EM10_WK(em)->Ganado));
++}
++
++static int em10ManualTargetValid(int kind, cEm10* em)
++{
++    FREE_EM10* w = EM10_WK(em);
++    if (em10ManualUsesFS(kind, em)) return em10ManualFSCheck(em);
++    if (!em10ManualKickCheck(em)) return 0;
++    if (kind == 1 && pG->pl_type == 3
++        && ((w->Be_flg & 0x40000000) || w->pCore || w->pParasite || (w->Be_flg & 0x80))) return 0;
++    return 1;
++}
++
++static cEm10* em10ManualTarget(int kind)
++{
++    cEm10* best = 0;
++    for (cEm* em = EmMgr.getActiveWork(); em; em = EmMgr.getNext(em)) {
++        if (em->id < 0x10 || em->id > 0x17) continue;
++        cEm10* candidate = (cEm10*) em;
++        if (!em10ManualTargetValid(kind, candidate)) continue;
++        if (!best || candidate->l_pl < best->l_pl) best = candidate;
++    }
++    return best;
++}
++
++static void em10ManualMeleeRequest()
++{
++    int kind = re4_melee_take();
++    if (!kind || !plManualMeleeReady(kind)) return;
++    cEm10* target = em10ManualTarget(kind);
++    if (!target) {
++        plManualMelee(kind, 0);
++        return;
++    }
++    if (kind == 1) {
++        em10KickAction(target);
++    } else if (em10ManualUsesFS(kind, target)) {
++        em10FSAction(target);
++    } else {
++        em10KneeDownAction(target);
++    }
++}
++// End manual melee targeting.
++

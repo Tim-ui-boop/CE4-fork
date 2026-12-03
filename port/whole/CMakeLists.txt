@@ -229,6 +229,7 @@ add_library(re4_platform_obj OBJECT
     runtime/gx_decode.cpp
     runtime/host_file.cpp
     runtime/log.cpp
+    runtime/manual_melee_request.cpp
     runtime/mem1.cpp
     runtime/module_loader.cpp
     runtime/newlib_ctype.c

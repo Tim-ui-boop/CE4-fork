@@ -997,6 +997,8 @@ final class RandomizerUi {
       dropPctBtn.setText("Enemy Drop Chance: " + pc.items.enemyDropPct + "%"); savePc.run();
     });
     box.addView(dropPctBtn);
+    box.addView(helperNote(act,
+        "Applies to ordinary eligible enemy drops. Scripted key-item overrides are preserved; excluded enemies keep vanilla behavior."));
 
     CheckBox snakesBox = new CheckBox(act); snakesBox.setText("Replace Crate Snakes with Supplies");
     snakesBox.setChecked(pc.items.replaceSnakes);
@@ -1087,12 +1089,12 @@ final class RandomizerUi {
     box.addView(sameSt);
 
     box.addView(helperNote(act,
-        "How it avoids softlocks:\n"
+        "How the door graph is checked:\n"
         + "• Swaps whole verified open two-way rooms across Village, Castle, and Island "
         + "(r103, r107, r10a, r20f, r30e + 3-door hubs r109, r119, r20c, r31d) with randomized doorway directions.\n"
         + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
         + "• You can walk through doors without Ashley waiting right beside you.\n"
-        + "• Works safely together with Key Item Randomizer."));
+        + "• Key Item Randomizer uses the same progression model. Full-game phone testing is still needed for scripts, arrivals, and geometry."));
 
     showPage(act, "Doors & Rooms Settings", box);
   }
@@ -1116,24 +1118,26 @@ final class RandomizerUi {
         + "• Plaga Host HP / Shield Host HP: Multiplies the dealt host enemy's total HP when those flags are present. These are not separate Plaga-health or shield-resistance mechanics yet.\n"
         + "• Enemy Pool & 1-in-N Ratios: Choose which enemies can appear and how often (1-in-2 = common, 1-in-20 = rare). Includes Dogs, Novistadors, Spider Plagas, Mendez, and Saddler.\n\n"
         + "2. MERCHANT SETTINGS\n"
-        + "• Buy & Upgrade Price Ranges: Scales shop and tune-up prices (Low 55-90%, Normal 60-160%, High 110-220%, Chaotic 55-250%).\n"
-        + "• Per-Category Toggles: Choose separately whether Weapons, Upgrades, Cases/Vest, or Herbs/Grenades get randomized prices.\n"
-        + "• Early Bonus Stock: Adds 4, 8, or 12 random guns and gear to the Merchant early.\n"
+        + "• Buy & Upgrade Price Bands: Choose separate Low/Normal/High price bands for weapons, cases, supplies, and upgrades; fixed upgrade prices are also available.\n"
+        + "• Per-Category Toggles: Choose separately whether Weapons/Parts, Upgrades, Cases/Vest, or Healing/Grenades/Maps get randomized prices.\n"
+        + "• New Weapon/Case Chance: Rolls whether each newly reached merchant adds a weapon or case. Stock and prices do not reroll when you revisit or load a save.\n"
         + "• Unlock Early Tune-Ups / Full Shop: Lets you upgrade weapons earlier or unlocks every story weapon and upgrade tier right from r104.\n\n"
         + "3. WEAPONS & GAMEPLAY SETTINGS\n"
-        + "• Randomize Firepower / Capacity / Firing Speed: Randomizes every gun's upgrade curve (Handgun Lv1 stays 1.0, max firepower 99.9, max capacity 250, animation-safe firing speeds). Both real damage/mags and Merchant screens match.\n"
+        + "• Randomize Firepower / Capacity: Randomizes every gun's upgrade curve (Handgun Lv1 stays 1.0, max firepower 99.9, max capacity 250). Real damage/magazines and Merchant screens use the same values.\n"
+        + "• Experimental Animation Speed: OFF unless deliberately enabled. When enabled, the fire/reload options roll 75-150% speed for the player and held weapon; recoil and sound timing still need phone testing.\n"
         + "• Leon Knife Damage: Multiplies knife power from 1.0x up to 5.0x.\n"
         + "• 250-Round Ammo Stacks & Stackable Grenades/RL: Lets ammo stack to 250, grenades to 10, and Rocket Launchers to 5 per slot.\n"
         + "• Leon / Ashley Start HP: Start with Vanilla, Random, Low, High, or Max health.\n\n"
         + "4. BRIEFCASE SETTINGS\n"
-        + "• Randomizes your starting case size (S/M/L/XL), 1 or 2 loaded guns + matching ammo, healing, grenade, and starting pesetas (2,000-20,000).\n"
-        + "• Prevent Same Kind / Force Handgun / Weapon Classes: Avoid getting two pistols or two shotguns, guarantee a handgun, or limit which gun classes can roll.\n\n"
+        + "• Randomizes your starting case size (S/M/L/XL), 1 or 2 loaded guns + matching ammo, supplies that fit, and starting pesetas (2,000-20,000).\n"
+        + "• Prevent Same Kind / Force Handgun / Starting Weapons: Avoid duplicate weapon kinds, guarantee a handgun, or choose from 17 individual weapons. Selecting one or two weapons gives exactly those choices.\n\n"
         + "5. ITEMS & KEY ITEMS SETTINGS\n"
         + "• Randomize Key Items: Moves 12 story keys (Insignia Key, Round Insignia, Old Key, Castle Gate Key, Gallery Key, Lion/Goat Ornaments, Queen's Grail, Dynamite, Mine Key, Freezer & Emergency Card Keys) into safe reachable pickups/crates before their gates. Exact locations are listed in seedlog.txt!\n"
         + "• Enemies Can Drop Key Items: Allows some keys to drop from live enemies instead of ground pickups.\n"
-        + "• Enemy Drops, Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Full PC-style loot control.\n\n"
+        + "• Enemy Drops / Drop Chance: Controls ordinary eligible enemy drops. A declined roll now drops nothing; scripted key-item overrides are preserved. Turning the randomizer off keeps vanilla drop behavior.\n"
+        + "• Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Additional loot controls adapted to this port, not a seed-for-seed PC implementation.\n\n"
         + "6. DOORS & ROOMS SETTINGS\n"
-        + "• Swaps 9 verified open, two-way Village/Castle/Island rooms so doorways connect across chapters while keeping 100% of keys and story progression beatable with zero softlocks.");
+        + "• Swaps 9 verified open, two-way Village/Castle/Island rooms. The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
     box.addView(tv);
     showPage(act, "True Randomizer Guide", box);
   }

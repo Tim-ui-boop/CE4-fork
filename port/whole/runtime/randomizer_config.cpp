@@ -36,6 +36,7 @@ Entry g_entries[kMaxEntries];
 int g_count = 0;
 int g_loaded = 0;
 long g_last_mtime = -1;
+long g_last_mtime_nsec = -1;
 long g_last_size = -1;
 
 char* trim(char* s)
@@ -95,10 +96,12 @@ void ensureLoaded(int force)
         g_count = 0;
         g_loaded = 1;
         g_last_mtime = -1;
+        g_last_mtime_nsec = -1;
         g_last_size = -1;
         return;
     }
-    if (!force && g_loaded && (long)st.st_mtime == g_last_mtime && (long)st.st_size == g_last_size) {
+    if (!force && g_loaded && (long)st.st_mtime == g_last_mtime
+        && (long)st.st_mtim.tv_nsec == g_last_mtime_nsec && (long)st.st_size == g_last_size) {
         return;
     }
     FILE* f = fopen(path, "rb");
@@ -113,6 +116,7 @@ void ensureLoaded(int force)
     fclose(f);
     g_buf[got] = '\0';
     g_last_mtime = (long)st.st_mtime;
+    g_last_mtime_nsec = (long)st.st_mtim.tv_nsec;
     g_last_size = (long)st.st_size;
     g_loaded = 1;
     parseBuffer();

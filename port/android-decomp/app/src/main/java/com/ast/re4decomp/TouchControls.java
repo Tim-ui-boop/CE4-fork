@@ -46,6 +46,8 @@ final class TouchControls implements CoreTouch.Host {
     void r3(boolean down);
     /** A zoom button (the editor's + or -) went down or up: 1 in, -1 out (CoreBridge.zoom while held). */
     void zoom(int direction, boolean down);
+    /** Strike (1) or Grapple (2) went down: a one-shot native melee request. */
+    void melee(int kind);
   }
 
   /** The key of the saved layout (RetroTouch keeps the player's layout under it). */
@@ -394,6 +396,8 @@ final class TouchControls implements CoreTouch.Host {
   @Override public void r3(boolean down) { host.r3(down); }
 
   @Override public void zoom(int direction, boolean down) { host.zoom(direction, down); }
+
+  @Override public void melee(int kind) { host.melee(kind); }
 
   /** Before the window's touch event goes to the views (CoreActivity.dispatchTouchEvent). */
   void before(MotionEvent e) {

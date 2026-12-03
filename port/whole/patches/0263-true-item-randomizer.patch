@@ -44,17 +44,18 @@
  #include "emrack.h"
  #include "atariInfo.h"
  #include "player.h"
-@@ -3064,8 +3065,15 @@
+@@ -3064,8 +3065,16 @@
          SceAtCancelItemAt(pEm);
          SceAtCreateItemAt(&pEm->pos, pEm->Item_id, pEm->Item_num, (s8) pEm->itemFlag, -1, 0, -1);
      } else {
 -        RandomItemSet(pEm);
 +        unsigned short drop_id = 0, drop_num = 1;
-+        if (re4_randomizer_enemy_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, &drop_id, &drop_num) != 0 && drop_id != 0) {
++        int drop_result = re4_randomizer_enemy_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, &drop_id, &drop_num);
++        if (drop_result > 0) {
 +            if (!TrolleyItemSetCk(&pEm->pos, drop_id, drop_num) && !BullItemSetCk(&pEm->pos, drop_id, drop_num)) {
 +                SceAtCreateItemAt(&pEm->pos, drop_id, drop_num, -1, -1, 0, -1);
 +            }
-+        } else {
++        } else if (drop_result == 0) {
 +            RandomItemSet(pEm);
 +        }
      }

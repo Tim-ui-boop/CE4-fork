@@ -6,118 +6,34 @@
 # Early tune-ups covers every firearm in WEAPON_POOL (including Punisher/Striker/Killer7/Matilda).
 --- a/src/game/merchant.cpp
 +++ b/src/game/merchant.cpp
-@@ -7,6 +7,12 @@
+@@ -6,6 +6,13 @@
+ #include "item.h"
  #include "room_data.h"
  #include "merchant.h"
- 
++
 +extern "C" void re4_log(const char* fmt, ...);
 +extern "C" int re4_randomizer_config_int(const char* key, int fallback);
 +extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
 +extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
 +extern "C" int re4_randomizer_merchant_resale(int base_resale, int item_id, int base_purchase);
-+
++extern "C" int re4_randomizer_merchant_stock_map(int item_id);
+
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
- #define LEVEL_MAX 32
-@@ -1190,15 +1196,288 @@
+@@ -1190,6 +1197,207 @@
      }
  }
- 
+
 +#include <stdio.h>
-+extern "C" const char* re4_data_dir(void);
-+extern "C" int re4_randomizer_merchant_stock_map(int item_id);
-+extern "C" unsigned long long re4_randomizer_config_seed(void);
 +
-+// PC randomizeMerchantStockCheckBox. Stock is PERSISTENT: Merchant::save() writes the
-+// session back into MERCHANT_DATA and merchantReleaseData() only restores price tables.
-+// Re-mapping a finished stock array on every room entry would map it repeatedly
-+// (A->B then B->C) and drift across visits, purchases and saves. The transform therefore
-+// runs once: a static latch covers the session, and a marker file carrying the seed stops
-+// a loaded game from re-mapping the saved stock after an app restart. A new game
-+// (game_cnt == 0) rebuilds stock from the vanilla tables and is mapped again.
-+static int g_stock_mapped = 0;
-+
-+static void merchantStockMarkerPath(char* out, int n)
++static u16 merchantReplacementId(u16 id)
 +{
-+    const char* base = re4_data_dir();
-+    if (!base || base[0] == '\0') {
-+        out[0] = '\0';
-+        return;
++    if (re4_randomizer_config_int("merchant", 0) == 0
++        || re4_randomizer_config_int("merchant_replace_stock", 0) == 0) {
++        return id;
 +    }
-+    snprintf(out, (size_t) n, "%s/randomizer/merchant-stock.txt", base);
-+}
-+
-+static int merchantStockMarkerMatchesSeed(void)
-+{
-+    char path[512];
-+    merchantStockMarkerPath(path, sizeof(path));
-+    if (path[0] == '\0') {
-+        return 0;
-+    }
-+    FILE* f = fopen(path, "rb");
-+    if (!f) {
-+        return 0;
-+    }
-+    unsigned int seed = 0;
-+    int got = fscanf(f, "%u", &seed);
-+    fclose(f);
-+    return got == 1 && seed == (unsigned int) re4_randomizer_config_seed();
-+}
-+
-+static void merchantStockMarkerWrite(void)
-+{
-+    char path[512];
-+    merchantStockMarkerPath(path, sizeof(path));
-+    if (path[0] == '\0') {
-+        return;
-+    }
-+    FILE* f = fopen(path, "wb");
-+    if (!f) {
-+        return;
-+    }
-+    fprintf(f, "%u\n", (unsigned int) re4_randomizer_config_seed());
-+    fclose(f);
-+}
-+
-+static void merchantRemapStock()
-+{
-+    if (g_stock_mapped != 0) {
-+        return;
-+    }
-+    if (re4_randomizer_config_int("merchant_replace_stock", 0) == 0) {
-+        return;
-+    }
-+    // Continuing a saved game: the stock in the save is already transformed.
-+    // A loaded first-play save also has game_cnt == 0. The actual load flag persists
-+    // after cGameSave::load restores the saved merchant array, so it must never remap it.
-+    if (SysFlagChk(pG, SYS_LOAD_GAME) && merchantStockMarkerMatchesSeed()) {
-+        g_stock_mapped = 1;
-+        return;
-+    }
-+    StockEntry* s = merchantData->stock.e;
-+    u16 want[STOCK_MAX];
-+    int n = 0;
-+    for (int i = 0; i < STOCK_MAX; i++) {
-+        if (s[i].id == 0xFFFF) {
-+            break;
-+        }
-+        want[i] = s[i].id;
-+        n++;
-+    }
-+    int changed = 0;
-+    for (int i = 0; i < n; i++) {
-+        int mapped = re4_randomizer_merchant_stock_map((int) want[i]);
-+        if (mapped > 0 && mapped <= 0x7FFF && mapped != (int) want[i]) {
-+            s[i].id = (u16) mapped;
-+            changed++;
-+        }
-+    }
-+    g_stock_mapped = 1;
-+    merchantStockMarkerWrite();
-+    if (changed > 0) {
-+        re4_log("randomizer: merchant stock replaced on %d shelves (seed=%u)", changed,
-+            (unsigned int) re4_randomizer_config_seed());
-+    }
++    int mapped = re4_randomizer_merchant_stock_map((int) id);
++    return mapped > 0 && mapped <= 0x7FFF ? (u16) mapped : id;
 +}
 +
 +static void stockDataAddOnce(MERCHANT_DATA* d, StockEntry* tbl)
@@ -145,6 +61,22 @@
 +            }
 +        }
 +    }
++}
++
++static void stockDataAddOnceMapped(MERCHANT_DATA* d, StockEntry* tbl)
++{
++    StockEntry mapped[STOCK_MAX + 1];
++    int n = 0;
++    for (; tbl->id != 0xFFFF && n < STOCK_MAX; tbl++) {
++        mapped[n] = *tbl;
++        mapped[n].id = merchantReplacementId(mapped[n].id);
++        n++;
++    }
++    mapped[n].id = 0xFFFF;
++    mapped[n].num = 0;
++    mapped[n].isNew = 0;
++    mapped[n].pad_5[0] = mapped[n].pad_5[1] = mapped[n].pad_5[2] = 0;
++    stockDataAddOnce(d, mapped);
 +}
 +
 +static void levelDataAddQuiet(MERCHANT_DATA* d, LevelEntry* tbl)
@@ -191,20 +123,20 @@
 +        re4_log("randomizer: merchant active (seed=%d full=%d early=%d)", curSeed, fullShop, earlyTune);
 +    }
 +    if (fullShop != 0) {
-+        stockDataAddOnce(merchantData, stock_r104);
-+        stockDataAddOnce(merchantData, stock_r102);
-+        stockDataAddOnce(merchantData, stock_r10d);
-+        stockDataAddOnce(merchantData, stock_r10f);
-+        stockDataAddOnce(merchantData, stock_r112);
-+        stockDataAddOnce(merchantData, stock_r10e_day);
-+        stockDataAddOnce(merchantData, stock_r10e_night);
-+        stockDataAddOnce(merchantData, stock_2st_first);
-+        stockDataAddOnce(merchantData, stock_r20f);
-+        stockDataAddOnce(merchantData, stock_r229);
-+        stockDataAddOnce(merchantData, stock_r301);
-+        stockDataAddOnce(merchantData, stock_r305);
-+        stockDataAddOnce(merchantData, stock_3st_general);
-+        stockDataAddOnce(merchantData, stock_ext_normal);
++        stockDataAddOnceMapped(merchantData, stock_r104);
++        stockDataAddOnceMapped(merchantData, stock_r102);
++        stockDataAddOnceMapped(merchantData, stock_r10d);
++        stockDataAddOnceMapped(merchantData, stock_r10f);
++        stockDataAddOnceMapped(merchantData, stock_r112);
++        stockDataAddOnceMapped(merchantData, stock_r10e_day);
++        stockDataAddOnceMapped(merchantData, stock_r10e_night);
++        stockDataAddOnceMapped(merchantData, stock_2st_first);
++        stockDataAddOnceMapped(merchantData, stock_r20f);
++        stockDataAddOnceMapped(merchantData, stock_r229);
++        stockDataAddOnceMapped(merchantData, stock_r301);
++        stockDataAddOnceMapped(merchantData, stock_r305);
++        stockDataAddOnceMapped(merchantData, stock_3st_general);
++        stockDataAddOnceMapped(merchantData, stock_ext_normal);
 +        levelDataAddQuiet(merchantData, level_first);
 +        levelDataAddQuiet(merchantData, level_styer);
 +        levelDataAddQuiet(merchantData, level_r10e_day);
@@ -226,7 +158,6 @@
 +        levelDataAddQuiet(merchantData, level_r31a);
 +        levelDataAddQuiet(merchantData, level_r31d);
 +        levelDataAddQuiet(merchantData, level_ext_normal);
-+        merchantRemapStock();
 +        return;
 +    }
 +    StockEntry randoStock[17];
@@ -292,15 +223,12 @@
 +        bonus[1].id = 0xFFFF;
 +        stockDataAddOnce(merchantData, bonus);
 +    }
-+    merchantRemapStock();
 +}
 +
  // Room entry: builds the merchant's stock for the current room. A cleared game only adds the unlock
  // extras (Handcannon, Chicago Typewriter). Otherwise each stage table is added the first time its
  // room is passed (RoomData.checkPassed).
- void MerchantRoomInit()
- {
-     /* PORT (patch 0187): the retail discs' merchant (prices, tune prices, stock rules) */
+@@ -1199,6 +1407,7 @@
      merchantReleaseData();
      if (re4_disc_retail()) {
          merchantRoomInitRetail();
@@ -308,7 +236,7 @@
          return;
      }
      if (pG->game_cnt != 0) {
-@@ -1211,6 +1470,7 @@
+@@ -1211,6 +1420,7 @@
              stockDataAdd(merchantData, stock_ext_tompson);
          }
          merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
@@ -316,15 +244,49 @@
          return;
      }
      merchantChar.setChar(0, 0, 0, 0, 0);
-@@ -1402,6 +1662,7 @@
+@@ -1402,6 +1612,7 @@
          merchant_stage2_full();
          merchant_stage3_full();
      }
 +    merchantApplyRandomizerConfig();
      merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
  }
- 
-@@ -2222,7 +2485,8 @@
+
+@@ -1477,7 +1688,11 @@
+     for (s = d->stock.e, i = 0; i < STOCK_MAX && s->id != 0xFFFF; i++, s++) {
+         s->isNew = 0;
+     }
++    // Map each vanilla table as it enters persistent stock. Saved shelves are never
++    // remapped, and later progression tables receive the same bijection as the first shop.
+     for (; tbl->id != 0xFFFF; tbl++) {
++        StockEntry incoming = *tbl;
++        incoming.id = merchantReplacementId(incoming.id);
+         int found;
+         int i;
+
+@@ -1487,8 +1702,8 @@
+             if (s->id == 0xFFFF) {
+                 break;
+             }
+-            if (s->id == tbl->id) {
+-                add_stock(s, tbl);
++            if (s->id == incoming.id) {
++                add_stock(s, &incoming);
+                 found = 1;
+                 break;
+             }
+@@ -1501,8 +1716,8 @@
+             added = 0;
+             for (i = 0; i < STOCK_MAX; i++, s++) {
+                 if (s->id == 0xFFFF) {
+-                    s->id = tbl->id;
+-                    add_stock(s, tbl);
++                    s->id = incoming.id;
++                    add_stock(s, &incoming);
+                     s->isNew = 1;
+                     added = 1;
+                     break;
+@@ -2222,7 +2437,8 @@
              }
          }
      }
@@ -332,9 +294,9 @@
 +    // The resale already follows this item's seeded purchase price; do not roll twice.
 +    return re4_randomizer_merchant_resale((int) ((f32) price * rate), (int)id, price);
  }
- 
+
  // Pieces per purchase of `id`.
-@@ -2400,7 +2665,11 @@
+@@ -2400,7 +2616,11 @@
              break;
          }
      }
@@ -345,5 +307,5 @@
 +    }
 +    return finalPrice;
  }
- 
+
  // levelupPrice for an inventory slot.

@@ -34,6 +34,7 @@ DoorOverride g_doors[kMaxDoors];
 int g_door_count = 0;
 int g_loaded = 0;
 long g_last_mtime = -1;
+long g_last_mtime_nsec = -1;
 long g_last_size = -1;
 
 void ensureLoaded(void)
@@ -56,10 +57,12 @@ void ensureLoaded(void)
         g_door_count = 0;
         g_loaded = 1;
         g_last_mtime = -1;
+        g_last_mtime_nsec = -1;
         g_last_size = -1;
         return;
     }
-    if (g_loaded && (long)st.st_mtime == g_last_mtime && (long)st.st_size == g_last_size) {
+    if (g_loaded && (long)st.st_mtime == g_last_mtime
+        && (long)st.st_mtim.tv_nsec == g_last_mtime_nsec && (long)st.st_size == g_last_size) {
         return;
     }
     FILE* f = fopen(path, "rb");
@@ -90,6 +93,7 @@ void ensureLoaded(void)
     }
     fclose(f);
     g_last_mtime = (long)st.st_mtime;
+    g_last_mtime_nsec = (long)st.st_mtim.tv_nsec;
     g_last_size = (long)st.st_size;
     g_loaded = 1;
     re4_log("randomizer: loaded %s (%d door overrides)", path, g_door_count);

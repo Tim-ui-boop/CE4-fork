@@ -184,7 +184,9 @@ final class TouchStyle {
         .setLook(CoreTouch.L, shoulderButton)
         .setLook(CoreTouch.R, shoulderButton)
         .setLook(CoreTouch.START, capsule(look()))
-        .setLook(CoreTouch.MENU, capsule(look()));
+        .setLook(CoreTouch.MENU, capsule(look()))
+        .setLook(CoreTouch.STRIKE, look().withLabel("HIT"))
+        .setLook(CoreTouch.GRAPPLE, look().withLabel("GRAB"));
   }
 
   /**

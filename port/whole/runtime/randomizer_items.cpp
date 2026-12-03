@@ -39,6 +39,7 @@ ItemOverride g_ovr[kMaxOverrides];
 int g_ovr_count = 0;
 int g_loaded = 0;
 long g_last_mtime = -1;
+long g_last_mtime_nsec = -1;
 long g_last_size = -1;
 
 struct SupplyPick {
@@ -123,10 +124,12 @@ void ensureLoaded(void)
         g_ovr_count = 0;
         g_loaded = 1;
         g_last_mtime = -1;
+        g_last_mtime_nsec = -1;
         g_last_size = -1;
         return;
     }
-    if (g_loaded && (long)st.st_mtime == g_last_mtime && (long)st.st_size == g_last_size) {
+    if (g_loaded && (long)st.st_mtime == g_last_mtime
+        && (long)st.st_mtim.tv_nsec == g_last_mtime_nsec && (long)st.st_size == g_last_size) {
         return;
     }
     FILE* f = fopen(path, "rb");
@@ -152,6 +155,7 @@ void ensureLoaded(void)
     }
     fclose(f);
     g_last_mtime = (long)st.st_mtime;
+    g_last_mtime_nsec = (long)st.st_mtim.tv_nsec;
     g_last_size = (long)st.st_size;
     g_loaded = 1;
     re4_log("randomizer: loaded %s (%d item/drop overrides)", path, g_ovr_count);
@@ -378,6 +382,8 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
     }
 }
 
+// 1 = create the generated item (including item id 0), -1 = deliberately no drop,
+// 0 = use vanilla RandomItemSet (feature off or an excluded enemy).
 extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
     unsigned short* out_id, unsigned short* out_num)
 {
@@ -399,11 +405,11 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
 
     // 2. Deterministic PC-style enemy drop chance (configurable %, default 65%).
     int pct = re4_randomizer_config_int("items_enemy_drop_pct", 65);
-    if (pct <= 0) return 0;
+    if (pct <= 0) return -1;
     unsigned long long seed = re4_randomizer_config_seed();
     unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 20)
                                ^ ((unsigned long long)(unsigned int)emset_no << 8) ^ 0xD20FULL);
-    if ((int)(h % 100ULL) >= pct) return 0;
+    if ((int)(h % 100ULL) >= pct) return -1;
     pickFromPools(mix64(h ^ 0x9A71ULL), true, out_id, out_num);
     return 1;
 }
