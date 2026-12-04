@@ -1,7 +1,7 @@
 # Manual character melee actions on the touch overlay
 
 Date: 2026-12-03; implementation verified offline 2026-12-04; phone-debug follow-up added 2026-12-04
-Status: target rules corrected after crash/disc review; diagnostic CI build and phone retest required
+Status: full shared-em10 enemy-family coverage corrected after second phone log; CI/phone retest required
 Baseline: all-modes audit fixes plus manual melee on `true-randomizer`
 
 ## Player behavior
@@ -45,27 +45,24 @@ Krauser's Knee, and `em10KneeDownAction` for the other native leg kicks. Their o
 and enemy-family dispatch selects only the current character's native behavior; no callback is
 used to substitute another character's move.
 
-The first version supports enemies handled by those existing Ganado routines. It does not promise
-melee attacks on bosses, objects, dogs, Novistadors, or unrelated enemy modules. Ashley and other
-states without a supported normal melee action refuse the request without changing player state.
+Manual melee supports all 16 modules of the shared em10 Ganado implementation, IDs `0x10` through
+`0x20` except Trader `0x18`. This includes villager, zealot/Garrador, military, JJ, Super Salvador,
+and oversized/elite model variants. Ordinary prompt-only type exclusions are deliberately relaxed
+for manual actions because their shared Strike/Suplex reaction data exists. Non-Ganado bosses,
+objects, dogs, Novistadors, and unrelated enemy modules remain out of scope. Ashley and states
+without a supported normal melee action refuse the request without changing player state.
 
 ## No-target whiffs versus grab-dependent actions
 
-For a non-grab move, a request with no eligible enemy starts the same current-character player
-routine with a null target. The native motion, sounds, effects, timing, and normal `PlWepHitCheck3`
-hit checks still run, so a target entering the strike can be hit normally. The routine is made
-null-safe: it uses the player's own archive, skips turning toward a missing target, and never reads
-through a null `pEmCatch`.
+Only **Ada, HUNK, and Wesker Grapples** may use a null-target whiff. The native leg-kick motion,
+sounds, effects, timing, and normal `PlWepHitCheck3` hit checks still run, so a target entering the
+strike can be hit normally. These routines use the player's own archive, skip turning toward a
+missing target, and never read through a null `pEmCatch`.
 
-The first version deliberately refuses no-target activation only for:
-
-- **HUNK's Strike/Neckbreaker**, which physically grabs a target.
-- **Leon's Grapple**, whose target-dependent native selection can be a Suplex. With no enemy the
-  button will not guess a grab or substitute a different move.
-
-Ada, Krauser, and Wesker can whiff both buttons; Leon, Ada, Krauser, and Wesker can whiff Strike.
-With a valid target, every character still uses their normal target-dependent action. The normal
-prompt paths and their stagger requirements are unchanged.
+Every Strike and Leon/Krauser Grapple requires a valid target. The Strike needs the enemy archive;
+Leon/Krauser Grapples use paired target reactions. With a valid target, every character still uses
+their normal target-dependent action. The normal prompt paths and their stagger requirements are
+unchanged.
 
 ## Targeting and safety
 
@@ -83,16 +80,18 @@ that passes shared checks derived from the normal prompt path:
   melee, catch, death, or incompatible weapon state;
 - grapple-specific requirements such as no existing damage action on that target.
 
-The normal prompt's stagger/kneeling state is **not** required for manual Strike or Grapple. This is
-the only deliberate relaxation. The callbacks still establish the proper enemy and player damage
-routines, camera flags, motion, sounds, scoring, and damage timing.
+The normal prompt's stagger/kneeling state is **not** required for manual Strike or Grapple. Its
+oversized/elite model-type exclusions are also lifted only for manual actions; all of these variants
+use the shared em10 reaction implementation and archives. Ordinary prompts keep both restrictions.
+The callbacks still establish the proper enemy and player damage routines, camera flags, motion,
+sounds, scoring, and damage timing.
 
 Only one pending request can execute. The request is consumed even if no target is eligible, so an
 old tap cannot trigger unexpectedly later. Requests arriving while enemy updates are stopped by a
 cutscene/event are also consumed and refused without a whiff. Holding the button does not queue
 repeated attacks.
-Other prompts and QTEs keep their vanilla behavior. A non-grab request with no target executes a
-whiff instead of being dropped; a grab-dependent request with no valid target does nothing.
+Other prompts and QTEs keep their vanilla behavior. Ada/HUNK/Wesker Grapple can execute a whiff
+with no target; target-dependent actions refuse instead.
 
 ## Android and native flow
 
@@ -189,6 +188,21 @@ The captured audio history shows 7 underruns in 30,000 blocks and increasing com
 activity, but no DSP over-budget blocks and no proof of a melee-specific cause. No mixer/compressor
 change is made from that evidence alone. The next log should be compared against the timestamped
 `melee:` events before attributing audio problems to this feature.
+
+## Second phone-log follow-up — 2026-12-04
+
+The first diagnostic phone test still showed mostly `target=0`. Its spawn log explained why: many
+enemies were `0x1b`, while the manual selector had incorrectly accepted only `0x10..0x17`. The
+selector and manager fallback now cover the complete shared-em10 family (`0x10..0x20` except
+Trader `0x18`). Regression cases prove `0x1b` and `0x20` are accepted and Trader/boss IDs remain
+rejected.
+
+The same test also covered the ordinary prompt's oversized types `10`, `13`, `2`, and `0x16`.
+Their archives contain the shared Strike/Suplex reaction data, and the project owner explicitly
+requested Ganado elite coverage. Manual-only checks now accept these variants through the same
+native callbacks without changing ordinary QTE prompts. Selected-target logs include enemy ID and
+model type so any remaining range/facing/collision refusal can be distinguished from family
+filtering.
 
 ## Phone acceptance test
 

@@ -472,7 +472,7 @@
  #include "read.h"
  #include "shape.h"
 
-@@ -221,10 +225,31 @@
+@@ -221,10 +225,32 @@
  {
      dieCheck();
      RouteCk();
@@ -494,7 +494,8 @@
 +    // With Ganados present, em10's targeting path consumes it instead.
 +    bool ganadoPresent = false;
 +    for (cEm* em = getActiveWork(); em; em = getNext(em)) {
-+        if (em->isAlive() && em->id >= 0x10 && em->id <= 0x17) {
++        // All 16 shared-em10 Ganado modules: em10..em20, except Trader em18.
++        if (em->isAlive() && em->id >= 0x10 && em->id <= 0x20 && em->id != 0x18) {
 +            ganadoPresent = true;
 +            break;
 +        }
@@ -586,7 +587,7 @@
              em->dmg.set(0, 0x1E);
              pPL->dmg.set(0, 0x1E);
              if (pSUB && !pSUB->dmg.isDamage()) {
-@@ -27523,3 +27527,119 @@
+@@ -27523,3 +27527,123 @@
  // The original em10.cpp object has an 8-aligned .data (the split object's sh_addralign); the size is already
  // a multiple of 8, so this only raises the section alignment (the REL places .data at +0x460D0, not +0x460CC).
  asm(".section .data\n\t.balign 8\n\t.text");
@@ -613,7 +614,8 @@
 +        break;
 +    }
 +    if (fabsf(Muku(&pPL->pos, &em->pos, pPL->ang.y, 3.1415927f)) > 1.0471976f) return 0;
-+    if (em->type == 10 || em->type == 13 || em->type == 2 || em->type == 0x16) return 0;
++    // Manual melee deliberately includes oversized/elite em10 variants too. Their shared
++    // reaction archives exist; only the ordinary prompt excludes them for game balance.
 +    if (fabsf(em->pos.y - pPL->pos.y) > 700.0f) return 0;
 +    EM10_KICK_LINE(a, b, em);
 +    if (SatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) return 0;
@@ -632,7 +634,8 @@
 +    if (!em10ManualTargetState(em)) return 0;
 +    if (em->l_pl > 1000000.0f) return 0;
 +    if (fabsf(Muku(&pPL->pos, &em->pos, pPL->ang.y, 3.1415927f)) > 1.0471976f) return 0;
-+    if (em->type == 10 || em->type == 13 || em->type == 2 || em->type == 0x16) return 0;
++    // Manual melee deliberately includes oversized/elite em10 variants too. Their shared
++    // reaction archives exist; only the ordinary prompt excludes them for game balance.
 +    if (pG->pl_type != 4 && w->Ganado == 0) return 0;
 +    if (fabsf(em->pos.y - pPL->pos.y) > 700.0f) return 0;
 +    a = em->pos;
@@ -667,7 +670,8 @@
 +{
 +    cEm10* best = 0;
 +    for (cEm* em = EmMgr.getActiveWork(); em; em = EmMgr.getNext(em)) {
-+        if (em->id < 0x10 || em->id > 0x17) continue;
++        // All 16 shared-em10 Ganado modules: em10..em20, except Trader em18.
++        if (em->id < 0x10 || em->id > 0x20 || em->id == 0x18) continue;
 +        cEm10* candidate = (cEm10*) em;
 +        if (!em10ManualTargetValid(kind, candidate)) continue;
 +        if (!best || candidate->l_pl < best->l_pl) best = candidate;
@@ -684,8 +688,9 @@
 +            pPL ? pPL->hp : -1);
 +    if (!plManualMeleeReady(kind)) return;
 +    cEm10* target = em10ManualTarget(kind);
-+    re4_log("melee: request char=%d kind=%d routine=%d/%d target=%d dist2=%.0f arc=%p",
++    re4_log("melee: request char=%d kind=%d routine=%d/%d target=%d id=%02x type=%d dist2=%.0f arc=%p",
 +            pG->pl_type, kind, pPL->r_no_0, pPL->r_no_1, target != 0,
++            target ? target->id : 0, target ? target->type : -1,
 +            target ? target->l_pl : -1.0f, target ? (void*) target->subArc : 0);
 +    if (!target) {
 +        plManualMelee(kind, 0);
