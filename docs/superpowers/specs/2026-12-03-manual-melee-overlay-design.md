@@ -1,7 +1,7 @@
 # Manual character melee actions on the touch overlay
 
-Date: 2026-12-03; implementation verified offline 2026-12-04
-Status: implemented; focused offline checks passed, full Android CI and phone playtest pending
+Date: 2026-12-03; implementation verified offline 2026-12-04; phone-debug follow-up added 2026-12-04
+Status: target rules corrected after crash/disc review; diagnostic CI build and phone retest required
 Baseline: all-modes audit fixes plus manual melee on `true-randomizer`
 
 ## Player behavior
@@ -31,10 +31,11 @@ QTE/action button, and Krauser's charged mutated-arm button remain unchanged.
 
 A tap is a one-shot request, not an auto-repeat. With a valid supported Ganado nearby, the game
 selects the closest candidate and starts the real native action without requiring a stagger first.
-Most moves can also be used with no target and visibly miss (a whiff), with their native motion and
-hit checks intact. The initial target-required exceptions are **HUNK's Neckbreaker** and **Leon's
-Grapple**, because that category includes his physically grabbing Suplex. No dummy enemy is created
-and no other character's animation is substituted.
+The USA disc review disproved the earlier assumption that most moves could whiff: **every Strike
+requires a target**, because its motion belongs to the enemy melee archive, not the ordinary player
+archive. **Leon and Krauser Grapples also require a target** for their paired reactions. Only
+**Ada, HUNK, and Wesker Grapples** may safely whiff with player motion `0x25`. No dummy enemy is
+created and no other character's animation is substituted.
 
 ## Supported characters and enemies
 
@@ -123,8 +124,9 @@ Keep the work separate from the completed randomizer audit fixes:
   release, reset, menu, and touch-hide do not emit GameCube buttons or duplicate requests.
 - Native targeting tests with a small manager fixture: nearest valid target wins; dead, behind,
   blocked, too-far, unsupported, and already-engaged targets are rejected; one tap executes once.
-  No-target non-grab requests use the correct player's own motion and null-safe hit checks, while
-  HUNK's Neckbreaker and Leon's Grapple refuse without modifying player state.
+  No-target requests use a native motion only when the current player's own archive actually
+  contains it. Every Strike, Leon's Grapple, and Krauser's Grapple refuse safely without a target;
+  Ada/HUNK/Wesker Grapples retain their own motion and null-safe hit checks.
 - Character dispatch tests: each supported `pl_type` reaches only its real native head/leg action;
   HUNK's Neckbreaker cannot leak to Wesker or anyone else, Wesker uses Shotei/Axe Kick, and
   Krauser's charged arm path is not called.
@@ -163,15 +165,39 @@ left to GitHub Actions rather than installing local CMake/Ninja tooling. Full AR
 builds, the complete Android host suite, APK assembly, and real-phone animation/camera/damage/
 targeting behavior remain unproven until those CI and phone checks finish.
 
+## Phone-debug follow-up — 2026-12-04
+
+The first phone build exposed a native SIGSEGV in `plMeleeKneeKick -> MotionMove ->
+cParts::move` when Krauser used Grapple without an enemy. The native Knee action is a paired
+enemy grab/reaction, so it now refuses without a valid target instead of starting with null motion.
+The user also reported that Leon's actions did nothing with and without enemies; the old build had
+no request-path logs, so that specific failure is **not claimed fixed**.
+
+The USA GameCube disc archives (`G4BE08`, read with the project's bounded reader) established the
+actual motion-table boundary. `pl00.drs`, `pl0b.drs`, `pl06.drs`, `pl0a.drs`, and `pl0d.drs` have
+133, 125, 133, 146, and 133 entries respectively; all end before `0x29D` and `0x2B4`. Their `0x25`
+leg-kick entries exist. The enemy `em12.drs` archive contains the Strike motions. Therefore the
+unsafe player-archive fallback was removed for every Strike, rather than substituting another
+motion or accepting an out-of-table pointer.
+
+The diagnostic build logs one `melee:` line for each tap, readiness/target-required refusal,
+selected target/callback, and shared motion's archive/data pointer. This distinguishes an ignored
+request, rejected targeting, native callback dispatch, and invalid motion data on the next phone
+test. Targeted native action logic is otherwise unchanged.
+
+The captured audio history shows 7 underruns in 30,000 blocks and increasing compressor/clipping
+activity, but no DSP over-budget blocks and no proof of a melee-specific cause. No mixer/compressor
+change is made from that evidence alone. The next log should be compared against the timestamped
+`melee:` events before attributing audio problems to this feature.
+
 ## Phone acceptance test
 
-Add both buttons in the overlay editor. For Leon, Krauser, and Wesker, approach a normal unstaggered
-Ganado and tap Strike and Grapple separately. Also test each button with no enemy nearby: non-grab
-moves must whiff safely with the current character's own animation, while HUNK's Neckbreaker and
-Leon's Grapple must refuse. Verify the appropriate real animation, camera, enemy reaction, sound,
-and damage; verify the nearest target is selected; verify walls, dead targets, cutscenes, and
-already-running actions refuse cleanly. Confirm knife, normal QTE/action, and Krauser's charged arm
-controls are unchanged.
+Add both buttons in the overlay editor. Test every character with a valid nearby Ganado and again
+with no enemy. Every Strike plus Leon/Krauser Grapple must refuse safely when no target is valid;
+Ada/HUNK/Wesker Grapple must use their own leg-kick motion. With a target, verify the real
+animation, camera, enemy reaction, sound, and damage, nearest-target selection, and clean rejection
+for walls, dead targets, cutscenes, and already-running actions. Preserve the `melee:` logcat lines
+from these tests. Confirm knife, normal QTE/action, and Krauser's charged arm controls are unchanged.
 
 ## Out of scope
 

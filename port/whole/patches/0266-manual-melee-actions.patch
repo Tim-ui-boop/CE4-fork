@@ -19,7 +19,7 @@
  void EndSubDamage();
 --- a/src/game/pl_sub.cpp
 +++ b/src/game/pl_sub.cpp
-@@ -19,6 +19,9 @@
+@@ -19,8 +19,13 @@
  #include "act_btn.h"
  #include "rnd.h"
  #include "math_sub.h"
@@ -28,8 +28,12 @@
 +#include "game.h"
  #include <string.h>
  #include "read.h"
++
++extern "C" void re4_log(const char* fmt, ...);
 
-@@ -266,6 +269,397 @@
+
+ // Stores through references: scalar MEMs, so pG is reloaded after each of them (the original
+@@ -266,6 +271,418 @@
      pl->r_no_3 = 0;
  }
 
@@ -55,6 +59,7 @@
 +    pl->subArc = em ? em->subArc : pG->pPlayer;
 +    pl->dmg.set(0, 0x1E);
 +    StaFlagOn(pG, STA_PL_EM_ACTION);
++    if (pl->r_no_2 == 0) re4_log("melee: motion plMeleeKick char=%d target=%d arc=%p data=%p", pG->pl_type, pl->pEmCatch != 0, (void*) pl->subArc, (pl->r_no_3 ? PL_ARC_PTR(pG->pPlayer, 0x25) : PL_ARC_PTR(pl->subArc, 0x29D)));
 +    switch (pl->r_no_2) {
 +    case 0:
 +        if (pl->r_no_3) {
@@ -150,6 +155,7 @@
 +    pl->subArc = em ? em->subArc : pG->pPlayer;
 +    pl->dmg.set(0, 0x1E);
 +    StaFlagOn(pG, STA_PL_EM_ACTION);
++    if (pl->r_no_2 == 0) re4_log("melee: motion plMeleeKick2 char=%d target=%d arc=%p data=%p", pG->pl_type, pl->pEmCatch != 0, (void*) pl->subArc, PL_ARC_PTR(pl->subArc, 0x29D));
 +    switch (pl->r_no_2) {
 +    case 0:
 +        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x29D), PL_ARC_PTR(pl->subArc, 0x29E), 6, 1, 0);
@@ -231,6 +237,7 @@
 +    pl->subArc = em ? em->subArc : pG->pPlayer;
 +    pl->dmg.set(0, 0x1E);
 +    StaFlagOn(pG, STA_PL_EM_ACTION);
++    if (pl->r_no_2 == 0) re4_log("melee: motion plMeleeKneeKick char=%d target=%d arc=%p data=%p", pG->pl_type, pl->pEmCatch != 0, (void*) pl->subArc, PL_ARC_PTR(pl->subArc, 0x2B4));
 +    switch (pl->r_no_2) {
 +    case 0:
 +        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x2B4), 0, 0, 1, 0);
@@ -267,6 +274,7 @@
 +    pl->subArc = em ? em->subArc : pG->pPlayer;
 +    pl->dmg.set(0, 0x1E);
 +    StaFlagOn(pG, STA_PL_EM_ACTION);
++    if (pl->r_no_2 == 0) re4_log("melee: motion plMeleeShowtay char=%d target=%d arc=%p data=%p", pG->pl_type, pl->pEmCatch != 0, (void*) pl->subArc, PL_ARC_PTR(pl->subArc, 0x2B4));
 +    switch (pl->r_no_2) {
 +    case 0:
 +        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x2B4), 0, 3, 1, 0);
@@ -335,6 +343,7 @@
 +    pl->subArc = em ? em->subArc : pG->pPlayer;
 +    pl->dmg.set(0, 0x1E);
 +    StaFlagOn(pG, STA_PL_EM_ACTION);
++    if (pl->r_no_2 == 0) re4_log("melee: motion plMeleeFS char=%d target=%d arc=%p data=%p", pG->pl_type, pl->pEmCatch != 0, (void*) pl->subArc, PL_ARC_PTR(pl->subArc, 0xD6));
 +    switch (pl->r_no_2) {
 +    case 0:
 +        MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0xD6), 0, 0, 1, 0);
@@ -364,17 +373,30 @@
 +int plManualMeleeReady(int kind)
 +{
 +    cPlayer* pl = pPL;
-+    if (!pl || pG->pl_type == 1 || pl->hp <= 0 || pl->r_no_0 != 0 || !pl->actCheck()) return 0;
-+    if (SpfFlagChk(pG, SPF_ACTBTN) || StaFlagChk(pG, STA_PL_CATCHED)
-+        || StaFlagChk(pG, STA_DIEDEMO)) return 0;
-+    return kind == 1 || kind == 2;
++    if (!pl) {
++        re4_log("melee: refuse kind=%d: no player", kind);
++        return 0;
++    }
++    int act = pl->actCheck();
++    int spf = SpfFlagChk(pG, SPF_ACTBTN);
++    int caught = StaFlagChk(pG, STA_PL_CATCHED);
++    int died = StaFlagChk(pG, STA_DIEDEMO);
++    int ready = pG->pl_type != 1 && pl->hp > 0 && pl->r_no_0 == 0 && act && !spf && !caught && !died;
++    ready = ready && (kind == 1 || kind == 2);
++    if (!ready) {
++        re4_log("melee: refuse char=%d kind=%d hp=%d routine=%d/%d act=%d flags=%d/%d/%d",
++                pG->pl_type, kind, pl->hp, pl->r_no_0, pl->r_no_1, act, spf, caught, died);
++    }
++    return ready;
 +}
 +
 +static int plManualTargetRequired(int kind)
 +{
-+    if (pG->pl_type == 3 && kind == 1) return 1;  // HUNK: physical Neckbreaker grab
-+    if (pG->pl_type == 0 && kind == 2) return 1;  // Leon: category includes Suplex
-+    return 0;
++    // USA disc proof: pl00/pl0b/pl06/pl0a/pl0d all end before 0x29D and 0x2B4.
++    // Every Strike needs the enemy archive, not the player's ordinary archive.
++    if (kind == 1) return 1;
++    // Leon's Grapple and Krauser's Knee use paired target-driven enemy reactions.
++    return kind == 2 && (pG->pl_type == 0 || pG->pl_type == 4);
 +}
 +
 +int plManualMelee(int kind, cEm* target)
@@ -382,7 +404,10 @@
 +    cPlayer* pl = pPL;
 +    if (!plManualMeleeReady(kind)) return 0;
 +    if (target && target->hp <= 0) return 0;
-+    if (!target && plManualTargetRequired(kind)) return 0;
++    if (!target && plManualTargetRequired(kind)) {
++        re4_log("melee: target required char=%d kind=%d", pG->pl_type, kind);
++        return 0;
++    }
 +
 +    if (kind == 1) {
 +        switch (pG->pl_type) {
@@ -437,16 +462,17 @@
  #include "emobj.h"
  #include "emdoor.h"
  #include "emwep.h"
-@@ -28,6 +29,8 @@
+@@ -28,6 +29,9 @@
  #include "at_mod.h"
  #include "route_ck.h"
  #include "em_sub.h"
 +
 +extern "C" int re4_melee_take(void);
++extern "C" void re4_log(const char* fmt, ...);
  #include "read.h"
  #include "shape.h"
 
-@@ -221,10 +224,30 @@
+@@ -221,10 +225,31 @@
  {
      dieCheck();
      RouteCk();
@@ -460,7 +486,8 @@
 +    // Never leave a tap pending while cutscenes or events stop enemy updates.
 +    // Refuse it without starting a whiff; it must not fire after the event.
 +    if (emStopped) {
-+        re4_melee_take();
++        int kind = re4_melee_take();
++        if (kind) re4_log("melee: refused while enemies are stopped kind=%d", kind);
 +        return;
 +    }
 +    // A whiff must work in a room with no Ganado module to consume the overlay request.
@@ -559,7 +586,7 @@
              em->dmg.set(0, 0x1E);
              pPL->dmg.set(0, 0x1E);
              if (pSUB && !pSUB->dmg.isDamage()) {
-@@ -27523,3 +27527,107 @@
+@@ -27523,3 +27527,119 @@
  // The original em10.cpp object has an 8-aligned .data (the split object's sh_addralign); the size is already
  // a multiple of 8, so this only raises the section alignment (the REL places .data at +0x460D0, not +0x460CC).
  asm(".section .data\n\t.balign 8\n\t.text");
@@ -651,19 +678,31 @@
 +static void em10ManualMeleeRequest()
 +{
 +    int kind = re4_melee_take();
-+    if (!kind || !plManualMeleeReady(kind)) return;
++    if (!kind) return;
++    re4_log("melee: tap char=%d kind=%d routine=%d/%d hp=%d",
++            pG ? pG->pl_type : -1, kind, pPL ? pPL->r_no_0 : -1, pPL ? pPL->r_no_1 : -1,
++            pPL ? pPL->hp : -1);
++    if (!plManualMeleeReady(kind)) return;
 +    cEm10* target = em10ManualTarget(kind);
++    re4_log("melee: request char=%d kind=%d routine=%d/%d target=%d dist2=%.0f arc=%p",
++            pG->pl_type, kind, pPL->r_no_0, pPL->r_no_1, target != 0,
++            target ? target->l_pl : -1.0f, target ? (void*) target->subArc : 0);
 +    if (!target) {
 +        plManualMelee(kind, 0);
 +        return;
 +    }
 +    if (kind == 1) {
 +        em10KickAction(target);
++        re4_log("melee: callback em10KickAction char=%d", pG->pl_type);
 +    } else if (em10ManualUsesFS(kind, target)) {
 +        em10FSAction(target);
++        re4_log("melee: callback em10FSAction char=%d", pG->pl_type);
 +    } else {
 +        em10KneeDownAction(target);
++        re4_log("melee: callback em10KneeDownAction char=%d variant=%d", pG->pl_type, pPL->r_no_3);
 +    }
++    re4_log("melee: after callback player=%d/%d enemy=%d/%d dmg=%d",
++            pPL->r_no_0, pPL->r_no_1, target->r_no_0, target->r_no_1, target->dmg.isDamage());
 +}
 +// End manual melee targeting.
 +
