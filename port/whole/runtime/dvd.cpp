@@ -571,7 +571,7 @@ s32 readFile(DVDFileInfo* fi, void* dst, s32 length, s32 offset)
                     }
                 }
                 fclose(f);
-                if (pG != 0 && pG->em_list_no >= 0) {
+                if (pG != 0 && pG->em_list_no >= 0 && pG->em_list_no <= 7) {
                     silent = re4_randomizer_enemy_sound_decision(
                         mod, pG->em_list_no, pG->room_id, silent) != 0;
                 }

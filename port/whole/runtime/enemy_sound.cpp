@@ -98,10 +98,14 @@ bool moduleName(const std::string& value)
 
 bool loadPlan(SoundPlan& plan)
 {
+    if (!re4_randomizer_enemy_active()) return false;
     std::string active, text;
     if (!readText("active", active) || !readText("sound-plan.txt", text)) return false;
     active = trim(active);
     if (active.empty()) return false;
+    for (char c : active) {
+        if (!isdigit((unsigned char) c)) return false;
+    }
 
     bool version = false, seed = false;
     std::istringstream input(text);
@@ -177,7 +181,7 @@ void noteRejected(int list, int room, int bank, bool mram, bool aram)
 extern "C" int re4_randomizer_enemy_sound_decision(const char* module, int list, int room,
     int globalMute)
 {
-    if (!module) return globalMute != 0;
+    if (!module || list < 0 || list > 7) return globalMute != 0;
     SoundPlan plan;
     if (!loadPlan(plan)) return globalMute != 0;
     for (const SoundRow& row : plan.rows) {
