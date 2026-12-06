@@ -125,23 +125,22 @@ Evidence from the failing run, immediately before the crash:
 - sound blocks registered: blk8 ID 0x26 (em26, forced event module), blk9 ID 0x15 (em15,
   forced event module), blk10 ID 0x11 (em1b, the castle bank). The Verdugo bank had **not** loaded
   yet — the two Verdugos are dormant rows.
-- total enemy bank bytes: em15 `0x1995e0` + em26 `0x1a800` + em1b `0x1f7ec0` +
-  em2c `0x111d00` = `0x4bd9a0`, starting at ARAM `0x1F4100` → `0x6B1AA0` if all four ever load,
-  still below `0x700000`. The three banks that had loaded at crash time ended at `0x59FDA0`,
-  leaving about 1.4 MB free. The music/stream area starts at `0x700000`.
 - no `Snd_seq_work is full.` line (there are 8 sequence works, `SND_SEQ_MAX`, `snd_drv.h:20`).
 - no `SndCall : blk ... Illegal SE No.` line.
 
-So the fault was **a bad instrument/region pointer inside the sound data**, reached when the
-castle enemies actually played their voices — not an out-of-memory condition and not a sequence
-work shortage. Killing the music would free the stream area and BGM sequence works, but the log
-shows neither was exhausted, so it would not repair that pointer. The reliable fix remains the
-same DRS empty-bank slot used for r100, applied to em1b, em2c and em26. The enemies are silent;
-music and all other sound stay on.
+The original arithmetic counted only those enemy sample banks and concluded that about 1.4 MB was
+free. A 2026-12-06 audit showed that this was incomplete: it omitted the room, footstep, music, and
+MRAM allocations. Including those banks and the three enemy banks already loaded gives MRAM
+`0x118E0`, exceeding the `0x10000` region by `0x18E0`; all four planned banks bring it to
+`0x12F60`. The complete ARAM accounting also exceeds its available region. This is strong evidence
+for budget-related corruption, rather than proof of an inherently bad em1b instrument table.
 
-An open experiment: mute only the room BGM with the bank still loaded and see whether the fault
-moves. That would tell us whether the bad pointer is in BGM interaction or purely in em1b's own
-DLS/SIT data; it is a diagnosis, not a proposed fix.
+The proven default remains the DRS empty-bank slot, so introduced enemies are silent and vanilla
+music/sounds stay on. The later **Experimental: Priority Enemy Sounds** option is deliberately
+opt-in: it enables at most two new unique banks per enemy-list/room in boss > elite > basic order,
+checks both offline budgets, and checks the live allocations in patch 0266 before either bank part
+loads. It is a phone-test candidate, not a claim that every randomized bank is safe. See
+`docs/superpowers/specs/2026-12-06-experimental-enemy-sound-priority.md`.
 
 ## 6. Verification and files
 

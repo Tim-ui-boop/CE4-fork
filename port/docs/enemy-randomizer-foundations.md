@@ -72,10 +72,39 @@ the appended sound bank; **type `0xFFFFFFFE`, size 0, offset = file size** means
 0x20) when the launcher's marker is present. The enemy still spawns, silently. Music and all
 other sound stay on.
 
-**Answer to the music hypothesis:** muting the music would not have fixed r101. The three banks
-loaded at crash ended at `0x59FDA0`, about 1.4 MB below `0x700000`; all four would end at
-`0x6B1AA0`, still below it. Logcat showed no `Snd_seq_work is full.` and no illegal-SE messages.
-The fault was a bad instrument/region pointer in the bank's own data, not a capacity problem.
+**Initial interpretation (superseded):** the three enemy banks considered on their own appeared to
+leave about 1.4 MB below `0x700000`, and logcat showed no `Snd_seq_work is full.` or illegal-SE
+messages. That arithmetic did not include the other resident banks or MRAM, so it could not rule
+out a capacity problem. The complete audit below replaces the old conclusion.
+
+### 3.3 Complete budget audit (2026-12-06) — the earlier space conclusion was incomplete
+
+The r101 calculation above counted only some enemy sample banks. It omitted the room and footstep
+banks, the resident/default music bank, and the separate `0x10000`-byte MRAM sound area. The later
+disc audit counts the aligned MRAM and ARAM parts of all of them. MRAM has a fixed 64 KiB region;
+the comparable ARAM total is measured against `0x700000 - 0x1F4100 = 0x50BF00` after including the
+default music sample part.
+
+| case | complete MRAM | limit | complete ARAM | limit |
+| --- | ---: | ---: | ---: | ---: |
+| r100 vanilla | `0xB100` | `0x10000` | fits | `0x50BF00` |
+| r100 with both introduced `em1d` + `em36` | `0x116A0` | `0x10000` | `0x640705` | `0x50BF00` |
+| r101 vanilla | `0xCB80` | `0x10000` | fits | `0x50BF00` |
+| r101 with all four recorded randomized banks | `0x12F60` | `0x10000` | `0x6DA52B` | `0x50BF00` |
+| r111 vanilla | `0x9A40` | `0x10000` | fits | `0x50BF00` |
+| r111 with only introduced `em1b` + `em36` | `0xBF80` | `0x10000` | `0x52EC10` | `0x50BF00` |
+
+Thus r101 and r111 did **not** have complete sound-memory space to spare. This is strong evidence
+for budget-related corruption; it is not a claim that offline arithmetic alone proves every synth
+crash. The r100/r101/r111 sample references checked in the raw banks were valid.
+
+**Experimental priority enemy sounds** now has an opt-in, default-off planner: bosses, then elites,
+then basic Ganados, at most two new unique bank ids per enemy-list/room state. Shared-bank aliases
+count once, vanilla/forced banks are not muted, and every candidate must fit both offline budgets.
+A native guard in patch `0266-experimental-enemy-sounds.patch` checks the live allocation pointers
+before either part loads. Invalid or missing plans use the original global mute. This still needs
+real-phone verification; it is not a general all-sounds fix. See
+`docs/superpowers/specs/2026-12-06-experimental-enemy-sound-priority.md`.
 
 ## 4. Changing an enemy — three independent knobs
 

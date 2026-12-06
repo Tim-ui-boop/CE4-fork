@@ -1,7 +1,7 @@
 # Experimental priority enemy sounds
 
 Date: 2026-12-06
-Status: proposed; awaiting owner approval before implementation
+Status: implemented; offline verification passed, CI and phone testing pending
 
 ## Purpose
 
@@ -135,3 +135,11 @@ budget check is not a claim that gameplay or every sound is proven.
 - No increase of the four enemy module slots or two heavy-model limits.
 - No change to enemy selection or room scripting to accommodate sound.
 - No guarantee that all randomized enemies can be audible in every room.
+
+## Implementation record
+
+Commits `0b674d83`, `86d02d16`, and `93eaaad2` implement the planner, settings/sidecars, and native
+guard. The full 13-check randomizer suite passed, as did the real-ISO sound planner, OFF hash
+baseline, native parser/budget tests, multi-seed enemy deals, script-spawn and module guards,
+`whole_prepare.py`, and path-case validation. Logs are in `.harness/current-audit-logs/` under the
+`enemy-sound-` prefix. Android ARM32/ARM64 CI and owner phone testing remain unverified here.

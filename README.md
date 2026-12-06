@@ -30,6 +30,9 @@ seed.
 - **Enemies and encounter rules.** Randomize enemy selections and ratios, health, stage scaling,
   and optional safe-event rules. Weapon, appearance, helmet, shield, and Plaga-related options have
   engine-specific limits; read their in-app descriptions rather than assuming full PC behavior.
+- **Experimental priority enemy sounds.** Off by default. Enable bosses, then elites, then basic
+  Ganados, up to two new unique sound banks per enemy-list/room when both memory budgets allow it.
+  Vanilla audio stays, other introduced enemies remain muted, and real-phone testing is still needed.
 - **Merchant.** Randomize stock and category prices, upgrades, and the chance of finding an extra
   weapon or case at newly reached merchants. Shop schedules and prices are generated consistently
   for a seed instead of being rerolled whenever a shop is opened.
