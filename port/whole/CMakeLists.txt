@@ -219,6 +219,7 @@ add_library(re4_platform_obj OBJECT
     runtime/dolphin_os.cpp
     runtime/dvd.cpp
     runtime/enemy_sidecar.cpp
+    runtime/enemy_sound.cpp
     runtime/randomizer_config.cpp
     runtime/randomizer_items.cpp
     runtime/randomizer_doors.cpp

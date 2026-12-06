@@ -19,6 +19,12 @@ void re4_stub_hit(const char* const* names, unsigned char* seen, int index);
 int re4_stub_count(void);
 /* True while the launcher's dealt enemy lists are active (enemy_sidecar.cpp). */
 int re4_randomizer_enemy_active(void);
+/* Experimental enemy-list/room sound plan and its final allocation guard (enemy_sound.cpp). */
+int re4_randomizer_enemy_sound_decision(const char* module, int list, int room, int globalMute);
+int re4_randomizer_enemy_sound_fits(int list, int room, int bank,
+    unsigned long long mramNext, unsigned long long mramLimit,
+    unsigned int aramNext, unsigned int aramLimit,
+    unsigned int mramSize, unsigned int aramSize);
 /* Shared True Randomizer config (<data>/randomizer/config.txt, runtime/randomizer_config.cpp). */
 void re4_randomizer_config_reload(void);
 int re4_randomizer_config_int(const char* key, int fallback);

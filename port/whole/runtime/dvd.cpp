@@ -23,6 +23,7 @@
 // only after starting it. At the start the queue does not wait a frame
 // between its steps (patch 0085, re4_dvd_boot_fast below).
 #include "re4_runtime.h"
+#include "global.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -570,6 +571,10 @@ s32 readFile(DVDFileInfo* fi, void* dst, s32 length, s32 offset)
                     }
                 }
                 fclose(f);
+                if (pG != 0 && pG->em_list_no >= 0) {
+                    silent = re4_randomizer_enemy_sound_decision(
+                        mod, pG->em_list_no, pG->room_id, silent) != 0;
+                }
                 if (silent) {
                     unsigned char* b = (unsigned char*) dst;
                     u32 size = fileSize > 0 ? (u32) fileSize : fi->length;
