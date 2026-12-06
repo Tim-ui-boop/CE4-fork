@@ -62,10 +62,11 @@ castle bank covers both zealots and Garrador, while Verdugo consumes a second, s
 Unselected introduced enemies remain silent; their spawns, HP, models, scripts, and drops do not
 change.
 
-The launcher writes a staged, validated per-room plan naming each introduced module as `allow` or
-`mute`. A module allowed in one room must not become audible in another room merely because the
-same `emXX.drs` file is reused there. With the experiment off, generation and native behavior stay
-on the existing global-mute path.
+The launcher writes a staged, validated plan keyed by **enemy list and room**, naming each
+introduced module as `allow` or `mute`. Duplicate rooms in different story-state enemy lists keep
+independent decisions. A module allowed in one list/room must not become audible in another merely
+because the same `emXX.drs` file is reused there. With the experiment off, generation and native
+behavior stay on the existing global-mute path.
 
 ### 2. Offline budget estimates
 
@@ -113,7 +114,7 @@ Add focused regressions and run them before any push:
 - at most two new unique bank ids are selected per room, with boss > elite > basic priority;
 - shared-bank enemies are all enabled without consuming another slot;
 - vanilla/forced banks remain audible and are not charged an introduced slot;
-- enabling a module in one room does not enable it in another;
+- enabling a module in one enemy-list/room state does not enable it in another;
 - both offline budgets are enforced using real Disc 1 fixtures, including the recorded r100/r101/
   r111 examples;
 - the native guard accepts a bank that fits and rejects MRAM-only, ARAM-only, and combined

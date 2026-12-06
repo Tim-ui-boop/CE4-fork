@@ -5,10 +5,10 @@ banks per room in boss > elite > basic order, only while both offline estimates 
 runtime budget allow them.
 
 **Architecture:** a package-private Java planner reads the imported disc's real DRS/DAS/BGM records
-and writes a per-room allow/mute plan. The native file reader uses that plan instead of the global
-mute only when the plan is valid and belongs to the active seed. A reviewed game-loader patch makes
-a final allocation-pointer check before loading an allowed bank. Spawns and vanilla audio do not
-change.
+and writes an enemy-list/room allow/mute plan. Duplicate rooms in different story-state lists keep
+independent decisions. The native file reader uses that plan instead of the global mute only when
+the plan is valid and belongs to the active seed. A reviewed game-loader patch makes a final
+allocation-pointer check before loading an allowed bank. Spawns and vanilla audio do not change.
 
 **Spec:** `docs/superpowers/specs/2026-12-06-experimental-enemy-sound-priority.md`
 **Execution:** native, in this session; no subagents. Build/test first, then commit and push the
@@ -46,12 +46,15 @@ Modify:
 `sound-plan.txt` is UTF-8/LF with `version 1`, `seed <decimal>`, then one row per introduced module:
 
 ```text
-r101 0x11 em1b mute
-r101 0x2c em2c allow
+emleon00 r101 0x11 em1b mute
+emleon00 r101 0x2c em2c allow
 ```
 
+The first field identifies the active enemy list, so duplicate rooms in different story states do
+not share decisions.
+
 A valid plan covers only introduced modules. An unlisted module keeps disc/vanilla behavior. An
-`allow` applies only to its exact room/module/bank row. The global mute list is still written for
+`allow` applies only to its exact enemy-list/room/module/bank row. The global mute list is still written for
 all dealt modules and is used whenever the active marker or a valid seed-matching plan is absent.
 
 ## Task 1 — Java sound catalog and planner, test-first
@@ -85,7 +88,8 @@ Commit after green: `Add per-room enemy sound priority planner`.
 
 1. Extend the Java regression runner to generate with the experiment OFF and ON. Assert OFF output
    and `no-sound.txt` are unchanged, ON output ESLs are identical to OFF, and only sound decisions
-   differ. Assert at most two allowed unique banks per room and no cross-room allow leakage.
+   differ. Assert at most two allowed unique banks per enemy-list/room state and no cross-list or
+   cross-room allow leakage.
 2. Add `PcSettings.enemySoundExperiment` (default false), include it in `copyFrom`/`snapshot`, and
    preserve its previous value explicitly around each preset button's `copyFrom` call so presets do
    not silently erase the independent experimental choice.
@@ -123,12 +127,14 @@ Commit after green: `Add experimental priority enemy sound setting`.
    and ARAM sizes must each fit between the supplied next allocation and limit. Test exact fit,
    one-byte/32-byte overflow, MRAM-only failure, ARAM-only failure, combined failure, and unmanaged
    vanilla input.
-4. In `runtime/dvd.cpp`, pass the current `pG->room_id` and existing global-mute result through the
-   decision helper. Keep the existing DRS type-4 to `0xFFFFFFFE` rewrite byte-for-byte.
+4. In `runtime/dvd.cpp`, pass `pG->em_list_no` and `pG->room_id` plus the existing global-mute
+   result through the decision helper. Keep the existing DRS type-4 to `0xFFFFFFFE` rewrite
+   byte-for-byte.
 5. Add patch `0266`: in `src/game/dvd.cpp` `TRANS_SND_BLK` case 8, after the existing free-slot check
    and before `SndMem.blk_mram[t]`/`Snd.mram_top` allocation, call the guard with
    `(*ph)->size`, `(*ph)[1].size`, `Snd.mram_top`, `Snd.mram_base_addr_bgm`,
-   `Snd.aram_base_addr`, and `Snd.aram_base_addr_bgm`. On rejection use the existing
+   `Snd.aram_base_addr`, and `Snd.aram_base_addr_bgm`, together with the active enemy-list index
+   and room. On rejection use the existing
    `*ph += 2; return;` skip path so neither part loads and no sound slot is registered. Log once per
    rejected room/bank. Unmanaged vanilla loads and experiment-OFF behavior stay unchanged.
 

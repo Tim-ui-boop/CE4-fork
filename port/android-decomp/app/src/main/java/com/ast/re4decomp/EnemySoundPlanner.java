@@ -22,6 +22,7 @@ final class EnemySoundPlanner {
   private static final long ARAM_LIMIT = 0x700000L - 0x1F4100L;
 
   private final File discFiles;
+  private final File secondDiscFiles;
   private final Map<Integer, Bank> banks = new LinkedHashMap<>();
   private final Map<Integer, Bank> music = new LinkedHashMap<>();
   private byte[] bgmTable;
@@ -29,6 +30,17 @@ final class EnemySoundPlanner {
 
   EnemySoundPlanner(File discFiles) {
     this.discFiles = discFiles;
+    File parent = discFiles.getParentFile();
+    File root = parent != null ? parent.getParentFile() : null;
+    this.secondDiscFiles = parent != null && "disc1".equals(parent.getName()) && root != null
+        ? new File(root, "disc2/files") : discFiles;
+  }
+
+  private File file(String relative) {
+    File primary = new File(discFiles, relative);
+    if (primary.isFile()) return primary;
+    File secondary = new File(secondDiscFiles, relative);
+    return secondary.isFile() ? secondary : primary;
   }
 
   private static final class Bank {
@@ -163,10 +175,18 @@ final class EnemySoundPlanner {
     Integer key = moduleId;
     Bank cached = banks.get(key);
     if (cached != null) return cached;
-    File file = new File(discFiles, String.format(Locale.ROOT, "em/em%02x.drs", moduleId));
-    if (!file.isFile()) throw new IOException("missing enemy sound bank " + file.getPath());
+    File file = file(String.format(Locale.ROOT, "em/em%02x.drs", moduleId));
+    if (!file.isFile()) {
+      Bank none = new Bank(-1, 0, 0);
+      banks.put(key, none);
+      return none;
+    }
     int offset = soundOffset(read(file, 0, TABLE));
-    if (offset < 0) throw new IOException("no appended sound bank in " + file.getPath());
+    if (offset < 0) {
+      Bank none = new Bank(-1, 0, 0);
+      banks.put(key, none);
+      return none;
+    }
     Bank value = bankAt(file, offset);
     banks.put(key, value);
     return value;
@@ -179,10 +199,10 @@ final class EnemySoundPlanner {
   private Bank musicBank(int id) throws IOException {
     Bank cached = music.get(id);
     if (cached != null) return cached;
-    if (bgmHeader == null) bgmHeader = readWhole(new File(discFiles, "bgm/bio4midi.hed"));
+    if (bgmHeader == null) bgmHeader = readWhole(file("bgm/bio4midi.hed"));
     if (id < 0 || (id + 1) * 4 > bgmHeader.length) throw new IOException("invalid music bank " + id);
     int offset = u32(bgmHeader, id * 4);
-    File file = new File(discFiles, "bgm/bio4midi.dat");
+    File file = file("bgm/bio4midi.dat");
     Bank value = bankAt(file, offset & 0xFFFFFFFFL);
     music.put(id, value);
     return value;
@@ -194,11 +214,10 @@ final class EnemySoundPlanner {
   }
 
   private void addRoomBudget(int room, long[] total) throws IOException {
-    File file = new File(discFiles, String.format(Locale.ROOT, "st%d/r%03x.das", room >> 8, room));
+    File file = file(String.format(Locale.ROOT, "st%d/r%03x.das", room >> 8, room));
     int offset = soundOffset(read(file, 0, TABLE));
-    if (offset < 0) throw new IOException("no room sound bank in " + file.getPath());
+    if (offset < 0) return;  // some rooms have no appended room/foot bank
     byte[] table = read(file, offset, TABLE);
-    boolean roomBank = false, footBank = false;
     for (int at = 0x20; at + RECORD <= table.length; at += RECORD) {
       int type = u32(table, at);
       if (type == 0xFFFFFFFF) break;
@@ -207,17 +226,14 @@ final class EnemySoundPlanner {
       long size = u32(table, at + 4) & 0xFFFFFFFFL;
       if (kind == 6) {
         total[type == 1 ? 0 : 1] += align(size);
-        if (type == 1) roomBank = true;
       } else if (kind == 5) {
         total[type == 1 ? 0 : 1] += align(size);
-        if (type == 1) footBank = true;
       }
     }
-    if (!roomBank || !footBank) throw new IOException("incomplete room/foot sound in " + file.getPath());
   }
 
   private void addMusicBudget(int room, long[] total) throws IOException {
-    if (bgmTable == null) bgmTable = readWhole(new File(discFiles, "bgm/bgmtbl.dat"));
+    if (bgmTable == null) bgmTable = readWhole(file("bgm/bgmtbl.dat"));
     int roomOffsets = u32(bgmTable, 0), list = u32(bgmTable, 4);
     Set<Integer> ids = new LinkedHashSet<>();
     for (int i = 0; list + i * 2 + 2 <= bgmTable.length; i++) {
@@ -271,6 +287,7 @@ final class EnemySoundPlanner {
     Map<Integer, Candidate> introduced = new LinkedHashMap<>();
     for (int i = 0; i < finalIds.length; i++) {
       int id = finalIds[i], bankId = bankId(id);
+      if (bankId < 0) continue;  // partner/event actors without an appended enemy sound bank
       if (vanillaModules.contains(id)) {
         include(kept, id, bankId, -1);
       } else {
@@ -278,7 +295,8 @@ final class EnemySoundPlanner {
       }
     }
     for (int id : forcedIds) {
-      if (bankId(id) >= 0) include(kept, id, bankId(id), -1);
+      int bankId = bankId(id);
+      if (bankId >= 0) include(kept, id, bankId, -1);
     }
 
     long[] total = {0, 0};

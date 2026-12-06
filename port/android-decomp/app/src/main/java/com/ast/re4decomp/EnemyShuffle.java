@@ -240,6 +240,11 @@ final class EnemyShuffle {
     final List<ListPlan> lists = new ArrayList<>();
     final Set<String> silent = new LinkedHashSet<>();
     final StringBuilder detail = new StringBuilder();
+    final Map<Integer, Map<Integer, Integer>> poolChoices = new LinkedHashMap<>();
+    final StringBuilder soundPlanRows = new StringBuilder();
+    EnemySoundPlanner soundPlanner;
+    String soundPlan;
+    String soundError;
     String report;
     String error;
   }
@@ -299,6 +304,7 @@ final class EnemyShuffle {
     int progressiveHpPct = 25;
     boolean safeCabin = false;
     boolean safeBingo = true;
+    boolean enemySoundExperiment = false;
     int plagaPct = 5;
     int helmetPct = 1;
     int shieldPct = 7;
@@ -324,6 +330,7 @@ final class EnemyShuffle {
       progressiveHpPct = s.progressiveHpPct;
       safeCabin = s.safeCabin;
       safeBingo = s.safeBingo;
+      enemySoundExperiment = s.enemySoundExperiment;
       plagaPct = s.plagaPct;
       helmetPct = s.helmetPct;
       shieldPct = s.shieldPct;
@@ -494,6 +501,64 @@ final class EnemyShuffle {
     return b.append('}').toString();
   }
 
+  private static int[] reservedIds(int room) {
+    Set<Integer> ids = new LinkedHashSet<>();
+    for (int id : EnemyRooms.forced(room)) ids.add(id);
+    if (room == 0x100) ids.add(0x12);                    // hand-made officer-killer
+    if (room == 0x101) { ids.add(0x15); ids.add(0x26); } // event archives
+    if (room == 0x103) ids.add(0x12);                    // corpse models
+    int[] out = new int[ids.size()];
+    int at = 0;
+    for (int id : ids) out[at++] = id;
+    return out;
+  }
+
+  /** Active modules using the same row-activity rule as the four-module verifier. */
+  private static int[] activeIds(byte[] list, int room) {
+    Set<Integer> ids = new LinkedHashSet<>();
+    for (int id : reservedIds(room)) ids.add(id);
+    for (int no = 0; no < ENTRIES; no++) {
+      int at = no * ENTRY;
+      if (at + ENTRY > list.length || u16(list, at + ROOM) != room || u8(list, at + ID) == 0) continue;
+      if ((u8(list, at + BE_FLAG) & 1) != 0 || (u32(list, at + FLAG) & (1 << 17)) != 0
+          || u8(list, at + SET) == 0x25 || EnemyRooms.driven(room, no) || EnemyRooms.spawn(room, no)) {
+        ids.add(u8(list, at + ID));
+      }
+    }
+    int[] out = new int[ids.size()];
+    int at = 0;
+    for (int id : ids) out[at++] = id;
+    return out;
+  }
+
+  private static void appendSoundPlans(File discFiles, byte[] src, ListPlan lp, Set<Integer> rooms,
+      Plan p) {
+    if (p.soundPlanner == null || p.soundError != null) return;
+    for (int room : rooms) {
+      int[] vanilla = activeIds(src, room);
+      int[] finalIds = activeIds(lp.out, room);
+      int[] pool = new int[finalIds.length];
+      Map<Integer, Integer> choices = p.poolChoices.get(room);
+      for (int i = 0; i < pool.length; i++) {
+        Integer choice = choices != null ? choices.get(finalIds[i]) : null;
+        pool[i] = choice != null ? choice : -1;
+      }
+      try {
+        EnemySoundPlanner.RoomPlan plan = p.soundPlanner.plan(
+            room, vanilla, finalIds, reservedIds(room), pool);
+        String listName = new File(lp.name).getName().replace(".esl", "");
+        for (String row : plan.text().split("\\n")) {
+          if (!row.isEmpty()) p.soundPlanRows.append(listName).append(' ').append(row).append('\n');
+        }
+        p.detail.append(plan.diagnostics());
+      } catch (IOException ex) {
+        p.soundError = "r" + Integer.toHexString(room) + ": " + ex.getMessage();
+        p.detail.append("SOUND PLAN UNAVAILABLE ").append(p.soundError).append('\n');
+        return;
+      }
+    }
+  }
+
   static boolean active(File dataRoot) { return marker(dataRoot).isFile(); }
 
   static String clear(File dataRoot) {
@@ -566,7 +631,25 @@ final class EnemyShuffle {
           return r;
         }
       }
+      File stagedSoundPlan = new File(stage, "sound-plan.txt");
+      if (cfg.enemySoundExperiment && p.soundPlan != null) {
+        writeAll(stagedSoundPlan, p.soundPlan.getBytes(StandardCharsets.UTF_8));
+        byte[] back = read(stagedSoundPlan);
+        if (back == null || !Arrays.equals(back, p.soundPlan.getBytes(StandardCharsets.UTF_8))) {
+          r.message = "The enemy sound plan did not read back as written. Nothing was activated.";
+          Log.i(TAG, r.message);
+          deleteTree(stage);
+          return r;
+        }
+      }
       marker(dataRoot).delete();
+      File targetSoundPlan = new File(dir, "sound-plan.txt");
+      if ((!cfg.enemySoundExperiment || p.soundPlan == null) && targetSoundPlan.exists()
+          && !targetSoundPlan.delete()) {
+        r.message = "Could not remove the previous enemy sound plan. Nothing was activated.";
+        Log.i(TAG, r.message);
+        return r;
+      }
       for (ListPlan lp : p.lists) {
         File target = new File(dir, lp.name);
         target.getParentFile().mkdirs();
@@ -578,6 +661,18 @@ final class EnemyShuffle {
         }
         if (!new File(stage, lp.name).renameTo(target)) {
           r.message = "Could not put the dealt list " + lp.name + " in place. Nothing was activated.";
+          Log.i(TAG, r.message);
+          return r;
+        }
+      }
+      if (cfg.enemySoundExperiment && p.soundPlan != null) {
+        if (targetSoundPlan.exists() && !targetSoundPlan.delete()) {
+          r.message = "Could not replace the previous enemy sound plan. Nothing was activated.";
+          Log.i(TAG, r.message);
+          return r;
+        }
+        if (!stagedSoundPlan.renameTo(targetSoundPlan)) {
+          r.message = "Could not put the enemy sound plan in place. Nothing was activated.";
           Log.i(TAG, r.message);
           return r;
         }
@@ -663,6 +758,7 @@ final class EnemyShuffle {
     c.append("seed=").append(seed).append('\n');
     c.append("preset=").append(cfg.preset).append('\n');
     c.append("enemies=1\n");
+    c.append("enemy_sound_experiment=").append(cfg.enemySoundExperiment ? 1 : 0).append('\n');
     MerchantShuffle.Deal mDeal = cfg.enableMerchant ? MerchantShuffle.generate(seed, cfg.merchant) : null;
     BriefcaseShuffle.Deal bDeal = cfg.enableBriefcase ? BriefcaseShuffle.generate(seed, cfg.briefcase) : null;
     if (mDeal != null) {
@@ -725,6 +821,8 @@ final class EnemyShuffle {
         .append(" | Progressive HP: +").append(cfg.progressiveHpPct).append("%/stage\n");
     sl.append("Safe Cabin (r11c): ").append(cfg.safeCabin ? "ON" : "OFF")
         .append(" | Safe Bingo (r101): ").append(cfg.safeBingo ? "ON" : "OFF").append('\n');
+    sl.append("Experimental Priority Enemy Sounds: ")
+        .append(cfg.enemySoundExperiment ? "ON (per-room plan below)" : "OFF").append('\n');
     sl.append("Ratios: Plaga ").append(cfg.plagaPct).append("% | Helmet ")
         .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
     if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
@@ -846,6 +944,7 @@ final class EnemyShuffle {
       PcSettings pc) {
     PcSettings cfg = pc != null ? pc : PcSettings.presetDefault();
     Plan p = new Plan();
+    if (cfg.enemySoundExperiment) p.soundPlanner = new EnemySoundPlanner(discFiles);
     if (cfg.enableBriefcase) {
       String invalid = BriefcaseShuffle.validate(cfg.briefcase);
       if (invalid != null) {
@@ -908,8 +1007,13 @@ final class EnemyShuffle {
             .append(" forced=").append(hexList(EnemyRooms.forced(room)))
             .append(" spawnRows=").append(roomRows(room, true))
             .append(" keepRows=").append(roomRows(room, false)).append('\n');
+        Map<Integer, Integer> choices = p.poolChoices.get(room);
+        if (choices == null) {
+          choices = new LinkedHashMap<>();
+          p.poolChoices.put(room, choices);
+        }
         dealRoom(out, src, allowed, seed, options, options2, ratio, cfg, room, p.silent, p.detail,
-            report, kind == EnemyRooms.PLACES_ONLY);
+            report, kind == EnemyRooms.PLACES_ONLY, choices);
         dealt.add(room);
       }
       Set<Integer> over = overBudgetRooms(out, dealt);
@@ -919,9 +1023,11 @@ final class EnemyShuffle {
         // the farm (and every other good room) back to vanilla.
         for (int room : over) {
           restoreRoom(out, src, room);
+          p.poolChoices.remove(room);
           p.detail.append("RESTORE r").append(Integer.toHexString(room))
               .append(" over four module kinds: every row back to disc\n");
         }
+        dealt.removeAll(over);
         report.append("Kept rooms with a full module budget: ").append(over.size()).append('\n');
       }
       String why = verify(src, out, allowed);
@@ -930,8 +1036,21 @@ final class EnemyShuffle {
         return p;
       }
       p.lists.add(lp);
+      appendSoundPlans(discFiles, src, lp, dealt, p);
     }
-    for (String s : p.silent) report.append("Silent module: ").append(s).append('\n');
+    if (cfg.enemySoundExperiment && p.soundError == null) {
+      p.soundPlan = "version 1\nseed " + seed + "\n" + p.soundPlanRows;
+    }
+    if (cfg.enemySoundExperiment) {
+      report.append("Experimental priority enemy sounds:\n");
+      if (p.soundPlan != null) {
+        report.append(p.soundPlanRows);
+      } else {
+        report.append("Unavailable: ").append(p.soundError).append(". All introduced banks muted.\n");
+      }
+    } else {
+      for (String s : p.silent) report.append("Silent module: ").append(s).append('\n');
+    }
     p.report = report.toString();
     return p;
   }
@@ -954,7 +1073,7 @@ final class EnemyShuffle {
   /** Deals every ordinary record in one room; script rows and the hand-made officer are skipped. */
   private static void dealRoom(byte[] out, byte[] src, int[] allowed, long seed, int options,
       int options2, int[] ratio, PcSettings pc, int room, Set<String> silent, StringBuilder detail,
-      StringBuilder report, boolean placesOnly) {
+      StringBuilder report, boolean placesOnly, Map<Integer, Integer> poolChoices) {
     Set<Integer> kinds = new LinkedHashSet<>();
     for (int id : EnemyRooms.forced(room)) kinds.add(id);  // modules the room preloads itself
     // Script-spawn rows no longer reserve their vanilla id here. Doing so filled all four module
@@ -1103,6 +1222,7 @@ final class EnemyShuffle {
       int pickAt = 0;
       for (int i = 0; i < POOL.length; i++) if (POOL[i] == pick) { pickAt = i; break; }
       int chosen = roomId[pickAt];
+      poolChoices.put(chosen, pickAt);
       int type = pick.types[Math.floorMod(hash(seed, room, no, 903), pick.types.length)];
       int extra = rollExtras(seed, room, no, options, pc);
       if ((options & VARIETY) == 0) type = pick.types[0];

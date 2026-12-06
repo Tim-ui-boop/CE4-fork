@@ -151,6 +151,7 @@ final class RandomizerUi {
     pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
     pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
     pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
+    pc.enemySoundExperiment = randPrefs.getBoolean("pcEnemySoundExperiment", false);
     pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
     pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
     pc.shieldPct = randPrefs.getInt("pcShieldPct", pc.shieldPct);
@@ -235,6 +236,7 @@ final class RandomizerUi {
         .putInt("pcProgHp", pc.progressiveHpPct)
         .putBoolean("pcSafeCabin", pc.safeCabin)
         .putBoolean("pcSafeBingo", pc.safeBingo)
+        .putBoolean("pcEnemySoundExperiment", pc.enemySoundExperiment)
         .putInt("pcPlagaPct", pc.plagaPct)
         .putInt("pcHelmetPct", pc.helmetPct)
         .putInt("pcShieldPct", pc.shieldPct)
@@ -338,17 +340,26 @@ final class RandomizerUi {
 
     Runnable applyDefault = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
-      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      pc.copyFrom(s);
+      pc.enemySoundExperiment = keepSoundExperiment;
+      savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET default");
     };
     Runnable applyNormal = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
-      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      pc.copyFrom(s);
+      pc.enemySoundExperiment = keepSoundExperiment;
+      savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET normal");
     };
     Runnable applyHard = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
-      pc.copyFrom(s); savePc.run(); syncHubButtons.run();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      pc.copyFrom(s);
+      pc.enemySoundExperiment = keepSoundExperiment;
+      savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET hard");
     };
     pDef.setOnClickListener(v -> applyDefault.run());
@@ -597,6 +608,18 @@ final class RandomizerUi {
     safeCabin.setChecked(pc.safeCabin);
     safeCabin.setOnCheckedChangeListener((v, on) -> { pc.safeCabin = on; pc.preset = "custom"; savePc.run(); });
     box.addView(safeCabin);
+
+    CheckBox soundExperiment = new CheckBox(act);
+    soundExperiment.setText("Experimental: Priority Enemy Sounds");
+    soundExperiment.setChecked(pc.enemySoundExperiment);
+    soundExperiment.setOnCheckedChangeListener((v, on) -> {
+      pc.enemySoundExperiment = on; pc.preset = "custom"; savePc.run();
+    });
+    box.addView(soundExperiment);
+    box.addView(helperNote(act,
+        "Bosses, then elites, then basic Ganados: enables up to two new unique sound banks per "
+        + "room, fewer when memory is tight. Vanilla sounds and music stay. Randomize Now again "
+        + "after changing this. OFF keeps all introduced enemies muted."));
 
     box.addView(sectionHeader(act, "Plaga, Helmet & Shield Ratios"));
     LinearLayout pctRow = new LinearLayout(act);
@@ -1114,6 +1137,7 @@ final class RandomizerUi {
         + "• Randomize Enemy HP & HP Range: Rolls each enemy's health randomly (Low 50-100%, Normal 70-135%, High 100-200%).\n"
         + "• Stage HP Scaling: Boosts enemy HP in Castle (+X%) and Island (+2X%) just like the PC randomizer.\n"
         + "• Safe Village Square / Safe Luis Cabin: Keeps giants and heavy bosses out of the opening siege (r101) and cabin fight (r11c).\n"
+        + "• Experimental Priority Enemy Sounds: OFF by default. Enables bosses, then elites, then basic Ganados, up to two new unique sound banks per room; fewer when memory is tight. Shared banks count once. Vanilla sounds and music stay, and other introduced enemies remain muted. Randomize Now again after changing it.\n"
         + "• Plaga / Helmet / Shield %: Chance for Ganados to spawn with plagas, helmets, or shields (helmets take priority over plagas).\n"
         + "• Plaga Host HP / Shield Host HP: Multiplies the dealt host enemy's total HP when those flags are present. These are not separate Plaga-health or shield-resistance mechanics yet.\n"
         + "• Enemy Pool & 1-in-N Ratios: Choose which enemies can appear and how often (1-in-2 = common, 1-in-20 = rare). Includes Dogs, Novistadors, Spider Plagas, Mendez, and Saddler.\n\n"
