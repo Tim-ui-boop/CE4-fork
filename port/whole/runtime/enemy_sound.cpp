@@ -28,6 +28,9 @@ struct SoundPlan {
     std::vector<SoundRow> rows;
 };
 
+int currentList = -1;
+int currentRoom = -1;
+
 std::string trim(const std::string& value)
 {
     size_t first = 0;
@@ -177,7 +180,7 @@ void noteRejected(int list, int room, int bank, bool mram, bool aram)
 
 }  // namespace
 
-/* Returns one to rewrite the DRS bank empty, zero to leave its sound intact. */
+/* Returns zero only for an experiment-allowed bank that would exceed a live allocation boundary. */
 extern "C" int re4_randomizer_enemy_sound_decision(const char* module, int list, int room,
     int globalMute)
 {
@@ -188,6 +191,19 @@ extern "C" int re4_randomizer_enemy_sound_decision(const char* module, int list,
         if (row.list == list && row.room == room && row.module == module) return row.allow ? 0 : 1;
     }
     return 0;  // unlisted modules are vanilla in this enemy-list/room state
+}
+
+/* StageSet publishes the active story list/room after its sidecar has been validated. */
+extern "C" void re4_randomizer_enemy_sound_context(int list, int room)
+{
+    currentList = list;
+    currentRoom = room;
+}
+
+/* Platform DVD reads cannot include game headers; use the context published by StageSet. */
+extern "C" int re4_randomizer_enemy_sound_decision_current(const char* module, int globalMute)
+{
+    return re4_randomizer_enemy_sound_decision(module, currentList, currentRoom, globalMute);
 }
 
 /* Returns zero only for an experiment-allowed bank that would exceed a live allocation boundary. */

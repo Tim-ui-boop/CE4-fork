@@ -1,11 +1,18 @@
 # Experimental priority enemy sounds: the launcher selects at most two introduced banks per
-# enemy-list/room, but scripts and music can change the live allocation after generation. Before an
-# allowed bank's MRAM part advances either allocation, check that both it and the following PCM part
-# fit the actual boundaries. Unmanaged vanilla loads and the default global-mute path are unchanged.
-# Rejection uses the existing two-record skip, so the enemy still spawns without a registered bank.
+# enemy-list/room, but scripts and music can change the live allocation after generation. StageSet
+# publishes the active list/room after the sidecar has loaded, so the platform DVD reader does not
+# need game headers. Before an allowed bank's MRAM part advances either allocation, check that both
+# it and the following PCM part fit the actual boundaries. Unmanaged vanilla loads and the default
+# global-mute path are unchanged. Rejection skips both records, so the enemy spawns silently.
 --- a/src/game/dvd.cpp
 +++ b/src/game/dvd.cpp
-@@ -690,17 +690,28 @@
+@@ -1,4 +1,5 @@
+ // game/dvd: DVD read queue, ARAM DMA queue and disc error screen (D:/Bio4/Prog/dvd.cpp).
+ #include "types.h"
+ #include "dvd.h"
++#include "re4_runtime.h"
+
+@@ -690,17 +691,28 @@
              t = (*ph)->sndType;
              switch ((*ph)->sndType) {
              case 8:
@@ -34,3 +41,21 @@
                  SndMem.blk_mram[t] = Snd.mram_top;
                  Snd.mram_top += ALIGN32((*ph)->size);
                  break;
+--- a/src/game/stage.cpp
++++ b/src/game/stage.cpp
+@@ -2,6 +2,7 @@
+ #include "types.h"
+ #include "vec.h"
+ #include "global.h"
++#include "re4_runtime.h"
+ #include "map_obj.h"
+ #include "light.h"
+ #include "widget.h"
+@@ -216,6 +217,7 @@
+         RoomData.linkRelData(G_ROOM_ID);
+     }
+     readEmList(1);
++    re4_randomizer_enemy_sound_context(pG->em_list_no, pG->room_id);
+ }
+
+ // Reads the enemy list file for the current room into pG->Em_list when it differs from the loaded
