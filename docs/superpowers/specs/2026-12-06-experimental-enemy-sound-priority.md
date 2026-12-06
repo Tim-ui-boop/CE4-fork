@@ -1,7 +1,7 @@
 # Experimental priority enemy sounds
 
 Date: 2026-12-06
-Status: implemented; offline verification passed, CI and phone testing pending
+Status: implemented; offline verification and Android CI passed, phone testing pending
 
 ## Purpose
 
@@ -138,8 +138,12 @@ budget check is not a claim that gameplay or every sound is proven.
 
 ## Implementation record
 
-Commits `0b674d83`, `86d02d16`, and `93eaaad2` implement the planner, settings/sidecars, and native
-guard. The full 13-check randomizer suite passed, as did the real-ISO sound planner, OFF hash
-baseline, native parser/budget tests, multi-seed enemy deals, script-spawn and module guards,
-`whole_prepare.py`, and path-case validation. Logs are in `.harness/current-audit-logs/` under the
-`enemy-sound-` prefix. Android ARM32/ARM64 CI and owner phone testing remain unverified here.
+Commits `0b674d83`, `86d02d16`, `93eaaad2`, `0d25dc9e`, `d5adfe5f`, and `01663922` implement the
+planner, settings/sidecars, native guard, safe fallbacks, and build integration. The full 13-check
+randomizer suite passed, as did the real-ISO sound planner, OFF hash baseline, native parser/budget
+tests, multi-seed enemy deals, script-spawn and module guards, `whole_prepare.py`, and path-case
+validation. Logs are in `.harness/current-audit-logs/` under the `enemy-sound-` prefix.
+
+GitHub Actions run `47708789286` passed path-case validation, ARM32/ARM64 native builds, core APK
+assembly, and artifact upload. Artifact `16012688653` is `CubeEvil4-core-debug-apk`, 24,723,329
+bytes. No APK was installed by the agent; owner phone testing remains the final gate.
