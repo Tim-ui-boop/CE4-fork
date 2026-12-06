@@ -6,13 +6,16 @@
 # global-mute path are unchanged. Rejection skips both records, so the enemy spawns silently.
 --- a/src/game/dvd.cpp
 +++ b/src/game/dvd.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,8 @@
  // game/dvd: DVD read queue, ARAM DMA queue and disc error screen (D:/Bio4/Prog/dvd.cpp).
  #include "types.h"
  #include "dvd.h"
-+#include "re4_runtime.h"
++extern "C" int re4_randomizer_enemy_sound_fits(int list, int room, int bank,
++    unsigned long long mramNext, unsigned long long mramLimit,
++    unsigned int aramNext, unsigned int aramLimit,
++    unsigned int mramSize, unsigned int aramSize);
 
-@@ -690,17 +691,28 @@
+@@ -690,17 +695,28 @@
              t = (*ph)->sndType;
              switch ((*ph)->sndType) {
              case 8:
@@ -47,7 +50,7 @@
  #include "types.h"
  #include "vec.h"
  #include "global.h"
-+#include "re4_runtime.h"
++extern "C" void re4_randomizer_enemy_sound_context(int list, int room);
  #include "map_obj.h"
  #include "light.h"
  #include "widget.h"
