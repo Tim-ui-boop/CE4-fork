@@ -6,7 +6,7 @@
 # Early tune-ups covers every firearm in WEAPON_POOL (including Punisher/Striker/Killer7/Matilda).
 --- a/src/game/merchant.cpp
 +++ b/src/game/merchant.cpp
-@@ -6,6 +6,13 @@
+@@ -6,6 +6,14 @@
  #include "item.h"
  #include "room_data.h"
  #include "merchant.h"
@@ -17,9 +17,38 @@
 +extern "C" int re4_randomizer_merchant_scale(int base_price, int item_id, int salt);
 +extern "C" int re4_randomizer_merchant_resale(int base_resale, int item_id, int base_purchase);
 +extern "C" int re4_randomizer_merchant_stock_map(int item_id);
++static u16 merchantReplacementId(u16 id);
 
  #define MERCHANT_NUM 1
  #define STOCK_MAX 64
+@@ -942,2 +942,4 @@
+     for (; tbl->id != 0xFFFF; tbl++) {
++        StockEntry incoming = *tbl;
++        incoming.id = merchantReplacementId(incoming.id);
+         int found = 0;
+@@ -945,7 +947,7 @@
+         for (s = d->stock.e, i = 0; i < STOCK_MAX && s->id != 0xFFFF; i++, s++) {
+-            if (s->id == tbl->id) {
+-                add_stock_retail(s, tbl->num);
++            if (s->id == incoming.id) {
++                add_stock_retail(s, incoming.num);
+                 found = 1;
+                 break;
+             }
+         }
+@@ -952,9 +954,10 @@
++        // The European Professional exclusion belongs to the original vest entry.
+         if (merchantEu() && pG->game_mode > 5 && tbl->id == 0xFE) {
+             found = 1;
+         }
+         if (!found) {
+             for (s = d->stock.e, i = 0; i < STOCK_MAX; i++, s++) {
+                 if (s->id == 0xFFFF) {
+-                    s->id = tbl->id;
+-                    add_stock_retail(s, tbl->num);
++                    s->id = incoming.id;
++                    add_stock_retail(s, incoming.num);
+                     s->isNew = 1;
 @@ -1190,6 +1197,207 @@
      }
  }

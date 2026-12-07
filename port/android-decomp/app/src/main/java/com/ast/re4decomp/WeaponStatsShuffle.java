@@ -10,7 +10,7 @@ import java.util.Locale;
  * <ul>
  *   <li>Firepower upgrades (Low / Normal / High increment; Handgun Lv1 always 1.0, max 99.9)</li>
  *   <li>Magazine capacity upgrades (Low / Normal / High increment; max 250)</li>
- *   <li>Firing speed randomization (safe frame reduction, never exceeds recoil animation length)</li>
+ *   <li>Optional experimental fire/reload animation timing (75-150%, default off)</li>
  *   <li>Knife damage multiplier (1x .. 5x)</li>
  *   <li>250-round ammo stacks & stackable grenades/RL</li>
  *   <li>Leon & Ashley starting health</li>
@@ -118,8 +118,8 @@ final class WeaponStatsShuffle {
         .append(" | Experimental Motion: ").append(d.motionExperiment ? "ON - phone testing needed" : "OFF (vanilla animations)")
         .append(" | Firepower: ").append(d.enabled && d.randPower ? INC_NAMES[d.powerInc] : "Vanilla")
         .append(" | Capacity: ").append(d.enabled && d.randCap ? INC_NAMES[d.capInc] : "Vanilla")
-        .append(" | Fire Speed: ").append(d.enabled && d.randSpeed ? "75-150% animation/timing" : "Vanilla")
-        .append(" | Reload Speed: ").append(d.enabled && d.randReload ? "75-150% animation/timing" : "Vanilla").append('\n');
+        .append(" | Fire Speed: ").append(d.enabled && d.motionExperiment && d.randSpeed ? "75-150% animation/timing" : "Vanilla")
+        .append(" | Reload Speed: ").append(d.enabled && d.motionExperiment && d.randReload ? "75-150% animation/timing" : "Vanilla").append('\n');
     sl.append(String.format(Locale.ROOT, "Knife Damage: %.1fx | 250 Ammo Stacks: %s | Stackable Grenades/RL: %s\n",
         d.knifeMultPct / 100.0, d.ammoStack250 ? "ON" : "OFF", d.grenadeStack ? "ON" : "OFF"));
     sl.append("Leon Start HP: ").append(d.leonStartHp > 0 ? String.valueOf(d.leonStartHp) : "Vanilla (1200)")

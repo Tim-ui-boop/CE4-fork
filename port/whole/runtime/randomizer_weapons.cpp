@@ -5,8 +5,7 @@
  *     strictly monotonic across levels, capped at 99.9, rounded to 0.1 for exact shop UI display).
  *   - Magazine Capacity upgrades (randomCapacityCheckBox, capacityIncTrackBar; strictly monotonic,
  *     capped at 250; preserves endless-ammo 0x8000 weapons).
- *   - Firing Speed randomization (safe frame clamp [max(4, base*0.60), base] so recoil animations
- *     never exceed their real clip length or freeze).
+ *   - Firing-speed display follows the opt-in experimental fire animation rate; vanilla while off.
  *   - Knife damage multiplier (knifeDamageCheckBox / knifeDamageTrackBar: 100..500%).
  *   - 250-round ammo stacks (ammoStackCheckBox) & stackable grenades/RL (grenadeStackCheckBox).
  *   - Leon & Ashley starting health (randomLeonHealthCheckBox / setAshleyStartingHealthCheckBox).
@@ -127,22 +126,10 @@ extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_re
 
 extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame)
 {
-    // Never exceed vanilla base_frame (protects MotionCheckCrossFrame from hanging animations).
-    if (base_frame <= 4.0f || wep_no <= 0 || lv < 0 || lv > 4) return base_frame;
-    if (re4_randomizer_config_int("weapons", 0) == 0) return base_frame;
-    if (re4_randomizer_config_int("weapons_rand_speed", 1) == 0) return base_frame;
-
-    unsigned long long seed = re4_randomizer_config_seed();
-    unsigned long long h0 = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)(unsigned int)wep_no * 0x85EBCA6BULL) ^ 0x59EE01ULL);
-    // Roll a firing-speed multiplier in [62%..100%] of vanilla shot frames (faster fire rate, never slower than anim).
-    int pct = 62 + (int)(h0 % 39ULL);
-    // Each speed upgrade level shaves a tiny bit more if room remains above 4 frames.
-    pct -= lv * 4;
-    if (pct < 55) pct = 55;
-    float out = floorf(base_frame * ((float)pct / 100.0f) + 0.5f);
-    if (out < 4.0f) out = 4.0f;
-    if (out > base_frame) out = base_frame;
-    return out;
+    if (base_frame <= 0.0f) return base_frame;
+    // WeaponId2ShotFrame feeds the item/shop display. Show the same per-seed rate that
+    // drives the real fire animation, and stay vanilla unless the experiment is enabled.
+    return base_frame / re4_randomizer_weapon_motion_rate(wep_no, lv, 0);
 }
 
 extern "C" int re4_randomizer_knife_damage(int base_val)
