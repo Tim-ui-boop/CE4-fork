@@ -3,8 +3,12 @@
 > **Completion addendum (2026-12-04):** Task 3 is now implemented and offline-verified, including
 > nearest-target selection, HUNK's real Neckbreaker, Leon's enemy-family Grapple, and one-shot
 > cutscene refusal. The Task 3 instructions below are retained only as historical context. Current
-> behavior and final evidence are in `2026-12-03-manual-melee-overlay-design.md`; full Android CI and
-> phone playtesting remain required.
+> behavior and final evidence are in `2026-12-03-manual-melee-overlay-design.md`.
+
+> **Current-state addendum (2026-12-09):** the user confirmed all character melees, including
+> elites, on the phone. The verified stand-in archive sound-mapping fix in `ea4b3350` does not
+> change the melee system. Start from
+> `2026-12-09-current-state-and-next-steps.md` for the current project state.
 
 Date: 2026-12-03
 Workspace: `.harness/clones/CE4-fork` on `true-randomizer`

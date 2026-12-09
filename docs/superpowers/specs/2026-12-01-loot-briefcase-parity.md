@@ -4,6 +4,11 @@ Date: 2026-12-01
 Branch: `true-randomizer` (CI mirror: `ci/true-randomizer`), base `3f0e6fc3`
 Scope owner: the player (chose "Loot & briefcase parity" from the audit)
 
+> **Current-state pointer (2026-12-09):** this is the original parity design.
+> For the shipped merchant, briefcase, drop, and weapon behaviour and the
+> remaining phone tests, see
+> `2026-12-09-current-state-and-next-steps.md`.
+
 ## 1. Problem
 
 The launcher claims "full PC settings" but only 52 settings are persisted, against

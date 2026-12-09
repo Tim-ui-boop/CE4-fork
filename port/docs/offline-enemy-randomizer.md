@@ -10,6 +10,12 @@ dealer now writes the campaign's enemy lists, works within four module slots and
 0256-0259; several phone builds have been made. Read `enemy-randomizer-foundations.md` for the
 current state.
 
+**Current-state note (2026-12-09):** the unified True Randomizer now also
+generates merchant, briefcase, items/drops, doors, weapons, and optional
+enemy sounds from one deal. Start with
+`docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`; this file
+remains the historical offline-dealer design record.
+
 **What it is:** pick a seed in the launcher, press **Deal enemies**, then **Start game**.
 The enemy lists are dealt and written as private copies before play; the core serves those
 copies instead of the disc's. Your discs and saves are never written.

@@ -1,7 +1,8 @@
 # Manual character melee actions on the touch overlay
 
 Date: 2026-12-03; implementation verified offline 2026-12-04; phone-debug follow-up added 2026-12-04
-Status: full shared-em10 enemy-family coverage corrected after second phone log; CI/phone retest required
+Status: implemented and phone-confirmed by the user 2026-12-04; see the 2026-12-09 current-state addendum in
+`2026-12-09-current-state-and-next-steps.md` for later randomizer/audio work
 Baseline: all-modes audit fixes plus manual melee on `true-randomizer`
 
 ## Player behavior

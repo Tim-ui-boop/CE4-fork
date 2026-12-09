@@ -1,15 +1,18 @@
 # Enemy randomizer — foundations
 
-Updated 29 Nov 2026. This is the consolidated reference for the offline enemy randomizer work.
+Updated 29 Nov 2026; current-state notes added 2026-12-09. This is the consolidated reference for the offline enemy randomizer work.
 It merges the two on-phone room tests (r100 and r101) and the measurements behind them. The older
 `r100-enemy-test-findings.md` and `r101-enemy-test-findings.md` remain as detailed playtest logs.
 
+> **Current entry point:** for the shipped True Randomizer as a whole, start with
+> `.harness/memory.md` locally or
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md` in the repo.
+
 **Status:** the general campaign dealer now runs offline from one seed across the campaign's
-enemy lists; see section 10 for what is done and what is still open. The playable code lives on
-`feature/enemy-module-guard` and its build mirror `ci/enemy-module-guard`. Master carries these
-documents only — its APK is docs-only and must not be installed. Sections 12-17 below are a
+enemy lists; see section 10 for what is done and what is still open. The playable code now lives on
+`true-randomizer` and its build mirror `ci/true-randomizer`. Sections 12-17 below are a
 chronological record of earlier branches: where they mention a Preview button, one heavy ID per
-room, or work that is "pending", section 10 and section 18 describe the current state.
+room, or work that is "pending", section 10 and the 2026-12-09 notes describe the current state.
 
 ---
 
@@ -105,6 +108,16 @@ A native guard in patch `0266-experimental-enemy-sounds.patch` checks the live a
 before either part loads. Invalid or missing plans use the original global mute. This still needs
 real-phone verification; it is not a general all-sounds fix. See
 `docs/superpowers/specs/2026-12-06-experimental-enemy-sound-priority.md`.
+
+**Stand-in archive correction (2026-12-09):** when a character stands in for
+Leon, several enemies load alternate physical files (`em46/56/66` for `em16`,
+`em4c/5c/6c` for `em1c`, `em4d/5d/6d` for `em1d`, `em4f/5f/6f` for `em1f`, and
+`em50/60/70` for `em20`). Their sound banks are identical on the checked US
+disc, but the old filename lookup bypassed the logical global mute and room
+plan. The DVD reader now translates those names before either decision; see
+`port/tests/test_enemy_sound_archives.py`. A separate report of constant,
+high-pitched looping Ganado voices with Wesker on seed `284203` is not yet
+proven to have the same cause and still needs phone retesting.
 
 ## 4. Changing an enemy — three independent knobs
 

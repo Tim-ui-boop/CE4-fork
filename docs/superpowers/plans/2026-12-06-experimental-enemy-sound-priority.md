@@ -1,5 +1,10 @@
 # Experimental priority enemy sounds — implementation plan
 
+> **Completion note (2026-12-09):** this plan was implemented in December. A
+> later stand-in archive mapping fix (`ea4b3350`) and its regression test are
+> recorded in the spec addendum. For current status and open phone tests, see
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`.
+
 **Goal:** ship the approved default-off experiment that enables at most two new unique enemy sound
 banks per room in boss > elite > basic order, only while both offline estimates and the native
 runtime budget allow them.

@@ -1,5 +1,11 @@
 # Randomize enemy types — what it does and how to use it
 
+**Historical context note (2026-12-09):** this guide describes an earlier
+runtime/enemy-type experiment. The current shipped randomizer is the unified
+offline True Randomizer. Start with
+`docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`; do not use
+the branch or defaults below as the current project state.
+
 Branch `enemy-randomizer`, commit 37bf9ec1. Adapted from the PC RE4 Randomizer's "Randomize Enemies"
 and its enemy toggles (the project owner's wish of 22.11.2026).
 

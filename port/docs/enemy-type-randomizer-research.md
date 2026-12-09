@@ -1,5 +1,10 @@
 # Enemy-type randomizer: research findings
 
+> **Historical research note (2026-12-09):** this records the November 2026
+> investigation that led to the shipped offline dealer. It is not a current
+> status or user guide; start with
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`.
+
 Branch `enemy-randomizer`, 22.11.2026. Read-only research: no game code was changed, no build was run.
 Everything below was measured from the disc images and the decompilation in this checkout.
 

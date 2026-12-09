@@ -33,9 +33,12 @@ seed.
 - **Experimental priority enemy sounds.** Off by default. Enable bosses, then elites, then basic
   Ganados, up to two new unique sound banks per enemy-list/room when both memory budgets allow it.
   Vanilla audio stays, other introduced enemies remain muted, and real-phone testing is still needed.
+  Sound decisions also apply to the alternate enemy archives used by stand-in characters.
 - **Merchant.** Randomize stock and category prices, upgrades, and the chance of finding an extra
   weapon or case at newly reached merchants. Shop schedules and prices are generated consistently
-  for a seed instead of being rerolled whenever a shop is opened.
+  for a seed instead of being rerolled whenever a shop is opened. Whole Stock Replacement is a
+  separate option; without it, most vanilla shelves remain and only the per-merchant bonus chance
+  can add stock.
 - **Starting briefcase.** Randomize the starting guns and ammunition, or select an exact one- or
   two-weapon pool from 17 supported weapons. The generator checks that the selected loadout fits.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
@@ -44,7 +47,9 @@ seed.
   an offline reachability check. This is a conservative adaptation, not the PC tool's complete
   scripted main-path generator.
 - **Weapons and gameplay.** Change upgrade curves and optional stack limits, knife damage, and
-  starting health. Optional fire/reload animation speed ranges from 75% to 150% of normal.
+  starting health. Optional fire/reload animation speed ranges from 75% to 150% of normal, but
+  requires the separate Experimental animation-speed switch and a regenerated deal. The item/shop
+  firing-speed display follows that same experimental rate.
 
 The launcher writes randomizer files in the app's own data folder before play. **Your disc imports
 and save files are not rewritten.** **Turn Off** removes the generated overrides so the game reads
@@ -74,9 +79,13 @@ if you want the most vanilla weapon behavior.
   enemy master switch is unfinished.
 - More real-phone and full-seed testing is needed, including saves, revisits, disc transitions, and
   less common weapons and encounters.
+- A reported constant, high-pitched looping Ganado voice with Wesker on seed `284203` has not yet
+  been proven fixed. A verified stand-in archive mute bypass has been corrected, but a controlled
+  phone retest is still required.
 
 Please report the **seed, enabled options, room, and exact problem**. For weapon animation issues,
-also include the weapon, upgrade levels, and whether Experimental animation speed was enabled.
+also include the weapon, upgrade levels, and whether Experimental animation speed was enabled. For
+sound issues, include the player character and whether Experimental Priority Enemy Sounds was on.
 
 ## How to randomize
 

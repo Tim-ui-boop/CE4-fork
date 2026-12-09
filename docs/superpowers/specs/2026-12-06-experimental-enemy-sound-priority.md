@@ -3,6 +3,14 @@
 Date: 2026-12-06
 Status: implemented; offline verification and Android CI passed, phone testing pending
 
+> **2026-12-09 correction:** stand-in characters load different physical
+> archives for logical `em16`, `em1c`, `em1d`, `em1f`, and `em20`. On the
+> checked US disc those files contain identical sound banks, but the old
+> filename-based mute lookup missed the alternate names. The runtime now
+> translates them to the logical module before applying the global mute, the
+> per-room plan, and the live allocation guard. See the implementation addendum
+> below and `2026-12-09-current-state-and-next-steps.md`.
+
 ## Purpose
 
 Add a default-off **Experimental: Priority Enemy Sounds** option to the enemy settings. It restores
@@ -147,3 +155,28 @@ validation. Logs are in `.harness/current-audit-logs/` under the `enemy-sound-` 
 GitHub Actions run `47708789286` passed path-case validation, ARM32/ARM64 native builds, core APK
 assembly, and artifact upload. Artifact `16012688653` is `CubeEvil4-core-debug-apk`, 24,723,329
 bytes. No APK was installed by the agent; owner phone testing remains the final gate.
+
+## Stand-in archive addendum — 2026-12-09
+
+Commit `ea4b3350` (`Respect sound mutes for stand-in enemy archives`) fixes a
+separate decision-mapping defect found after the original feature shipped:
+
+- `readEmData` chooses `em46/56/66`, `em4c/5c/6c`, `em4d/5d/6d`,
+  `em4f/5f/6f`, and `em50/60/70` for Ada, HUNK/Wesker, and Krauser instead of
+  logical `em16`, `em1c`, `em1d`, `em1f`, and `em20`.
+- The launcher's `no-sound.txt` and every `sound-plan.txt` row use logical
+  names. Without translation, the alternate archives bypassed the global mute
+  and could become audible without a room decision or the live budget guard.
+- `re4_randomizer_enemy_sound_module` now maps those fifteen physical names
+  before both decisions. Unknown names and Leon filenames are unchanged.
+- Coverage: `port/tests/test_enemy_sound_archives.py`, added RED first and
+  then GREEN. It exercises the real DVD filter and enemy-sound parser.
+- The 13-check randomizer set, focused enemy-sound native/planner checks,
+  fresh `whole_prepare.py`, path-case validation, and GitHub run
+  `48355326004` passed. Artifact `16309343383` is
+  `CubeEvil4-core-debug-apk`, 24,723,686 bytes.
+
+This fix does not by itself prove the cause of the reported constant,
+high-pitched looping Ganado voices on seed `284203` with Wesker. That symptom
+has not had a controlled Leon-versus-Wesker phone comparison and still needs a
+retest with the new build.

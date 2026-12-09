@@ -1,5 +1,10 @@
 # PC randomizer: what could and could not be recovered on the phone
 
+> **Scope note (2026-12-09):** this remains PC reverse-engineering research.
+> It is not a claim that the Android fork reproduces PC formulas or seeds.
+> Current Android behaviour is summarized in
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`.
+
 Branch `enemy-randomizer`, 22.11.2026. Read-only analysis of
 `Rnd_April_11_B/RE4_PC_Randomizer/RE4RND_v2.exe` (154 MB, "April 11th, 2026 Build").
 No Windows PC, no Windows tooling, no emulator — everything below ran on the phone

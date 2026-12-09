@@ -5,6 +5,13 @@ Baseline: `0e05a637` on `true-randomizer`
 Scope: enemies, merchant, starting briefcase, items/key items/enemy drops, doors, weapons/gameplay,
 plus presets, settings persistence, generation results, sidecar reloads, and user-facing labels.
 
+> **Current-state addendum, 2026-12-09:** this dated audit is retained as the historical
+> record. Later work changed the current baseline to `ea4b3350`; see
+> `2026-12-09-current-state-and-next-steps.md`. In particular, retail merchant stock now
+> maps through `stockDataAddRetail`, the displayed weapon firing speed follows the real
+> Experimental Motion rate, and stand-in enemy archives are translated to logical modules
+> for sound decisions. Those later fixes were not part of the 2026-12-03 audit below.
+
 ## Outcome
 
 Four confirmed defect areas were fixed after focused tests failed on the old code:
@@ -107,6 +114,13 @@ phone playtest or a GitHub Actions APK build.
 manual-melee integration and its cutscene-request fix. The separate final review did not revert or
 change the audit behavior. Full Android host/native/APK verification is assigned to GitHub Actions.
 
+**Later follow-up, 2026-12-07 to 2026-12-09:** the same 13 checks passed again for the retail
+merchant-stock fix, the weapon shot-frame display fix, and the stand-in archive sound fix.
+The focused merchant audit must be supplied with a freshly prepared tree (`RE4_AUDIT_TREE`);
+an older prepared fixture can produce misleading retail failures. GitHub run `47824956218`
+verified the merchant/weapon commit `f6a09f30`, and run `48355326004` verified the current
+stand-in sound commit `ea4b3350`. Phone confirmation is still pending for these changes.
+
 ## Phone test priorities
 
 1. **Merchant:** use Replace Stock and note early versus later merchant inventories. Buy/sell,
@@ -122,7 +136,12 @@ change the audit behavior. Full Android host/native/APK verification is assigned
 5. **Full run:** play a complete randomized seed and report any unreachable key, wrong arrival,
    script/geometry problem, missing model, or Ashley issue with the seed and room.
 6. **Experimental motion:** separately compare OFF and ON for fire/reload, recoil, reload
-   cancellation, sound, Striker draw, and both rifles.
+   cancellation, sound, Striker draw, and both rifles. Also verify that the item/shop firing
+   speed displayed with Motion ON matches the animation.
+7. **Stand-in characters:** test Ada, HUNK, Krauser, and Wesker with randomized enemies,
+   especially logical `em16`, `em1c`, `em1d`, `em1f`, and `em20`. Confirm the intended mute
+   or priority-sound decision follows the logical module. The reported Wesker Ganado loop
+   on seed `284203` remains unconfirmed and is not yet proven to have the same cause.
 
 ## Still not claimed
 
@@ -130,4 +149,5 @@ change the audit behavior. Full Android host/native/APK verification is assigned
 - No full-game or real-phone assurance until the user plays the build.
 - No true Plaga emergence/shield-resistance mechanics or independent enemy master toggle yet.
 - No proof that the modelled door graph eliminates every possible real-game softlock.
-- No new GitHub commit, CI build, or APK installation as part of this audit yet.
+- No proof that the stand-in archive sound fix resolves the reported looping Ganado voices;
+  that symptom still requires a controlled phone retest.

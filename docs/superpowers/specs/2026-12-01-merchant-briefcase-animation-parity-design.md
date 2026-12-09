@@ -127,6 +127,10 @@ still need phone testing. Do not include the unproven TMP/scoped-rifle state-mac
 the patch only applies the rate to existing fire/reload motions. Ordinary merchant/briefcase work
 is unaffected. The required six-mode audit records this limitation explicitly.
 
+**Later display correction (2026-12-09):** `WeaponId2ShotFrame` now follows
+the same motion rate as gameplay. With Experimental Motion off it stays
+vanilla; it no longer uses an unrelated firing-frame roll.
+
 ## 6. Required verification and pre-commit audit
 
 Use test-driven development: watch focused tests fail on the baseline before product edits.

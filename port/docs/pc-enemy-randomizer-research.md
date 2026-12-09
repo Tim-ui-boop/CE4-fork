@@ -1,5 +1,10 @@
 # What the PC randomizer does with enemies (research, 29 Nov 2026)
 
+> **Current-state note (2026-12-09):** this is PC research, not a description
+> of every option in the current Android fork. For implemented behaviour and
+> known gaps, start with
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`.
+
 Research request: read the PC randomizer folder in this workspace and record what it randomizes
 about enemies, appearances and weapons, and what our offline dealer does not yet do.
 

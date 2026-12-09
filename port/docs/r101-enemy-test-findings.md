@@ -142,6 +142,13 @@ checks both offline budgets, and checks the live allocations in patch 0266 befor
 loads. It is a phone-test candidate, not a claim that every randomized bank is safe. See
 `docs/superpowers/specs/2026-12-06-experimental-enemy-sound-priority.md`.
 
+**Later stand-in correction (2026-12-09):** the sound decisions use logical
+enemy names, but stand-in characters load alternate archives for `em16`,
+`em1c`, `em1d`, `em1f`, and `em20`. Those alternate names initially bypassed
+the mute/plan lookup. They are now translated before either decision. This is
+a verified archive-mapping fix; the separate Wesker looping-voice report on
+seed `284203` still requires a phone retest before it can be called the cause.
+
 ## 6. Verification and files
 
 ```

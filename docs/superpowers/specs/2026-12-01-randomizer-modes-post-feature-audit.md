@@ -4,6 +4,11 @@ Date: 2026-12-02
 Baseline: `97c6393109860c799e5ca449fd3c280c415b8f8c`
 Scope: merchant categories/schedule, exact briefcase pools, optional experimental motion, and all existing randomizer modes.
 
+> **Later correction (2026-12-09):** retail stock replacement is implemented
+> through `stockDataAddRetail`; the earlier retail bypass is fixed. The
+> displayed firing speed now follows the actual motion rate. See
+> `2026-12-09-current-state-and-next-steps.md`.
+
 ## Decision and scope correction
 
 The player requested that animation work no longer block the feature release. **Experimental:

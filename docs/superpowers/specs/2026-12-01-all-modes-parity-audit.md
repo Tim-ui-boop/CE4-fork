@@ -4,6 +4,11 @@ Date: 2026-12-01
 Branch audited: `true-randomizer` at `6a847eae` (CI run `46536077608`)
 Scope: enemies, merchant, briefcase, items/key items, doors, weapons & gameplay
 
+> **Historical audit (2026-12-09 pointer):** this December 2026 parity audit
+> is retained for its source findings. Current shipped behaviour and the
+> later retail-stock, weapon-display, and stand-in-audio corrections are in
+> `2026-12-09-current-state-and-next-steps.md`.
+
 This document records what was **verified in source**, what is an **inference**, and what
 remains **unknown**. It exists because two earlier claims were wrong and are corrected here.
 

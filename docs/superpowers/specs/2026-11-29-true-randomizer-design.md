@@ -2,6 +2,10 @@
 
 Date: 2026-11-29  
 Branch: `true-randomizer` (branched from `feature/enemy-module-guard` at `4fd61010`; CI build mirror: `ci/true-randomizer`)  
+
+> **Current-state pointer (2026-12-09):** this is the original design. The
+> shipped behaviour, later fixes, open limitations, and next phone tests are
+> consolidated in `2026-12-09-current-state-and-next-steps.md`.
 Primary references:
 - `port/docs/re4-enemy-engine-internals.md`
 - `port/docs/re4-item-merchant-internals.md`

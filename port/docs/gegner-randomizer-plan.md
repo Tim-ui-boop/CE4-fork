@@ -1,5 +1,10 @@
 # Gegner-Randomizer: Prüfung und Plan (0.99.12, 12.11.2026)
 
+> **Historischer Kontext (2026-12-09):** Dieser Plan beschreibt die frühere
+> Runtime-Cheat-Stufe. Der ausgelieferte True Randomizer nutzt den Offline-
+> Dealer; aktueller Stand und nächste Schritte stehen in
+> `docs/superpowers/specs/2026-12-09-current-state-and-next-steps.md`.
+
 **Stand: Stufe 1 gebaut (0.99.12, Entscheidung des Projektinhabers 12.11.2026: „Ok den Randomizer Schalter wie von
 dir vorgeschlagen ‚Stufe 1' und als Button neben dem Item Randomizer“).** Cheat „Random enemies“ / „Zufällige Gegner“
 neben „Random items“, eigener Seed (`core_game` `enemySeed`), Patch 0231 (`em_set.cpp`), `runtime/enemy_random.cpp`,
