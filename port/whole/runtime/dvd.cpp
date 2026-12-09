@@ -555,6 +555,7 @@ s32 readFile(DVDFileInfo* fi, void* dst, s32 length, s32 offset)
             char mod[32], listPath[1400];
             snprintf(mod, sizeof(mod), "%s", name + 3);
             mod[strlen(mod) - 4] = 0;  // "em39.drs" -> "em39"
+            const char* logical = re4_randomizer_enemy_sound_module(mod);
             snprintf(listPath, sizeof(listPath), "%s/randomizer/enemies/no-sound.txt", gDataDir);
             FILE* f = fopen(listPath, "rb");
             if (f != 0) {
@@ -563,15 +564,15 @@ s32 readFile(DVDFileInfo* fi, void* dst, s32 length, s32 offset)
                 while (fgets(line, sizeof(line), f) != 0) {
                     size_t n = strlen(line);
                     while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
-                    if (n > 0 && (strcmp(line, mod) == 0
-                                 || (strncmp(line, "em/", 3) == 0 && strcmp(line + 3, mod) == 0))) {
+                    if (n > 0 && (strcmp(line, logical) == 0
+                                 || (strncmp(line, "em/", 3) == 0 && strcmp(line + 3, logical) == 0))) {
                         silent = true;
                         break;
                     }
                 }
                 fclose(f);
                 if (silent) {
-                    silent = re4_randomizer_enemy_sound_decision_current(mod, silent) != 0;
+                    silent = re4_randomizer_enemy_sound_decision_current(logical, silent) != 0;
                 }
                 if (silent) {
                     unsigned char* b = (unsigned char*) dst;

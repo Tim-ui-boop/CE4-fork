@@ -180,6 +180,24 @@ void noteRejected(int list, int room, int bank, bool mram, bool aram)
 
 }  // namespace
 
+/* readEmData selects stand-in archives by physical filename, but the deal uses logical ids. */
+extern "C" const char* re4_randomizer_enemy_sound_module(const char* module)
+{
+    static const char* const aliases[][2] = {
+        {"em46", "em16"}, {"em56", "em16"}, {"em66", "em16"},
+        {"em4c", "em1c"}, {"em5c", "em1c"}, {"em6c", "em1c"},
+        {"em4d", "em1d"}, {"em5d", "em1d"}, {"em6d", "em1d"},
+        {"em4f", "em1f"}, {"em5f", "em1f"}, {"em6f", "em1f"},
+        {"em50", "em20"}, {"em60", "em20"}, {"em70", "em20"},
+    };
+    if (module) {
+        for (const auto& alias : aliases) {
+            if (strcmp(module, alias[0]) == 0) return alias[1];
+        }
+    }
+    return module;
+}
+
 /* Returns zero only for an experiment-allowed bank that would exceed a live allocation boundary. */
 extern "C" int re4_randomizer_enemy_sound_decision(const char* module, int list, int room,
     int globalMute)

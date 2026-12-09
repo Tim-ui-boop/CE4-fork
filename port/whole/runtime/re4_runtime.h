@@ -20,6 +20,7 @@ int re4_stub_count(void);
 /* True while the launcher's dealt enemy lists are active (enemy_sidecar.cpp). */
 int re4_randomizer_enemy_active(void);
 /* Experimental enemy-list/room sound plan and its final allocation guard (enemy_sound.cpp). */
+const char* re4_randomizer_enemy_sound_module(const char* module);
 int re4_randomizer_enemy_sound_decision(const char* module, int list, int room, int globalMute);
 void re4_randomizer_enemy_sound_context(int list, int room);
 int re4_randomizer_enemy_sound_decision_current(const char* module, int globalMute);
