@@ -1,0 +1,271 @@
+# patch 0292: Room Capture -- a read-only journal for one deliberate playthrough.
+# Observe-only hooks at the exact spots the randomizer already touches (enemy spawns,
+# count gates, item setup, door destinations, merchant stock/txs). Every hook only reads
+# state and formats a line; with capture=0 each returns at once (runtime/room_capture.cpp),
+# so gameplay is unchanged. A port feature; the GameCube build is unaffected.
+--- a/src/game/sce_com.cpp
++++ b/src/game/sce_com.cpp
+@@ -18,6 +18,9 @@
+ #include "sce.h"
+ #include "em.h"
+ #include "em_set.h"
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_count_alive(int lo, int hi, int matched, int counted);
++extern "C" void re4_capture_destroy(int lo, int hi, int matched_count);
+ #include "obj.h"
+ #include "player.h"
+ #include "pl_sub.h"
+@@ -418,6 +421,7 @@
+ {
+     int cnt = 0;
+     u32 i;
++    int matched = 0;
+ 
+     for (i = 0; i < EmMgr.getArrayNum(); i++) {
+         cEm* em = EmMgr.fastAt(i);
+@@ -425,11 +429,13 @@
+             em_id_end = em_id;
+         }
+         if (re4CountMatches(em_id, em_id_end, em->id)) {
++            matched++;
+             if (SceCheckEmAlive(em) == 1) {
+                 cnt++;
+             }
+         }
+     }
++    if (re4_capture_on()) re4_capture_count_alive(em_id, em_id_end, matched, cnt);
+     return cnt;
+ }
+ 
+@@ -437,6 +443,7 @@
+ void SceDestroyEm(int em_id, int em_id_end)
+ {
+     u32 i;
++    int matched = 0;
+ 
+     for (i = 0; i < EmMgr.getArrayNum(); i++) {
+         cEm* em = EmMgr.fastAt(i);
+@@ -445,11 +452,13 @@
+         }
+         if (re4CountMatches(em_id, em_id_end, em->id)) {
+             if (em->isAlive()) {
++                matched++;
+                 EM_LIST* l = GetListPtrFromEm(em);
+                 if (l) {
+                     l->be_flag &= ~1;
+                 }
+                 EmMgr.destroy(em);
++    if (re4_capture_on()) re4_capture_destroy(em_id, em_id_end, matched);
+             }
+         }
+     }
+
+--- a/src/game/em_set.cpp
++++ b/src/game/em_set.cpp
+@@ -4,6 +4,10 @@
+ #include "atari.h"
+ #include "light.h"
+ #include "em_set.h"
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_spawn_list2(int no, int flag, int ok);
++extern "C" void re4_capture_list_alive(int no, int on_off);
++extern "C" void re4_capture_die(int emset_no, int em_id);
+ #include "global.h"
+ #include "db_log.h"
+ #include "em.h"
+@@ -168,6 +172,7 @@
+         if (EM_SET_ID_NG(d->id)) {
+             continue;
+         }
++    if (re4_capture_on()) re4_capture_spawn_list2(no, flag, 1);
+         em = EmCreate(d->id);
+         if (em == 0) {
+             pLog->err(0, 0, "EmSetFromList() Em set failed, Id = %x", d->id);
+@@ -301,6 +306,7 @@
+ void EmListSetAlive(int no, int on_off)
+ {
+     EM_LIST* d = &pG->Em_list[no];
++    if (re4_capture_on()) re4_capture_list_alive(no, on_off);
+ 
+     if (pG->stage_no != d->room >> 8) {
+         return;
+@@ -319,6 +325,7 @@
+ // except in stage 4 rooms and under the debug flags that keep enemies respawning.
+ void EmSetDie(cEm* em)
+ {
++    if (re4_capture_on()) re4_capture_die((int) em->emset_no, (int) em->id);
+     if (DbgFlagChk(pG, DBG_NO_SCE_EXE)) {
+         return;
+     }
+
+--- a/src/game/stage.cpp
++++ b/src/game/stage.cpp
+@@ -22,6 +22,8 @@
+ #include "emitem.h"
+ 
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_list_read(int list_no, const char* name);
+ 
+ int checkEmListNo(u16 room);
+ const char* getEmListName(u32 no);
+@@ -240,6 +242,7 @@
+             (DbgFlagChk(g, DBG_ROOMJMP) && g->em_list_no != no)) {
+             name = getEmListName(no);
+             pG->em_list_no = no;
++            if (re4_capture_on()) re4_capture_list_read(no, name);
+         }
+     }
+     if (name != NULL) {
+
+--- a/src/game/em_sub.cpp
++++ b/src/game/em_sub.cpp
+@@ -7,6 +7,8 @@
+ #include "widget.h"
+ #include "em_sub.h"
+ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no, unsigned short* out_id, unsigned short* out_num);
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_drop(int room, int em_id, int em_type, int emset_no, int item_id, int item_num, float x, float y, float z, int source);
+ #include "emrack.h"
+ #include "atariInfo.h"
+ #include "player.h"
+@@ -3061,6 +3063,7 @@
+     }
+     pEm->be_flag |= 0x10000;
+     if (pEm->Item_id != 0) {
++        if (re4_capture_on()) re4_capture_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, (int) pEm->Item_id, (int) pEm->Item_num, pEm->pos.x, pEm->pos.y, pEm->pos.z, 1);
+         if (SceAtItemFlgCk(pEm->Item_flg, pEm->Auto_item_flg)) {
+             return;
+         }
+@@ -3087,6 +3090,7 @@
+         unsigned short drop_id = 0, drop_num = 1;
+         int drop_result = re4_randomizer_enemy_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, &drop_id, &drop_num);
+         if (drop_result > 0) {
++            if (re4_capture_on()) re4_capture_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, (int) drop_id, (int) drop_num, pEm->pos.x, pEm->pos.y, pEm->pos.z, 2);
+             if (!TrolleyItemSetCk(&pEm->pos, drop_id, drop_num) && !BullItemSetCk(&pEm->pos, drop_id, drop_num)) {
+                 SceAtCreateItemAt(&pEm->pos, drop_id, drop_num, -1, -1, 0, -1);
+             }
+@@ -3130,6 +3134,7 @@
+     if (RandomItemCk(pEm->id, &id, &num, 0) != 1) {
+         return;
+     }
++    if (re4_capture_on()) re4_capture_drop(pG->room_id, pEm->id, pEm->type, pEm->emset_no, id, num, pEm->pos.x, pEm->pos.y, pEm->pos.z, 3);
+     if (TrolleyItemSetCk(&pEm->pos, id, num)) {
+         return;
+     }
+
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -57,6 +57,9 @@
+ /* port (patch 0218): the cheat "Random items" (runtime/cheats.cpp) */
+ extern "C" void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work);
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_item_setup(int room, int area_no, int item_id, int item_num, int waiting_type, int waiting_no, int ctrl_flag, int be_flg, float x, float y, float z, int taken, int found);
++extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked, int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
+ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no, int waiting_type, int ctrl_flag, unsigned char* mark_byte, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
+ extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+ 
+@@ -819,6 +822,7 @@
+         return 0;
+     }
+     if (CheckDoorJumpWithAshley() == 0) {
++        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 1, (int) w->door.next_stage_no, (int) w->door.next_room_no, (int) w->door.next_part_no, w->door.next_pos.x, w->door.next_pos.y, w->door.next_pos.z, w->door.next_ang_y);
+         cMes.MesSet(0x67, 0x64, 336 - cMes.getLineGap(0) - cMes.getFontHeight(0) - 1, 1, 0, 0, 4);
+         return 1;
+     }
+@@ -852,6 +856,7 @@
+     pG->Part_next = w->door.next_part_no;
+     if (w->id == SCEAT_ID_DOOR) {
+         re4_randomizer_door_override(pG->room_id, w->no, &pG->Stage_next, &pG->Room_next, &pG->Part_next, &pG->NextPos.x, &pG->NextPos.y, &pG->NextPos.z, &pG->NextY);
++        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 0, (int) pG->Stage_next, (int) pG->Room_next, (int) pG->Part_next, pG->NextPos.x, pG->NextPos.y, pG->NextPos.z, pG->NextY);
+     }
+     pG->door_se = w->door.open_se;
+     pG->Rno0 = 4;
+@@ -4028,6 +4033,7 @@
+     /* port (patch 0218): the cheat "Random items" deals the room's items anew once, at the first of its item
+        areas (the room's models are loaded then, none of its items is set up yet) */
+     re4_item_random(w, pS->pItemData, (SCE_AT_DATA*) pS->pItemWork);
++    if (re4_capture_on()) re4_capture_item_setup(pG->room_id, w->no, (int) it->item_id, (int) it->item_num, (int) w->waiting_type, (int) w->waiting_no, (int) it->ctrl_flag, (int) (w->be_flg & 1), it->item_pos.x, it->item_pos.y, it->item_pos.z, (int) sceAtItemFlgCk(it), (int) sceAtItemFindFlgCk(it));
+     re4_randomizer_item_override(pG->room_id, pG->pl_type, (SysFlagChk(pG, SYS_OMAKE_ETC_GAME) || SysFlagChk(pG, SYS_OMAKE_ADA_GAME)) ? 1 : 0, w->no, w->waiting_type, it->ctrl_flag, &w->pad2[0], &it->item_id, &it->item_num, &it->eff_type);
+     /* PORT (patch 0195): a stand-in of the story gets Leon's items (player_type 1) */
+     if (pG->pl_type == 0 || re4_story_char_costume() >= 0) {
+
+--- a/src/game/merchant.cpp
++++ b/src/game/merchant.cpp
+@@ -7,6 +7,11 @@
+ #include "room_data.h"
+ #include "merchant.h"
+ 
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_merchant_init(int room, int stage);
++extern "C" void re4_capture_merchant_stock(int id, int num, int is_new);
++extern "C" void re4_capture_merchant_level(int id, int lv0, int lv1, int lv2, int lv3);
++extern "C" void re4_capture_sell(int item_id, int num, int price, int peseta_before, int peseta_after);
+ extern "C" void re4_log(const char* fmt, ...);
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
+@@ -703,6 +708,7 @@
+ }
+ 
+ static void merchantReleaseData(); /* PORT (patch 0187) */
++    if (re4_capture_on()) re4_capture_merchant_init((int) pG->room_id, (int) pG->stage_no);
+ static void merchantRoomInitRetail();
+ 
+ // New game: favor 50, no discount, empty stock and tune tables.
+@@ -1412,6 +1418,7 @@
+     if (re4_disc_retail()) {
+         merchantRoomInitRetail();
+         merchantApplyRandomizerConfig();
++        if (re4_capture_on()) { for (int i = 0; i < STOCK_MAX && merchantData->stock.e[i].id != 0xFFFF; i++) re4_capture_merchant_stock((int) merchantData->stock.e[i].id, (int) merchantData->stock.e[i].num, (int) merchantData->stock.e[i].isNew); for (int i = 0; i < 32 && merchantData->level.e[i].id != 0xFFFF; i++) re4_capture_merchant_level((int) merchantData->level.e[i].id, (int) merchantData->level.e[i].lv[0], (int) merchantData->level.e[i].lv[1], (int) merchantData->level.e[i].lv[2], (int) merchantData->level.e[i].lv[3]); }
+         return;
+     }
+     if (pG->game_cnt != 0) {
+@@ -1425,6 +1432,7 @@
+         }
+         merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
+         merchantApplyRandomizerConfig();
++        if (re4_capture_on()) { for (int i = 0; i < STOCK_MAX && merchantData->stock.e[i].id != 0xFFFF; i++) re4_capture_merchant_stock((int) merchantData->stock.e[i].id, (int) merchantData->stock.e[i].num, (int) merchantData->stock.e[i].isNew); for (int i = 0; i < 32 && merchantData->level.e[i].id != 0xFFFF; i++) re4_capture_merchant_level((int) merchantData->level.e[i].id, (int) merchantData->level.e[i].lv[0], (int) merchantData->level.e[i].lv[1], (int) merchantData->level.e[i].lv[2], (int) merchantData->level.e[i].lv[3]); }
+         return;
+     }
+     merchantChar.setChar(0, 0, 0, 0, 0);
+@@ -1618,6 +1626,7 @@
+     }
+     merchantApplyRandomizerConfig();
+     merchantChar.setChar(&merchant_info_A, merchantData, g_item_price_tbl, g_item_price_tbl, level_price);
++        if (re4_capture_on()) { for (int i = 0; i < STOCK_MAX && merchantData->stock.e[i].id != 0xFFFF; i++) re4_capture_merchant_stock((int) merchantData->stock.e[i].id, (int) merchantData->stock.e[i].num, (int) merchantData->stock.e[i].isNew); for (int i = 0; i < 32 && merchantData->level.e[i].id != 0xFFFF; i++) re4_capture_merchant_level((int) merchantData->level.e[i].id, (int) merchantData->level.e[i].lv[0], (int) merchantData->level.e[i].lv[1], (int) merchantData->level.e[i].lv[2], (int) merchantData->level.e[i].lv[3]); }
+ }
+ 
+ // Size of the merchant save block.
+@@ -2535,7 +2544,7 @@
+ // to the stock and raises favor by shift_Buyup.
+ int Merchant::buyup(cItem* p_item, int num, int* pocket)
+ {
+-    *pocket += buyupPrice(p_item, num);
++    { int cap_before = *pocket; int cap_price = buyupPrice(p_item, num); *pocket += cap_price; if (re4_capture_on()) re4_capture_sell((int) p_item->id, num, cap_price, cap_before, *pocket); }
+     stockAdd(p_item->id, num);
+     if (itemType(p_item->id) == 1 && num == 1) {
+         stockAdd(WeaponId2BulletId(p_item->id, p_item->getBulletType()), p_item->bullet & 0x1FFF);
+
+--- a/src/Sscrn/ss_shop.cpp
++++ b/src/Sscrn/ss_shop.cpp
+@@ -1729,7 +1729,7 @@
+     SSCRN_SHOP* sw = wk->shop;
+     int ret = 0;
+ 
+-    wk->merchant->sell(sw->_item_id, sw->_item_num, (int*) &pG->peseta);
++    { extern "C" int re4_capture_on(void); extern "C" void re4_capture_buy(int item_id, int num, int price, int peseta_before, int peseta_after); int cap_before = (int) pG->peseta; wk->merchant->sell(sw->_item_id, sw->_item_num, (int*) &pG->peseta); if (re4_capture_on()) re4_capture_buy((int) sw->_item_id, (int) sw->_item_num, cap_before - (int) pG->peseta, cap_before, (int) pG->peseta); }
+     ItemMgr.get(sw->_item_id, (u16) sw->_item_num);
+     if (sw->_puzzle) {
+         cItem* p = ItemMgr.newbie();
+--- a/src/Sscrn/ss_shop.cpp
++++ b/src/Sscrn/ss_shop.cpp
+@@ -2561,6 +2561,7 @@
+                 it->lv = (u16) ((f & 0xF) << 12 | (g & 0xF) << 8 | (s & 0xF) << 4 | (e & 0xF));
+                 re4_log("shop: tune-up of item 0x%02x: levels %d/%d/%d/%d (firepower, firing speed, reload, "
+                         "capacity), %d pesetas", (unsigned) it->id, f + 1, g + 1, s + 1, e + 1, (int) sw->m_lv_cost);
++                { extern "C" int re4_capture_on(void); extern "C" void re4_capture_tune(int item_id, int fire, int mag, int speed, int ex, int cost, int peseta_before, int peseta_after); if (re4_capture_on()) re4_capture_tune((int) it->id, f + 1, g + 1, s + 1, e + 1, (int) sw->m_lv_cost, (int) pG->peseta + (int) sw->m_lv_cost, (int) pG->peseta); }
+             }
+             if (sw->m_level_type == 3 || sw->m_level_type == 4) {
+                 cItem* item = sw->m_p_item;
+

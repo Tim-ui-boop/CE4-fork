@@ -44,6 +44,30 @@ int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
 /* Stage 4 Door & Room randomizer (runtime/randomizer_doors.cpp). */
 int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage,
     unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+/* Room Capture recorder (patch 0292, runtime/room_capture.cpp): read-only journal hooks. */
+int re4_capture_on(void);
+void re4_capture_note(const char* fmt, ...);
+void re4_capture_line(const char* fmt, ...);
+void re4_capture_frame(unsigned n);
+void re4_capture_spawn_list2(int no, int flag, int ok);
+void re4_capture_list_read(int list_no, const char* name);
+void re4_capture_list_alive(int no, int on_off);
+void re4_capture_die(int emset_no, int em_id);
+void re4_capture_count_alive(int lo, int hi, int matched, int counted);
+void re4_capture_destroy(int lo, int hi, int matched_count);
+void re4_capture_item_setup(int room, int area_no, int item_id, int item_num, int waiting_type,
+    int waiting_no, int ctrl_flag, int be_flg, float x, float y, float z, int taken, int found);
+void re4_capture_drop(int room, int em_id, int em_type, int emset_no, int item_id, int item_num,
+    float x, float y, float z, int source);
+void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked,
+    int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
+void re4_capture_merchant_init(int room, int stage);
+void re4_capture_merchant_stock(int id, int num, int is_new);
+void re4_capture_merchant_level(int id, int lv0, int lv1, int lv2, int lv3);
+void re4_capture_buy(int item_id, int num, int price, int peseta_before, int peseta_after);
+void re4_capture_sell(int item_id, int num, int price, int peseta_before, int peseta_after);
+void re4_capture_tune(int item_id, int fire, int mag, int speed, int ex, int cost,
+    int peseta_before, int peseta_after);
 /* Phase 1 Weapon Stats, Stack Caps, Knife Damage & Start HP (runtime/randomizer_weapons.cpp). */
 float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
 int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap);

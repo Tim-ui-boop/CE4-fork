@@ -574,6 +574,57 @@ final class EnemyShuffle {
     return "True Randomizer off. The game reads the disc again (" + n + " files removed).";
   }
 
+  /** Room Capture (patch 0292): the journal switch, mirrored into config.txt so the native
+   *  recorder sees it even on a vanilla (no-deal) run. Persists in its own tiny file so
+   *  "Turn off" (which deletes config.txt) does not lose the choice. */
+  private static File captureFile(File dataRoot) {
+    return new File(new File(dataRoot, "randomizer"), "capture.txt");
+  }
+
+  static boolean captureEnabled(File dataRoot) {
+    if (dataRoot == null) return false;
+    try {
+      File f = captureFile(dataRoot);
+      if (!f.isFile()) return false;
+      byte[] b = read(f);
+      return b != null && new String(b, StandardCharsets.UTF_8).trim().equals("1");
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  static void setCapture(File dataRoot, boolean on) {
+    if (dataRoot == null) return;
+    try {
+      File f = captureFile(dataRoot);
+      f.getParentFile().mkdirs();
+      writeAll(f, (on ? "1\n" : "0\n").getBytes(StandardCharsets.UTF_8));
+      // Mirror into config.txt immediately (append/replace one line) so a vanilla run
+      // started right after flipping the switch already carries capture=1.
+      File cf = configFile(dataRoot);
+      String body = "";
+      if (cf.isFile()) {
+        byte[] old = read(cf);
+        if (old != null) body = new String(old, StandardCharsets.UTF_8);
+      }
+      StringBuilder sb = new StringBuilder();
+      boolean seen = false;
+      for (String line : body.split("\n")) {
+        if (line.startsWith("capture=")) {
+          sb.append("capture=").append(on ? 1 : 0).append('\n');
+          seen = true;
+        } else if (!line.trim().isEmpty()) {
+          sb.append(line).append('\n');
+        }
+      }
+      if (!seen) sb.append("capture=").append(on ? 1 : 0).append('\n');
+      cf.getParentFile().mkdirs();
+      writeAll(cf, sb.toString().getBytes(StandardCharsets.UTF_8));
+    } catch (IOException e) {
+      Log.w(TAG, "could not write the capture switch: " + e.getMessage());
+    }
+  }
+
   private static int deleteTree(File f) {
     if (f == null || !f.exists()) return 0;
     int n = 0;
@@ -760,6 +811,7 @@ final class EnemyShuffle {
     c.append("seed=").append(seed).append('\n');
     c.append("preset=").append(cfg.preset).append('\n');
     c.append("enemies=1\n");
+    c.append("capture=").append(EnemyShuffle.captureEnabled(dataRoot) ? 1 : 0).append('\n');
     c.append("enemy_sound_experiment=").append(cfg.enemySoundExperiment ? 1 : 0).append('\n');
     // Snapshot the egg-surprise switch into the briefcase deal before generating, so the
     // written config, the starting eggs and the native hatch hook can never disagree.

@@ -273,6 +273,21 @@ final class CoreLog {
         for (String[] e : extra) put(zip, e[0], e[1].getBytes(StandardCharsets.UTF_8));
       }
       addTree(zip, folder(c), "logs/");
+      // Room Capture journal (patch 0292): <data>/randomizer-capture.txt (+ rotations .1/.2),
+      // written by the native recorder while the player plays. Include it whenever present,
+      // even with no error log recording: it is the playthrough record itself.
+      File data = AppStorage.base(c);
+      for (String name : new String[] {"randomizer-capture.txt", "randomizer-capture.txt.1",
+          "randomizer-capture.txt.2"}) {
+        File f = new File(data, name);
+        if (f.isFile()) {
+          try (InputStream in = new FileInputStream(f)) {
+            put(zip, "capture/" + name, readAll(in));
+          } catch (IOException e) {
+            Log.w(TAG, "could not pack the capture journal: " + e);
+          }
+        }
+      }
     }
   }
 

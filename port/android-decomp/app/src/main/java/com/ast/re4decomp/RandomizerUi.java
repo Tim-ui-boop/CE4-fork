@@ -383,6 +383,25 @@ final class RandomizerUi {
     rowC.addView(btnDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     body.addView(rowC);
 
+    // Room Capture (patch 0292): observes only; records rooms/enemies/items/doors/merchant
+    // into randomizer-capture.txt for later analysis. Off by default; never changes the game.
+    final CheckBox captureBox = new CheckBox(act);
+    captureBox.setText("Room Capture (test): record this playthrough");
+    captureBox.setTextSize(13);
+    captureBox.setChecked(randPrefs.getBoolean("capture", false));
+    captureBox.setOnCheckedChangeListener((v, on) -> {
+      randPrefs.edit().putBoolean("capture", on).apply();
+      EnemyShuffle.setCapture(imports.root, on);
+      EnemyShuffle.logSetting(imports.root, "CAPTURE " + (on ? "ON" : "OFF"));
+    });
+    body.addView(captureBox);
+    TextView captureNote = new TextView(act);
+    captureNote.setText("Records every room, enemy, item, door and merchant event while you play. "
+        + "Send the error report afterwards. Doesn't change the game.");
+    captureNote.setTextSize(11);
+    captureNote.setPadding(0, dp(act, 2), 0, dp(act, 6));
+    body.addView(captureNote);
+
     btnEnemies.setOnClickListener(v -> openEnemiesPage(act, imports, randPrefs, ratioPrefs, optsKey, opts2Key, pc, options, options2, ratios, savePc));
     btnMerchant.setOnClickListener(v -> openMerchantPage(act, pc, savePc, syncHubButtons));
     btnWeapons.setOnClickListener(v -> openWeaponsPage(act, pc, savePc, syncHubButtons));
