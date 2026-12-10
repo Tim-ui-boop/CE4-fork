@@ -27,6 +27,7 @@
 #include "global.h"
 #include "em.h"
 #include "em_set.h"
+#include "player.h"
 #include "vec.h"
 #include "item.h"
 #include "sce_at.h"
