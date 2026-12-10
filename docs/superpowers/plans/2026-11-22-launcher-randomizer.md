@@ -1,0 +1,9 @@
+# Launcher randomizer implementation plan
+
+Spec: ../specs/2026-11-22-randomizer-ui.md. Entry is on the launcher before Start game, not inside RE4. It is optional. Use the existing native Java views, not a new game mode.
+
+1. Navigation. In port/android-decomp/app/src/main/java/com/ast/re4decomp/MainActivity.java, give both launcher variants a Randomizer entry above Start game. Move the inline controls to a separate scrollable view. Back returns to the launcher, including gamepad Back; never launch the game or write a room through navigation. If discs aren't ready, direct the user back to the import panel. Retain import listener and regular startup behavior.
+2. Actions. Offer two layout choices and one shuffle button mapped to dealSpine and dealAll respectively. Keep signed seeds usable. Show cross-stage options only for consumers that honor them. Put the existing individual writers, pins and reports under Advanced; leave old test implementations unreachable from the screen. Keep manage/delete behind explicit confirmation and avoid overlapping writes. Display actual result and seed in the panel; do not convert an incomplete route check into a refusal. Explain the separate runtime enemy setting for core only.
+3. Tests first for each change. Use focused launcher navigation/action-wiring checks in port/android-decomp/tests; exercise cancel, signed seed and mode mapping with no real room data. Check both launcher variants, return from collection, and import-unavailable path. Verify git diff --check and review the changed paths for generator, disc and save modifications. Use the existing GitHub Actions workflow if an APK build is requested. Do not test deletion on the player's collection.
+
+Review focus: lifecycle around asynchronous writes, Android Back and gamepad Back, text clipping, seed/result visibility, and protection against double taps. Leave unrelated src/Tools edits untouched.
