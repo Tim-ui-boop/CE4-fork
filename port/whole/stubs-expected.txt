@@ -66,3 +66,6 @@ function PPCMtpmc4
 
 # sj_uni.c: used by dead functions only
 data sjuni_vtbl
+
+# room_capture.cpp (patch 0292): the journal's open() goes through the generated stub
+function __open_real
