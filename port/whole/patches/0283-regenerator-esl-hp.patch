@@ -1,4 +1,4 @@
-# True Randomizer Stage 1 (patch 0260): let Regenerators / Iron Maidens (em36) honor
+# True Randomizer Stage 1 (patch 0283): let Regenerators / Iron Maidens (em36) honor
 # the dealt ESL HP when the enemy randomizer is active, matching the PC randomizer's
 # Regenerator-HP-from-ESL fix. Distributes the ESL HP across active weak-point plagas
 # so both thermal-scope kills and raw-damage kills match the dealt HP.
@@ -9,7 +9,7 @@
  #include "item.h"
  #include "game.h"
 +
-+extern "C" int re4_randomizer_enemy_active(void); /* port: runtime/enemy_sidecar.cpp; patch 0260 */
++extern "C" int re4_randomizer_enemy_active(void); /* port: runtime/enemy_sidecar.cpp; patch 0283 */
  #include "snd.h"
  #include "pad.h"
  #include "player.h"

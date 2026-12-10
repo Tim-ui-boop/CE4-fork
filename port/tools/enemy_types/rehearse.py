@@ -1,4 +1,4 @@
-"""Offline rehearsal of the enemy TYPE deal (runtime/enemy_types.cpp, patch 0255).
+"""Offline rehearsal of the enemy TYPE deal (runtime/enemy_types.cpp, patch 0278).
 
 Mirrors the C++ rules and runs them on the real disc's enemy lists, so a seed can be
 checked before anyone plays it. Verifies the invariants the deal promises:

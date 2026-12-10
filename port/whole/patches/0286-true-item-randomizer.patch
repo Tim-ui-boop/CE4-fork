@@ -1,4 +1,4 @@
-# True Randomizer Stage 3 (patch 0263): Item & Enemy-Drop randomizer.
+# True Randomizer Stage 3 (patch 0286): Item & Enemy-Drop randomizer.
 # - Marks each ITA record once per room load (pad2[0] bit 0x40) so crate/enemy
 #   re-triggers never double-roll.
 # - Protects Ashley's segment, Extra modes, SceAtItemModelPtr rooms, and key/script items.

@@ -1,4 +1,4 @@
-# True Randomizer Stage 2 (patch 0262): Merchant randomizer.
+# True Randomizer Stage 2 (patch 0285): Merchant randomizer.
 # Applies on all MerchantRoomInit paths (retail, cleared-game, and debug) with
 # idempotent stockDataAddOnce / levelDataAddQuiet so room transitions never
 # duplicate stock, restock bought items, or clobber isNew flags.

@@ -15,7 +15,7 @@ import java.util.Set;
 /**
  * Item, Key-Item & Enemy-Drop Randomizer (True Randomizer Stage 3 + PC Key-Item Parity).
  *
- * <p>Coordinates with runtime/randomizer_items.cpp (patch 0263) via randomizer/config.txt
+ * <p>Coordinates with runtime/randomizer_items.cpp (patch 0286) via randomizer/config.txt
  * and randomizer/items.txt.
  *
  * <p>Key Item Randomization moves 12 verified progression key items across Village, Castle,

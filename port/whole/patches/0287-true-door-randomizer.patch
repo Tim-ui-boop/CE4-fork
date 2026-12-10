@@ -1,4 +1,4 @@
-# True Randomizer Stage 4 (patch 0264): Door randomizer override, Ashley door bypass,
+# True Randomizer Stage 4 (patch 0287): Door randomizer override, Ashley door bypass,
 # and backward ESL reload on cross-stage jumps.
 # Note: cDvd::DiscChange is intentionally kept active because DVDChangeDiskAsync swaps
 # Disc 1 <-> Disc 2 silently on Android when crossing Stage 1/2 <-> Stage 3.

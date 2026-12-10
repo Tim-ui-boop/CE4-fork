@@ -79,7 +79,7 @@ SPAWN = {
     0x101: {0x22, 0x23, 0x24, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2E, 0x2F, 0x30, 0x31, 0x32,
             0x36, 0x37, 0x38, 0x39, 0x3A},
     # Audited 28 Nov: these rows are spawned with setEm/EmSetFromList2 and their scripts never read
-    # their identity. Rooms with a (0x10,0x20) count are ALIAS=true, so patch 0257 covers the gate.
+    # their identity. Rooms with a (0x10,0x20) count are ALIAS=true, so patch 0280 covers the gate.
     # Every excluded row still calls a Ganado-only virtual or reads a list id; see the audit in
     # docs/superpowers/specs/2026-11-28-special-field-protection-and-phase2.md and
     # .harness/analysis/check_new_spawns.py.

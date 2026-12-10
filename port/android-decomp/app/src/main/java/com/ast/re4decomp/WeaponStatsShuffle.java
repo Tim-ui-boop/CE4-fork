@@ -6,7 +6,7 @@ import java.util.Locale;
  * Weapon Stats & Gameplay Rules Randomizer (True Randomizer Phase 1).
  *
  * <p>Mirrors PC Rnd_April_11_B weapon/gameplay options and writes them into
- * randomizer/config.txt for runtime/randomizer_weapons.cpp (patch 0265):
+ * randomizer/config.txt for runtime/randomizer_weapons.cpp (patch 0288):
  * <ul>
  *   <li>Firepower upgrades (Low / Normal / High increment; Handgun Lv1 always 1.0, max 99.9)</li>
  *   <li>Magazine capacity upgrades (Low / Normal / High increment; max 250)</li>

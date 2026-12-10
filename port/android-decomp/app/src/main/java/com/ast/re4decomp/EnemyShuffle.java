@@ -217,7 +217,7 @@ final class EnemyShuffle {
   /** Models whose joint counts exhaust a room's parts pool when several are loaded together. */
   private static final Set<Integer> HEAVY_IDS =
       new LinkedHashSet<>(Arrays.asList(0x2B, 0x36, 0x39, 0x3C, 0x35));
-  // Patch 0259 doubles the parts pool while a dealt list is active, so two distinct heavy model
+  // Patch 0282 doubles the parts pool while a dealt list is active, so two distinct heavy model
   // families may share a room. El Gigante stays capped separately by massiveUsed.
   private static final int MAX_HEAVY = 2;
 

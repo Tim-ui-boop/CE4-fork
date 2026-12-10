@@ -1,4 +1,4 @@
-# True Randomizer Phase 1 (patch 0265): Weapon Stats (Firepower, Capacity, Firing Speed),
+# True Randomizer Phase 1 (patch 0288): Weapon Stats (Firepower, Capacity, Firing Speed),
 # Knife Damage Multiplier, 250-Round Ammo & Grenade Stacks, Leon/Ashley Starting HP,
 # and opt-in experimental fire/reload animation timing synchronization.
 --- a/src/game/em_dm_val.cpp

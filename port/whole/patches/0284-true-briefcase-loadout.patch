@@ -1,4 +1,4 @@
-# True Randomizer Stage 2 (patch 0261): Starting Briefcase Loadout randomizer.
+# True Randomizer Stage 2 (patch 0284): Starting Briefcase Loadout randomizer.
 # - Packs rolled items into actual rolled case size (caseId - 0x7C) and charges EVERY
 #   starting firearm (not just the first one).
 # - Applies randomized starting pesetas in cItemMgr::gameInit() right after the vanilla
