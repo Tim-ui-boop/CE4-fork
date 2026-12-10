@@ -1,6 +1,11 @@
 /* Egg Surprise (True Randomizer, patch 0291): a thrown white egg that breaks on the
- * ground rolls 50/50 - either 1-3 enemies hatch at the splat spot, or one standard
- * loot drop appears there. Vanilla behaviour everywhere else.
+ * ground rolls 40% enemies / 40% loot / 20% lit dynamite - either 1-3 enemies hatch
+ * at the splat spot, one standard loot drop appears there, or a lit dynamite
+ * (cEmWep BombThrow, ~180-frame = 3-second fuse, Timer3-marked 9000-unit blast -
+ * see the emwep/em_sub hunks of patch 0291) lands there. While the feature is on,
+ * the grenade/egg throw motion also plays at double speed (re4_egg_throw_begin /
+ * _end below), so eggs and grenades can be thrown twice as fast. Vanilla
+ * behaviour everywhere else.
  *
  * Enemy choice is loaded-first: candidates are the not-currently-live entries of
  * the room's own enemy list for the current stage/room (the same records the
@@ -11,14 +16,17 @@
  * EmSetFromList2 with the death check off (the room-script respawn path): a plain
  * EmSetEvent copy of an already-created entry is refused by the game once the
  * original has been created or killed, which is why hatches used to die for good
- * once the room's originals were all dead. Only when the room has no loaded
- * candidate do we pull a fresh type from the small safe pool below (which
- * includes, by explicit request, Krauser human 0x39 type 0/1, Krauser mutated
- * 0x39 type 2 and Verdugo 0x2C). At most one fresh (not-yet-loaded) module is
- * pulled per egg, because the game keeps only four enemy modules loaded at once
- * (EmReadModule[4]); pulling a second fresh kind would evict the first spawn's
- * archive mid-room. A hatch that cannot place any enemy falls back to loot, so
- * an egg never fizzles to nothing.
+ * once the room's originals were all dead. Only kinds whose module is already
+ * loaded (or that fit a free one of the four EmReadModule slots) are ever picked:
+ * the game loads at most four enemy kinds at once, and spawning a fifth silently
+ * fails - blind picking used to waste most hatch rolls that way. Only when the
+ * room has no loaded candidate do we pull a fresh type from the small safe pool
+ * below (which includes, by explicit request, Krauser human 0x39 type 0/1,
+ * Krauser mutated 0x39 type 2 and Verdugo 0x2C). At most one fresh
+ * (not-yet-loaded) module is pulled per egg, because the game keeps only four
+ * enemy modules loaded at once (EmReadModule[4]); pulling a second fresh kind
+ * would evict the first spawn's archive mid-room. A hatch that cannot place any
+ * enemy falls back to loot, so an egg never fizzles to nothing.
  *
  * Spawning uses the game's own spawners (EmSetFromList2 for revived list entries,
  * EmSetEvent for fresh pulls - as the crow/chicken egg layer ITA 0x1000 and room
@@ -33,11 +41,13 @@
 #include "global.h"
 #include "em.h"
 #include "em_set.h"
+#include "emwep.h"
 #include "player.h"
 #include "vec.h"
 #include "item.h"
 #include "sce_at.h"
 #include "rnd.h"
+#include "read.h"
 
 #include <math.h>
 #include <string.h>
@@ -165,6 +175,12 @@ bool placeEgg(Vec* pos, const HatchPick& pick, float angY)
 
 bool reviveEgg(Vec* pos, const HatchPick& pick, float angY)
 {
+    /* Already hatched by an earlier slot of this same egg (or the room's own
+     * spawner got there first): taken, not failed - retry another pick silently. */
+    for (u32 w = 0; w < EmMgr.getArrayNum(); w++) {
+        cEm* em = EmMgr.at(w);
+        if (em->isAlive() && em->emset_no == (u8) pick.listNo) return true;
+    }
     EM_LIST* d = &pG->Em_list[pick.listNo];
     d->pos[0] = (s16)(pos->x / 10.0f);
     d->pos[1] = (s16)(pos->y / 10.0f);
@@ -193,17 +209,73 @@ void dropEggLoot(Vec* pos)
     SceAtCreateItemAt(pos, (ITEM_ID)kEggLootPool[i].id, kEggLootPool[i].num, -1, -1, 0, -1);
 }
 
+/* The game keeps four enemy modules loaded (EmReadModule[4]); a spawn whose kind
+ * is neither loaded nor fittable into a free slot fails silently. Egg picks are
+ * filtered through this so rolls are never wasted on unspawnable kinds. */
+bool moduleLoaded(int id)
+{
+    for (int i = 0; i < 4; i++) {
+        if (EmReadModule[i].pData != 0 && EmReadModule[i].id == (u16) id) return true;
+    }
+    return false;
+}
+
+bool moduleSlotFree()
+{
+    for (int i = 0; i < 4; i++) {
+        if (EmReadModule[i].pData == 0) return true;
+    }
+    return false;
+}
+
+bool hatchableId(int id)
+{
+    return moduleLoaded(id) || moduleSlotFree();
+}
+
+/* The lit-dynamite outcome: the Ganado dynamite model (archive entries 0xA2/0xA3
+ * of the loaded 0x12 module, the pair em10MakeWeapon type 9 uses) as a cEmWep,
+ * thrown with the game's own BombThrow at a ~3-second fuse and marked in Timer3
+ * so patch 0291's emwep hunk blasts it at 9000 (and em_sub's wider reach lets
+ * the player feel it). A failed spawn falls back to loot like a failed hatch. */
+bool placeEggDynamite(Vec* pos)
+{
+    MODULE_DAT* m12 = SearchEmModule(0x12);
+    if (m12 == 0 || m12->pData == 0) {
+        re4_log("EggSurprise: dynamite skipped, Ganado module 0x12 not loaded");
+        return false;
+    }
+    PlArc* arc = (PlArc*) m12->pData;
+    Vec rot = {0.0f, 0.0f, 0.0f};
+    cEmWep* wep = SetWeapon(PL_ARC_PTR(arc, 0xA2), PL_ARC_PTR(arc, 0xA3), pos, &rot, 0);
+    if (wep == 0) {
+        re4_log("EggSurprise: dynamite spawn failed");
+        return false;
+    }
+    /* Small upward pop so it tumbles like a Ganado throw; the fuse does the rest. */
+    Vec spd = {0.0f, 55.0f, 10.0f};
+    wep->setBombThrow(&spd, 180); /* ~3 seconds at 60 fps (180 frames) */
+    EMWEP_WK(wep)->Timer3 = 0xE66; /* patch 0291's big-blast mark */
+    re4_log("EggSurprise: dynamite lit at (%.0f %.0f %.0f)", (double) pos->x, (double) pos->y,
+            (double) pos->z);
+    return true;
+}
+
 void eggHatch(Vec* pos)
 {
     if (!stageRoomNow()) return;
     if (re4_randomizer_config_int("egg_surprise", 0) == 0) return;
 
     /* Egg tie length: the first Rnd() call after a throw feeds the splat sound
-     * variation (SndCall 6); the hatch roll is the next pair, kept deterministic
+     * variation (SndCall 6); the outcome roll is the next pair, kept deterministic
      * inside the game's single-stream RNG. Rnd() % 100 is the game's own idiom
-     * (RandomItemCk rolls r = Rnd() % 100). */
+     * (RandomItemCk rolls r = Rnd() % 100). 40 enemies / 40 loot / 20 dynamite. */
     int roll = (int)(Rnd() % 100);
-    if (roll >= 50) {
+    if (roll >= 80) {
+        if (!placeEggDynamite(pos)) dropEggLoot(pos);
+        return;
+    }
+    if (roll >= 40) {
         dropEggLoot(pos);
         return;
     }
@@ -227,6 +299,10 @@ void eggHatch(Vec* pos)
         EM_LIST* e = &pG->Em_list[i];
         if (e->id == 0 || (e->room & 0xFF00) != (wantRoom & 0xFF00) || (e->room & 0xFF) != (wantRoom & 0xFF)) continue;
         if (!hatchEligibleId(e->id)) continue;
+        /* Only kinds the game can actually spawn right now: already loaded, or
+         * a free module slot remains (the four-slot limit - the "Id = 15" and
+         * fresh-pool failures in the logs were exactly this). */
+        if (!hatchableId(e->id)) continue;
         /* Entries with a live enemy already created from them are not candidates:
          * EmSetFromList2 refuses those anyway, and reviving a live one would
          * teleport it. Fresh spawns carry emset_no 0xFF and never match. */
@@ -266,10 +342,20 @@ void eggHatch(Vec* pos)
             continue;
         }
         if (!freshModulePulled) {
-            int at = (int)(Rnd() % (int)(sizeof(kFreshPool) / sizeof(kFreshPool[0])));
-            if (placeEgg(&spot, kFreshPool[at], angY)) {
-                placed++;
-                freshModulePulled = true;
+            /* Fresh pulls only from kinds that can load now (already loaded, or
+             * a free module slot): a blind pick against four full slots fails
+             * silently, as the logs showed for ids 0x36/0x13/0x39. */
+            HatchPick pool[sizeof(kFreshPool) / sizeof(kFreshPool[0])];
+            int npool = 0;
+            for (unsigned pi = 0; pi < sizeof(kFreshPool) / sizeof(kFreshPool[0]); pi++) {
+                if (hatchableId(kFreshPool[pi].id)) pool[npool++] = kFreshPool[pi];
+            }
+            if (npool > 0) {
+                int at = (int)(Rnd() % npool);
+                if (placeEgg(&spot, pool[at], angY)) {
+                    placed++;
+                    freshModulePulled = true;
+                }
             }
         }
         /* A second fresh kind would evict the first spawn's module archive;
@@ -294,4 +380,29 @@ extern "C" void re4_egg_hatch(Vec* pos, int eggType)
 {
     if (eggType != 3) return; // 3 = white egg (pl_grenade itemThrow type 3..5)
     eggHatch(pos);
+}
+
+/* While Egg Surprise is on, the grenade/egg throw motion (wep19) plays at double
+ * speed, so eggs and grenades can be thrown twice as fast: the release at motion
+ * frame 5 and the next-ready frames (15/25/30) all come twice as soon. Called by
+ * patch 0291 around PlGrenadeMove; the rapid-fire cheat's beginner/end idiom
+ * (runtime/rapid_fire.cpp), nested safely - a doubled player is never re-doubled
+ * and the speed before is restored exactly. Off (or another character): untouched. */
+namespace {
+cPlayer* gEggThrowPlayer = 0;
+f32 gEggThrowSpeed = 1.0f;
+} // namespace
+
+extern "C" void re4_egg_throw_begin(cPlayer* pl)
+{
+    if (!pl || gEggThrowPlayer || re4_randomizer_config_int("egg_surprise", 0) == 0) return;
+    gEggThrowPlayer = pl;
+    gEggThrowSpeed = pl->Motion.Seq_speed;
+    pl->Motion.Seq_speed = gEggThrowSpeed * 2.0f;
+}
+
+extern "C" void re4_egg_throw_end(cPlayer* pl)
+{
+    if (pl && gEggThrowPlayer == pl) pl->Motion.Seq_speed = gEggThrowSpeed;
+    gEggThrowPlayer = 0;
 }

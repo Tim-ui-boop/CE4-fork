@@ -52,8 +52,12 @@ was true when they were written; they are not automatically the current state.
   cannot fit alongside the chosen weapons are simply not dealt; the mandatory
   weapons/ammo/heal/grenade deal is never disturbed.
 - **Egg Surprise (experimental, patch 0291):** default OFF, white eggs only. A
-  thrown white egg that breaks on the ground rolls 50/50: 1–3 enemies hatch at the
-  splat spot (facing the player) or one standard loot drop appears there. Enemy
+  thrown white egg that breaks on the ground rolls 40% enemies / 40% loot / 20% lit
+  dynamite: 1–3 enemies hatch at the
+  splat spot (facing the player), one standard loot drop appears there, or a lit
+  dynamite lands there (~3-second fuse, 9000-unit blast vs a Ganado dynamite's
+  5000, so fleeing is not a safe answer). While it is on, eggs and grenades also
+  throw twice as fast (wep19 motion at double speed). Enemy
   choice is loaded-first (the room's own not-live enemy-list entries for the
   current stage/room, revived through the room-script respawn path, excluding
   partner/parasite back-spawns, Ashley, stand-in

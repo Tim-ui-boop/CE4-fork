@@ -44,10 +44,13 @@ seed.
   With the optional **Egg Surprise** switch on (default off), the deal adds ten separate 1×1
   white-egg slots on top of the normal extras; eggs that cannot fit are simply not dealt.
 - **Egg Surprise (experimental, default off).** A thrown white egg that breaks on the ground rolls
-  50/50: 1–3 enemies hatch at that spot, or one standard loot drop appears there. Enemies come first
+  40% enemies / 40% loot / 20% lit dynamite: 1–3 enemies hatch at that spot, one standard loot drop
+  appears there, or a lit dynamite lands there with a ~3-second fuse and a much bigger blast than
+  a Ganado's (9000 vs 5000 units) so running away is not a safe answer. Enemies come first
   from those already loaded in the room; only an enemy-free room pulls a fresh type (at most one
   new kind per egg), and that pool includes Krauser human/mutated and Verdugo. If nothing can
-  hatch, you get loot instead — never nothing. Gold/brown eggs and eaten eggs never hatch.
+  hatch, you get loot instead — never nothing. While it is on, eggs and grenades also throw
+  twice as fast. Gold/brown eggs and eaten eggs never hatch.
   Needs a regenerated deal and a new game; phone testing is still required.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
   and yellow herbs. Key placement uses an offline reachability check, with safe fallback pickups.

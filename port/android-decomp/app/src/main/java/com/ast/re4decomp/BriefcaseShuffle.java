@@ -344,8 +344,8 @@ final class BriefcaseShuffle {
       sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) x%d\n", e.name, e.id, e.num));
     }
     if (d.eggCount > 0) {
-      sl.append("Egg Surprise: ON - thrown white eggs hatch enemies or loot (1-3 enemies,");
-      sl.append(" 50/50; loaded room enemies first; Krauser human/mutated and Verdugo included)\n");
+      sl.append("Egg Surprise: ON - thrown white eggs roll 40% enemies / 40% loot / 20% lit dynamite (1-3 enemies,");
+      sl.append(" loaded room enemies first; Krauser human/mutated and Verdugo included; throws play twice as fast)\n");
     }
     sl.append('\n');
   }

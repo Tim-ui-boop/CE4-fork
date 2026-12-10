@@ -52,6 +52,7 @@ class EggSurpriseSources(unittest.TestCase):
                 raise AssertionError(f"whole_prepare failed:\n{proc.stdout}\n{proc.stderr}")
             cls.tree = out
         cls.obj = (cls.tree / "src/game/objSubWep.cpp").read_text()
+        cls.patch = PATCH.read_text(encoding="utf-8")
         cls.runtime = RUNTIME.read_text()
         cls.brief = JAVA_BRIEF.read_text()
         cls.ui = JAVA_UI.read_text()
@@ -93,11 +94,47 @@ class EggSurpriseSources(unittest.TestCase):
         tail = self.runtime[self.runtime.index('extern "C" void re4_egg_hatch'):]
         self.assertIn("eggType != 3", tail)
 
-    def test_runtime_fifty_fifty_and_count(self):
+    def test_runtime_forty_forty_twenty_and_count(self):
         hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
         self.assertIn("Rnd() % 100", hatch)
-        self.assertIn("roll >= 50", hatch)          # upper half is loot
+        self.assertIn("roll >= 80", hatch)          # top fifth is the dynamite
+        self.assertIn("placeEggDynamite(pos)", hatch)
+        self.assertIn("roll >= 40", hatch)          # next slice is loot
         self.assertIn("1 + (int)(Rnd() % 3)", hatch)  # 1..3 enemies
+
+    def test_runtime_dynamite_and_big_blast(self):
+        # The dynamite outcome: the Ganado dynamite model from the loaded 0x12
+        # module, BombThrow with a 180-frame fuse, Timer3-marked for patch
+        # 0291's 9000-unit blast (the emwep/em_sub hunks of the same patch).
+        dyn = section(self.runtime, "bool placeEggDynamite(", "void eggHatch(")
+        self.assertIn("SearchEmModule(0x12)", dyn)
+        self.assertIn("PL_ARC_PTR(arc, 0xA2)", dyn)
+        self.assertIn("PL_ARC_PTR(arc, 0xA3)", dyn)
+        self.assertIn("setBombThrow(&spd, 180)", dyn)   # ~3 second fuse
+        self.assertIn("Timer3 = 0xE66", dyn)            # big-blast mark
+        self.assertIn("Timer3 == 0xE66 ? 9000.0f : 5000.0f", self.patch)
+        self.assertIn("radius > 6000.0f", self.patch)   # wider player reach
+        self.assertIn("lim = 4500.0f", self.patch)      # wider full-damage ring
+
+    def test_runtime_throw_speed_doubling(self):
+        # While Egg Surprise is on, the wep19 throw motion doubles (patch 0291
+        # wraps PlGrenadeMove): eggs/grenades throw twice as fast.
+        self.assertIn("re4_egg_throw_begin(pl);", self.patch)
+        self.assertIn("re4_egg_throw_end(pl);", self.patch)
+        self.assertIn('extern "C" void re4_egg_throw_begin(cPlayer* pl);', self.patch)
+        tail = section(self.runtime, "void re4_egg_throw_begin", "void re4_egg_throw_end")
+        self.assertIn('re4_randomizer_config_int("egg_surprise", 0)', tail)
+        self.assertIn("gEggThrowSpeed * 2.0f", self.runtime)
+
+    def test_runtime_module_aware_picking(self):
+        # Picks only kinds whose module is loaded or fits a free slot: the game
+        # keeps four enemy modules, and a fifth kind's spawn fails silently
+        # (the Id=15/36/39 failures the phone logs showed).
+        mods = section(self.runtime, "bool moduleLoaded(", "bool hatchableId(")
+        self.assertIn("EmReadModule[i].pData", mods)
+        hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
+        self.assertIn("hatchableId(e->id)", hatch)
+        self.assertIn("hatchableId(kFreshPool[pi].id)", hatch)
 
     def test_runtime_exclusions_and_fresh_pool(self):
         elig = section(self.runtime, "bool hatchEligibleId", "bool stageRoomNow")
