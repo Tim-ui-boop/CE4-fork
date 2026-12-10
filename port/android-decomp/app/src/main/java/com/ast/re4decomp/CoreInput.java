@@ -53,7 +53,13 @@ public final class CoreInput {
       GC_Z = 0x0010, GC_R = 0x0020, GC_L = 0x0040, GC_A = 0x0100, GC_B = 0x0200, GC_X = 0x0400,
       GC_Y = 0x0800, GC_START = 0x1000;
   // what a key does for the app instead of the game
-  public static final int APP_NONE = 0, APP_MENU = 1, APP_GX_DUMP = 2;
+  public static final int APP_NONE = 0, APP_MENU = 1, APP_GX_DUMP = 2,
+      // "Quick weapon switch" (1.1.7): the mapping's "Next weapon" / "Previous weapon"
+      APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4,
+      // (1.2.8) the mapping's "Minimap on/off" and "Next grenade" / "Previous grenade"
+      APP_MINIMAP = 5, APP_NEXT_GRENADE = 6, APP_PREV_GRENADE = 7,
+      // (1.2.9) the mapping's "Recording mode"
+      APP_RECORDING_MODE = 8;
   // android.view.KeyEvent key codes
   static final int KEYCODE_DPAD_UP = 19, KEYCODE_DPAD_DOWN = 20, KEYCODE_DPAD_LEFT = 21,
       KEYCODE_DPAD_RIGHT = 22, KEYCODE_BUTTON_A = 96, KEYCODE_BUTTON_B = 97,
@@ -97,6 +103,8 @@ public final class CoreInput {
     float lt, rt;           // analog triggers 0..1
     // the touch controls' two ways to the C stick (touchLook): the look zone and the C stick control
     float lookX, lookY, cStickX, cStickY;
+    // (1.2.5) the keys held when the quick-time prompt came up: they keep their mapped meaning until let go
+    final java.util.Set<Integer> qteOld = new java.util.HashSet<>();
   }
 
   private final Map<Integer, Device> devices = new HashMap<>();
@@ -119,6 +127,24 @@ public final class CoreInput {
   private static final int HELD_ACTIONS = GC_A | GC_B | GC_R | GC_L;
   private boolean menuChanged;
   private int lastButtons, carried;
+  /**
+   * (1.2.5) The quick-time prompt shown now (setQtePrompt: its GameCube buttons, 0 none). The prompts show the GameCube's
+   * buttons ("A+B", "L+R", a mash of A ...); with the controller's own mapping a key whose default is one of them
+   * presses just that button while the prompt stays, every other key keeps the mapping (so the mapped key of the action
+   * works as well). Not a switch to the default as in the menus: the plain "A" of doors and ladders keeps the mapping
+   * (switching there made the first mapping of 27.10.2026 unusable), and a key gives one button, not its two meanings
+   * at once (some prompts take only the exact buttons: act_btn.cpp ACTCTR_EXACT_KEY).
+   */
+  private int qte;
+  private static final int QTE_BUTTONS = GC_A | GC_B | GC_X | GC_Y | GC_Z | GC_L | GC_R;
+  private static final ActionMap CONTROLLER_DEFAULT = ActionMap.defaults(ActionMap.KIND_CONTROLLER);
+  /**
+   * (1.2.8) The actions that open a game menu (the case, the map, the options): in the menus (the devices' defaults) the
+   * key a player gave one of them gives its button too, where the default has no use for that key (menuOpeners). Until
+   * 1.2.7 the map opened by its mapped key (L3) closed only with the default's R1 (a player's report, 05.12.2026: "when
+   * closing i have to always tap r1 to close the map").
+   */
+  private static final int[] MENU_OPENERS = {ActionMap.INVENTORY, ActionMap.MAP, ActionMap.OPTIONS};
 
   /** The controller's mapping; null or the default: the layout above. */
   public void setControllerMap(ActionMap map) {
@@ -152,6 +178,57 @@ public final class CoreInput {
   }
 
   public boolean menu() { return menu; }
+
+  /**
+   * (1.2.5) The quick-time prompt the game shows now (CoreBridge.qtePrompt: its GameCube buttons, 0 none; see qte). The
+   * keys held as it comes up keep their mapped meaning until let go (a run key held is no press of the prompt).
+   */
+  public void setQtePrompt(int buttons) {
+    buttons &= QTE_BUTTONS;
+    if (buttons == qte) return;
+    for (Device d : devices.values()) {
+      d.qteOld.clear();
+      if (buttons == 0) continue;
+      d.qteOld.addAll(d.held);
+      if (d.trigL || d.l2Key) d.qteOld.add(KEYCODE_BUTTON_L2);
+      if (d.trigR || d.r2Key) d.qteOld.add(KEYCODE_BUTTON_R2);
+    }
+    qte = buttons;
+  }
+
+  public int qtePrompt() { return qte; }
+
+  /** (1.2.5) The GameCube button a controller key (its label) gives in the default layout alone, 0 for none (SELECT, L1, L3, R3, the D-pad). */
+  static int defaultButton(int label) {
+    int a = CONTROLLER_DEFAULT.singleOn(label);
+    return a < 0 ? 0 : ActionMap.OUT[a];
+  }
+
+  /**
+   * The buttons of `d`'s held keys through mapping `m` (aim or the knife latched as given), with the quick-time prompt's
+   * rule (1.2.5, qte): a controller key whose default button the prompt shows gives that button alone, unless it was
+   * held when the prompt came up.
+   */
+  private int mappedButtons(Device d, ActionMap m, boolean aimLatched, boolean knifeLatched) {
+    final ActionMap.Held all = mappedHeld(d);
+    if (qte == 0 || d.keyboard) return m.buttons(all, aimLatched, knifeLatched);
+    // let go: the prompt's rule from its next press on (an iterator: Collection.removeIf needs Android 7)
+    for (java.util.Iterator<Integer> i = d.qteOld.iterator(); i.hasNext(); ) if (!all.held(i.next())) i.remove();
+    int shown = 0;
+    final java.util.Set<Integer> taken = new java.util.HashSet<>();
+    java.util.List<Integer> keys = new java.util.ArrayList<>(d.held);
+    if (all.held(KEYCODE_BUTTON_L2)) keys.add(KEYCODE_BUTTON_L2);
+    if (all.held(KEYCODE_BUTTON_R2)) keys.add(KEYCODE_BUTTON_R2);
+    for (int code : keys) {
+      if (d.qteOld.contains(code)) continue;
+      int b = defaultButton(code) & qte;
+      if (b == 0) continue;
+      shown |= b;
+      taken.add(code);
+    }
+    if (taken.isEmpty()) return m.buttons(all, aimLatched, knifeLatched);
+    return m.buttons(code -> !taken.contains(code) && all.held(code), aimLatched, knifeLatched) | shown;
+  }
 
   /** The mapping a key of `keyboard` (or the controller) goes through now; null: the layout above. */
   private ActionMap mapping(boolean keyboard) {
@@ -244,6 +321,100 @@ public final class CoreInput {
   public int touchAim() { return touchAim; }
 
   /**
+   * "Controller aim with" (1.1.5, wish of the project owner, 26.11.2026; the menu's AIMING): the stick a controller
+   * aims with while L or R holds a weapon ready. CONTROLLER_AIM_LEFT, the default: the left stick as on the GameCube;
+   * CONTROLLER_AIM_RIGHT: the right stick, as the alternate controls do (the left stick's up and down then zooms the
+   * scope and the binoculars, pad). The alternate controls aim with the right stick either way.
+   */
+  public static final int CONTROLLER_AIM_LEFT = 0, CONTROLLER_AIM_RIGHT = 1;
+  private int controllerAim = CONTROLLER_AIM_LEFT;
+
+  public void setControllerAim(int mode) {
+    controllerAim = mode == CONTROLLER_AIM_RIGHT ? CONTROLLER_AIM_RIGHT : CONTROLLER_AIM_LEFT;
+  }
+
+  public int controllerAim() { return controllerAim; }
+
+  /**
+   * "Move and aim" (1.1.5, wish of the project owner, 26.11.2026; the menu's "Stick options", off by default): while L
+   * or R holds a weapon ready, the left stick (a controller's, the touch move stick, the keyboard's move keys) walks
+   * Leon (CoreBridge.moveAim, the core's runtime/move_aim.cpp) and no longer aims; the aim is the other stick's alone
+   * (the right stick, the touch area or the touch C stick, the mouse). It works only where neither aims with the left
+   * stick: touch aiming not by the move stick and a controller aiming with the right stick (moveAimAvailable). 1.1.6
+   * (the project owner): the switch can always be turned on; it then puts the aiming there itself (moveAimTouch,
+   * CONTROLLER_AIM_RIGHT; CoreActivity keeps the choices before and gives them back when it goes off) and the menu
+   * locks both "aim with" choices while it is on.
+   */
+  private boolean moveAim;
+  private float moveX, moveY;  // at the last pad(): the left stick for the core, x right, y forward (0, 0: none)
+
+  public void setMoveAim(boolean on) { moveAim = on; }
+
+  public boolean moveAimOption() { return moveAim; }
+
+  /** Whether "Move and aim" can work with these choices of touch aiming and controller aiming (the menu's switch). */
+  public static boolean moveAimAvailable(int touchAim, int controllerAim) {
+    return touchAim != AIM_MOVE_STICK && controllerAim == CONTROLLER_AIM_RIGHT;
+  }
+
+  /** 1.1.6: the touch aiming while "Move and aim" is on: the touch area for the move stick, else as chosen. */
+  public static int moveAimTouch(int touchAim) {
+    return touchAim == AIM_MOVE_STICK ? AIM_LOOK : touchAim;
+  }
+
+  /** "Move and aim" is on and works with the aiming chosen. */
+  public boolean moveAimActive() { return moveAim && moveAimAvailable(touchAim, controllerAim); }
+
+  /**
+   * "Aim curve" (1.2.4, the project owner's choice from a player's suggestions, GitHub issue 417; the menu's "Stick
+   * options", off by default): while L or R holds a weapon or the knife ready, the stick that aims (a controller's left
+   * or right stick, the touch move stick, the touch C stick) answers on a curve (aimCurve): a small push turns the aim
+   * slowly for fine aiming, the full push as fast as before. Off, the sticks go to the game exactly as before. The
+   * mouse, the look zone's swipes and the gyro turn the aim by angles (CoreBridge.aimTurn) and are not touched; nor
+   * walking ("Move and aim" walks by the left stick apart), the C stick (the scope's zoom), the D-pad and the menus.
+   */
+  private boolean aimCurve;
+
+  public void setAimCurve(boolean on) { aimCurve = on; }
+
+  public boolean aimCurve() { return aimCurve; }
+
+  /**
+   * The game's main stick after the SDK's PADClamp (src/lib/Padclamp.c ClampStick, the left stick's region): 15 off each
+   * axis, then the octagon with 72 straight and its corner edge at 40 (xy), which gives 56.6 diagonally.
+   */
+  static final float CLAMP_DEAD = 15f, CLAMP_MAX = 72f, CLAMP_XY = 40f;
+  /** The aim curve's power: past the dead zone the turn grows with the push squared (half way: a quarter as fast). */
+  static final float AIM_CURVE_POWER = 2f;
+
+  /**
+   * The main stick `x`, `y` (-1..1 each, y down, as pad() sends it times MAIN_RAW) on the aim curve: {x, y}. On the
+   * game's own scale: the push past PADClamp's dead zone (each axis 15 off) as a share u of the way to the octagon's
+   * edge in its direction; that way becomes edge * u^AIM_CURVE_POWER, at least 1 (the game's slowest turn, as a stick
+   * just past the dead zone gives it now), in the same direction. A stick inside the dead zone, and one at the edge or
+   * past it (the full push, the keyboard's keys), stays as it is.
+   */
+  static float[] aimCurve(float x, float y) {
+    // the raw values as pad() rounds them for the core, the way past the dead zone as PADClamp takes it (whole steps)
+    float ax = Math.max(0f, Math.round(Math.abs(x) * MAIN_RAW) - CLAMP_DEAD);
+    float ay = Math.max(0f, Math.round(Math.abs(y) * MAIN_RAW) - CLAMP_DEAD);
+    float length = (float) Math.sqrt((double) ax * ax + (double) ay * ay);
+    if (!(length > 0f)) return new float[] {x, y};
+    // the octagon's edge in this direction: CLAMP_XY * major + (CLAMP_MAX - CLAMP_XY) * minor = CLAMP_XY * CLAMP_MAX
+    float major = Math.max(ax, ay) / length, minor = Math.min(ax, ay) / length;
+    float edge = CLAMP_XY * CLAMP_MAX / (CLAMP_XY * major + (CLAMP_MAX - CLAMP_XY) * minor);
+    if (length >= edge) return new float[] {x, y};
+    float curved = Math.max(1f, edge * (float) Math.pow(length / edge, AIM_CURVE_POWER));
+    float k = curved / length;
+    return new float[] {Math.signum(x) * (ax > 0f ? ax * k + CLAMP_DEAD : Math.abs(x) * MAIN_RAW) / MAIN_RAW,
+        Math.signum(y) * (ay > 0f ? ay * k + CLAMP_DEAD : Math.abs(y) * MAIN_RAW) / MAIN_RAW};
+  }
+
+  /** The left stick for the core at the last pad() (CoreBridge.moveAim): x right, y forward; 0, 0 when it does not move
+   *  Leon (no weapon ready, the option off or not available). */
+  public float[] moveStick() { return new float[] {moveX, moveY}; }
+
+  /**
    * The look zone's finger moved by dx/dy (shares of the shorter side, y down): true when it aims by
    * the swipe (AIM_LOOK while L or R is held, as the last pad() found), then it does not look.
    */
@@ -259,15 +430,27 @@ public final class CoreInput {
    * mouse's and the look zone's movement sideways turns Leon himself (CoreBridge.bodyTurn; the core turns him while he
    * stands, walks or runs and drops it while he aims, climbs, in an event ...), as the PC version's mouse turning mods;
    * his tank controls stay. Up and down stays the camera's C stick; aiming stays as it is (the aim turns by the same
-   * movement there, CoreBridge.aimTurn and the touch aiming above). Controllers and their sticks do not change.
+   * movement there, CoreBridge.aimTurn and the touch aiming above). Since 1.2.2 (a player's wish with an Xbox
+   * controller, the project owner's "Ja, in 1.2.2") a controller's right stick sideways turns Leon too while no weapon is
+   * ready (stickTurnRate: CoreActivity turns him by it every vsync, the stick being held, not moved); its up and down
+   * stays the camera's. While a weapon is ready (aiming with the right stick, the alternate controls, "Move and aim") and
+   * in the game's menus the sticks stay as they were.
    */
   private boolean bodyTurn;
   private float turnX;  // the look zone's movement sideways since takeBodyTurn (shares, right positive)
+  // (1.2.2) Leon's turn by a controller's right stick: radians a second (left positive) at the last pad(); full
+  // deflection turns STICK_TURN_RADIANS a second (times the menu's "Turn speed", CoreActivity)
+  private volatile float stickTurn;
+  public static final float STICK_TURN_RADIANS = 3.0f;
 
   public void setBodyTurn(boolean on) {
     bodyTurn = on;
     turnX = 0;
+    stickTurn = 0;
   }
+
+  /** A controller's right stick held sideways as Leon's turn, radians a second (left positive); 0: none. Any thread. */
+  public float stickTurnRate() { return stickTurn; }
 
   public boolean bodyTurn() { return bodyTurn; }
 
@@ -345,11 +528,45 @@ public final class CoreInput {
     }
   }
 
+  /**
+   * (1.2.2) Whether `keyCode` of `device` (a controller's id; the keyboard and the mouse: any, they are one) is the second
+   * key of a combination of its mapping whose first key is held now or whose hold is latched (ActionMap.secondOfHeld):
+   * CoreActivity then gives it to the game, not to the app function the same key has alone.
+   */
+  public boolean combinationSecond(int device, int keyCode, boolean keyboard) {
+    ActionMap m = mapping(keyboard);
+    if (m == null) return false;
+    Device d = devices.get(keyboard ? KEYBOARD : device);
+    if (d == null) return false;
+    return m.secondOfHeld(keyboard ? keyCode : faceLabel(keyCode), mappedHeld(d), latchLR && latchedR,
+        latchLR && latchedL);
+  }
+
   /** What a key of a controller or of a keyboard does for the app now (its mapping's menu key; R3 without a function). */
   public int appFunctionOf(int keyCode, boolean keyboard) {
     ActionMap m = mapping(keyboard);
-    if (m == null) return appFunction(keyCode);
-    if (m.singleOn(keyCode) == ActionMap.APP_MENU) return APP_MENU;
+    if (m == null) {
+      // (1.2.8) a game menu: a menu opener's mapped key (R3 on the map, say) gives its button, not the graphics capture
+      if (!keyboard && menuOpenerKey(false, faceLabel(keyCode)) >= 0) return APP_NONE;
+      // (1.2.5) a game menu with the controller's own mapping: its "App menu" key opens the app's menu there too, unless
+      // the default gives that key a button of the game (A confirms and B goes back there as ever)
+      if (!keyboard && menu && !alternate && controllerMap != null
+          && controllerMap.singleOn(keyCode) == ActionMap.APP_MENU && layoutButton(keyCode) == 0) {
+        return APP_MENU;
+      }
+      return appFunction(keyCode);
+    }
+    // (1.2.5) a quick-time prompt: a key that shows one of its buttons is the game's (never the app's menu or a weapon
+    // switch the mapping gave it)
+    if (!keyboard && qte != 0 && (defaultButton(keyCode) & qte) != 0) return APP_NONE;
+    int single = m.singleOn(keyCode);
+    if (single == ActionMap.APP_MENU) return APP_MENU;
+    if (single == ActionMap.NEXT_WEAPON) return APP_NEXT_WEAPON;
+    if (single == ActionMap.PREV_WEAPON) return APP_PREV_WEAPON;
+    if (single == ActionMap.MINIMAP) return APP_MINIMAP;
+    if (single == ActionMap.NEXT_GRENADE) return APP_NEXT_GRENADE;
+    if (single == ActionMap.PREV_GRENADE) return APP_PREV_GRENADE;
+    if (single == ActionMap.RECORDING_MODE) return APP_RECORDING_MODE;
     return !keyboard && keyCode == KEYCODE_BUTTON_THUMBR && !m.uses(keyCode) ? APP_GX_DUMP : APP_NONE;
   }
 
@@ -387,12 +604,43 @@ public final class CoreInput {
     int label = faceLabel(keyCode);
     if (down) d.held.add(label); else d.held.remove(label);
     ActionMap own = mapping(false);
-    if (own != null && (own.uses(label) || dpad(label) != 0)) {
+    if (own != null && (own.uses(label) || dpad(label) != 0) || menuOpenerKey(false, label) >= 0) {
       // the layout above keeps its own record too (for the game's menus and the alternate controls)
       keyLayout(d, keyCode, down);
       return true;
     }
     return keyLayout(d, keyCode, down);
+  }
+
+  /**
+   * (1.2.8) In a game menu: the menu opener (MENU_OPENERS) whose mapped key `code` is (a controller's label, a key of the
+   * keyboard or a mouse button), where the device's default has no use for that key; -1 otherwise (no menu, no own
+   * mapping, the alternate controls, a key the default uses: its default meaning stays, as in every menu).
+   */
+  private int menuOpenerKey(boolean keyboard, int code) {
+    if (!menu) return -1;
+    ActionMap own = keyboard ? keyboardMap : alternate ? null : controllerMap;
+    ActionMap def = keyboard ? KEYBOARD_DEFAULT : CONTROLLER_DEFAULT;
+    if (own == null || own == def || def.uses(code)
+        || (keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code)) != 0) {
+      return -1;
+    }
+    for (int a : MENU_OPENERS) {
+      int[] k = own.keys(a);
+      if (k.length == 1 && k[0] == code) return a;
+    }
+    return -1;
+  }
+
+  /** (1.2.8) The buttons of the menu openers whose mapped keys `d` holds in a game menu (menuOpenerKey). */
+  private int menuOpeners(Device d) {
+    if (!menu) return 0;
+    int out = 0;
+    for (int code : d.held) {
+      int a = menuOpenerKey(d.keyboard, code);
+      if (a >= 0) out |= ActionMap.OUT[a];
+    }
+    return out;
   }
 
   /**
@@ -457,9 +705,19 @@ public final class CoreInput {
    * the aim's yaw, the camera then only up and down. {aim's yaw, aim's pitch, Leon's yaw (0 without the option)}.
    */
   public float[] mouseMoved(float dx, float dy, float aimK, float lookK, boolean invertVertical) {
+    return mouseMoved(dx, dy, dx, dy, aimK, lookK, invertVertical, 1f);
+  }
+
+  /**
+   * As above, the camera from `lookX`, `lookY` (the counts per a usual mouse report, MouseLookRate, 1.1.3: the camera
+   * no longer slower with a mouse that reports more often) and Leon's turn times `turnScale` (the menu's "Turn speed"
+   * beside "Turn Leon with mouse / look area", 1.1.3; 1 as before).
+   */
+  public float[] mouseMoved(float dx, float dy, float lookX, float lookY, float aimK, float lookK,
+      boolean invertVertical, float turnScale) {
     float[] aim = mouseAim(dx, dy, aimK, invertVertical);
-    mouseLook(bodyTurn ? 0 : dx * lookK, dy * lookK);
-    return new float[] {aim[0], aim[1], bodyTurn ? aim[0] : 0};
+    mouseLook(bodyTurn ? 0 : lookX * lookK, lookY * lookK);
+    return new float[] {aim[0], aim[1], bodyTurn ? aim[0] * turnScale : 0};
   }
 
   /**
@@ -633,7 +891,7 @@ public final class CoreInput {
         d.trigL = d.lt >= (d.trigL ? LATCH_RELEASE : LATCH_PRESS);
         d.trigR = d.rt >= (d.trigR ? LATCH_RELEASE : LATCH_PRESS);
         final Device dev = d;
-        int bits = m.buttons(mappedHeld(d));
+        int bits = mappedButtons(d, m, false, false);
         d.mapped = bits;  // (again below, after the latching)
         if ((bits & GC_L) != 0) padL = 1f;
         if ((bits & GC_R) != 0) padR = 1f;
@@ -660,8 +918,9 @@ public final class CoreInput {
     for (Map.Entry<Integer, Device> e : devices.entrySet()) {
       Device d = e.getValue();
       if (e.getKey() == TOUCH || d.mapped < 0) continue;
-      int bits = mapping(d.keyboard).buttons(mappedHeld(d), latchLR && latchedR, latchLR && latchedL);
+      int bits = mappedButtons(d, mapping(d.keyboard), latchLR && latchedR, latchLR && latchedL);
       for (int code : d.held) bits |= d.keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code);
+      bits |= menuOpeners(d);  // (1.2.8) the keyboard's map, case and options keys in a game menu
       if (!d.keyboard) bits |= d.hats;
       d.mapped = bits;
       padB |= (bits & GC_B) != 0;
@@ -685,6 +944,14 @@ public final class CoreInput {
     boolean weaponReady = touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
         || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED;
     this.touchAiming = touchAiming;
+    // "Move and aim": with a weapon ready the left sticks walk Leon (moveX, moveY) and keep off the main stick; a
+    // controller aims with its right stick ("Controller aim with: Right Stick", or the alternate controls)
+    final boolean moving = weaponReady && moveAimActive();
+    final boolean rightAim = weaponReady && controllerAim == CONTROLLER_AIM_RIGHT;
+    // (1.2.2) "Turn Leon with mouse / look area": a controller's right stick sideways turns Leon, not the camera
+    final boolean stickTurns = bodyTurn && !weaponReady && !aiming && !menu;
+    float turnStick = 0;
+    float mvX = 0, mvY = 0;
     int buttons = padB ? GC_B : 0;
     float lx = 0, ly = 0, rx = 0, ry = 0, lt = padL, rt = padR, fireR2 = 0;
     for (Map.Entry<Integer, Device> e : devices.entrySet()) {
@@ -707,6 +974,28 @@ public final class CoreInput {
             cX = c[0];
             cY = c[1];
           }
+          if (moving) {
+            // the move keys walk Leon, the mouse aims (CoreBridge.aimTurn)
+            if (mainX * mainX + mainY * mainY > mvX * mvX + mvY * mvY) {
+              mvX = mainX;
+              mvY = mainY;
+            }
+            mainX = mainY = 0;
+          }
+        } else if (rightAim) {
+          // a mapped controller aiming with its right stick: as the alternate controls below
+          if (moving && d.lx * d.lx + d.ly * d.ly > mvX * mvX + mvY * mvY) {
+            mvX = d.lx;
+            mvY = d.ly;
+          }
+          mainX = d.rx;
+          mainY = d.ry;
+          cX = 0;
+          cY = d.ly;
+        }
+        if (stickTurns && !d.keyboard) {
+          if (Math.abs(cX) > Math.abs(turnStick)) turnStick = cX;
+          cX = 0;
         }
         if (mainX * mainX + mainY * mainY > lx * lx + ly * ly) {
           lx = mainX;
@@ -720,13 +1009,18 @@ public final class CoreInput {
       }
       if (!touch && d.keyboard) continue;
       buttons |= (touch ? d.buttons : d.buttons & ~GC_B) | d.hats;
+      if (!touch) buttons |= menuOpeners(d);  // (1.2.8) a mapped controller's map, case and options keys in a game menu
       float mainX = d.lx, mainY = d.ly, cX = d.rx, cY = d.ry;
       if (touch && !weaponReady) {
         float[] walk = touchWalk(mainX, mainY);
         mainX = walk[0];
         mainY = walk[1];
       }
-      if (aiming && !touch) {
+      if ((aiming || rightAim) && !touch) {
+        if (moving && d.lx * d.lx + d.ly * d.ly > mvX * mvX + mvY * mvY) {
+          mvX = d.lx;  // "Move and aim": the left stick walks Leon
+          mvY = d.ly;
+        }
         mainX = d.rx;
         mainY = d.ry;
         // the left stick, free while Leon stands to aim, up and down is the C stick: it zooms the rifles' scope and
@@ -736,7 +1030,27 @@ public final class CoreInput {
         cX = 0;
         cY = d.ly;
       }
-      if (touchAiming && touch && touchAim == AIM_LOOK) {
+      if (stickTurns && !touch) {
+        if (Math.abs(cX) > Math.abs(turnStick)) turnStick = cX;
+        cX = 0;
+      }
+      if (moving && touch) {
+        // "Move and aim": the move stick walks Leon; only the touch C stick aims as a stick (the touch area by swipes)
+        if (d.lx * d.lx + d.ly * d.ly > mvX * mvX + mvY * mvY) {
+          mvX = d.lx;
+          mvY = d.ly;
+        }
+        if (touchAim == AIM_LOOK) {
+          mainX = mainY = 0;
+          cX = d.cStickX;
+          cY = d.cStickY;
+        } else {
+          mainX = d.cStickX;
+          mainY = d.cStickY;
+          cX = d.lookX;
+          cY = d.lookY;
+        }
+      } else if (touchAiming && touch && touchAim == AIM_LOOK) {
         // the look zone aims by swipes (takeAimSwipe), not as a stick; the C stick stays the C stick
         cX = d.cStickX;
         cY = d.cStickY;
@@ -766,6 +1080,15 @@ public final class CoreInput {
         fireR2 = Math.max(fireR2, r2);
       }
     }
+    // (1.2.4) "Aim curve": the stick that aims, while a weapon or the knife is ready and no menu shows
+    if (aimCurve && weaponReady && !menu) {
+      float[] curved = aimCurve(lx, ly);
+      lx = curved[0];
+      ly = curved[1];
+    }
+    moveX = moving ? mvX : 0;
+    moveY = moving ? -mvY : 0;  // (the sticks' y is down)
+    stickTurn = -turnStick * STICK_TURN_RADIANS;  // (the stick's x is right, a turn to the left positive)
     fire = alternate && fireR2 >= (fire ? FIRE_RELEASE : FIRE_PRESS);
     if (fire) buttons |= GC_A;
     // the triggers' digital L/R: only at the end stop, the game reads the analog

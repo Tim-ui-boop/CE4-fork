@@ -32,7 +32,8 @@
 //                       does not take it back; the next save writes it to the card (system file)
 // Three buttons (decision 1: they change what the next save holds), Leon only, outside sub screens:
 //   1 Killer7 with the highest levels 3/1/3/3 (item 0x2A, stored as level - 1), magazine full
-//   2 attache case L (item 0x7E; the case grows when it is opened next, as after buying it)
+//   2 attache case XL (item 0x7F, the largest; 1.1.6, the project owner: before, L; the smaller cases 0x7C..0x7E go;
+//     the case grows when it is opened next, as after buying it, its items keep their places)
 //   3 +1 000 000 pesetas (addMoney: at most 99 999 999; decision 2)
 //   5..9 more weapons at their highest levels (wish of the project owner, 01.11.2026; kGifts): Handcannon,
 //     Chicago Typewriter, the endless rocket launcher, the Mine Thrower with its scope, Matilda
@@ -128,6 +129,9 @@ extern "C" void re4_speed_set_level(int level)
 // state the last PlSetCostume ran with (-1 none yet)
 std::atomic<int> gJacket(-1);
 int gJacketSeen = -1;
+// the cheat "HUNK's neck break" (1.2.2, GitHub issue 401; re4_core_set_neck_break), -1 before RE4_NECK_BREAK was read
+std::atomic<int> gNeckBreak(-1);
+bool gNeckBreakLogged;
 int gHooked;
 // pl_type's names (the log, the story's player character)
 const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "?", "?"};
@@ -163,14 +167,64 @@ const Gift* gift(int what)
     return 0;
 }
 
+// ---- "Into the case" (1.2.3, the project owner's items 6 and 7, 01.12.2026) -----------------------------------------
+// The cheat page's four selectors (CoreMenu PICK_*): the app's action 0x100 + an item puts that item into the case
+// once, as the game puts a found item in (putIn: PutInCase, its kind's slots first, else a free place; no room, no
+// item). Every disc kind has all of them and each was put in, equipped and fired on the PC (debug, EU, US, JP, KR;
+// builds\workthread-1.2.3\item67-data). Weapon: as found, its base levels and its magazine full; a weapon already in the
+// case is not given twice. Special weapon: at the highest levels the weapon buttons gave it (kGifts; an owned one is
+// raised to them). Upgrade (a loose part, put on in the case) and grenade: one more each time.
+// (1.2.4, the project owner's item 4) "Health" on the same page: the First Aid Spray and the three herbs, one each press
+// (they stack as the game's own: PutInCase fills a slot of their kind first, up to "Stack items")
+enum { kPickWeapon, kPickSpecial, kPickPart, kPickGrenade, kPickHeal };
+struct Pick {
+    u16 id;
+    u8 kind;
+    u8 gift;  // the weapon button whose levels it takes (kGifts; 0: none)
+    const char* name;
+};
+const Pick kPicks[] = {
+    {0x23, kPickWeapon, 0, "Handgun"}, {0x21, kPickWeapon, 0, "Punisher"}, {0x30, kPickWeapon, 0, "TMP"},
+    {0x25, kPickWeapon, 0, "Red9"}, {0x27, kPickWeapon, 0, "Blacktail"}, {0x36, kPickWeapon, 0, "Mine Thrower"},
+    {0x2C, kPickWeapon, 0, "Shotgun"}, {0x2E, kPickWeapon, 0, "Rifle"}, {0x94, kPickWeapon, 0, "Riot Gun"},
+    {0x2D, kPickWeapon, 0, "Striker"}, {0x2F, kPickWeapon, 0, "Rifle (semi-auto)"},
+    {0x29, kPickWeapon, 0, "Broken Butterfly"}, {0x2A, kPickWeapon, 0, "Killer7"},
+    {0x35, kPickWeapon, 0, "Rocket Launcher"},
+    {0x03, kPickSpecial, 9, "Matilda"}, {0x34, kPickSpecial, 6, "Chicago Typewriter"},
+    {0x37, kPickSpecial, 5, "Handcannon"}, {0x6D, kPickSpecial, 7, "Infinite Launcher"},
+    {0x3F, kPickPart, 0, "Silencer"}, {0x42, kPickPart, 0, "Stock (Red9)"}, {0x43, kPickPart, 0, "Stock (TMP)"},
+    {0x44, kPickPart, 0, "Scope (Rifle)"}, {0x45, kPickPart, 0, "Scope (semi-auto rifle)"},
+    {0xC5, kPickPart, 0, "Infrared Scope"}, {0xAA, kPickPart, 0, "Scope (Mine Thrower)"},
+    {0x0E, kPickGrenade, 0, "Flash Grenade"}, {0x02, kPickGrenade, 0, "Incendiary Grenade"},
+    {0x01, kPickGrenade, 0, "Hand Grenade"},
+    {0x05, kPickHeal, 0, "First Aid Spray"}, {0x06, kPickHeal, 0, "Green Herb"}, {0x19, kPickHeal, 0, "Red Herb"},
+    {0x1C, kPickHeal, 0, "Yellow Herb"},
+};
+
+const Pick* pick(int what)
+{
+    if (what < 0x100 || what > 0x1FF) {
+        return 0;
+    }
+    for (const Pick& k : kPicks) {
+        if (k.id == (u16) (what & 0xFF)) {
+            return &k;
+        }
+    }
+    return 0;
+}
+
 const char* actionName(int what)
 {
     if (const Gift* g = gift(what)) {
         return g->name;
     }
+    if (const Pick* k = pick(what)) {
+        return k->name;
+    }
     switch (what) {
     case 2:
-        return "attache case L";
+        return "attache case XL";
     case 3:
         return "+1000000 pesetas";
     case 4:
@@ -319,7 +373,20 @@ void stripBow(const char* why)
 // with them): put there by the player in the case it stays. Anyone else plays (Ashley's part apart): it leaves the
 // case, the pistol it was on is that pistol again (cItemMgr::erase re-arms with the new id); saves on the memory card
 // never keep it (re4_story_char_card_items, patch 0228).
+// (1.2.4) Only the one Wesker's room start gave: since 1.2.3 Leon can have a silencer of his own (the cheat page's
+// "Into the case"; on the debug discs also the debug menu's item set 3), and until 1.2.4 every room start without Wesker
+// and every save took any silencer away (user reports 02.12.2026: "it disappears whenever we pass through a door ...
+// if we load a game, the silencer also disappears"). A silencer that was in the case when Wesker came (giveSilencer 2)
+// is Leon's and stays.
 const u16 kSilencer = 0x3F, kWeskerGun = 0x23;
+bool gWeskerSilencer;  // the silencer in the case is the one giveSilencer gave Wesker
+
+// RE4_SILENCER_STRIP_ALL=1: every silencer out as until 1.2.3 (the PC comparison)
+bool stripAllSilencers()
+{
+    static const bool all = getenv("RE4_SILENCER_STRIP_ALL") && *getenv("RE4_SILENCER_STRIP_ALL") == '1';
+    return all;
+}
 
 // The weapon the room start reads (ReadWepData with pG->weapon_no / weapon_type) as the armed slot is now, when
 // `gun` is the armed one (a part put on or taken off).
@@ -355,6 +422,7 @@ int giveSilencer()
     }
     ItemMgr.partsCombine(gun, s);
     heldAgain(gun);
+    gWeskerSilencer = true;
     re4_log("cheat: Wesker's silencer on his handgun (0x%02x%s, r%03x)", (unsigned) ItemMgr.weaponId(gun),
             ItemMgr.weapon() == gun ? ", in his hands" : "", (unsigned) pG->room_id);
     return 1;
@@ -381,6 +449,30 @@ void stripSilencer(const char* why)
         }
     }
     (void) count;
+}
+
+// (1.2.4) A save loaded from the memory card (card.cpp, the last step of cCard's load: GameSave.load and CardStatus
+// bit 2, which each load screen clears first; every frame from the frame hook): the case is the save's, and a save on
+// the card never holds Wesker's silencer (re4_story_char_card_items), so a silencer in it is Leon's. Without this a
+// load after Wesker had played in the same run took Leon's own silencer at the next room start.
+void cardLoadWatch()
+{
+    static bool was, tested;
+    // RE4_TEST_WESKER_SILENCER=1: a silencer in the case counts as Wesker's from the start (the PC check of this reset)
+    if (!tested) {
+        tested = true;
+        const char* t = getenv("RE4_TEST_WESKER_SILENCER");
+        if (t && *t == '1') {
+            gWeskerSilencer = true;
+            re4_log("run: a silencer in the case counts as Wesker's (RE4_TEST_WESKER_SILENCER)");
+        }
+    }
+    const bool loaded = pG && (pG->CardStatus & 4) != 0;
+    if (loaded && !was && gWeskerSilencer) {
+        gWeskerSilencer = false;
+        re4_log("cheat: a save loaded from the memory card: a silencer in its case is Leon's");
+    }
+    was = loaded;
 }
 
 bool extrasUnlocked()
@@ -535,6 +627,7 @@ void repairPartnerLife()
 
 void switchNow();
 void testJacket(unsigned frame);
+void neckBreakNow();
 
 void hook(unsigned frame)
 {
@@ -547,7 +640,9 @@ void hook(unsigned frame)
         wanted = gWanted.load(std::memory_order_acquire);
     }
     apply(wanted);
+    cardLoadWatch();
     testJacket(frame);
+    neckBreakNow();
     switchNow();
     int what = gQueued.exchange(0, std::memory_order_acq_rel);
     if (what) {
@@ -699,6 +794,49 @@ bool jacketWanted()
         j = v && *v == '1' ? 1 : 0;
     }
     return j == 1;
+}
+
+// The cheat "HUNK's neck break" (1.2.2, GitHub issue 401, the project owner: "401 bitte prüfen am pc - wenn es klappt
+// und ich es getestet habe noch in 1.2.2"): the app's choice (re4_core_set_neck_break), else RE4_NECK_BREAK=1
+bool neckBreakWanted()
+{
+    int n = gNeckBreak.load(std::memory_order_acquire);
+    if (n == -1) {
+        const char* v = getenv("RE4_NECK_BREAK");
+        n = v && *v == '1' ? 1 : 0;
+    }
+    return n == 1;
+}
+
+// Leon finishes a staggered Ganado as HUNK does (patch 0271, em10.cpp): in the story (not Ashley's part, not the extra
+// games), with HUNK's moves on the Ganados read (loadStandInSet(3): em/em60.drs, the file of The Mercenaries; the
+// story's Ganado files end at 0x2B3) and its three entries there: 0x2B9 Leon's grab, 0x2BA the Ganado's answer, 0x2BB
+// its sequence. Without them (a disc without the file) Leon kicks as ever
+bool neckBreakReady()
+{
+    return neckBreakWanted() && pG && pG->pl_type == 0 && storyGame() && gSetType == 3 &&
+           gSetEntry[0x2B9 - kSetLo] && gSetEntry[0x2BA - kSetLo] && gSetEntry[0x2BB - kSetLo];
+}
+
+void loadStandInSet(int type);
+
+// Every game frame: switched on while Leon plays, HUNK's moves read at once (once; a short read of the disc), the
+// Ganados' archives asked for the three entries (re4_story_ganado, re4_arc_stand_in); switched off, Leon's kick again.
+// A stand-in's own set is the room hook's (re4_story_char_room)
+void neckBreakNow()
+{
+    if (!pG || pG->pl_type != 0 || !storyGame()) {
+        return;
+    }
+    if (neckBreakWanted() && gSetType != 3 && gSetType != -3) {
+        loadStandInSet(3);
+    }
+    const bool ready = neckBreakReady();
+    re4_story_ganado = ready ? 1 : 0;
+    if (ready != gNeckBreakLogged) {
+        gNeckBreakLogged = ready;
+        re4_log("cheat: HUNK's neck break for Leon %s (r%03x)", ready ? "on" : "off", (unsigned) pG->room_id);
+    }
 }
 
 // It holds Leon in the brown jacket of chapter 1 (PlSetCostume, patch 0235): in the story only (the extra games keep
@@ -1340,6 +1478,51 @@ void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work)
 int re4_story_ganado;
 }
 
+// "Into the case" (kPicks): 1 put in, 2 owned already (a special weapon: raised), -1 no room, 0 not one of them
+static int putPick(const Pick* k)
+{
+    if (k->kind == kPickPart || k->kind == kPickGrenade || k->kind == kPickHeal) {
+        if (!putIn(k->id, 0)) {
+            re4_log("cheat: %s: no room in the case", k->name);
+            return -1;
+        }
+        re4_log("cheat: %s put into the case (%u of it now)", k->name, (unsigned) ItemMgr.num(k->id));
+        return 1;
+    }
+    const Gift* g = k->gift ? gift(k->gift) : 0;
+    cItem* p = ItemMgr.search(k->id);
+    int result = 1;
+    if (p) {
+        if (!g) {
+            re4_log("cheat: %s already in the case", k->name);
+            return 2;
+        }
+        result = 2;  // a special weapon owned already: raised to the button's levels
+    } else {
+        if (!putIn(k->id, 0) || !(p = ItemMgr.search(k->id))) {
+            re4_log("cheat: %s: no room in the case", k->name);
+            return -1;
+        }
+    }
+    if (g && g->level[0]) {
+        p->setPowerLevel(g->level[0] - 1);
+        p->setSpeedLevel(g->level[1] - 1);
+        p->setReloadLevel(g->level[2] - 1);
+        p->setBulletLevel(g->level[3] - 1);
+    }
+    // the magazine full (0x8000: endless, patch 0146; the shop's own store, ss_shop.cpp)
+    const u16 full = WeaponId2ChargeNum(k->id, p->getBulletLevel() + 1);
+    if (full != 0xFF) {
+        p->bullet = (u16) ((p->bullet & 0xE000) | (full & 0x1FFF));
+    }
+    if (ItemMgr.weapon() == p) {
+        ItemMgr.arm(p);
+    }
+    re4_log("cheat: %s %s (levels 0x%04x, %d rounds)", k->name, result == 2 ? "raised" : "put into the case", p->lv,
+            p->bullet & 0x1FFF);
+    return result;
+}
+
 int re4CheatPerform(int what)
 {
     // Movement speed is allowed anywhere: the level is applied by the frame hook, not here.
@@ -1364,6 +1547,9 @@ int re4CheatPerform(int what)
         re4_log("cheat: %s not now (player type %d, game step %d, sub screen %d)", actionName(what), pG->pl_type,
                 pG->Rno0, StaFlagChk(pG, STA_SUB_SCRN) ? 1 : 0);
         return 0;
+    }
+    if (const Pick* k = pick(what)) {
+        return putPick(k);  // (1.2.3) "Into the case"
     }
     int result = 1;
     switch (what) {
@@ -1409,19 +1595,20 @@ int re4CheatPerform(int what)
         break;
     }
     case 2:
-        if (ItemMgr.search(0x7E) || ItemMgr.search(0x7F)) {
-            re4_log("cheat: %s: the case is L or XL already", actionName(what));
+        if (ItemMgr.search(0x7F)) {
+            re4_log("cheat: %s: the case is XL already", actionName(what));
             return 2;
         }
         ItemMgr.dump(0x7C);
         ItemMgr.dump(0x7D);
-        if (!ItemMgr.get(0x7E, 0)) {
+        ItemMgr.dump(0x7E);
+        if (!ItemMgr.get(0x7F, 0)) {
             re4_log("cheat: %s: no free slot in the inventory", actionName(what));
             return -1;
         }
-        // as after buying it (ss_shop.cpp buyItem): the case grows when it is opened next
-        SubScreenWk.board_next = 2;
-        re4_log("cheat: %s added (case size %d, grows to 2 when opened)", actionName(what), SubScreenWk.board_size);
+        // as after buying it (ss_shop.cpp buyItem, 0x7F: board_next 3): the case grows to XL when it is opened next
+        SubScreenWk.board_next = 3;
+        re4_log("cheat: %s added (case size %d, grows to 3 when opened)", actionName(what), SubScreenWk.board_size);
         break;
     case 3:
         addMoney(1000000);
@@ -1462,27 +1649,215 @@ int re4_invisible(void)
     return wanted != -1 && (wanted & kInvisible) ? 1 : 0;
 }
 
-// Patch 0254 (item.cpp itemInfo, ss_item.cpp): the cheat "Stack items" (1.1.0, the project owner, 21.11.2026: "Gegenstaende
-// stapeln"): ammo, grenades and recovery items up to 250, 500 or 999 a slot (the arrow selector of 21.11.2026: Standard,
-// 250, 500, 999). The app's step comes in bits 21..22 of the aim bits (runtime/aim_options.cpp re4_aim_set, not a cheat
-// bit: those are all taken); any thread. re4_stack_items: the most a slot, 0 for Standard (the game's own limits).
+// Patch 0254 (item.cpp itemInfo and combine, puzzle.cpp, ss_pzzl.cpp, ss_item.cpp): the cheat "Stack items" (1.1.0, the
+// project owner, 21.11.2026: "Gegenstaende stapeln"; ammo only from 21.11.2026 on; 1.1.3, the project owner: also
+// grenades of all kinds, herbs of all kinds and mixes, first aid sprays, fish and eggs, not weapons, treasures or key
+// items) up to 250, 500 or 999 a slot (the arrow selector of 21.11.2026: Standard, 250, 500, 999). The app's step comes in
+// bits 21..22 of the aim bits (runtime/aim_options.cpp re4_aim_set, not a cheat bit: those are all taken); any thread.
+// re4_stack_items: the most a slot, 0 for Standard (the game's own limits).
 static std::atomic<int> gStackItems(0);
+static thread_local int gStackPlain;  // > 0: itemInfo gives the game's own limits (re4_item_game_max)
 void re4_stack_items_set(int step)
 {
     static const int kMost[4] = {0, 250, 500, 999};
     const int most = kMost[step & 3];
     if (gStackItems.exchange(most) != most) {
         if (most) {
-            re4_log("cheat: stack items up to %d a slot (ammo, grenades and recovery items)", most);
+            re4_log("cheat: stack items up to %d a slot (ammo, grenades, herbs, sprays, fish and eggs)", most);
         } else {
             re4_log("cheat: stack items Standard (the game's limits; larger stacks stay and are used up)");
         }
     }
 }
 
+// Patch 0259 (merchant.cpp Merchant::Merchant): the cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the
+// merchant" (bit 1) (1.1.3, the project owner: "Ja bitte die beiden Cheat Buttons einbauen"), from bits 6 and 7 of the
+// app's aim bits (runtime/aim_options.cpp); read when a shop opens. Any thread.
+static std::atomic<int> gMerchantAll(0);
+void re4_merchant_all_set(int bits)
+{
+    bits &= 3;
+    if (gMerchantAll.exchange(bits) != bits) {
+        re4_log("cheat: merchant: all weapons %s, all tune-ups %s (from the next shop visit)", bits & 1 ? "on" : "off",
+                bits & 2 ? "on" : "off");
+    }
+}
+
+int re4_merchant_all(void)
+{
+    return gMerchantAll.load(std::memory_order_relaxed);
+}
+
 int re4_stack_items(void)
 {
-    return gStackItems.load(std::memory_order_relaxed);
+    return gStackPlain ? 0 : gStackItems.load(std::memory_order_relaxed);
+}
+
+// Patch 0254 (itemInfo): the items the cheat stacks: the ammo (type 2), the recovery items (type 6: herbs and their mixes,
+// first aid spray, the eggs, the fish) and the three grenades (hand 0x01, incendiary 0x02, flash 0x0E; type 3 also holds
+// the rocket launchers 0x17, 0x35, 0x6D and 0x38, which stay one a slot).
+int re4_stack_kind(int id, int type)
+{
+    return type == 2 || type == 6 || id == 0x01 || id == 0x02 || id == 0x0E;
+}
+
+// Patch 0254 (ss_pzzl.cpp): the most a slot as in the game, without the cheat: the case shows a count where the game
+// does (more than one fits a slot) and for a stack of an item the game keeps one a slot, not a "1" on a single grenade.
+int re4_item_game_max(int id)
+{
+    gStackPlain++;
+    const int most = itemMaxNum((ITEM_ID) id);
+    gStackPlain--;
+    return most;
+}
+
+}  // extern "C"
+
+// Patch 0254 (puzzle.cpp pzlPlayer::cmbPiece, ss_pzzl.cpp PieceCombine): the open case while two of its items are
+// combined (the game's own combine knows only the inventory). Mixing a herb taken from a stack leaves the rest of the
+// stack where it is: the mix is a new slot (cItemMgr::combine gets it), which re4_stack_combined puts into the case.
+struct Re4StackCase {
+    Re4StackCase(pzlPlayer* pl);
+    ~Re4StackCase();
+};
+static pzlPlayer* gStackCase;
+static pzlPiece* gStackPlaced;
+Re4StackCase::Re4StackCase(pzlPlayer* pl)
+{
+    gStackCase = pl;
+    gStackPlaced = 0;
+}
+Re4StackCase::~Re4StackCase()
+{
+    gStackCase = 0;
+}
+
+extern "C" {
+
+// Patch 0254 (cItemMgr::combine): `a` (still more than one after the combine took one) was mixed into `item`, the new
+// slot the game got for the mix (0: none was free). A recovery item in the open case: the mix goes onto a stack of that
+// mix with room (the new slot freed again), else into a free place of the case (as a found item goes in, PutInCase: each place upright, then turned); 0 when there is none (the combine is
+// undone: nothing mixed, nothing lost). Anything else (the treasures of the item screen) as the game: 1.
+int re4_stack_combined(cItem* a, cItem* item)
+{
+    if (itemType(a->id) != 6) {
+        return 1;
+    }
+    if (!item) {
+        re4_log("cheat: stack items: no free inventory slot for the mix, not mixed");
+        return 0;
+    }
+    pzlPlayer* pl = gStackCase;
+    if (!pl) {
+        return 1;
+    }
+    // a stack of the same mix with room takes it (as a found item goes onto a stack)
+    const int most = itemMaxNum(item->id);
+    cItem* s = ItemMgr.m_pItem;
+    for (int i = 0; s && i < ItemMgr.m_array_num; i++, s++) {
+        if (s != item && s->isAlive(pG->pl_type == 1) && s->id == item->id && s->num < most) {
+            s->num++;
+            ItemMgr.erase(item);
+            re4_log("cheat: stack items: mix 0x%02x from a stack of 0x%02x (%u left) onto its stack, now %u",
+                    (unsigned) s->id, (unsigned) a->id, (unsigned) a->num, (unsigned) s->num);
+            return 1;
+        }
+    }
+    pieceData* d = searchItemPieceData(item->id, piece_info);
+    pzlPiece* q = 0;
+    for (int i = 0; d && i < pl->pieceMax(); i++) {
+        if (pl->pieceAt(i)->isEmpty()) {
+            q = pl->pieceAt(i);
+            break;
+        }
+    }
+    if (!q) {
+        re4_log("cheat: stack items: no piece for the mix 0x%02x, not mixed", (unsigned) item->id);
+        return 0;
+    }
+    q->init(d);
+    q->item = item;
+    pzlBoard* b = pl->boardPtr();
+    for (int turn = 0; turn < 2; turn++) {
+        q->orientation(turn);
+        for (int y = 0; y < b->size_y(); y++) {
+            for (int x = 0; x < b->size_x(); x++) {
+                q->set_ver0_x((f32) x);
+                q->set_ver0_y((f32) y);
+                if (b->putPiece(q)) {
+                    gStackPlaced = q;
+                    re4_log("cheat: stack items: mix 0x%02x from a stack of 0x%02x (%u left) put at %d,%d%s",
+                            (unsigned) item->id, (unsigned) a->id, (unsigned) a->num, x, y, turn ? " turned" : "");
+                    return 1;
+                }
+            }
+        }
+    }
+    q->clear();
+    re4_log("cheat: stack items: no room in the case for the mix 0x%02x, not mixed", (unsigned) item->id);
+    return 0;
+}
+
+// Patch 0254 (ss_pzzl.cpp): the piece re4_stack_combined put into the case, once (the screen builds its model).
+pzlPiece* re4_stack_case_placed(void)
+{
+    pzlPiece* p = gStackPlaced;
+    gStackPlaced = 0;
+    return p;
+}
+
+// Patch 0260 (cItemMgr::combine, its type 6 arm): two slots of one recovery item that the mixing table does not mix
+// with each other (a mixed herb, the red or the yellow herb, the spray, the eggs, the fish): `b` goes onto `a` up to the
+// slot's limit, as the ammo does; the rest stays in `b` (combine erases `b` when it is empty). 0: no room (the cheat
+// off: the limit is 1), or not such a pair; then nothing happens, as in the game.
+// Both must be slots of the inventory: the piece being bought at the merchant holds a slot of its own (the shop's
+// _new_item) that the game only gets into the inventory when the purchase ends (buyItem, after the placing). Put onto a
+// stack of its kind while being placed, the merge emptied it unpaid, the screen then forgot the piece
+// (giveupExtraPiece), the end of the placing asked "no room" without one, and No or B crashed in
+// pzlBoard::rmPiece (null piece; 1.1.5 test builds, 26.11.2026). Now it does not stack there (the game swaps the two
+// pieces, as without the cheat); once bought it stacks in the case.
+static bool re4InInventory(const cItem* p)
+{
+    return ItemMgr.m_pItem && p >= ItemMgr.m_pItem && p < ItemMgr.m_pItem + ItemMgr.m_array_num;
+}
+
+int re4_stack_merge(cItem* a, cItem* b)
+{
+    if (!a || !b || a == b || a->id != b->id || itemType(a->id) != 6 || b->num == 0) {
+        return 0;
+    }
+    if (!re4InInventory(a) || !re4InInventory(b)) {
+        re4_log("cheat: stack items: 0x%02x not stacked, one of the two is not in the inventory yet (the merchant's "
+                "piece being bought)", (unsigned) a->id);
+        return 0;
+    }
+    const int room = itemMaxNum(a->id) - (int) a->num;
+    if (room <= 0) {
+        return 0;
+    }
+    const int moved = (int) b->num < room ? (int) b->num : room;
+    a->num = (u16) (a->num + moved);
+    b->num = (u16) (b->num - moved);
+    re4_log("cheat: stack items: 0x%02x stacked, %d moved, now %u (%u left in the other slot)", (unsigned) a->id, moved,
+            (unsigned) a->num, (unsigned) b->num);
+    return 1;
+}
+
+// Patch 0260 (ss_pzzl.cpp, the case's command type): Combine for a recovery item the mixing table has no mix for (G+G+G,
+// G+R+Y) when the cheat stacks it and the inventory holds a second slot of it (re4_stack_merge then has a pair).
+int re4_stack_merge_offer(int id)
+{
+    if (itemType((ITEM_ID) id) != 6 || itemMaxNum((ITEM_ID) id) <= 1) {
+        return 0;
+    }
+    int slots = 0;
+    cItem* s = ItemMgr.m_pItem;
+    for (int i = 0; s && i < ItemMgr.m_array_num; i++, s++) {
+        if (s->isAlive(pG->pl_type == 1) && s->id == id) {
+            slots++;
+        }
+    }
+    return slots >= 2;
 }
 
 // Patch 0233 (pl_wep.cpp, cam_extra.cpp): the cheat "Steady aim" (any thread; the game frames read it).
@@ -1592,8 +1967,10 @@ void re4_story_char_room(void)
         if (pG->pl_type == 2) {
             loadAdaGrips();
         }
+    } else if (pG->pl_type == 0 && neckBreakWanted()) {
+        loadStandInSet(3);  // (1.2.2, issue 401) HUNK's neck break for Leon: HUNK's moves on the Ganados (em60.drs)
     }
-    re4_story_ganado = standIn() && gSetType == pG->pl_type;
+    re4_story_ganado = (standIn() && gSetType == pG->pl_type) || neckBreakReady();
     // Krauser's bow (0.99.10): his own weapon while he plays the story, with the arrows up to 40 at each room
     // start; nobody else has a file for it. Wesker's silencer (0.99.10) the same way. Ashley's part keeps Leon's case
     // as it is
@@ -1606,8 +1983,9 @@ void re4_story_char_room(void)
     }
     if (pG->pl_type == 5 && standIn()) {
         giveSilencer();
-    } else if (pG->pl_type != 1) {
-        stripSilencer(why);
+    } else if (pG->pl_type != 1 && (gWeskerSilencer || stripAllSilencers())) {
+        stripSilencer(why);  // (1.2.4) Wesker's own only: a silencer of Leon's stays
+        gWeskerSilencer = false;
     }
 }
 
@@ -1654,10 +2032,11 @@ void re4_story_char_card_items(u8* game, u8* items)
                 arrows, held ? ", empty hands instead of the bow" : "");
     }
     // Wesker's silencer (0.99.10): out of the file too; a pistol in the hands that had it is that pistol again (the
-    // save's weapon id and the weapon the load reads, with the parts still on it)
+    // save's weapon id and the weapon the load reads, with the parts still on it). (1.2.4) Only Wesker's own: a
+    // silencer of Leon's stays in his save
     int silencers = 0;
     bool onHeld = false;
-    for (int i = 0; i < 0x180; i++) {
+    for (int i = 0; (gWeskerSilencer || stripAllSilencers()) && i < 0x180; i++) {
         ItemSaveWork& w = sd->item_list[i];
         if (w.id == 0xFFFF || (w.id & 0x7FFF) != kSilencer) {
             continue;
@@ -1690,6 +2069,22 @@ void re4_story_char_card_items(u8* game, u8* items)
         }
         re4_log("cheat: the save on the memory card without Wesker's silencer (%d)%s (Leon's save)", silencers, hands);
     }
+}
+
+// (1.2.4) For the app's instant slots (runtime/instant_game.cpp): 1 when the silencer in the case is the one Wesker
+// was given (it leaves the case when anyone else plays), 0 when it is Leon's own or there is none. The slot keeps it,
+// and its load sets it as the loaded case has it.
+int re4_story_char_wesker_silencer(void)
+{
+    return gWeskerSilencer ? 1 : 0;
+}
+
+void re4_story_char_set_wesker_silencer(int wesker)
+{
+    if (gWeskerSilencer != (wesker != 0)) {
+        re4_log("cheat: the silencer in the loaded case is %s", wesker ? "Wesker's" : "Leon's (or none)");
+    }
+    gWeskerSilencer = wesker != 0;
 }
 
 // Patch 0222 (game.cpp GameContinue, right after GameSave.load): the continue point of a stand-in holds Leon
@@ -1792,6 +2187,23 @@ void re4_core_set_leon_jacket(int on)
     }
 }
 
+// Patch 0271 (em10.cpp em10ActEvtSetKick, em10KickAction): 1 when Leon finishes a staggered Ganado with HUNK's neck
+// break (the cheat on, his moves read: neckBreakReady), else 0 (his kick)
+int re4_neck_break_leon(void)
+{
+    return neckBreakReady() ? 1 : 0;
+}
+
+// The app (CoreBridge.setNeckBreak, 1.2.2): the cheat page's "HUNK's neck break" (any thread); the game frames read it
+// (neckBreakNow)
+void re4_core_set_neck_break(int on)
+{
+    const int now = on ? 1 : 0;
+    if (gNeckBreak.exchange(now, std::memory_order_acq_rel) != now) {
+        re4_log("core: HUNK's neck break for Leon %s", now ? "on" : "off");
+    }
+}
+
 // 1 when weapon number `no` is none of the stand-in's own: Leon's file is read (read.cpp ReadWepData),
 // the sub screen shows the character without a weapon (ss_model.cpp)
 int re4_story_char_leon_weapon(int no)
@@ -1868,6 +2280,20 @@ void* re4_story_char_wep_place(void)
 void* re4_arc_stand_in(const void* arc, unsigned int no, unsigned int v)
 {
     void* fallback = (void*) (size_t) (unsigned int) (v + (unsigned int) (size_t) arc);
+    // (1.2.2, issue 401, patch 0271) HUNK's neck break for Leon: only its three entries from HUNK's set (0x2B9 Leon's
+    // grab, 0x2BA the Ganado's answer, 0x2BB its sequence); everything else of the Ganados stays the story's
+    if (no - 0x2B9u <= 2u && pG && pG->pl_type == 0 && arc != (const void*) pG->pPlayer &&
+        ((const u32*) arc)[0] == 0x2BA && neckBreakReady()) {
+        u32 at = gSetEntry[no - kSetLo];
+        if (at) {
+            static u8 logged;
+            if (!(logged & (1 << (no - 0x2B9)))) {
+                logged |= (u8) (1 << (no - 0x2B9));
+                re4_log("cheat: Leon's neck break: Ganado archive index 0x%x from %s (HUNK's)", no, kStandInSet[1].file);
+            }
+            return (void*) (size_t) at;
+        }
+    }
     // a Ganado archive (0x2BA entries) while a stand-in plays the story: the character's own entry
     // (loadStandInSet). The entry whose data the game takes: an empty tag shares the next entry's (the last
     // with that offset); the melee block 0x2B4..0x2BD by its own number (the story's files lack it, em20's
@@ -1922,9 +2348,17 @@ void* re4_arc_stand_in(const void* arc, unsigned int no, unsigned int v)
 // most; the command flag on (the button's hint). Leon's call (SE 0x36 / 0x37 of the player's sound block) is
 // left out: that block holds the character's own sounds. -1 without a stand-in or without Ashley (Krauser's
 // arm attack keeps the button then), else 1 when a command was given.
+// 1.1.2 (a user's wish, the project owner's choice of 24.11.2026: "Aim + X"): Krauser aiming (the aim key held,
+// joyKamae) keeps his arm on X while Ashley follows too (-1); X alone commands her as before.
 int re4_story_char_xbutton(cPlayer* pl)
 {
     if (!pG || !standIn() || pSUB == 0 || pSUB->id != 3) {
+        return -1;
+    }
+    if (pG->pl_type == 4 && joyKamae()) {
+        if (Key.trg & 0x200) {
+            re4_log("cheat: Krauser aims: X is his arm (Ashley follows, aim + X)");
+        }
         return -1;
     }
     if (pl->m_CmdTimer) {

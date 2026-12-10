@@ -15,6 +15,7 @@
 // file stays the same. RE4_CORE_PROCESS=1 asks for that on any 32-bit device
 // (tests).
 #include "core_scene.h"
+#include "language_pack_files.h"
 #include "gx_auto_level.h"
 #include "gx_bench_steps.h"
 #include "gx_core.h"
@@ -81,6 +82,7 @@ struct CoreApi {
   const char *(*message)(void){};
   void (*pad)(const Re4CorePad *){};
   unsigned (*rumble)(void){};
+  unsigned (*qteButtons)(void){};  // optional (1.2.5): the quick-time prompt's buttons
   int (*audio)(int16_t *, int){};
   void (*audioStats)(unsigned *){};
   // optional (cores since 20.10.2026): the four channels (Dolby Pro Logic II) and whether the game uses them
@@ -113,6 +115,7 @@ struct CoreApi {
   void (*setCheats)(int){};      // optional (cores since 27.10.2026): the cheat menu's switches
   int (*cheatAction)(int){};     // optional (cores since 27.10.2026): a cheat menu button
   int (*roomOutline)(float *, int, unsigned *){};  // optional (cores since 04.11.2026): the minimap's room outline
+  int (*roomPickups)(float *, int, unsigned *){};  // optional (cores since 1.1.6): the minimap's items and treasures
   void (*setLaserColour)(int){};  // optional (cores since 04.11.2026, patch 0198): the laser sight's colour
   void (*setViewDistance)(int){};  // optional (cores since 09.11.2026, patch 0223): the view distance in percent
   void (*setCpuSkip)(int){};       // optional (cores since 10.11.2026, patch 0227): "Aggressive frame skip"
@@ -120,12 +123,16 @@ struct CoreApi {
   void (*setHudLayout)(int, int, int){};  // optional (cores since 07.11.2026, patch 0215): the life gauge's corner
   void (*touch)(float, float){};  // optional (cores since 22.10.2026): a tap on the picture
   void (*aimTurn)(float, float){};  // optional (cores since 29.10.2026): swipe aiming
+  void (*moveAim)(float, float){};  // optional (cores since 1.1.5): "Move and aim"
   void (*bodyTurn)(float){};  // optional (cores since 16.11.2026, 1.0): "Turn Leon with mouse / look area"
   void (*zoom)(int){};            // optional (cores since 12.11.2026, 0.99.12): the mouse wheel zooms
   void (*setGentleQte)(int){};    // optional (cores since 14.11.2026, 0.99.15): "Gentler QTEs"
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
+  void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
+  void (*setRecordingMode)(int){};  // optional (cores since 1.2.9): "Recording mode"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
+  int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
   void (*photoMode)(int, int){};  // optional (cores since 1.1.0): photo mode
   void (*photoInput)(int, int, int){};
   int (*rtShadows)(void){};       // optional (cores since 16.11.2026): the real-time shadows the core knows
@@ -452,6 +459,7 @@ void loadCore(JNIEnv *env) {
   ok = bind(api.gxRelease, "re4_core_gx_release") && ok;
   ok = bind(api.gxDetach, "re4_core_gx_detach") && ok;
   api.vsync = reinterpret_cast<void (*)(int64_t)>(dlsym(api.main, "re4_core_vsync"));
+  api.qteButtons = reinterpret_cast<unsigned (*)(void)>(dlsym(api.main, "re4_core_qte_buttons"));
   api.audio4 = reinterpret_cast<int (*)(int16_t *, int)>(dlsym(api.main, "re4_core_audio4"));
   api.audioSurround = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_audio_surround"));
   api.logFileLine = reinterpret_cast<void (*)(const char *)>(dlsym(api.main, "re4_log_file_line"));
@@ -472,6 +480,7 @@ void loadCore(JNIEnv *env) {
   api.setCheats = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_cheats"));
   api.cheatAction = reinterpret_cast<int (*)(int)>(dlsym(api.main, "re4_core_cheat_action"));
   api.roomOutline = reinterpret_cast<int (*)(float *, int, unsigned *)>(dlsym(api.main, "re4_core_room_outline"));
+  api.roomPickups = reinterpret_cast<int (*)(float *, int, unsigned *)>(dlsym(api.main, "re4_core_room_pickups"));
   api.setLaserColour = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_colour"));
   api.setViewDistance = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_view_distance"));
   api.setCpuSkip = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_cpu_skip"));
@@ -480,11 +489,15 @@ void loadCore(JNIEnv *env) {
   api.touch = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_touch"));
   api.aimTurn = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_aim_turn"));
   api.bodyTurn = reinterpret_cast<void (*)(float)>(dlsym(api.main, "re4_core_body_turn"));
+  api.moveAim = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_move_aim"));
   api.zoom = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_zoom"));
   api.setGentleQte = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_gentle_qte"));
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
+  api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
+  api.setRecordingMode = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_recording_mode"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
+  api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
   api.photoMode = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_photo_mode"));
   api.photoInput = reinterpret_cast<void (*)(int, int, int)>(dlsym(api.main, "re4_core_photo_input"));
   api.rtShadows = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_rt_shadows"));
@@ -726,12 +739,17 @@ struct Bench {
 };
 Bench bench;
 std::atomic<int> optDof{-1};  // the menu's depth of field (CoreBridge.setDof: 0 off, 1 light, 2 strong); -1 not set yet
+std::atomic<int> optDofStatic{0};  // its focus (CoreBridge.setDofStatic, 1.1.8): 0 "Dynamic" (the autofocus), 1 "Static"
 std::atomic<int> optFxaa{0};   // the menu's FXAA (CoreBridge.setFxaa)
 std::atomic<int> optSharpen{0};  // the menu's sharpening (CoreBridge.setSharpen: 0 off, 1 light, 2 strong)
 std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler: 0 off, 1 SGSR, 2 FSR; 1.1.0)
 std::atomic<int> optSharperText{1};  // "Sharper menu text" (CoreBridge.setSharperText; on by default)
 std::atomic<int> optLaserColour{0};  // the menu's laser sight colour (CoreBridge.setLaserColour), sent at the start
 std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
+// (1.2.9) "Recording mode" (CoreBridge.setRecordingMode, off at every start): the minimap stays out while it is on
+std::atomic<int> optRecording{0};
+// 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
+std::atomic<int> optMinimapPickups{0};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
 std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1 light, 2 strong; or RE4_GX_CRT)
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
@@ -768,13 +786,13 @@ std::atomic<int> optEvenPacing{1};
 namespace present {
 std::string Summary();  // 0.99.13: the present times of the last window (below)
 }
-// a new picture drawn at this refresh: noted at its vsync, every 10 s a line for the log
-void NotePicture() {
-  const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::steady_clock::now().time_since_epoch())
-                            .count();
+// a new picture drawn at this refresh: noted at its vsync, every 10 s a line for the log. `drawnNs`: when its drawing
+// began (the steady clock; drawGx's `now`, as PictureHold's Due takes it). (1.2.6, third round) Until then the time
+// after the drawing: a render thread that took more than half a vsync (the S10e at scale 3: 12 ms) noted its pictures
+// a vsync late, and PictureHold held every second one: one and three vsyncs by turns instead of two.
+void NotePicture(long long drawnNs) {
   const long long at = displayVsyncAt.load(), period = displayVsyncPeriod.load();
-  const long long vsync = re4gx::PictureCadence::Snap(now, at, period);
+  const long long vsync = re4gx::PictureCadence::Snap(drawnNs, at, period);
   pictureHold.Shown(vsync);
   std::string line;
   if (pictureCadence.Note(vsync, period, period > 0 ? 1e9 / period : 0.0, &line))
@@ -802,6 +820,21 @@ using FrameTimestamps = EGLBoolean (*)(EGLDisplay, EGLSurface, std::uint64_t, EG
 using TimestampSupported = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint);
 constexpr std::int64_t kPending = -2;  // EGL_TIMESTAMP_PENDING_ANDROID
 std::atomic<int> every{1};             // the app's: the picture drawn at every n-th vsync
+// (1.2.6) the steady 30 (drawGx: thirtyMode): what the picture presented now is: 0 as before, kThirtyNew a new game
+// picture asked for its vsync on the two-vsync grid (PresentPacer::Target's `thirty`), kThirtyAgain the last one again
+// (OpenGL ES after 2.5 vsyncs without a game picture: GLSurfaceView swaps after every drawing; no time asked for it;
+// Vulkan presents nothing again then)
+constexpr int kThirtyNew = 1, kThirtyAgain = 2;
+std::atomic<int> thirty{0};
+unsigned vkOnChain = 0;  // Vulkan: presents on the swapchain so far (the first of a new one is never left out)
+// (1.2.8) the window's present time: the first picture without a time after timed ones sets "none" again
+// (picture_cadence.h PresentStamp; OpenGL ES's surface and Vulkan's window, one each)
+re4gx::PresentStamp glStamp, vkStamp;
+void stampLine(const char *api, const re4gx::PresentStamp &s) {
+  if (s.resets <= 20 || s.resets % 100 == 0)
+    LOG("screen pacing (%s): a picture without a time after timed ones: the window's time set to none again (%u times "
+        "so far; until 1.2.7 the last time asked stayed for every picture after it)", api, s.resets);
+}
 re4gx::PresentPacer pacer;
 re4gx::PictureCadence shownCadence;
 bool probed = false;
@@ -946,7 +979,8 @@ void beforeSwap(long long began, bool active, unsigned dropped) {
     shownCadence = re4gx::PictureCadence();
     pacer.Reset();
   }
-  if (!stamps && n >= 2 && nextFrameId && frameTimestamps && stampsSurface == surface) {
+  const int kind = thirty.load();
+  if (!stamps && (n >= 2 || kind != 0) && nextFrameId && frameTimestamps && stampsSurface == surface) {
     stamps = eglSurfaceAttrib(display, surface, EGL_TIMESTAMPS_ANDROID, EGL_TRUE) == EGL_TRUE;
     if (!stamps) {
       nextFrameId = nullptr;  // (not for this surface: no further tries)
@@ -956,15 +990,25 @@ void beforeSwap(long long began, bool active, unsigned dropped) {
   collect(display, surface);
   noteBehind(began, dropped);
   long long target = 0;
-  if (presentationTime && optEvenPacing.load()) {
-    const long long asked = pacer.Target(began, displayVsyncPeriod.load(), active ? n : 1);
-    if (asked > 0 && presentationTime(display, surface, asked) == EGL_TRUE)
+  if (presentationTime && optEvenPacing.load() && kind != kThirtyAgain) {
+    const long long asked = kind == kThirtyNew ? pacer.Target(began, displayVsyncPeriod.load(), 2, true)
+                                               : pacer.Target(began, displayVsyncPeriod.load(), active ? n : 1);
+    if (asked > 0 && presentationTime(display, surface, asked) == EGL_TRUE) {
       target = asked + pacer.period / 2;
+      glStamp.Next(asked);
+    }
     if (asked > 0 && pacer.asked == 1)
-      LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz)",
-          pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0);
+      LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz%s)",
+          pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0,
+          kind == kThirtyNew ? ", the game's 30 a second" : "");
   }
-  if (stamps && pending < kRing) {
+  // (1.2.8) no time for this picture (fast pacing, a 60 Hz screen's 60 FPS, the steady 30 off, times set aside): after
+  // timed ones the window's time is set to none again, else the last time asked stays for it (PresentStamp). Not for
+  // the steady 30's picture again (it keeps the time of the picture it repeats, as since 1.2.6).
+  if (presentationTime && target == 0 && kind != kThirtyAgain && glStamp.timed &&
+      presentationTime(display, surface, glStamp.Next(0)) == EGL_TRUE)
+    stampLine("OpenGL ES", glStamp);
+  if (stamps && pending < kRing && kind != kThirtyAgain) {  // (1.2.6: a picture again is no picture for the line)
     std::uint64_t id = 0;
     if (nextFrameId(display, surface, &id) == EGL_TRUE)
       ring[pending++] = {id, target, 0};
@@ -1009,6 +1053,7 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
     // a new swapchain: the numbers of the old one are gone, the rhythm anew (as GLES at a new surface)
     vkSwapchain = swapchain;
     vkPending = 0;
+    vkOnChain = 0;
     lastShown = 0;
     shownCadence = re4gx::PictureCadence();
     pacer.Reset();
@@ -1032,7 +1077,7 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
       pacer.Outcome(target, done, shown[i].actual);
     // the screen's own intervals, as OpenGL ES's (only on a screen faster than 60 Hz, where the app draws at every
     // n-th vsync)
-    if (n >= 2 && shown[i].actual > 0)
+    if ((n >= 2 || thirty.load() != 0) && shown[i].actual > 0)
       noteShown(shown[i].actual);
   }
   // (a present whose time never comes back: gone after 40 presents)
@@ -1043,20 +1088,29 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
   vkPending = kept;
   noteBehind(vkBegan, vkDropped);
   long long want = 0, target = 0;
-  if (!vkOff && optEvenPacing.load()) {
-    const long long asked = pacer.Target(vkBegan, period, vkActive ? n : 1);
+  const int kind = thirty.load();
+  vkOnChain++;
+  if (!vkOff && optEvenPacing.load() && kind != kThirtyAgain) {
+    const long long asked = kind == kThirtyNew ? pacer.Target(vkBegan, period, 2, true)
+                                               : pacer.Target(vkBegan, period, vkActive ? n : 1);
     if (asked > 0) {
       want = asked;
       target = asked + pacer.period / 2;
       if (pacer.asked == 1)
         LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz, "
-            "Vulkan)", pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0);
+            "Vulkan%s)", pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0,
+            kind == kThirtyNew ? ", the game's 30 a second" : "");
     }
   }
   if (vkPending == kRing)
     vkRing[0] = vkRing[--vkPending];  // (full: the oldest out)
   vkRing[vkPending++] = {id, target, 0};
-  return want;
+  // (1.2.8) the first picture without a time after timed ones: the window's time set to none again (PresentStamp;
+  // desiredPresentTime 0 would leave the last one asked for this and every later picture)
+  const long long given = vkStamp.Next(want);
+  if (given == re4gx::PresentStamp::kAuto)
+    stampLine("Vulkan", vkStamp);
+  return given;
 }
 }  // namespace present
 // 60 FPS (experimental): the chunk run last, kept for the in-between picture after it (its
@@ -1101,10 +1155,16 @@ re4gx::ChunkRate chunkRate;  // 60 FPS: the in-between pictures pause when the r
 unsigned gxBetweenDropped = 0;      // in-between pictures left out because the renderer was behind
 unsigned gxSkipped = 0;             // chunks left out since the start of this renderer
 bool smoothTooSlow = false;
+// (1.2.2) 60 FPS paused while the screen runs at 85..95 Hz with "Even frame pacing" (picture_cadence.h SixtyScreen):
+// an even 30 there, three vsyncs a picture; the render thread's
+re4gx::SixtyScreen sixtyScreen;
+bool smoothScreenOff = false;
 // "Dynamic" in the menu's resolution: the EFB level follows the GPU (gx_auto_level.h); on for a renderer
 // that started at the screen's level
 re4gx::AutoLevel autoLevel;
 bool autoLevelOn = false;
+int fixedAbove60 = 0;          // (1.2.2) a fixed scale above the benchmark's level for 60 FPS: that level (halves), 0 none
+bool fixedAbove60Said = false; // its hint logged for this renderer
 // The render thread off the slowest cores and Android's performance hint for it (decision of the
 // project owner, 23.10.2026; re4_cpu_info.h; the core does the same for the game thread): set up
 // with the first renderer of each render thread (Android starts a new one after the app was in
@@ -1115,12 +1175,35 @@ re4cpu::PerfHint renderHint;
 // and lowered the render core's clock, the pictures then came late on 120 Hz phones (user report 20.11.2026: the
 // render core at 0.8-1.8 GHz instead of 3.2, the steady rhythm set aside).
 long long renderHintTarget = 0;
-long long renderTargetFor(bool sixty) { return sixty ? 16666667LL : 33333333LL; }
 int renderPlaced = 0;  // the render thread set up
 // The menu's "Force Performance" (CoreBridge.setFastCores, wish of the project owner, 24.10.2026):
 // 1 "Use performance cores" (the render thread and, through the core, the game thread on the fast
 // cores with Android's performance hint), 0 "Default" (the default: Android decides).
 std::atomic<int> optFastCores{0};
+// (1.2.2) With "Use performance cores" and 60 FPS: two thirds of the picture's time, 11.1 ms. Android sets the core's
+// clock so that the reported work just fills the target: with 16.7 ms a picture of 14-15 ms work left no room at all,
+// a heavy chunk then ran at the low clock (a user's POCO X6 Pro, Dimensity 8300, HyperOS, r10f with three shadow
+// lights: the render thread at 1.2 of 3.2 GHz, 140 "GX long run"s of 25-54 ms at 500-600 MHz, 60 FPS falling to 30
+// 22 times in 18 minutes; with a tighter target his clocks held about 2.6 GHz). "Default" keeps 16.7 / 33.3 ms
+// The menu's "Hold higher clocks" (CoreBridge.setHoldClocks; 1.2.4, the project owner's choice from GitHub issue 419, the
+// same POCO X6 Pro with HyperOS: with 6-9 ms of work against the 11.1 ms target Android let the cores fall to 400-900 MHz
+// between pictures, heavy chunks then took 25-50 ms; with his tighter targets the clocks held about 2.6 GHz and one long
+// run was left). Off (the default): the targets as above. On: a quarter of the picture's time with "Use performance
+// cores" (4.2 ms at 60 FPS, 8.3 ms at 30) and a third with "Default" (5.6 / 11.1 ms). Android sets the clock so that the
+// reported work fills the target: his render work was 4.7-6.1 ms a picture at 2.6 GHz, so a quarter keeps it near there
+// instead of stretching the work to 11.1 ms at a low clock; the same share at 60 and at 30 FPS (his 3.5 / 10 ms were 21
+// and 30 %); a little more room on "Default", where the thread may also run on the middle cores. Android's own thermal
+// throttling stays as it is (it lowers the allowed clocks whatever the target).
+std::atomic<int> optHoldClocks{0};
+long long renderTargetFor(bool sixty) {
+  if (optHoldClocks.load()) {
+    const bool fast = optFastCores.load() == 1;
+    if (sixty) return fast ? 4166667LL : 5555556LL;
+    return fast ? 8333333LL : 11111111LL;
+  }
+  if (sixty) return optFastCores.load() == 1 ? 11111111LL : 16666667LL;
+  return 33333333LL;
+}
 int fastSent = -1;    // what the core was told last (-1: nothing yet)
 // The menu's Potato mode (CoreBridge.setPotato, decision of the project owner, 30.10.2026): bit 0 the weather
 // effects off, bit 1 the special effects off, since 0.99.3 bits 2..3 the particle effects (1 less, 2 none) and bit 4
@@ -1151,6 +1234,16 @@ std::atomic<int> optHealthBars{0};
 // the cheat "Stack items" (CoreBridge.setStackItems, 1.1.0): its step in bits 21..22 of the aim bits (0 Standard, 1 250,
 // 2 500, 3 999; runtime/cheats.cpp, patch 0254)
 std::atomic<int> optStackItems{0};
+// the cheat "Bloody mode" (CoreBridge.setBloody, 1.1.3): bit 23 of the aim bits (runtime/bloody.cpp, patch 0258)
+std::atomic<int> optBloody{0};
+// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263);
+// since 1.1.8 a mode, bit 0 the guns (aim bit 30), bit 1 the knife (aim bit 19, patch 0265)
+std::atomic<int> optRapidFire{0};
+// "Knife parry" (CoreBridge.setKnifeParry, 1.1.8, Controls): bit 31 of the aim bits (runtime/parry.cpp, patch 0264)
+std::atomic<int> optKnifeParry{0};
+// the cheats "All weapons" / "All tune-ups at the merchant" (CoreBridge.setMerchantAll, 1.1.3): bits 6/7 of the aim bits
+// (runtime/cheats.cpp re4_merchant_all, patch 0259)
+std::atomic<int> optMerchant{0};
 // the menu's "Field of view" (CoreBridge.setFov, -15 .. +15 degrees, patch 0205): bits 24..29 of the aim bits as
 // degrees + 32 (0: as the game; the core's runtime/aim_options.cpp)
 std::atomic<int> optFov{0};
@@ -1790,6 +1883,10 @@ struct MinimapState {
   unsigned serial = ~0u, room = 0xFFFF, askedRoom = 0xFFFF;
   float radius = 10000.0f;  // world units to the map's edge (re4mm::RoomRadius)
   std::chrono::steady_clock::time_point asked;
+  // 1.1.6: the room's pickups (x z height kind), asked five times a second while "Treasures and items" is on
+  std::vector<float> picks;
+  unsigned pickRoom = 0xFFFF;
+  std::chrono::steady_clock::time_point pickAsked;
   bool logged = false;
   long long placeLogged = -1;  // the place last logged (minimapDraw)
 } minimap;
@@ -1845,7 +1942,8 @@ bool minimapProgram() {
 // The minimap of this picture: its vertices and its place (false: none now); minimapDraw draws it with GLES, the
 // Vulkan renderer over its picture (GxRenderer::SetOverlay)
 bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
-  if (!optMinimap.load() || minimap.failed || !api.roomOutline || !frame.valid || frame.step[0] != 3 ||
+  if (!optMinimap.load() || optRecording.load() || minimap.failed || !api.roomOutline || !frame.valid ||
+      frame.step[0] != 3 ||
       (frame.screen & (RE4_CORE_SCREEN_SUB | RE4_CORE_SCREEN_EVENT | RE4_CORE_SCREEN_NOHUD)))
     return false;
   // photo mode (1.1.0, the owner's device test of 19.11.2026): the minimap belongs to the HUD and goes with its switch;
@@ -1904,6 +2002,24 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   put(0.0f, -0.04f, 1.0f, 0.78f, 0.25f, 0.95f);
   put(0.08f, -0.09f, 1.0f, 0.78f, 0.25f, 0.95f);
   const int triVerts = static_cast<int>(v.size() / 6);
+  // 1.1.6: the treasures and items (re4mm::PickupDots), asked again five times a second (they fall, are taken)
+  const int pickMode = optMinimapPickups.load();
+  static std::vector<float> dotTris, dotLines;
+  dotTris.clear();
+  dotLines.clear();
+  if (pickMode > 0 && api.roomPickups) {
+    if (now - minimap.pickAsked > std::chrono::milliseconds(200) || minimap.pickRoom != frame.room) {
+      minimap.pickAsked = now;
+      static std::vector<float> got(160 * 4);
+      unsigned info[2] = {0, 0xFFFF};
+      const int n = api.roomPickups(got.data(), 160, info);
+      minimap.picks.assign(got.begin(), got.begin() + std::max(0, n) * 4);
+      minimap.pickRoom = info[1];
+    }
+    if (minimap.pickRoom == frame.room)
+      re4mm::PickupDots(minimap.picks.data(), static_cast<int>(minimap.picks.size() / 4), pose, minimap.radius,
+                        pickMode, dotTris, dotLines);
+  }
   for (size_t i = 0; i + 4 < minimap.lines.size(); i += 5) {
     const float a = 0.85f * minimap.lines[i + 4];
     put(minimap.lines[i], minimap.lines[i + 1], 0.86f, 0.92f, 0.86f, a);
@@ -1915,13 +2031,22 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
     put(std::cos(a1) * 0.99f, std::sin(a1) * 0.99f, 0.86f, 0.92f, 0.86f, 0.5f);
   }
   const int lineVerts = static_cast<int>(v.size() / 6) - triVerts;
+  const int dotFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), dotTris.begin(), dotTris.end());
+  const int dotLineFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), dotLines.begin(), dotLines.end());
+  const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
   // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
   const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
   const int size = at.w;
   out->verts = v;
-  out->parts = {{false, 0, discVerts}, {true, triVerts, lineVerts}, {false, discVerts, triVerts - discVerts}};
+  // the disc, the outline and the ring, the dots and their rings (1.1.6), the arrow on top
+  out->parts = {{false, 0, discVerts}, {true, triVerts, lineVerts}};
+  if (dotTriVerts > 0) out->parts.push_back({false, dotFirst, dotTriVerts});
+  if (dotLineVerts > 0) out->parts.push_back({true, dotLineFirst, dotLineVerts});
+  out->parts.push_back({false, discVerts, triVerts - discVerts});
   out->x = at.x;
   out->y = at.y;
   out->size = size;
@@ -1948,7 +2073,6 @@ void minimapDraw(int format, unsigned xh, bool wide) {
     return;
   }
   const std::vector<float> &v = o.verts;
-  const int discVerts = o.parts[0].count, triVerts = o.parts[1].first, lineVerts = o.parts[1].count;
   const int size = o.size;
   const re4mm::Rect at{o.x, o.y, o.size, o.size};
   glViewport(at.x, at.y, size, size);
@@ -1960,16 +2084,39 @@ void minimapDraw(int format, unsigned xh, bool wide) {
   glBindVertexArray(minimap.vao);
   glBindBuffer(GL_ARRAY_BUFFER, minimap.vbo);
   glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(float)), v.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, discVerts);
+  // the parts in their order (minimapBuild: disc, outline, dots, the dots' rings, arrow)
   glLineWidth(std::max(1.0f, static_cast<float>(size) / 160.0f));
-  glDrawArrays(GL_LINES, triVerts, lineVerts);
-  glDrawArrays(GL_TRIANGLES, discVerts, triVerts - discVerts);
+  for (const re4gx::GxOverlay::Part &part : o.parts)
+    glDrawArrays(part.lines ? GL_LINES : GL_TRIANGLES, part.first, part.count);
   glLineWidth(1.0f);
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glUseProgram(0);
   glDisable(GL_BLEND);
   glViewport(0, 0, width, height);
+}
+
+// 1.1.6 (a user's Poco F5 with drops in fights since 1.1.5): one line for a long Run of the renderer (over 25 ms while
+// playing, the first 40, then every 25th): its draws, the textures decoded in it and their time (mipmaps, HD), the
+// programs or pipelines made, the EFB copies, the render thread's processor time beside the wall time (much less:
+// it waited, for the GPU or the driver; about the same: it computed), the GPU's time when the driver measures it, and
+// its core's clock now and the clock it may reach. Which of them grows with the run says what to look at next.
+void longRunLine(double ms, long long cpuNs, const re4gx::GxStats &a, const re4gx::GxStats &b) {
+  static unsigned count = 0;
+  count++;
+  if (count > 40 && count % 25 != 0) return;
+  const int cpu = sched_getcpu();
+  const unsigned now = cpu >= 0 ? re4cpu::CurrentKHz(cpu) / 1000 : 0, allowed = cpu >= 0 ? re4cpu::AllowedKHz(cpu) / 1000 : 0;
+  char gpu[40] = "not measured";
+  if (b.gpuTimed > a.gpuTimed)
+    std::snprintf(gpu, sizeof(gpu), "%.1f ms", (b.gpuMicros - a.gpuMicros) / 1000.0 / (b.gpuTimed - a.gpuTimed));
+  LOG("GX long run %u: %.1f ms (the render thread computed %.1f ms of it) in r%03x, %u draws, %u textures decoded "
+      "(mipmaps %.1f ms, HD %.1f ms), %u programs made (%u from the cache), %.1f ms loading, %u EFB copies, GPU %s; "
+      "core %d at %u of %u MHz",
+      count, ms, cpuNs / 1e6, frame.room, b.draws - a.draws, b.textures - a.textures, (b.mipUs - a.mipUs) / 1000.0,
+      (b.hdUploadUs + b.hdReadUs + b.hdKeyUs - a.hdUploadUs - a.hdReadUs - a.hdKeyUs) / 1000.0, b.programs - a.programs,
+      b.programsLoaded - a.programsLoaded, (b.loadUs - a.loadUs) / 1000.0, b.textureCopies - a.textureCopies, gpu, cpu,
+      now, allowed);
 }
 
 // Runs the chunks the core has finished and shows the latest display copy.
@@ -2215,7 +2362,123 @@ void levelBenchTick(std::chrono::steady_clock::time_point now, bool chunk, unsig
   }
 }
 
+// (1.2.6, the steady 30; a user's Galaxy S10e, Exynos 9820, 30 FPS on its 60 Hz screen: "feels like 15-25 FPS", 30-43 %
+// of the new pictures one or three vsyncs long while the core's came evenly; the PC model
+// reports/30fps-pacing-2026-12-04/pace30.py) At 30 game pictures a second the render loop showed the last picture again
+// at every free vsync; Vulkan's queue held such a repeat (vkQueuePresent blocked 13-14 ms), and a new picture ready then
+// went a vsync later, the next one a vsync early. Now, at 30 game pictures a second (60 FPS off) on a screen near 60 Hz
+// with "Even frame pacing" and the screen's present times there (Vulkan VK_GOOGLE_display_timing, OpenGL ES
+// EGL_ANDROID_presentation_time): each new game picture asks for its vsync on a grid of two (PresentPacer's `thirty`: 3
+// vsyncs after its drawing's, 2 to 4 as the pictures come), and no picture is shown again in between: Vulkan presents
+// nothing then (the screen keeps the last picture), OpenGL ES (GLSurfaceView swaps after every drawing) waits for the
+// game's next picture before it draws (CoreBridge.draw; a picture again only when none came for 2.5 vsyncs, without a
+// time: an untimed one queued behind a timed picture would have Android drop the timed one and show its copy early).
+// PictureHold (it only held a picture that came a vsync early) rests meanwhile. Only while the game sends its pictures
+// (not while the app's menu pauses it, nor 0.1 s after its last one: loading, its own pauses; there every vsync shows
+// the picture as before, so the menu's changes show at once), not in photo mode, not while the present times stand
+// aside (a device behind). RE4_GX_THIRTY=0: as until 1.2.5 (the comparison).
+// (1.2.6, second round: the same S10e user, "Even frame pacing" on and Frame skip off: 22-26 game pictures a second, the
+// game slower) Not while its guard rests (re4gx::SteadyThirtyGuard, thirtyRest): the renderer behind the game (drawGx:
+// the next chunk there already at a new picture) or PresentPacer stepped aside while it ran; each picture then comes as
+// soon as possible, as without it, so the steady 30 never leaves the game slower than without it.
+// (1.2.6, third round: his second report, the screen measured at 16.70-16.72 ms a vsync, 59.8-59.9 Hz) On a screen
+// within 1 % of 59.94 Hz (PresentPacer::FitsThirty, where the game's retraces follow the screen; before 59.9 .. 60.5
+// Hz, and on its edge the steady 30 went on and off many times a second), and on only after its conditions held half
+// a second (SteadyThirtyGuard::Settled). The log's "off" line says why (thirtyWhy).
+re4gx::SteadyThirtyGuard thirtyGuard;
+
+// (1.2.6, second round) The steady 30 rests (thirtyGuard) from `nowNs` (the steady clock) on; `why` for the log.
+void thirtyRest(long long nowNs, bool late, const char *why) {
+  const long long rest = thirtyGuard.StepAside(nowNs, late);
+  static unsigned lines;
+  if (++lines <= 40 || thirtyGuard.asides % 100 == 0)
+    LOG("picture pacing: the steady 30 rests for %lld s (%s); each picture at the next free vsync meanwhile (%u times "
+        "so far: %u behind the game, %u late)",
+        rest / 1000000000LL, why, thirtyGuard.asides, thirtyGuard.behind, thirtyGuard.late);
+}
+
+// (1.2.6, third round) Why the steady 30 is off at this drawing (the log's "off" line); nullptr while it is on.
+const char *thirtyWhy = nullptr;
+
+bool thirtyMode(bool smoothOn, double nowSec) {
+  static const bool off = std::getenv("RE4_GX_THIRTY") && *std::getenv("RE4_GX_THIRTY") == '0';
+  static bool wasOn = false;
+  static unsigned pacerAsides = 0;
+  static char screen[96];
+  const long long nowNs = static_cast<long long>(nowSec * 1e9);
+  // PresentPacer stepped aside while the steady 30 ran (pictures late even 4 vsyncs after their drawing, or chunks Frame
+  // skip left out): its own rest would end at the next picture shown the usual way (Target's Reset), the guard's stays
+  if (present::pacer.asides != pacerAsides) {
+    pacerAsides = present::pacer.asides;
+    if (wasOn)
+      thirtyRest(nowNs, true, "pictures late against the times asked, or chunks left out");
+  }
+  const long long period = displayVsyncPeriod.load();
+  const char *why = nullptr;
+  if (off)
+    why = "RE4_GX_THIRTY=0";
+  else if (!gx)
+    why = "no renderer";
+  else if (!optEvenPacing.load())
+    why = "Even frame pacing off";
+  else if (smoothOn)
+    why = "60 FPS on";
+  else if (chunkRate.Sixty(nowSec))
+    why = "the game at 60 pictures a second";
+  else if (present::every.load() != 1)
+    why = "a picture every few vsyncs of a faster screen";
+  else if (photoOn.load())
+    why = "photo mode";
+  else if (corePaused.load())
+    why = "the game paused";
+  else if (nowSec - chunkRate.Last() > 0.1)
+    why = "no game picture for 0.1 s";
+  else if (present::pacer.Aside())
+    why = "present times set aside";
+  else if (thirtyGuard.Aside(nowNs))
+    why = "resting";
+  else if (!re4gx::PresentPacer::FitsThirty(period)) {
+    std::snprintf(screen, sizeof(screen), "the screen at %.2f ms a vsync, not within 1 %% of 59.94 Hz",
+                  period / 1e6);
+    why = screen;
+  } else if (gx->Api() == re4gx::GxApi::kVulkan ? !gx->PresentTimes() || present::vkOff
+                                                : present::presentationTime == nullptr)
+    why = "no present times";
+  // (third round) on once its conditions held half a second: a condition on its edge (the S10e's screen period)
+  // switched it on and off many times a second
+  const bool on = thirtyGuard.Settled(!why, wasOn, nowNs);
+  thirtyWhy = on ? nullptr : why ? why : "settling";
+  wasOn = on;
+  if (on)
+    thirtyGuard.Running(nowNs);
+  return on;
+}
+
+// (1.2.6) The steady 30 and no new picture yet: wait for the core's next one (taken ahead, drawn at once as skipNext),
+// at most `vsyncs` vsync periods; Vulkan 1 (up to the next vsync: its loop presents nothing meanwhile, so nothing else
+// paces it), OpenGL ES 2.5 before its drawing (CoreBridge.draw).
+void waitForPicture(double vsyncs) {
+  if (!api.gxAcquire)
+    return;
+  const long long period = displayVsyncPeriod.load(), at = displayVsyncAt.load();
+  const auto start = std::chrono::steady_clock::now();
+  const long long nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch()).count();
+  long long wait = period > 0 ? static_cast<long long>(vsyncs * period) : 4000000LL;
+  if (vsyncs <= 1.0 && period > 0 && at > 0 && nowNs >= at)
+    wait = std::min(wait, at + ((nowNs - at) / period + 1) * period - nowNs);
+  const auto until = start + std::chrono::nanoseconds(std::min(wait, 50000000LL));
+  while (!skipNext && std::chrono::steady_clock::now() < until) {
+    if (const Re4GxChunk *c = api.gxAcquire()) {
+      skipNext = c;
+      autoNote(c, false);
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+}
+
 bool drawGx() {
+  present::thirty.store(0);  // (1.2.6: set again below when this drawing reaches its present; an early return: none)
   if (gxMode < 0) {
     const char *view = getenv("RE4_VIEW");
     gxMode = (view && std::string(view) == "bridge") || !api.gxAcquire ? 0 : 1;
@@ -2270,6 +2533,21 @@ bool drawGx() {
       }
     }
     const int dynTop = scale;  // Dynamic's highest level (the benchmark's check, mode 1, starts there too)
+    // (1.2.2) a fixed scale: no Dynamic (it neither lowers it under load nor caps it at the benchmark's level for 60
+    // pictures a second); said so, with that level when it is lower (a user's Infinix X6880: fixed 1.5x with 60 FPS, its
+    // GPU at 13-17 ms a picture, 60 FPS fell to 30 again and again, and the start's "up to 3 / 2 halves" line read as if
+    // Dynamic were on)
+    fixedAbove60 = 0;
+    fixedAbove60Said = false;
+    if (!autoLevelOn) {
+      const int cap60 = optCap60.load();
+      fixedAbove60 = optSmooth.load() && cap60 >= 2 && cap60 < scale ? cap60 : 0;
+      if (fixedAbove60)
+        LOG("dynamic resolution: off (the menu's fixed %sx); with 60 FPS the benchmark measured %sx here: Dynamic would "
+            "draw at that", ScaleName(scale).c_str(), ScaleName(cap60).c_str());
+      else
+        LOG("dynamic resolution: off (the menu's fixed %sx)", ScaleName(scale).c_str());
+    }
     // once per run: does this GPU compute the movie colours like the GameCube (gx_selfcheck.cpp;
     // the Galaxy A36 showed them green and brown)? Before any renderer, on a renderer of its own;
     // on wrong pixels it picks a way of writing the TEV's lerp that this GPU computes right.
@@ -2384,7 +2662,9 @@ bool drawGx() {
     float maxAnisotropy = 1.0f;
     if (vulkan) {
       maxSamples = 4;  // every Vulkan device draws and samples 4 (the renderer takes fewer where it must)
-      maxAnisotropy = gx->Anisotropy();
+      // the device's strongest filtering (1.1.3: until 1.1.2 the level in use, so the menu offered nothing above the
+      // level chosen last; a user's nubia with Adreno 730 went from 16 down to 4 and stayed there after restarts)
+      maxAnisotropy = gx->MaxAnisotropy();
     } else
       re4gx::GxRenderer::Limits(&maxSamples, &maxAnisotropy);
     LOG("GX renderer: %s", gx->ApiInfo().c_str());
@@ -2426,6 +2706,8 @@ bool drawGx() {
   // instead of skipping pictures)
   const auto now = std::chrono::steady_clock::now();
   const long long cpuNow = re4cpu::ThreadNs();
+  // 1.1.6: the renderer's counters before this chunk, for the line of a long Run (longRunLine)
+  const re4gx::GxStats statsBefore = gx ? gx->Stats() : re4gx::GxStats{};
   if (gxSince.time_since_epoch().count() == 0) gxSince = now;
   gxFrames++;
   // diagnosis (RE4_GX_DUMP_DIR, RE4_GX_DUMP_EVERY seconds, at most 6): the
@@ -2487,7 +2769,22 @@ bool drawGx() {
   }
   // 60 FPS (experimental): records the draws while on; a chunk whose in-between picture is on
   // the screen runs now (it was taken, dumped and counted at the refresh before)
-  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow;
+  // (1.2.2) a screen of 85..95 Hz (a game mode holding 90 Hz): an even 30 instead of 60 alternating one and two vsyncs,
+  // with "Even frame pacing"; back when the screen runs at 60 or 120 Hz again (a line each time)
+  {
+    const long long period = displayVsyncPeriod.load();
+    const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+    if (sixtyScreen.Note(period, t) || smoothScreenOff != (sixtyScreen.uneven && optEvenPacing.load())) {
+      const bool off = sixtyScreen.uneven && optEvenPacing.load();
+      if (off != smoothScreenOff && optSmooth.load())
+        LOG(off ? "60 FPS: the screen runs at %.1f Hz, where 60 pictures a second alternate one and two vsyncs: an even "
+                  "30 (three vsyncs a picture) while it stays there (\"Even frame pacing\")"
+                : "60 FPS: the screen at %.1f Hz again: in-between pictures on",
+            period > 0 ? 1e9 / period : 0.0);
+      smoothScreenOff = off;
+    }
+  }
+  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
   gx->SetRecording(smoothOn);
   gx->SetFxaa(optFxaa.load() != 0);
   static const int sharpenEnv = getenv("RE4_GX_SHARPEN") ? atoi(getenv("RE4_GX_SHARPEN")) : 0;
@@ -2510,10 +2807,11 @@ bool drawGx() {
     gx->SetTexturePack(texPack, texPackLevel, texPackBudget);
   }
   if (gx->TakeTexturesDropped()) {
-    // another pack, level or the PSone demake: the textures went, the game core sends them all again
+    // another pack, level or the PSone demake (1.1.7: or the GL driver out of memory, gx_gl.cpp WatchErrors): the
+    // textures went, the game core sends them all again
     smoothDrop();
     api.gxDetach();
-    LOG("HD textures: the game's textures are sent again");
+    LOG("GX: the game's textures are sent again");
   }
   {
     const re4gx::GxStats &st = gx->Stats();
@@ -2573,6 +2871,7 @@ bool drawGx() {
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
   gx->SetDofStrong(optDof.load() == 2);
+  gx->SetDofStatic(optDofStatic.load() != 0);
   static const bool mergeEnv = getenv("RE4_GX_MERGE") && *getenv("RE4_GX_MERGE") == '1';
   // not with Vulkan (question of the project owner, 09.11.2026): its draw calls are cheap, merging only adds pipelines
   // to build (the menu greys the switch out); the test switch RE4_GX_MERGE=1 still merges there
@@ -2622,18 +2921,50 @@ bool drawGx() {
   // one (that one came late) waits for the next vsync, so every picture shows for two. Only at 30 game pictures a
   // second without 60 FPS on a screen near 60 Hz (since 1.0.0 also near 90 Hz: three vsyncs a picture, one ready after
   // one or two waits one), and only while the render thread keeps up; never twice for a chunk (skipNext draws it at
-  // the next refresh).
-  if (chunk && fresh && !smoothOn) {
+  // the next refresh). (1.2.6: not in the steady 30, thirtyMode: there each picture asks for its vsync)
+  bool thirtyNow = thirtyMode(smoothOn, std::chrono::duration<double>(now.time_since_epoch()).count());
+  {
+    static int thirtyWas = -1;
+    if (thirtyNow != (thirtyWas == 1)) {
+      static unsigned lines;
+      if (thirtyWas >= 0 && (++lines <= 40 || lines % 100 == 0)) {
+        if (thirtyNow)
+          LOG("picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture "
+              "again in between; %u switches so far)", lines);
+        else
+          LOG("picture pacing: the steady 30 off (%s; each picture at the next free vsync as before; %u switches so "
+              "far)", thirtyWhy ? thirtyWhy : "?", lines);
+      }
+      thirtyWas = thirtyNow ? 1 : 0;
+    }
+  }
+  bool drewNew = false;  // (1.2.6) this drawing made a new picture
+  // (1.2.6, third round) the core's next chunk, taken when a picture would have been held: the renderer behind
+  const Re4GxChunk *ahead = nullptr;
+  const bool capturing = gxDumpWanted || gxDumpSeriesLeft || gxHitShotsLeft || gxHitSeriesPending;
+  if (chunk && fresh && !smoothOn && !thirtyNow) {
     const long long nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
     const long long at = displayVsyncAt.load(), period = displayVsyncPeriod.load();
     const double nowSec = std::chrono::duration<double>(now.time_since_epoch()).count();
     if (optEvenPacing.load() && !chunkRate.Sixty(nowSec) &&
-        pictureHold.Wait(re4gx::PictureCadence::Snap(nowNs, at, period), period)) {
-      skipNext = chunk;
-      chunk = nullptr;
-      if (pictureHold.held == 1 || pictureHold.held % 600 == 0)
-        LOG("picture pacing: %u new pictures held back one vsync so far (a steady rhythm at 30 a second: %d vsyncs a "
-            "picture)", pictureHold.held, re4gx::PictureHold::Target(period));
+        pictureHold.Due(re4gx::PictureCadence::Snap(nowNs, at, period), period)) {
+      // (third round, the S10e: with only this hold on, the game waited 9.9 ms a picture for the renderer) held only
+      // while the renderer keeps up; the game's next picture there already: this one now, the next at the next refresh
+      if (!capturing && (ahead = api.gxAcquire()) != nullptr) {
+        autoNote(ahead, smoothOn);
+        pictureHold.behind++;
+        if (pictureHold.behind == 1 || pictureHold.behind % 600 == 0)
+          LOG("picture pacing: %u new pictures not held back so far (the renderer behind the game: its next picture "
+              "there already; %u held)", pictureHold.behind, pictureHold.held);
+      } else {
+        pictureHold.held++;
+        skipNext = chunk;
+        chunk = nullptr;
+        if (pictureHold.held == 1 || pictureHold.held % 600 == 0)
+          LOG("picture pacing: %u new pictures held back one vsync so far (a steady rhythm at 30 a second: %d vsyncs a "
+              "picture; %u not held, the renderer behind)", pictureHold.held, re4gx::PictureHold::Target(period),
+              pictureHold.behind);
+      }
     }
   }
   // Behind: the core has finished the next chunk already. Then the in-between picture (60 FPS) is
@@ -2641,13 +2972,23 @@ bool drawGx() {
   // wait for the renderer (Retroid 26.10.2026: 17-19, with the stalls of the blended vertices 3-5
   // game pictures a second). With Frame skip the chunk is also not drawn (its state and textures are
   // applied, GxRenderer::Skip) and the next one drawn at once: the game keeps its pace instead of
-  // waiting for a slow GPU. Not while a graphics capture is on its way.
+  // waiting for a slow GPU. Not while a graphics capture is on its way. (1.2.6, second round) In the steady 30 too: there
+  // a new picture comes two vsyncs after the last at the soonest, so a renderer behind never catches up and the game
+  // would wait for it (the S10e: 22-26 game pictures a second); behind, it rests (thirtyRest), this picture and the
+  // next come as soon as possible.
+  // (1.2.6, third round) A picture PictureHold did not hold (`ahead`, the renderer behind): as here, Frame skip leaves
+  // it out or the next one comes at the next refresh.
   bool behind = false;
-  if (chunk && !deferred && (skipNow() || smoothOn) && !gxDumpWanted && !gxDumpSeriesLeft &&
-      !gxHitShotsLeft && !gxHitSeriesPending) {
-    if (const Re4GxChunk *next = api.gxAcquire()) {
+  if (chunk && !deferred && (ahead || ((skipNow() || smoothOn || thirtyNow) && !capturing))) {
+    if (const Re4GxChunk *next = ahead ? ahead : api.gxAcquire()) {
       behind = true;
-      autoNote(next, smoothOn);
+      if (!ahead)
+        autoNote(next, smoothOn);
+      if (thirtyNow) {
+        thirtyRest(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count(), false,
+                   "the renderer behind the game: its next picture was there already");
+        thirtyNow = false;
+      }
       // (Frame skip and 60 FPS are one or the other, CoreMenu; with both set, 60 FPS wins)
       if (skipNow() && !smoothOn && gx->CanSkip(*chunk, *next)) {
         gx->Skip(*chunk);
@@ -2757,6 +3098,13 @@ bool drawGx() {
       paced = smoothPacer.Chunk(std::chrono::duration<double>(now.time_since_epoch()).count(), behind, &why);
       if (!why.empty())
         LOG("%s", why.c_str());
+      // (1.2.2) gone to an even 30 with a fixed scale above the benchmark's level for 60 pictures: once per renderer
+      if (!paced && smoothPacer.Off() && fixedAbove60 && !fixedAbove60Said) {
+        fixedAbove60Said = true;
+        LOG("60 FPS: the menu's fixed %sx is above the benchmark's %sx for 60 pictures a second on this device "
+            "(\"Dynamic\" would draw at %sx and keep 60 FPS longer)", ScaleName(gx->Halves()).c_str(),
+            ScaleName(fixedAbove60).c_str(), ScaleName(fixedAbove60).c_str());
+      }
     }
     if (smoothOn && !deferred && smoothPrev && !behind && paced && !path[0] && !seriesShot[0] && !gxHitShotsLeft) {
       between = gx->Interpolate(*smoothPrev, *chunk, 0.5f);
@@ -2765,13 +3113,15 @@ bool drawGx() {
         smoothPrev = nullptr;
         smoothNext = chunk;
         picturesMade++;
-        NotePicture();
+        drewNew = true;
+        NotePicture(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count());
       }
     }
     if (!between) {
       gx->Run(*chunk);
       picturesMade++;
-      NotePicture();
+      drewNew = true;
+      NotePicture(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count());
       if (smoothPrev) {
         api.gxRelease(smoothPrev);
         smoothPrev = nullptr;
@@ -2799,8 +3149,9 @@ bool drawGx() {
       const bool done = renderHint.Retarget(renderHintTarget);
       static unsigned retargets;
       if (++retargets <= 10 || retargets % 100 == 0)
-        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s)%s", renderHintTarget / 1e6,
-            smoothOn ? "on" : "off", done ? "" : "; not taken by this Android");
+        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s, hold higher clocks %s)%s",
+            renderHintTarget / 1e6, smoothOn ? "on" : "off", optHoldClocks.load() ? "on" : "off",
+            done ? "" : "; not taken by this Android");
     }
     renderHint.Report(static_cast<long long>(ms * 1e6));
     // (1.0.0) the pictures' times for the line when 60 FPS gives up (SmoothPacer)
@@ -2845,6 +3196,11 @@ bool drawGx() {
                     | (vibration < 0 ? 0 : vibration ? 0x30 : 0x20)  // bits 4/5 the game's vibration (1.1.0)
                     | (optHealthBars.load() ? 1 << 20 : 0)            // bit 20 the enemy health bars (1.1.0)
                     | (optStackItems.load() & 3) << 21                 // bits 21..22 the cheat "Stack items" (1.1.0)
+                    | (optBloody.load() ? 1 << 23 : 0)                 // bit 23 the cheat "Bloody mode" (1.1.3)
+                    | ((optRapidFire.load() & 1) ? 1 << 30 : 0)        // bit 30 "Rapid fire" for the guns (1.1.6)
+                    | ((optRapidFire.load() & 2) ? 1 << 19 : 0)        // bit 19 ... for the knife (1.1.8)
+                    | (optKnifeParry.load() ? static_cast<int>(0x80000000u) : 0)  // bit 31 "Knife parry" (1.1.8)
+                    | (optMerchant.load() & 3) << 6                    // bits 6/7 the merchant cheats (1.1.3)
                     | (optFov.load() + 32) << 24;                     // bits 24.. "Field of view" (patch 0205)
     if (api.setAim && aim != aimSent) {
       api.setAim(aim);
@@ -2863,6 +3219,13 @@ bool drawGx() {
         re4cpu::TheRenderPick() = re4cpu::RenderPick();  // (its cores anew: from KeepOffSlowCores' on)
         re4cpu::KeepOffSlowCores(cores, sizeof(cores), re4cpu::kRenderThread);
         LOG("cores: the render thread %s", cores);
+        // (1.2.4, issue 419) Android fought its cores earlier in this run: the fast pool at once
+        if (re4cpu::RenderPoolLearned()) {
+          char pool[240];
+          if (re4cpu::RenderPoolNow(pool, sizeof(pool)))
+            LOG("cores: the render thread on the fast pool at once (Android fought its cores earlier in this run): %s",
+                pool);
+        }
         const int tid = re4cpu::ThreadId();
         const char *why = "";
         renderHintTarget = renderTargetFor(smoothOn);
@@ -2871,12 +3234,37 @@ bool drawGx() {
       } else {
         renderHint.Close();
         if (!first) re4cpu::ReleaseCores();
-        LOG("cores: the render thread left to Android (Force Performance: Default)");
+        // (1.1.1, a user's vivo with a Dimensity 9200, 60 FPS, "Standard": "jitter and stuttering", the render thread
+        // on the middle cores at 900-1500 MHz of their 3000, 11 ms of processor time a picture, 20-60 % of the pictures
+        // two or three vsyncs long, no heat) the cores stay Android's, but Android hears the picture's deadline and how
+        // long each took (the performance hint, as with "Performance cores"): it may then raise the clock it chose
+        const int tid = re4cpu::ThreadId();
+        const char *why = "";
+        renderHintTarget = renderTargetFor(smoothOn);
+        renderHint.Open(&tid, 1, renderHintTarget, &why);
+        LOG("cores: the render thread left to Android (Force Performance: Default); performance hint: %s (%.1f ms a "
+            "picture)", why, renderHintTarget / 1e6);
       }
     }
     // about once a second: back on the fast cores if Android moved the thread off them, and (1.1.0) on other cores
     // when the maker holds its cores back far below others (re4_cpu_info.h RenderPick)
-    static unsigned coreChecks, coreMoves;
+    static unsigned coreChecks, coreMoves, coreKept;
+    // (1.1.1) every picture: back on its cores at once when the system gave it others (KeepOnWantedCores)
+    // (1.2.4, GitHub issue 419: a user's POCO X6 Pro with HyperOS took the render thread off core 7 again and again, put
+    // back 2288 times in a minute, the pictures stuttered) when the system keeps doing that (FightWatch: 30 times within
+    // 10 s) the render thread uses the fast pool from then on (re4_cpu_info.h RenderPick::UsePool)
+    static re4cpu::FightWatch coreFights;
+    if (fast && re4cpu::KeepOnWantedCores()) {
+      coreKept++;
+      const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+      if (!re4cpu::TheRenderPick().pool && coreFights.Note(t)) {
+        char pool[240];
+        const bool moved = re4cpu::RenderPoolNow(pool, sizeof(pool));
+        LOG("cores: Android keeps moving the render thread off its cores (%u times within %.0f s): %s %s",
+            re4cpu::FightWatch::kFights, re4cpu::FightWatch::kSeconds,
+            moved ? "from now on the fast pool," : "nothing to widen:", pool);
+      }
+    }
     if (fast && ++coreChecks % 30 == 0) {
       const unsigned picks = re4cpu::TheRenderPick().moves;
       const bool moved = re4cpu::KeepOnFastCores();
@@ -2901,8 +3289,10 @@ bool drawGx() {
         char clocks[512], cores[96];
         re4cpu::DescribeAllClocks(re4cpu::GetLayout(), clocks, sizeof(clocks));
         re4cpu::AffinityText(cores, sizeof(cores));
-        LOG("cores: %s; the render thread on %s, now on core %d (moved for the clocks %u times)", clocks, cores,
-            sched_getcpu(), re4cpu::TheRenderPick().moves);
+        LOG("cores: %s; the render thread on %s%s, now on core %d (moved for the clocks %u times; put back on its cores "
+            "%u times in the last minute)", clocks, cores, re4cpu::TheRenderPick().pool ? " (the fast pool)" : "",
+            sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
+        coreKept = 0;
       }
     }
     gxRunMs += ms;
@@ -2965,6 +3355,10 @@ bool drawGx() {
     if (ms + 1.0 < kPrewarmMenuMs && gameMenuNow()) gx->Prewarm(kPrewarmMenuMs - ms);
     const long long cpuNs = re4cpu::ThreadNs() - cpuNow;
     gxRunCpuNs += cpuNs;
+    // 1.1.6 (a user's Poco F5, 1.1.5: drops in fights; the summary every 300 chunks showed runs of 30 to 40 ms between
+    // 6 ms ones, no new programs): a Run over 25 ms while playing gets a line of its own with what was in it
+    if (ms > 25.0 && ms <= 250.0 && !gameMenuNow() && !benchForcing() && !chunkStill)
+      longRunLine(ms, cpuNs, statsBefore, gx->Stats());
     if (cpuNow)  // (0: no thread clock on this device, no waiting known)
       gxRunWaitMs += std::max(0.0, ms - cpuNs / 1e6);
     gxRunOnKind[re4cpu::GetLayout().Kind(sched_getcpu())]++;
@@ -2992,7 +3386,7 @@ bool drawGx() {
       sample.loadUs = st.loadUs;    // HD textures, shaders and pipelines made on this thread
       sample.pauses = smoothPacer.Offs();
       // (60 FPS given up for this renderer, smoothTooSlow: judged as 30 a second, as it then runs)
-      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow;
+      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
       // 60 FPS making in-between pictures now: a step up by them, not the fences
       sample.smooth = sample.sixty && !smoothPacer.Off();
       // a game menu (no in-between pictures by design), the game's own 60 a second (movies, the title)
@@ -3190,6 +3584,14 @@ bool drawGx() {
       map = re4gx::GxOverlay();  // (none this picture)
     gx->SetOverlay(map);
   }
+  // (1.2.6) the steady 30 (thirtyMode): a new picture asks for its vsync on the grid; without one Vulkan presents
+  // nothing (the screen keeps the last picture; the first on a new swapchain always), OpenGL ES (no game picture for
+  // 2.5 vsyncs) swaps it again without a time
+  present::thirty.store(!thirtyNow ? 0 : drewNew ? present::kThirtyNew : present::kThirtyAgain);
+  if (thirtyNow && !drewNew && gx->Api() == re4gx::GxApi::kVulkan && present::vkOnChain > 0) {
+    waitForPicture(1.0);
+    return true;
+  }
   if (format == 5) {
     // "Native": the shown rows over the box (whole screen, or the 16:9 box for a menu, the scope, a movie)
     const unsigned top = xh * static_cast<unsigned>(native.top) / 448,
@@ -3382,6 +3784,7 @@ void useCoreProcess(const std::string &why) {
   api.message = re4ipc_message;
   api.pad = re4ipc_pad;
   api.rumble = re4ipc_rumble;
+  api.qteButtons = re4ipc_qte_buttons;
   api.audio = re4ipc_audio;
   api.audio4 = re4ipc_audio4;
   api.audioSurround = re4ipc_audio_surround;
@@ -3408,6 +3811,7 @@ void useCoreProcess(const std::string &why) {
   api.setCheats = re4ipc_set_cheats;
   api.cheatAction = re4ipc_cheat_action;
   api.roomOutline = re4ipc_room_outline;
+  api.roomPickups = re4ipc_room_pickups;
   api.setLaserColour = re4ipc_set_laser_colour;
   api.setViewDistance = re4ipc_set_view_distance;
   api.setCpuSkip = re4ipc_set_cpu_skip;
@@ -3416,11 +3820,15 @@ void useCoreProcess(const std::string &why) {
   api.touch = re4ipc_touch;
   api.aimTurn = re4ipc_aim_turn;
   api.bodyTurn = re4ipc_body_turn;
+  api.moveAim = re4ipc_move_aim;
   api.zoom = re4ipc_zoom;
   api.setGentleQte = re4ipc_set_gentle_qte;
   api.setLeonJacket = re4ipc_set_leon_jacket;
+  api.setNeckBreak = re4ipc_set_neck_break;
+  api.setRecordingMode = re4ipc_set_recording_mode;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
+  api.quickWeapon = re4ipc_quick_weapon;
   api.photoMode = re4ipc_photo_mode;
   api.photoInput = re4ipc_photo_input;
   api.rtShadows = re4ipc_rt_shadows;
@@ -3562,6 +3970,20 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setThermal(J
   thermalHeadroom.store(headroom == headroom && headroom >= 0.f ? static_cast<int>(headroom * 100.f + 0.5f) : -1);
 }
 
+// The finger beside the touch controls as it moves (CoreActivity.watchTap, 1.1.2: dragging an item of the attache case):
+// phase 0 down, 1 moved, 2 lifted, 3 cancelled, as u + 4 + 2 * phase (10 for a cancel) to the core's touch, which an older
+// core ignores (runtime/menu_touch.cpp re4_core_touch); the place clamped to the game's picture
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_drag(JNIEnv *, jclass, jint phase, jfloat x,
+                                                                       jfloat y) {
+  const int w = picW.load(), h = picH.load();
+  if (!api.touch || w <= 0 || h <= 0 || phase < 0 || phase > 3) return;
+  float u = (x - static_cast<float>(picX.load())) / static_cast<float>(w);
+  float inBox = (y - static_cast<float>(picY.load())) / static_cast<float>(h);
+  u = u < 0.f ? 0.f : u > 0.999f ? 0.999f : u;
+  inBox = inBox < 0.f ? 0.f : inBox > 1.f ? 1.f : inBox;
+  api.touch(phase == 3 ? 10.f : u + 4.f + 2.f * static_cast<float>(phase), picTop.load() + inBox * picRows.load());
+}
+
 // A finger touching down beside the touch controls (CoreActivity.watchTap, 0.99.15): a quick-time prompt's press at
 // once, also a second finger and outside the picture's box (runtime/menu_touch.cpp re4_core_touch, u -2)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_touchDown(JNIEnv *, jclass) {
@@ -3584,6 +4006,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_slash(JNIEnv
 // The game's rumble motor (re4_core_rumble) for the vibrator (CoreActivity).
 extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_rumble(JNIEnv *, jclass) {
   return api.rumble ? static_cast<jint>(api.rumble()) : 0;
+}
+
+// (1.2.5) The GameCube buttons of the quick-time prompt shown now (re4_core_qte_buttons), 0 for none: CoreActivity
+// asks while the rumble word's bit 5 says a prompt shows, for the button mapping (CoreInput.setQtePrompt).
+extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_qtePrompt(JNIEnv *, jclass) {
+  return api.qteButtons ? static_cast<jint>(api.qteButtons()) : 0;
 }
 
 // The game's sound for the app's audio thread (CoreAudio): `frames` stereo
@@ -3793,11 +4221,15 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
                              ? 0.0
                              : std::chrono::duration<double>(now - lastDraw).count();
   lastDraw = now;
+  // (1.2.6) OpenGL ES in the steady 30 (the last drawing's, drawGx thirtyMode): no picture again behind the timed new
+  // one; wait for the game's next picture first (2.5 vsyncs at most)
+  if (!gxVulkan() && present::thirty.load() != 0 && !skipNext)
+    waitForPicture(2.5);
   // the vsync this drawing began at (the beat asked for it there; PresentPacer keeps it on the beat's grid)
   const long long began = displayVsyncAt.load();
   if (gxVulkan()) {
     // Vulkan presents itself in drawGx: the drawing's vsync before, its present times in the renderer's hook (1.1.0)
-    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     static const void *hooked = nullptr;
     static bool told = false;
     if (gx && gx.get() != hooked) {
@@ -3810,7 +4242,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
   }
   if (drawGx()) {
     // OpenGL ES: the swap comes after this (GLSurfaceView); Vulkan presents itself
-    if (!gxVulkan()) present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    if (!gxVulkan())
+      present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     return;
   }
   if (gxVulkan() && !glContextLive) return;  // the Vulkan surface: no GL context for the bridge
@@ -3856,6 +4289,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDof(JNIEn
   const int want = level >= 0 && level <= 2 ? static_cast<int>(level) : 1;
   if (optDof.exchange(want) != want) LOG("depth of field: %s", want == 0 ? "off" : want == 1 ? "light" : "strong");
   if (api.setDof) api.setDof(want != 0 ? 1 : 0);
+}
+
+// The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): "Dynamic" (the autofocus, as before) or
+// "Static" (everything beyond a fixed distance soft; GxRenderer::SetDofStatic). Only the renderer hears it; the game's
+// own depth of field (events, a room's light cut) stays as it is with both.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDofStatic(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optDofStatic.exchange(want) != want) LOG("depth of field focus: %s", want ? "static" : "dynamic");
 }
 
 // "Field of view" (the menu, CONTROLS, PLAYER VIEW; wish of the project owner, 05.11.2026): degrees added to the
@@ -3929,6 +4370,35 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickReload(
   if (api.quickReload) api.quickReload();
 }
 
+// "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's switches,
+// +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9), +2 / -2 the next /
+// previous grenade (1.2.8, the grenades and the Mine Thrower)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeapon(JNIEnv *, jclass, jint how) {
+  if (api.quickWeapon) api.quickWeapon(how, nullptr, 0, nullptr);
+}
+
+// The quick weapon switch's state for the app's label (CoreActivity): out[0] the switches done, out[1] the last one's
+// place, out[2] the count (| 0x10000: a switch in the grenades' list, 1.2.8); out[3..6] the picture's box on the surface (x, y down, width, height, buffer pixels);
+// out[7], out[8] the life gauge's left end and its lowest line on the surface (the label goes to its left on that
+// line; -1 when the core does not know it). Returns the last weapon's name, null with a core without it.
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeaponState(JNIEnv *env, jclass,
+                                                                                      jintArray out) {
+  if (!api.quickWeapon || !out || env->GetArrayLength(out) < 9) return nullptr;
+  char name[48] = {};
+  int info[4] = {0, 0, -1, -1};
+  const int serial = api.quickWeapon(0, name, sizeof(name), info);
+  const int x = picX.load(), y = picY.load(), w = picW.load(), h = picH.load();
+  const float top = picTop.load(), rows = picRows.load();
+  int gaugeLeft = -1, gaugeBottom = -1;
+  if (info[2] >= 0 && info[3] >= 0 && w > 0 && h > 0 && rows > 0.f) {
+    gaugeLeft = x + static_cast<int>(static_cast<float>(info[2]) / 10000.f * static_cast<float>(w) + 0.5f);
+    gaugeBottom = y + static_cast<int>((static_cast<float>(info[3]) / 4480.f - top) / rows * static_cast<float>(h) + 0.5f);
+  }
+  const jint state[9] = {serial, info[0], info[1], x, y, w, h, gaugeLeft, gaugeBottom};
+  env->SetIntArrayRegion(out, 0, 9, state);
+  return env->NewStringUTF(name);
+}
+
 // Photo mode (1.1.0, runtime/photo_mode.cpp): op 1 on with the mask, 0 off, 2 the mask; false: a core without it.
 extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_photoMode(JNIEnv *, jclass, jint op, jint mask) {
   if (!api.photoMode) return JNI_FALSE;
@@ -3970,6 +4440,40 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setStackItem
   if (optStackItems.exchange(want) != want) LOG("stack items: step %d (the menu, %d a slot)", want, (int) max);
 }
 
+// The cheats "All weapons" / "All tune-ups at the merchant" (1.1.3): drawGx tells the core (bits 6/7, patch 0259).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMerchantAll(JNIEnv *, jclass, jint bits) {
+  const int want = bits & 3;
+  if (optMerchant.exchange(want) != want) LOG("merchant cheats: weapons %s, tune-ups %s (the menu)", want & 1 ? "on" : "off",
+                                              want & 2 ? "on" : "off");
+}
+
+// The cheat "Bloody mode" (1.1.3, Cheats & Mods): drawGx tells the core (bit 23 of the aim bits, patch 0258).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloody(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optBloody.exchange(want) != want) LOG("bloody mode: %s (the menu)", want ? "on" : "off");
+}
+
+// The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 shown, 2 the hidden ones too (re4mm::PickupDots).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPickups(JNIEnv *, jclass, jint mode) {
+  const int want = mode < 0 || mode > 2 ? 0 : static_cast<int>(mode);
+  if (optMinimapPickups.exchange(want) != want)
+    LOG("minimap: treasures and items %s (the menu)", want == 0 ? "off" : want == 1 ? "shown" : "shown, hidden ones too");
+}
+
+// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263); since 1.1.8 a mode: bit 0
+// the guns, bit 1 the knife (bit 19 of the aim bits, patch 0265).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jint mode) {
+  const int want = static_cast<int>(mode) & 3;
+  if (optRapidFire.exchange(want) != want)
+    LOG("rapid fire: %s (the menu)", want == 0 ? "off" : want == 1 ? "the guns" : want == 2 ? "the knife" : "guns and knife");
+}
+
+// "Knife parry" (1.1.8, Controls): drawGx tells the core (bit 31 of the aim bits, patch 0264).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setKnifeParry(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optKnifeParry.exchange(want) != want) LOG("knife parry: %s (the menu)", want ? "on" : "off");
+}
+
 // 1.1.0: "vibration" changed in the game's own options since the last call (-1: no; with the core in its own
 // process always -1).
 extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_vibrationFromGame(JNIEnv *, jclass) {
@@ -3995,6 +4499,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setSoundVolu
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_restartGame(JNIEnv *, jclass, jint language) {
   LOG("game language %d: restart", static_cast<int>(language));
   if (api.restartGame) api.restartGame(language);
+}
+
+// The language pack in use for the app's own readers of disc files (save artwork, start-up pictures; the core reads
+// the pack itself: RE4_LANGUAGE_PACK, port/docs/sprachpakete.md); "" none.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLanguagePack(JNIEnv *env, jclass, jstring dir) {
+  const auto pack = text(env, dir);
+  LOG("language pack for the app's readers: %s", pack.empty() ? "none" : pack.c_str());
+  re4lang::SetActivePack(pack);
 }
 
 // The first disc file the game could not read: "<disc>\t<path>\t<why>", "" while all went well.
@@ -4025,6 +4537,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFrameSkip
   const int want = on ? 1 : 0;
   if (optSkipAuto.exchange(want) != want)
     LOG("frame skip Auto: %s", want ? "on (both frame skips while the game stays under 30 a second)" : "off");
+}
+
+// "Hold higher clocks" (the menu's Experimental, 1.2.4; GitHub issue 419): the render thread's performance hint target
+// tighter (renderTargetFor); the render loop retargets the session at its next picture.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setHoldClocks(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optHoldClocks.exchange(want) != want)
+    LOG("performance hint: hold higher clocks %s", want ? "on (the render thread's target a quarter of the picture's "
+                                                          "time with the performance cores, a third without)"
+                                                        : "off (the targets as before)");
 }
 
 // "Even frame pacing" (the menu, 1.1.0): the steady rhythms (on) or each picture at the next free vsync (off).
@@ -4125,10 +4647,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setPsx(JNIEn
   if (optPsx.exchange(want) != want) LOG("PSone demake: %s", want ? "on" : "off");
 }
 
-// The laser sight's colour (the menu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 red .. 3 yellow.
-extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserColour(JNIEnv *, jclass, jint colour) {
-  const int want = colour >= 0 && colour <= 3 ? colour : 0;
-  if (optLaserColour.exchange(want) != want) LOG("laser sight colour: %d", want);
+// The laser sight's colour (the menu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 red .. 3 yellow
+// in bits 0..3; (1.2.3) the aim sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (laser_colour.cpp).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserColour(JNIEnv *, jclass, jint value) {
+  const int colour = value & 15, sight = (value >> 4) & 15;
+  const int want = (colour <= 3 ? colour : 0) | (sight <= 3 ? sight : 0) << 4;
+  if (optLaserColour.exchange(want) != want) LOG("laser sight colour: %d, aim sight %d", want & 15, want >> 4);
   if (api.setLaserColour) api.setLaserColour(want);
 }
 
@@ -4179,7 +4703,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDynamicCa
   const int a = cap30 >= 2 && cap30 <= 8 ? cap30 : 0, b = cap60 >= 2 && cap60 <= 8 ? cap60 : 0;
   const bool changed = optCap30.exchange(a) != a;
   if ((optCap60.exchange(b) != b || changed) && optScale.load() == 0) optSerial++;  // Dynamic starts anew
-  if (changed || a || b) LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark)", a, b);
+  if (changed || a || b)
+    LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark; for the scale \"Dynamic\")",
+        a, b);
 }
 
 // Minimap (the menu, wish of the project owner, 04.11.2026): the current room's outline at the picture's bottom left.
@@ -4291,6 +4817,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_aimTurn(JNIE
 
 // "Turn Leon with mouse / look area" (CoreActivity, 1.0): the movement sideways as Leon's turn in radians, positive
 // left (cores since 16.11.2026; older ones: nothing).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_moveAim(JNIEnv *, jclass, jfloat x, jfloat y) {
+  if (api.moveAim) api.moveAim(x, y);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_bodyTurn(JNIEnv *, jclass, jfloat yaw) {
   if (api.bodyTurn) api.bodyTurn(yaw);
 }
@@ -4305,6 +4835,19 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_zoom(JNIEnv 
 // The cheat "Leon's jacket" (1.0, CoreMenu's "Costumes"; runtime/cheats.cpp)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacket(JNIEnv *, jclass, jboolean on) {
   if (api.setLeonJacket) api.setLeonJacket(on ? 1 : 0);
+}
+
+// The cheat "HUNK's neck break" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): older cores leave it out
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak(JNIEnv *, jclass, jboolean on) {
+  if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
+}
+
+// "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out its HUD parts (older cores keep
+// them), the app's minimap goes here
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRecordingMode(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optRecording.exchange(want) != want) LOG("recording mode: %s", want ? "on" : "off");
+  if (api.setRecordingMode) api.setRecordingMode(want);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGentleQte(JNIEnv *, jclass, jboolean on) {

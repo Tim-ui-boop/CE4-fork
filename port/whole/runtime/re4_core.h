@@ -209,8 +209,19 @@ void re4_core_pad(const Re4CorePad* pad);
  * gives way to the device's default (29.10.2026). Bit 5: a button prompt ("A
  * Open", the quick-time events; noted only). Bit 6: the scope or the
  * binoculars are up, where the C stick zooms (cores since 12.11.2026,
- * runtime/wheel_zoom.cpp; the app keeps the mouse off the C stick there). */
+ * runtime/wheel_zoom.cpp; the app keeps the mouse off the C stick there).
+ * Since 1.2.5 bit 4 also covers the memory card screens (the typewriter), the
+ * result tables, the debug tool menu and a room's message while the game stands
+ * for it (examining, a locked door, a question). */
 unsigned re4_core_rumble(void);
+/* (1.2.5) The GameCube buttons (Re4CorePad bits: A 0x100, B 0x200, X 0x400,
+ * Y 0x800, Z 0x10, L 0x40, R 0x20) of the quick-time prompt shown now: "A+B",
+ * "L+R", a mash of A or B, a single button; 0 without one, for the plain "A" of
+ * doors and ladders, the stick prompts, a sub screen or no play
+ * (runtime/qte_touch.cpp). A button mapping lets the keys that show these
+ * buttons press them while the prompt stays (CoreInput.setQtePrompt; the
+ * Windows shell the same). Optional for the app (cores since 03.12.2026). */
+unsigned re4_core_qte_buttons(void);
 /* A vsync of the device's display at `ns` (CLOCK_MONOTONIC, e.g. the
  * Choreographer's frame time), any thread, every vsync while the game is
  * shown: the game's retraces follow a display near 60 Hz (runtime/vi.cpp).
@@ -335,6 +346,19 @@ int re4_core_cheat_action(int what);
  * `out` (x0, z0, x1, z1, height); info[0] rises with every new outline, info[1] is its room. Returns the
  * edges (0 before the first). The first call makes the game build it (anew when the room changes). */
 int re4_core_room_outline(float* out, int maxEdges, unsigned* info);
+/* The minimap's pickups (cores since 1.1.6, runtime/minimap.cpp): the current room's items, treasures and blue
+ * medallions, up to `max` of 4 floats into `out` (x, z, height, kind: kind & 7 1 item, 2 treasure, 3 medallion;
+ * | 8 hidden in a closed chest, a crate or (| 16) an enemy); info[0] rises with every new list (every 5th frame),
+ * info[1] is its room. Returns the count. The first call makes the game list them. */
+int re4_core_room_pickups(float* out, int max, unsigned* info);
+/* "Quick weapon switch" (cores since 1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's
+ * switches (| 4 without the D-pad, | 8 without the life gauge, 1.2.1; | 16 the grenades on the D-pad's up and down,
+ * 1.2.8); +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th, +2 / -2 the next / previous of the
+ * grenades (1.2.8; until 1.2.8 with the Mine Thrower); 0 asks only. Returns the switches done so far; the last one's English weapon
+ * name into `name` (`size` bytes) and info[0] its place, info[1] the count of its list (| 0x10000: the grenades' list,
+ * 1.2.8), info[2] / info[3] the life gauge's left end across the picture x 10000 / lowest row of the 448
+ * x 10 (-1 without the app's layout; the label goes to its left); `info` holds 4. The D-pad, the wheel and a finger on the life gauge go in the core. Any thread. */
+int re4_core_quick_weapon(int how, char* name, int size, int* info);
 /* The laser sight's colour (cores since 04.11.2026, patch 0198, runtime/laser_colour.cpp): 0 the game's red,
  * 1 blue, 2 green, 3 yellow; the beam and the dot. Any thread. */
 void re4_core_set_laser_colour(int colour);
@@ -380,9 +404,19 @@ void re4_core_aim_turn(float yaw, float pitch);
  * frame and added to Leon's yaw there while he stands, walks or runs (not while he aims, nor on a ladder, in an
  * event ...). Any thread. */
 void re4_core_body_turn(float yaw);
+
+// "Move and aim" (1.1.5, runtime/move_aim.cpp): the left stick while L or R is held with the option on, x right and
+// y forward (-1 .. 1), when it changes (0, 0 when it rests); it walks Leon while he aims. Any thread.
+void re4_core_move_aim(float x, float y);
 /* The cheat "Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): 1 Leon keeps the brown jacket of chapter 1 for
  * the whole story (the cheat page's "Costumes"; the special costume is the cheats' bit 256). Any thread. */
 void re4_core_set_leon_jacket(int on);
+/* (1.2.2, GitHub issue 401) the cheat "HUNK's neck break": Leon finishes a staggered Ganado with HUNK's neck break
+   (runtime/cheats.cpp, patch 0271); any thread */
+void re4_core_set_neck_break(int on);
+/* (1.2.9, runtime/photo_mode.cpp, patch 0277) "Recording mode": 1 leaves out the life gauge with the ammo, the plain
+   action prompts and the enemies' health bars (the quick-time prompts and the subtitles stay); any thread */
+void re4_core_set_recording_mode(int on);
 /* The mouse wheel (cores since 12.11.2026, 0.99.12; runtime/wheel_zoom.cpp): `notches` up (positive, zooms in) or
  * down, an eighth of the zoom each, handed to the game as a short push of the C stick while the scope or the
  * binoculars are up; dropped anywhere else. Any thread. */

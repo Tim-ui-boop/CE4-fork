@@ -187,6 +187,30 @@ static void testLink()
     CHECK(dtors == 1);
     CHECK(OSUnlink(rel2) == 1);
 
+    // (1.2.2) A header the game freed without unlinking it (its archive gone, e.g. a cutscene's module) and the memory
+    // used again: OSLink and OSUnlink never follow its next / prev (until 1.2.1 the list in game memory: SIGSEGV).
+    {
+        unsigned char* a = rel + 0x5000;
+        unsigned char* b = rel + 0x5100;
+        unsigned char* c = rel + 0x5200;
+        writeDiscRel(a, kId);
+        writeDiscRel(b, kId);
+        writeDiscRel(c, kId);
+        CHECK(OSLink(a, 0) == 1);
+        CHECK(OSLink(b, 0) == 1);
+        memset(a, 0x5A, 0x4C);  // freed, an enemy's data over it: next / prev point nowhere
+        CHECK(OSLink(c, 0) == 1);
+        CHECK(OSUnlink(b) == 1);
+        CHECK(OSUnlink(c) == 1);
+        CHECK(OSUnlink(b) == 0);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30C8) == (unsigned) (unsigned long) a);  // still listed
+        writeDiscRel(a, kId);  // a new module read to the same place
+        CHECK(OSLink(a, 0) == 1);
+        CHECK(OSUnlink(a) == 1);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30C8) == 0);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30CC) == 0);
+    }
+
     // Not a module of this game / not a REL header.
     writeDiscRel(rel2, 0xBEEF);
     CHECK(OSLink(rel2, 0) == 0);
@@ -1246,7 +1270,11 @@ int re4probe_arc(void);
 int re4probe_arc_table(void);
 int re4probe_partner_damage(void);
 int re4probe_case_free_place(void);
+int re4probe_quick_weapon_parts(void);
+int re4probe_stack_combine(void);
+int re4probe_berserker(char* out, int size);
 int re4probe_menu_touch(void);
+const char* re4probe_menu_touch_tail(void);
 int re4probe_letterbox(void);
 int re4probe_picture_still(void);
 int re4probe_knife_swipe(void);
@@ -1959,10 +1987,30 @@ static void testMovieSubtitles()
     report("moviesubtitles", ok);
 }
 
+// Berserker (patch 0255, game_probe.cpp): the hits until death on Professional and Berserker through the game's own
+// LifeDownSet2
+static void testBerserker()
+{
+    char line[512] = "";
+    const int bad = re4probe_berserker(line, sizeof line);
+    re4_log("runtime-test berserker hits: %s (failed bits 0x%x)", line, bad);
+    report("berserker", bad == 0);
+}
+
 // Ashley's damage handler on the bulldozer gets Ashley (patch 0098, game_probe.cpp)
 static void testPartnerDamage()
 {
     report("partnerdmg", re4probe_partner_damage() == 0);
+}
+
+// Quick weapon switch (1.2.1; game_probe.cpp re4probe_quick_weapon_parts): the weapon it arms keeps its stock or scope
+static void testQuickWeaponParts()
+{
+    const int bad = re4probe_quick_weapon_parts();
+    if (bad) {
+        re4_log("  quickparts: failed checks 0x%x", bad);
+    }
+    report("quickparts", bad == 0);
 }
 
 // Items without a place in the case get the first free one (patch 0100, game_probe.cpp): the moves
@@ -1990,6 +2038,18 @@ static void testCaseFreePlace()
     report("casefree", ok);
 }
 
+// The cheat "Stack items" in the case (1.1.3, patch 0257; game_probe.cpp re4probe_stack_combine): herbs mixed from
+// stacks (the mix into a free place, a full case: not mixed), a single herb as the game, stacks above the limit;
+// 1.1.5 (patch 0260): two slots of one mix stack, green + green still mixes, the Combine offer
+static void testStackCombine()
+{
+    int bad = re4probe_stack_combine();
+    if (bad) {
+        re4_log("  stack combine: failed checks 0x%x", bad);
+    }
+    report("stack-combine", bad == 0);
+}
+
 // Taps in the attache case (runtime/menu_touch.cpp, patch 0106; game_probe.cpp
 // re4probe_menu_touch): cursor, A on the piece under it, the command menu, its question
 static void testMenuTouch()
@@ -2000,8 +2060,8 @@ static void testMenuTouch()
         re4_log("  menutouch: failed checks 0x%x", bad);
         ok = false;
     }
-    static char tail[64 * 160];
-    re4_log_tail(tail, sizeof tail);
+    // (the drag tests at its end log too: their own checks; the lines of the taps are the ones before them)
+    const char* tail = re4probe_menu_touch_tail();
     const char* want[] = {
         "touch: case: cursor to (", ") in the case, item 0x05",
         "touch: case: A on item 0x05 at (",
@@ -2450,6 +2510,58 @@ static void testCpuInfo()
         }
         ok &= pick;
     }
+    // (1.2.4, GitHub issue 419) the fast pool: the user's POCO X6 Pro (Dimensity 8300: 0-3 at 2200 MHz, 4-6 at 3200, 7 at
+    // 3350; HyperOS took the render thread off core 7 again and again, put back 2288 times in a minute)
+    {
+        re4cpu::Layout d;
+        d.count = 8;
+        const unsigned top[8] = {2200000, 2200000, 2200000, 2200000, 3200000, 3200000, 3200000, 3350000};
+        for (int i = 0; i < 8; i++) {
+            d.maxKHz[i] = top[i];
+        }
+        d.slowest = 2200000;
+        d.fastest = 3350000;
+        unsigned allowed[8];
+        bool online[8];
+        for (int i = 0; i < 8; i++) {
+            allowed[i] = top[i];
+            online[i] = true;
+        }
+        allowed[4] = allowed[5] = allowed[6] = 0;  // (his minute lines: no readable limit for cores 4-6)
+        cpu_set_t seven;
+        CPU_ZERO(&seven);
+        CPU_SET(7, &seven);
+        bool pool = re4cpu::HasPrimeCores(d) && d.Kind(7) == 2 && d.Kind(5) == 1 && d.Kind(0) == 0;
+        // the fights: 29 put-backs within 2.9 s are not yet, the 30th is; one a second never
+        re4cpu::FightWatch fights;
+        for (int i = 0; i < 29; i++) {
+            pool &= !fights.Note(10.0 + i * 0.1);
+        }
+        pool &= fights.Note(12.95);
+        re4cpu::FightWatch calm;
+        for (int i = 0; i < 200; i++) {
+            pool &= !calm.Note(i * 1.0);
+        }
+        // on core 7 (its limit back at 3350) it stays; then the pool: cores 4 5 6 7
+        re4cpu::RenderPick p;
+        pool &= !p.Update(d, allowed, online, seven, false, 100.0) && CPU_EQUAL(&p.set, &seven);
+        pool &= p.UsePool(d, allowed, online, seven, 101.0) && p.pool && CPU_COUNT(&p.set) == 4 && CPU_ISSET(4, &p.set) &&
+                CPU_ISSET(7, &p.set) && !CPU_ISSET(3, &p.set) &&
+                strstr(p.last, "from cores 7 (3350 MHz allowed) to cores 4 5 6 7 (the fast pool: at least 70 % of 3350 MHz)") !=
+                    nullptr;
+        // in the pool it stays: the same clocks; core 7 held at 2700 (his first minutes): still the four (70 % of 3200)
+        pool &= !p.Update(d, allowed, online, seven, false, 110.0) && CPU_COUNT(&p.set) == 4;
+        allowed[7] = 2700000;
+        pool &= !p.Update(d, allowed, online, seven, false, 120.0) && CPU_COUNT(&p.set) == 4;
+        // core 7 switched off: at once cores 4 5 6; a second UsePool moves nothing
+        online[7] = false;
+        pool &= p.Update(d, allowed, online, seven, false, 121.0) && CPU_COUNT(&p.set) == 3 && !CPU_ISSET(7, &p.set);
+        pool &= !p.UsePool(d, allowed, online, seven, 122.0) && p.moves == 2;
+        if (!pool) {
+            re4_log("  cpuinfo: fast pool: moves %u, last \"%s\"", p.moves, p.last);
+        }
+        ok &= pool;
+    }
     // the kinds by the system's capacity (1.1.0): the user's OPPO A53 (Snapdragon 460): cores 0-3 Cortex-A53 at 1804
     // MHz (capacity 494), 4-7 Cortex-A73 at 1612 (1024); by the clock the small ones were "fast"
     {
@@ -2797,7 +2909,10 @@ int re4_runtime_tests()
     testCpuInfo();
     testHealthBarFade();
     testPartnerDamage();
+    testBerserker();
     testCaseFreePlace();
+    testQuickWeaponParts();
+    testStackCombine();
     testMenuTouch();
     testLetterbox();
     testKnifeSwipe();

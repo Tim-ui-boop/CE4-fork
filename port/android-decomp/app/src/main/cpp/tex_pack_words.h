@@ -19,7 +19,7 @@ struct KeptTexture {
   std::uint8_t format;  // Dolphin's format number (2 IA4, 3 IA8, 6 RGBA8, 8 C4, 9 C8, 14 CMPR)
 };
 
-// 677 pictures, sorted by tex, width, height, format
+// 679 pictures, sorted by tex, width, height, format
 constexpr KeptTexture kMenuWords[] = {
     {0x006b279d64f4b0ffull, 105, 21, 3}, // save: jp eu G
     {0x00a5c9e305c65a9full, 184, 48, 8}, // id400: eu S
@@ -152,6 +152,7 @@ constexpr KeptTexture kMenuWords[] = {
     {0x2eb6c169aefffe6bull, 31, 31, 2}, // option: eu S
     {0x2ec167acb4e13dd9ull, 99, 14, 8}, // title: eu I
     {0x2edc747f6ef8c1d0ull, 400, 52, 14}, // id22c: eu S
+    {0x2f153af0a559c09eull, 120, 14, 3}, // berserker_word.py: kWord "BERSERKER" (the port's own, Berserker)
     {0x2fd6cc0db64d41b5ull, 376, 32, 8}, // id400: eu F
     {0x2ff20c73068d1ab0ull, 39, 20, 8}, // ss_cmmn: jp; title: jp
     {0x2ffbe0320ad8d63cull, 58, 20, 8}, // ss_cmmn: jp; title: jp
@@ -570,6 +571,7 @@ constexpr KeptTexture kMenuWords[] = {
     {0xd61b47ec8f9c6cc6ull, 112, 24, 8}, // ss_map: eu S
     {0xd61e99a4ad9cb4ceull, 154, 21, 3}, // save: jp eu G
     {0xd675dbea58c10722ull, 104, 24, 8}, // ss_shop: eu S
+    {0xd6d19697f58838acull, 44, 21, 3}, // berserker_word.py: kMark "BSK" (the port's own, Berserker)
     {0xd6f3d6eb00486bcaull, 191, 26, 2}, // option: eu I
     {0xd7227e782976e114ull, 600, 101, 9}, // save: jp eu I
     {0xd7cfdf8a81741a30ull, 122, 22, 3}, // save: debug us jp eu EJ
@@ -698,6 +700,23 @@ constexpr KeptTexture kMenuWords[] = {
     {0xff99901838604af6ull, 160, 24, 8}, // ss_shop: eu I
     {0xffc0601310ce30a5ull, 176, 24, 8}, // omk_t0: eu F; omk_t1: eu F
     {0xfffe7b6d13870a74ull, 193, 26, 2}, // option: eu S
+};
+
+// The words with a button symbol in them that a pack may replace (owner's decision 29.11.2026: a player's own pack
+// showed its buttons in 0.99.18 and not since 1.0.0): the English help lines of the map, the attache case and the
+// examine view (US, debug and EU English discs: the same pictures), and the HUD's START / PAUSE (English in every
+// version). Also in kMenuWords: "Sharper menu text" sharpens them without a pack; KeepsGameTexture says no, so a
+// pack's buttons (e.g. the HD Project's "Button Replacements": GameCube, Xbox, Xbox One) show. The help lines of
+// the other languages (German, French, Spanish, Italian, Japanese) keep the game's own picture as before.
+// 7 pictures, sorted like kMenuWords
+constexpr KeptTexture kButtonWords[] = {
+    {0x2a0cc530e2d902cfull, 257, 24, 14},  // ss_map: "(A) Detail (X) Select marker"
+    {0x3ba17870eb071c89ull, 145, 24, 14},  // ss_cap: "(A) Detail view"
+    {0x4b51cfe7e550ddffull, 450, 24, 14},  // ss_map: "(A) Overall (L)(R) Zoom (stick) Move (X) Select marker"
+    {0x79f33ebbca114c48ull, 47, 23, 8},    // core: "START/PAUSE" with its button (all versions)
+    {0x9d55c627235f5640ull, 187, 30, 8},   // ss_cmmn: "(X) Move selection"
+    {0xb45d5d50677f8ee8ull, 157, 21, 14},  // ss_map: "(A) On/Off (B) Exit"
+    {0xe282ada8987ccaf8ull, 259, 24, 14},  // ss_cap: "(stick) Turn (L)(R) Zoom (X) Sound"
 };
 
 }  // namespace re4gx

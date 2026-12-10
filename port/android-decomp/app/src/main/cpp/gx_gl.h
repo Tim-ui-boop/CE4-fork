@@ -256,6 +256,8 @@ struct GxShownPicture {
 // present gets, `shown` the pictures shown since the last call (`count` of them), `refresh` the screen's refresh
 // period (ns, 0: not known), `swapchain` counts the swapchains made (a new one: the old numbers are gone). Returns
 // the time the picture should be shown at (ns, CLOCK_MONOTONIC), 0: as soon as possible (the next free vsync).
+// (1.2.8) INT64_MIN: as soon as possible too, and the window's time back to "none" (NATIVE_WINDOW_TIMESTAMP_AUTO;
+// Android keeps the last time asked for every later picture, picture_cadence.h PresentStamp).
 using GxPresentHook = long long (*)(void *user, std::uint32_t id, const GxShownPicture *shown, int count,
                                     long long refresh, unsigned swapchain);
 
@@ -288,6 +290,8 @@ public:
   // After Init: the multisampling and the filtering in use.
   int Samples() const;
   float Anisotropy() const;
+  // After Init: the strongest filtering the device can (1.1.3; Anisotropy() is the level chosen, at most this)
+  float MaxAnisotropy() const;
   // the copy targets are forgotten before they are drawn over (GxOptions::invalidate)
   bool Invalidates() const;
   // the samples live in the GPU's tile memory (GxOptions::tiledMsaa and the device can)
@@ -375,6 +379,9 @@ public:
   void SetShadows(int level);
   // the menu's depth of field "Strong" (0.98.4): the gameplay autofocus blurs more and wider than "Light"
   void SetDofStrong(bool on);
+  // the menu's depth of field "Static" (1.1.8): no autofocus, the focus a fixed distance from the camera (further when
+  // the view zooms in)
+  void SetDofStatic(bool on);
   // HD textures (port/docs/textur-lader-plan.md): the player's texture pack (null: none), the first of each
   // replacement's levels to load (0 "Sharpness: Full", 1 "Half"), the replacements' budget on the GPU. Another pack
   // or level drops every texture: TakeTexturesDropped then says once that the game core must send them again.

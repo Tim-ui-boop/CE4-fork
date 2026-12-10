@@ -613,10 +613,12 @@ void hintChunk()
             re4_log("cores: the vertex threads still %s after %u tries; left so", cores, gSlowTries);
         }
     }
-    // about once a second: back on the fast cores if Android moved the thread off them
+    // about once a second: back on the fast cores if Android moved the thread off them; (1.1.1) the game thread itself
+    // every chunk (re4cpu::KeepOnWantedCores: a user's vivo gave it all the cores again within a second)
     static unsigned checks, moves;
+    const bool kept = fast && re4cpu::KeepOnWantedCores();
     if (fast && ++checks % 30 == 0) {
-        bool moved = re4cpu::KeepOnFastCores();
+        bool moved = re4cpu::KeepOnFastCores() || kept;
         for (int i = 1; i <= gSlowHelpers; i++) {
             moved |= re4cpu::KeepThreadOn(gHintTids[i], gSlowSet);
         }
@@ -624,6 +626,8 @@ void hintChunk()
             re4_log("cores: the game thread and the vertex threads put back on their cores (Android had moved "
                     "them, %u times so far)", moves);
         }
+    } else if (kept && (++moves <= 4 || moves % 100 == 0)) {
+        re4_log("cores: the game thread put back on its cores (Android had moved it, %u times so far)", moves);
     }
     gHintFrom = now;
     gHintIdle = idle;
@@ -2351,6 +2355,26 @@ size_t command(const u8* p, size_t n, size_t* need, bool be, int depth)
             emit(RE4_GX_OP_SHADOW, lights, 2 + 15 * count);
         }
         return 2 + 4 * (1 + 15 * count);
+    }
+    case 0x06: {  // the lights with the view matrix (1.2.2, gx_fifo.cpp re4_gx_put_shadow_lights3): as 0x05, then the view matrix
+        *need = 2;
+        if (n < 2) {
+            return 0;
+        }
+        const unsigned count = p[1] >= 1 && p[1] <= 3 ? p[1] : 0;
+        *need = 2 + 4 * (1 + 15 * count + 12);
+        if (n < *need) {
+            return 0;
+        }
+        u32 lights[2 + 45 + 12];
+        lights[0] = 0x20 | count;
+        for (unsigned i = 0; i < 1 + 15 * count + 12; i++) {
+            lights[1 + i] = rd32(p + 2 + 4 * i, be);
+        }
+        if (count && chunk()) {
+            emit(RE4_GX_OP_SHADOW, lights, 2 + 15 * count + 12);
+        }
+        return 2 + 4 * (1 + 15 * count + 12);
     }
     case 0x44:  // metrics
     case 0x48:  // invalidate the vertex cache

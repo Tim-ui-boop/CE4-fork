@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.media.AudioAttributes;
@@ -115,8 +114,50 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // the menu's comfort control "Latch B" (the same; on: Leon keeps running)
   static final String TOUCH_LATCH_B = "touchLatchB";
   static final String TOUCH_AIM = "touchAim";
+  // "Controller aim with" (1.1.5, the menu's AIMING; CoreInput.CONTROLLER_AIM_LEFT, the default, or _RIGHT) and "Move and
+  // aim" (1.1.5, the menu's "Stick options", off: CoreInput.setMoveAim)
+  static final String CONTROLLER_AIM = "controllerAim";
+  static final String MOVE_AIM = "moveAim";
+  // 1.1.6: the two "aim with" choices from before "Move and aim" went on (moveAimSources), given back when it goes off
+  static final String TOUCH_AIM_BEFORE_MOVE = "touchAimBeforeMoveAim", CONTROLLER_AIM_BEFORE_MOVE = "controllerAimBeforeMoveAim";
+
+  /**
+   * "Move and aim" switched (1.1.6, the project owner: the switch always works, the aiming follows it): on keeps the
+   * touch and controller aiming of before and puts them where no left stick aims (the touch area for the move stick,
+   * the right stick for the left; CoreInput.moveAimTouch); off gives the ones of before back. Also at the start, for a
+   * switch that is on with a left stick still aiming. Into `p`; the aiming in force: {touch, controller}.
+   */
+  static int[] moveAimSources(SharedPreferences p, boolean on) {
+    int touch = p.getInt(TOUCH_AIM, CoreInput.AIM_MOVE_STICK);
+    int controller = p.getInt(CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_LEFT);
+    SharedPreferences.Editor e = p.edit().putBoolean(MOVE_AIM, on);
+    if (on) {
+      if (!CoreInput.moveAimAvailable(touch, controller)) {
+        if (!p.contains(TOUCH_AIM_BEFORE_MOVE)) {
+          e.putInt(TOUCH_AIM_BEFORE_MOVE, touch).putInt(CONTROLLER_AIM_BEFORE_MOVE, controller);
+        }
+        touch = CoreInput.moveAimTouch(touch);
+        controller = CoreInput.CONTROLLER_AIM_RIGHT;
+      }
+    } else if (p.contains(TOUCH_AIM_BEFORE_MOVE)) {
+      touch = p.getInt(TOUCH_AIM_BEFORE_MOVE, touch);
+      controller = p.getInt(CONTROLLER_AIM_BEFORE_MOVE, controller);
+      e.remove(TOUCH_AIM_BEFORE_MOVE).remove(CONTROLLER_AIM_BEFORE_MOVE);
+    }
+    e.putInt(TOUCH_AIM, touch).putInt(CONTROLLER_AIM, controller).apply();
+    return new int[] {touch, controller};
+  }
   // the laser sight's colour (CoreMenu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 the game's red
   static final String LASER_COLOUR = "laserColour";
+  // (1.2.3, wish of the project owner, 01.12.2026) the aim sight beside it: 0 the laser beam (the game's), 1 the laser
+  // dot only, 2 a crosshair, 3 off; sent with the colour (laserSight)
+  static final String AIM_SIGHT = "aimSight";
+  /** The laser sight for CoreBridge.setLaserColour: the colour in bits 0..3, the aim sight in bits 4..7. */
+  static int laserSight(SharedPreferences input) {
+    int colour = Math.max(0, Math.min(3, input.getInt(LASER_COLOUR, 0)));
+    int sight = Math.max(0, Math.min(3, input.getInt(AIM_SIGHT, 0)));
+    return colour | sight << 4;
+  }
   // the menu's slider of gyro aiming (GyroAim.setSensitivity, a float, 1 = as before)
   static final String GYRO_SENSITIVITY = "gyroSensitivity";
   // the menu's switches "Invert vertical" / "Invert horizontal" of gyro aiming (GyroAim.setInvert; off)
@@ -129,6 +170,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // project owner, 30.10.2026; CoreBridge.setAim: the game's own "reverse" option and the stick's turn while
   // aiming, the touch area's swipes too; off, 1 = as the game)
   static final String AIM_INVERT_V = "aimInvertVertical", AIM_SPEED = "aimSpeed";
+  // the menu's "Aim curve" (1.2.4, from GitHub issue 417; the "Stick options", off: CoreInput.setAimCurve)
+  static final String AIM_CURVE = "aimCurve";
   // the menu's "Stick dead zone" and "Stick range" of the controller sticks in percent (wish of the project owner,
   // 07.11.2026, GitHub issue #168; CoreInput.setStickShape: 0 and 100, the defaults, leave the sticks as they are)
   // and "Vibration" (RumbleTarget: 0 Auto, 1 Device, 2 Controller, 3 Off)
@@ -138,6 +181,48 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String AUTO_AIM = "autoAim", ALWAYS_RUN = "alwaysRun", FAR_CAMERA = "farCamera";
   /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's; on by default. */
   static final String GENTLE_QTE = "gentleQte";
+  /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. Until
+   *  1.1.7 the switch (true: the guns); since 1.1.8 RAPID_MODE. */
+  static final String RAPID_FIRE = "rapidFire";
+  /** "Rapid fire" since 1.1.8 (the project owner, 28.11.2026: Off › Firearms only › Knife only › Both, patch 0265 for the
+   *  knife): bit 0 the guns, bit 1 the knife; 0 off. */
+  static final String RAPID_MODE = "rapidMode";
+  static final int RAPID_GUNS = 1, RAPID_KNIFE = 2;
+  /** The saved "Rapid fire": RAPID_MODE, or the switch of before (on: the guns only, "Firearms only"). */
+  static int rapidMode(android.content.SharedPreferences p) {
+    if (p.contains(RAPID_MODE)) return Math.max(0, Math.min(3, p.getInt(RAPID_MODE, 0)));
+    return p.getBoolean(RAPID_FIRE, false) ? RAPID_GUNS : 0;
+  }
+  /** "Knife parry" (1.1.8, INPUT_PREFS; CoreBridge.setKnifeParry, patch 0264): a knife slash just before a Ganado's
+   *  swing parries it; off. */
+  static final String KNIFE_PARRY = "knifeParry";
+  /** "Quick weapon switch" (1.1.7, INPUT_PREFS; CoreBridge.quickWeapon, runtime/quick_weapon.cpp) and its "Grenades in
+   *  the cycle"; both off. Until 1.2.0 the switch (true: on); since 1.2.1 QUICK_WEAPON_MODE. */
+  static final String QUICK_WEAPON = "quickWeapon", QUICK_WEAPON_GRENADES = "quickWeaponGrenades";
+  /** "Quick weapon switch" since 1.2.1 (the project owner, 29.11.2026: Off › D-pad only › Swipe only › D-pad and swipe;
+   *  players turning Leon switched weapons by a swipe over the life gauge now and then): bit 0 the D-pad's left and
+   *  right, bit 1 a finger on the life gauge (tap, swipe); 0 off. The mapped keys, the keyboard's 1..9 and the mouse
+   *  wheel switch whenever it is not off. */
+  static final String QUICK_WEAPON_MODE = "quickWeaponMode";
+  static final int QUICK_DPAD = 1, QUICK_SWIPE = 2;
+  /** The saved "Quick weapon switch": QUICK_WEAPON_MODE, or the switch of before (on: "D-pad and swipe", as it was). */
+  static int quickWeaponMode(android.content.SharedPreferences p) {
+    if (p.contains(QUICK_WEAPON_MODE)) return Math.max(0, Math.min(3, p.getInt(QUICK_WEAPON_MODE, 0)));
+    return p.getBoolean(QUICK_WEAPON, false) ? QUICK_DPAD | QUICK_SWIPE : 0;
+  }
+  /** "Grenades" of the quick weapon switch since 1.2.8 (the project owner, 06.12.2026; until 1.2.7 the switch
+   *  QUICK_WEAPON_GRENADES "Grenades in the cycle"): GRENADES_OFF, GRENADES_CYCLE (with the weapons, as that switch on)
+   *  or GRENADES_UP_DOWN (the grenades on the D-pad's up and down, a list of their own; since 1.2.9 without the Mine
+   *  Thrower, which stays with the weapons on left and right). */
+  static final String QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode";
+  static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
+  /** The saved "Grenades": QUICK_WEAPON_GRENADE_MODE, or the switch of before (on: "In the cycle", off: "Off"). */
+  static int quickWeaponGrenades(android.content.SharedPreferences p) {
+    if (p.contains(QUICK_WEAPON_GRENADE_MODE)) {
+      return Math.max(GRENADES_OFF, Math.min(GRENADES_UP_DOWN, p.getInt(QUICK_WEAPON_GRENADE_MODE, GRENADES_OFF)));
+    }
+    return p.getBoolean(QUICK_WEAPON_GRENADES, false) ? GRENADES_CYCLE : GRENADES_OFF;
+  }
   /** "Turn Leon with mouse / look area" (1.0): the movement sideways turns Leon himself (CoreInput.setBodyTurn); off. */
   static final String BODY_TURN = "bodyTurn";
   // "Reload without aiming" (1.1.0, keyboard; INPUT_PREFS): the reload key alone reloads (CoreBridge.quickReload)
@@ -154,6 +239,10 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static volatile boolean forceController;
   static final boolean GENTLE_QTE_DEFAULT = true;
   static final float AIM_SPEED_MIN = 0.5f, AIM_SPEED_MAX = 3f, AIM_SPEED_STEP = 0.25f;
+  // "Turn speed" beside "Turn Leon with mouse / look area" (1.1.3, a player's wish: the turn very slow on some
+  // devices): Leon's turn by the mouse (on top of its sensitivity) and by the look area (on top of "Aim speed")
+  static final String BODY_TURN_SPEED = "bodyTurnSpeed";
+  static final float BODY_TURN_MIN = 0.25f, BODY_TURN_MAX = 4f, BODY_TURN_STEP = 0.25f;
   // the menu's "Field of view" (PLAYER VIEW; wish of the project owner, 05.11.2026): degrees added to the shoulder
   // camera's vertical field of view, -FOV_RANGE .. FOV_RANGE, 0 as the game (CoreBridge.setFov, patch 0205)
   static final String FOV_OFFSET = "fovOffset";
@@ -209,8 +298,22 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (g.contains(STACK_MAX)) return STACK_STEPS[CoreMenu.stepOf(STACK_STEPS, g.getInt(STACK_MAX, 0))];
     return g.getBoolean(STACK_ITEMS, false) ? 999 : 0;
   }
+  /** The cheats "All weapons at the merchant" and "All tune-ups at the merchant" (1.1.3, GAME_PREFS;
+   *  CoreBridge.setMerchantAll, patch 0259): off by default. */
+  static final String MERCHANT_WEAPONS = "merchantAllWeapons", MERCHANT_TUNES = "merchantAllTunes";
+  static int merchantBits(android.content.SharedPreferences g) {
+    return (g.getBoolean(MERCHANT_WEAPONS, false) ? 1 : 0) | (g.getBoolean(MERCHANT_TUNES, false) ? 2 : 0);
+  }
+  /** The cheat "Neck break (HUNK)" (1.2.2, GAME_PREFS; CoreBridge.setNeckBreak, patch 0271): off by default. */
+  static final String NECK_BREAK = "neckBreak";
+  /** The cheat "Bloody mode" (1.1.3, GAME_PREFS; CoreBridge.setBloody, patch 0258): off by default. */
+  static final String BLOODY = "bloodyMode";
   private static final int REQUEST_EXPORT_ALL = 2, REQUEST_IMPORT = 3, REQUEST_REPORT = 4, REQUEST_TEXTURES = 5,
-      REQUEST_EXPORT_ZIP = 6;
+      REQUEST_EXPORT_ZIP = 6, REQUEST_LANGUAGE_FOLDER = 7, REQUEST_LANGUAGE_ZIP = 8;
+  // "Import language pack" (Cheats & Mods, LanguagePacks): who hears the import, its cancel switch; the pack in use now
+  private LanguagePacks.Listener languageListener;
+  private final java.util.concurrent.atomic.AtomicBoolean languageCancel = new java.util.concurrent.atomic.AtomicBoolean();
+  private int packNow;  // the id of the language pack the game plays with, 0 none
   // "Import texture pack" (Cheats & Mods, TexturePacks): who hears the import, its cancel switch
   private TexturePacks.Listener textureListener;
   private final java.util.concurrent.atomic.AtomicBoolean textureCancel = new java.util.concurrent.atomic.AtomicBoolean();
@@ -313,6 +416,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // own counter shows the screen's rate, which is not the game's), the resolution, the game's play time
   private TextView fpsView;
   private String hudFps = "";  // the last second's FPS part (InfoHud), "-- FPS (Game)" until counted
+  // (1.2.2) the HUD's temperature and battery (HudSensors), read on a thread of their own while the HUD shows them;
+  // Android's heat (ThermalWatch's listener) colours the temperature
+  private final HudSensors hudSensors = HudSensors.forDevice();
+  private final ExecutorService hudSensorThread = Executors.newSingleThreadExecutor(r -> {
+    Thread t = new Thread(r, "RE4-HudSensors");
+    t.setDaemon(true);
+    return t;
+  });
+  private final java.util.concurrent.atomic.AtomicBoolean hudSensorsBusy = new java.util.concurrent.atomic.AtomicBoolean();
+  private volatile int heatStatus = -1;
+  private volatile float heatHeadroom = Float.NaN;
   // where it is (the menu's button, wish of the project owner, 05.11.2026: it covered the minimap): 0 off, 1 bottom
   // left, 2 bottom centre, 3 top left, 4 top centre; before 05.11.2026 the switch "fps" alone (on: bottom left)
   static final String FPS_PLACE = "fpsPlace";
@@ -364,6 +478,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     thermal.start(SystemClock.elapsedRealtime());
     // on to the renderer: Dynamic's step lines name the heat
     thermal.setListener((status, headroom) -> {
+      heatStatus = status;
+      heatHeadroom = headroom;
       try {
         CoreBridge.setThermal(status, headroom);
       } catch (UnsatisfiedLinkError e) {
@@ -394,10 +510,31 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         : com.ast.re4decomp.disc.DiscInstaller.release(new File(imports.root, "disc1"));
     retailEu = com.ast.re4decomp.disc.GameCubeDisc.EUROPEAN.equals(release);
     retail = release != null && !com.ast.re4decomp.disc.GameCubeDisc.DEBUG.equals(release);
+    // the player's language packs (port/docs/sprachpakete.md): their folder always (the menu can turn one on later),
+    // the chosen one on when "Game language" is a pack's; a pack deleted meanwhile leaves the device's language
+    SharedPreferences gamePrefs = getSharedPreferences(GAME_PREFS, MODE_PRIVATE);
+    int chosen = gamePrefs.getInt(GAME_LANGUAGE, 0);
+    if (retailEu) LanguagePacks.list(this);  // also moves the pack of 1.1.6 to 1.1.8
+    packNow = retailEu ? LanguagePacks.idOf(this, chosen) : 0;
+    if (chosen == LanguagePacks.CHOICE || chosen > LanguagePacks.CHOICE_BASE) {
+      // the one pack of 1.1.6 to 1.1.8 is now pack 1 (its own choice); a deleted pack: the device's language
+      gamePrefs.edit().putInt(GAME_LANGUAGE, packNow != 0 ? LanguagePacks.CHOICE_BASE + packNow : 0).apply();
+    }
     gameLanguageNow = gameLanguage(this);
     if (retailEu && !settings.contains("RE4_GAME_LANGUAGE=")) {
       coreSettings += ";RE4_GAME_LANGUAGE=" + gameLanguageNow;
       Log.i(TAG, "game language: " + gameLanguageNow);
+    }
+    if (retailEu && !settings.contains("RE4_LANGUAGE_PACK=")) {
+      // the packs' folder and the chosen pack's id: a restart may choose another one (0x200 | id << 12)
+      coreSettings += ";RE4_LANGUAGE_PACK=" + LanguagePacks.root(this).getAbsolutePath()
+          + ";RE4_LANGUAGE_PACK_ID=" + packNow + ";RE4_LANGUAGE_PACK_ON=" + (packNow != 0 ? 1 : 0);
+    }
+    Log.i(TAG, LanguagePacks.reportLine(this) + (packNow != 0 ? " (pack " + packNow + " in use)" : ""));
+    try {
+      CoreBridge.setLanguagePack(packNow != 0 ? LanguagePacks.folder(this, packNow).getAbsolutePath() : "");
+    } catch (UnsatisfiedLinkError e) {
+      Log.w(TAG, "language pack for the app's readers: " + e);
     }
     // "Skip intro" (1.1.0): the core goes from the memory card check straight to the title menu (runtime/title_skip,
     // patch 0242); a test script's setting wins
@@ -430,7 +567,18 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       inputPrefs.edit().remove("bindings").remove("extraKeys").apply();
     }
     input.setLatch(inputPrefs.getBoolean(TOUCH_LATCH, false), inputPrefs.getBoolean(TOUCH_LATCH_B, false));
+    // (1.1.6) "Move and aim" on: the aiming where no left stick aims (a switch from a test build before this rule)
+    if (inputPrefs.getBoolean(MOVE_AIM, false)) moveAimSources(inputPrefs, true);
     input.setTouchAim(inputPrefs.getInt(TOUCH_AIM, CoreInput.AIM_MOVE_STICK));
+    input.setControllerAim(inputPrefs.getInt(CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_LEFT));
+    input.setMoveAim(inputPrefs.getBoolean(MOVE_AIM, false));
+    input.setAimCurve(inputPrefs.getBoolean(AIM_CURVE, false));
+    if (input.aimCurve()) Log.i(TAG, "aim curve: on (a small push of the aiming stick aims finely)");
+    if (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT || input.moveAimOption()) {
+      Log.i(TAG, "aiming: a controller aims with the " + (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT
+          ? "right" : "left") + " stick; move and aim " + (input.moveAimActive() ? "on"
+          : input.moveAimOption() ? "on but not available (a left stick aims)" : "off"));
+    }
     knifeSwipe = inputPrefs.getBoolean(KNIFE_SWIPE, true);
     // R3 saves graphics data with the test scripts (RE4_APP_TOOLS=1) or when the menu switched it on
     tools = settings.contains("RE4_APP_TOOLS=1") || inputPrefs.getBoolean(R3_CAPTURE, false);
@@ -465,16 +613,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     benchView.setVisibility(View.GONE);
     root.addView(benchView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-    fpsView = new TextView(this);
-    fpsView.setTypeface(Typeface.MONOSPACE);
-    fpsView.setTextSize(11);
-    fpsView.setTextColor(Color.WHITE);
-    fpsView.setBackgroundColor(0x60000000);
-    fpsView.setPadding(8, 2, 8, 2);
-    // bottom left and left to right in every language, Arabic too (the menu's switch says so)
-    fpsView.setTextDirection(View.TEXT_DIRECTION_LTR);
+    // bottom left and left to right in every language, Arabic too (the menu's switch says so; InfoHud.view)
+    fpsView = InfoHud.view(this);
     root.addView(fpsView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT));
+    // "Quick weapon switch" (1.1.7): the new weapon's name to the left of the life gauge (QuickWeaponLabel)
+    quickLabel = new QuickWeaponLabel(this);
+    root.addView(quickLabel.view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
+    // (1.2.8) a short note at the top ("Minimap on" after the mapped key of "Minimap on/off")
+    screenNote = new ScreenNote(this);
+    root.addView(screenNote.view, ScreenNote.place(this));
     // kept clear of the screen's rounded corner, a cutout and bars that stay (CornerInset; tester report
     // 05.11.2026: the corner cut the text off); asked again when the window turns or the bars come and go
     fpsView.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -495,7 +644,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     alwaysRun = inputPrefs.getBoolean(ALWAYS_RUN, false);
     input.setBodyTurn(inputPrefs.getBoolean(BODY_TURN, false));
     quickReload = inputPrefs.getBoolean(QUICK_RELOAD, false);
-    if (input.bodyTurn()) Log.i(TAG, "turn Leon with mouse / look area: on");
+    bodyTurnSpeed = clampBodyTurn(inputPrefs.getFloat(BODY_TURN_SPEED, 1f));
+    if (input.bodyTurn()) Log.i(TAG, "turn Leon with mouse / look area: on, turn speed " + bodyTurnSpeed);
     // "modernMove": a switch of a 0.99.7 test build, taken out again (decision of the project owner, 10.11.2026)
     if (inputPrefs.contains("modernMove")) inputPrefs.edit().remove("modernMove").apply();
     aimSpeed = clampAimSpeed(inputPrefs.getFloat(AIM_SPEED, 1f));
@@ -509,10 +659,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (Build.VERSION.SDK_INT >= 26) {
       surface.setFocusable(true);
       surface.setFocusableInTouchMode(true);
-      surface.setOnCapturedPointerListener((v, e) -> {
-        capturedMouse(e);
-        return true;
-      });
+      Api26.capturedPointer(surface, this);
     }
     gyroAim.setInvert(inputPrefs.getBoolean(GYRO_INVERT_V, false), inputPrefs.getBoolean(GYRO_INVERT_H, false));
     gyroAim.setSource(inputPrefs.getInt(GYRO_SOURCE, GyroAim.SOURCE_AUTO));
@@ -554,6 +701,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
       perfFirstRun(g);
       CoreBridge.setDof(CoreMenu.dofLevel(g));
+      CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
       // one or the other (CoreMenu): saved with both on before 26.10.2026, 60 FPS stays
       // Frame skip one setting since 0.99.8 (CoreMenu.frameSkipMode: the two switches of before taken over, both on:
       // Aggressive); with 60 FPS off (saved with both on before 26.10.2026: 60 FPS stays)
@@ -563,6 +711,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setSmooth(g.getBoolean("smooth60", false));
       CoreMenu.sendFrameSkip(skip);
       CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));
+      CoreBridge.setHoldClocks(CoreMenu.holdClocks(g));  // (1.2.4, issue 419)
       CoreBridge.setVkBandwidth(g.getBoolean("vkBandwidth", false));
       CoreBridge.setFxaa(g.getBoolean("fxaa", false));
       CoreBridge.setSharpen(CoreMenu.sharpenLevel(g));
@@ -576,7 +725,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setFlares(CoreBridge.flareMode(g));
       CoreBridge.setViewDistance(CoreBridge.VIEW_PERCENT[CoreBridge.viewDistance(g)]);
       CoreBridge.setMinimap(g.getBoolean("minimap", false));
-      CoreBridge.setLaserColour(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(LASER_COLOUR, 0));
+      CoreBridge.setMinimapPickups(g.getInt(CoreMenu.MINIMAP_PICKUPS, 0));
+      CoreBridge.setLaserColour(laserSight(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));
       CoreBridge.setMerge(g.getBoolean("mergeDraws", false));
       CoreBridge.setFarCamera(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(FAR_CAMERA, false));
       CoreBridge.setFov(fovOffset(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));
@@ -588,6 +738,13 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.sendSoundVolume(g);
       CoreBridge.setAim(aimInvert, aimSpeed, autoAim, alwaysRun);
       CoreBridge.setGentleQte(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(GENTLE_QTE, GENTLE_QTE_DEFAULT));
+      int rapid = rapidMode(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE));
+      if (rapid != 0) Log.i(TAG, "rapid fire " + rapid + " (1 the guns, 2 the knife, 3 both)");
+      CoreBridge.setRapidFire(rapid);
+      boolean parry = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(KNIFE_PARRY, false);
+      if (parry) Log.i(TAG, "knife parry on");
+      CoreBridge.setKnifeParry(parry);
+      quickWeaponSend();
       // the cheat switches kept from the last run (a test script's RE4_CHEATS wins)
       int cheats = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(CHEATS, 0);
       if (!settings.contains("RE4_CHEATS=")) {
@@ -610,6 +767,21 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       int stack = stackMax(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
       if (stack != 0) Log.i(TAG, "cheats: stack items up to " + stack);
       CoreBridge.setStackItems(stack);
+      boolean bloody = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(BLOODY, false);
+      if (bloody) Log.i(TAG, "cheats: bloody mode on");
+      CoreBridge.setBloody(bloody);
+      // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)
+      if (!settings.contains("RE4_NECK_BREAK=")) {
+        boolean neck = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(NECK_BREAK, false);
+        if (neck) Log.i(TAG, "cheats: neck break (HUNK) on");
+        CoreBridge.setNeckBreak(neck);
+      }
+      // "Recording mode" (1.2.9): off at every start, in the core and the app's minimap too (a test script's
+      // RE4_RECORDING_MODE wins)
+      if (!settings.contains("RE4_RECORDING_MODE=")) CoreBridge.setRecordingMode(false);
+      int merchant = merchantBits(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
+      if (merchant != 0) Log.i(TAG, "cheats: merchant bits " + merchant);
+      CoreBridge.setMerchantAll(merchant);
     }
     setContentView(root);
     // Android Automotive: the bars the car keeps stay off the picture (CarDisplay; nothing elsewhere)
@@ -780,6 +952,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (destroyed) return;
     touchControls.update();
     updateFps();
+    readHudSensors();
     if (thermal != null) thermal.tick(SystemClock.elapsedRealtime());
     checkHang();
     checkCoreProcess();
@@ -834,11 +1007,41 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private void showHud() {
     SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
     boolean time = InfoHud.shows(g, InfoHud.TIME);
+    // (1.2.2) the temperature (the CPU's, else the battery's) and the battery as last read (HudSensors)
+    boolean temperature = InfoHud.shows(g, InfoHud.TEMPERATURE), battery = InfoHud.shows(g, InfoHud.BATTERY);
+    HudSensors.Battery b = hudSensors.battery();
+    String heat = temperature ? InfoHud.temperature(hudSensors.cpuCelsius(),
+        b != null && hudSensors.cpuUnreadable() ? b.celsius : Float.NaN, getString(R.string.ingame_hud_battery_word),
+        InfoHud.fahrenheit(Locale.getDefault())) : "";
+    String charge = battery ? InfoHud.batteryText(b) : "";
     String text = InfoHud.line(InfoHud.shows(g, InfoHud.FPS), hudFps, InfoHud.shows(g, InfoHud.HZ), screenHz(),
         InfoHud.shows(g, InfoHud.RESOLUTION), resolution(),
-        time, time ? InfoHud.time(CoreBridge.cheatAction(InfoHud.PLAY_TIME_COMMAND)) : "");
-    fpsView.setText(text);
-    fpsView.setVisibility(fpsPlace != 0 && menuSupported && !text.isEmpty() ? View.VISIBLE : View.GONE);
+        time, time ? InfoHud.time(CoreBridge.cheatAction(InfoHud.PLAY_TIME_COMMAND)) : "", temperature, heat,
+        battery, charge);
+    fpsView.setText(InfoHud.styled(text, heat, InfoHud.heat(heatStatus, heatHeadroom), charge, b));
+    fpsView.setVisibility(fpsPlace != 0 && menuSupported && !text.isEmpty() && !recording ? View.VISIBLE : View.GONE);
+  }
+
+  /** (1.2.2) the HUD's temperature and battery read on their thread while it shows them (HudSensors; not in the
+   *  background or with the HUD off); one reading at a time. */
+  private void readHudSensors() {
+    if (fpsPlace == 0 || !menuSupported || !resumed) return;
+    SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+    final boolean temperature = InfoHud.shows(g, InfoHud.TEMPERATURE), battery = InfoHud.shows(g, InfoHud.BATTERY);
+    if (!temperature && !battery) return;
+    if (!hudSensorsBusy.compareAndSet(false, true)) return;
+    final long now = SystemClock.elapsedRealtime();
+    try {
+      hudSensorThread.execute(() -> {
+        try {
+          hudSensors.read(getApplicationContext(), temperature, battery, now);
+        } finally {
+          hudSensorsBusy.set(false);
+        }
+      });
+    } catch (java.util.concurrent.RejectedExecutionException e) {
+      hudSensorsBusy.set(false);
+    }
   }
 
   /**
@@ -861,7 +1064,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       screenHeight = p.y;
     }
     final String line = Cutout.describe(root.getWidth(), root.getHeight(), at[0], at[1], screenWidth, screenHeight,
-        safe, Cutout.mode(Build.VERSION.SDK_INT), getWindow().getAttributes().layoutInDisplayCutoutMode);
+        safe, Cutout.mode(Build.VERSION.SDK_INT), Cutout.windowMode(getWindow()));
     if (!line.equals(cutoutLine) && root.getWidth() > 0) {
       cutoutLine = line;
       Log.i(TAG, line);
@@ -951,12 +1154,25 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
    * gets where its thread is (a loop or a wait that never ends).
    */
   private boolean benchHeld;  // a benchmark popup holds the game (benchHost.hold)
+
+  /**
+   * Whether a standing game counts as a hang: not while the app holds it on purpose (1.1.3, a user's report: "hang: no
+   * game frame for 8 s" while "Load shaders at start" had the game stand). In the background, the app menu, the touch
+   * editor, a benchmark popup, the shader preparation at start (its screen up or the game paused for it), photo mode.
+   */
+  static boolean hangCounts(boolean resumed, boolean menuOpen, boolean touchEditing, boolean benchHeld,
+      boolean shaderPrep, boolean photoMode) {
+    return resumed && !menuOpen && !touchEditing && !benchHeld && !shaderPrep && !photoMode;
+  }
+
   private void checkHang() {
     if (!menuSupported) return;
     long now = SystemClock.uptimeMillis();
     long frames = CoreBridge.gameFrames();
     if (frames < 0) return;
-    if (frames != lastFrames || !resumed || menu != null || touchEditing || benchHeld) {
+    boolean counts = hangCounts(resumed, menu != null, touchEditing, benchHeld, prepScreen != null || prepPausedCore,
+        photo != null && photo.active());
+    if (frames != lastFrames || !counts) {
       if (frames != lastFrames) hangReported = false;  // the game moves (again)
       lastFrames = frames;
       framesSince = now;
@@ -1060,13 +1276,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     // SELECT says so and where another version's discs are imported (a user with the European discs held
     // SELECT again and again and took it for the debug or US version not starting, 06.11.2026)
     if (retail) {
-      Toast.makeText(this, R.string.ingame_debug_menu_retail, Toast.LENGTH_LONG).show();
+      gameToast(R.string.ingame_debug_menu_retail, Toast.LENGTH_LONG);
       Log.i(TAG, "SELECT held: no debug menu with the retail discs (said so)");
       return;
     }
     if (!menuSupported) {
-      Toast.makeText(this, R.string.ingame_no_debug_menu,
-          Toast.LENGTH_SHORT).show();
+      gameToast(R.string.ingame_no_debug_menu, Toast.LENGTH_SHORT);
       return;
     }
     CoreBridge.debugMenu();
@@ -1292,6 +1507,32 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
           ? "the touch C stick" : "the move stick") + " aims while L or R is held");
     }
 
+    @Override public void controllerAimChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(CONTROLLER_AIM, mode).apply();
+      input.setControllerAim(mode);
+      send();
+      Log.i(TAG, "controller aiming: the " + (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT ? "right"
+          : "left") + " stick aims while L or R is held; move and aim " + (input.moveAimActive() ? "on" : "off"));
+    }
+
+    @Override public void aimCurveChanged(boolean on) {
+      input.setAimCurve(on);
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(AIM_CURVE, on).apply();
+      send();
+      Log.i(TAG, "aim curve: " + (on ? "on (a small push of the aiming stick aims finely)" : "off"));
+    }
+
+    @Override public void moveAimChanged(boolean on) {
+      // (1.1.6) the aiming follows the switch: where no left stick aims while on, the choices of before when off
+      int[] aim = moveAimSources(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE), on);
+      input.setTouchAim(aim[0]);
+      input.setControllerAim(aim[1]);
+      input.setMoveAim(on);
+      send();
+      Log.i(TAG, "move and aim: " + (input.moveAimActive() ? "on (the left stick walks Leon while he aims)"
+          : on ? "on but not available (a left stick aims)" : "off"));
+    }
+
     @Override public void gyroSensitivityChanged(float value) {
       getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putFloat(GYRO_SENSITIVITY, value).apply();
       gyroAim.setSensitivity(value);
@@ -1356,6 +1597,39 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.i(TAG, "gentler QTEs " + (on ? "on: Professional's quick-time events as Normal's" : "off"));
     }
 
+    @Override public void quickWeaponModeChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(QUICK_WEAPON_MODE, mode).remove(QUICK_WEAPON)
+          .apply();
+      quickWeaponSend();
+      Log.i(TAG, "quick weapon switch " + (mode == 0 ? "off" : mode == QUICK_DPAD ? "with the D-pad only"
+          : mode == QUICK_SWIPE ? "with a swipe on the life gauge only" : "with the D-pad and a swipe on the life gauge"));
+    }
+
+    @Override public void quickWeaponGrenadesChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(QUICK_WEAPON_GRENADE_MODE, mode)
+          .remove(QUICK_WEAPON_GRENADES).apply();
+      quickWeaponSend();
+      Log.i(TAG, "quick weapon switch: grenades " + (mode == GRENADES_CYCLE ? "in the cycle"
+          : mode == GRENADES_UP_DOWN ? "on the D-pad's up and down" : "left out"));
+    }
+
+    @Override public void rapidFireChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(RAPID_MODE, mode).remove(RAPID_FIRE).apply();
+      CoreBridge.setRapidFire(mode);
+      Log.i(TAG, "rapid fire " + (mode == 0 ? "off" : mode == RAPID_GUNS ? "for the guns" : mode == RAPID_KNIFE
+          ? "for the knife" : "for the guns and the knife"));
+    }
+
+    @Override public boolean recordingMode() { return recording; }
+
+    @Override public void recordingModeChanged(boolean on) { setRecording(on, "the menu"); }
+
+    @Override public void knifeParryChanged(boolean on) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(KNIFE_PARRY, on).apply();
+      CoreBridge.setKnifeParry(on);
+      Log.i(TAG, "knife parry " + (on ? "on: a knife slash just before a Ganado's swing parries it" : "off"));
+    }
+
     @Override public void stickShapeChanged(int deadZone, int range) {
       input.setStickShape(deadZone, range);
       stickWatch.setShape(input.deadZone(), input.range());
@@ -1368,6 +1642,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       rumbleMode = RumbleTarget.clampMode(mode);
       getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(VIBRATION, rumbleMode).apply();
       chooseRumble("the menu");
+    }
+
+    @Override public void bodyTurnSpeedChanged(float value) {
+      bodyTurnSpeed = clampBodyTurn(value);
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putFloat(BODY_TURN_SPEED, bodyTurnSpeed).apply();
+      Log.i(TAG, "turn Leon with mouse / look area: turn speed " + bodyTurnSpeed);
     }
 
     @Override public void aimSpeedChanged(float value) {
@@ -1390,18 +1670,31 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       applyOptions();
     }
 
-    @Override public int gameLanguageOf(int choice) { return CoreActivity.gameLanguageOf(choice); }
-
-    @Override public void gameLanguageChanged(int choice) {
-      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putInt(GAME_LANGUAGE, choice).apply();
-      int language = gameLanguageOf(choice);
-      Log.i(TAG, "game language: " + language + (choice == 0 ? " (the device's)" : "")
-          + (language != gameLanguageNow ? ", the game restarts" : ""));
-      if (language != gameLanguageNow) {
-        gameLanguageNow = language;
-        CoreBridge.restartGame(language);
-      }
+    // each pack's choice counts as a language of its own (0x100: a pack on, its id from bit 12 on), so the menu asks
+    // before the restart
+    @Override public int gameLanguageOf(int choice) {
+      int id = LanguagePacks.idOf(CoreActivity.this, choice);
+      return CoreActivity.gameLanguageOf(choice) | (id != 0 ? 0x100 | id << 12 : 0);
     }
+
+    @Override public void gameLanguageChanged(int choice) { changeGameLanguage(choice); }
+
+    @Override public java.util.List<LanguagePacks.Info> languagePacks() { return LanguagePacks.list(CoreActivity.this); }
+
+    @Override public int languagePackInUse() { return packNow; }
+
+    @Override public void importLanguagePack(boolean folder, LanguagePacks.Listener listener) {
+      languageListener = listener;
+      Intent i = folder ? new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+          : new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+      startForResult(i, folder ? REQUEST_LANGUAGE_FOLDER : REQUEST_LANGUAGE_ZIP);
+    }
+
+    @Override public void languageListener(LanguagePacks.Listener listener) { languageListener = listener; }
+
+    @Override public void cancelLanguagePackImport() { languageCancel.set(true); }
+
+    @Override public void leaveLanguagePack(Runnable then) { CoreActivity.this.leaveLanguagePack(then); }
 
     @Override public void cheatsChanged(int bits) {
       getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putInt(CHEATS, bits).apply();
@@ -1431,6 +1724,25 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putInt(STACK_MAX, max).remove(STACK_ITEMS).apply();
       Log.i(TAG, "cheats: stack items " + (max == 0 ? "Standard" : "up to " + max));
       CoreBridge.setStackItems(max);
+    }
+
+    @Override public void merchantChanged(boolean weapons, boolean on) {
+      SharedPreferences g = getSharedPreferences(GAME_PREFS, MODE_PRIVATE);
+      g.edit().putBoolean(weapons ? MERCHANT_WEAPONS : MERCHANT_TUNES, on).apply();
+      Log.i(TAG, "cheats: all " + (weapons ? "weapons" : "tune-ups") + " at the merchant " + (on ? "on" : "off"));
+      CoreBridge.setMerchantAll(merchantBits(g));
+    }
+
+    @Override public void bloodyChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(BLOODY, on).apply();
+      Log.i(TAG, "cheats: bloody mode " + (on ? "on" : "off"));
+      CoreBridge.setBloody(on);
+    }
+
+    @Override public void neckBreakChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(NECK_BREAK, on).apply();
+      Log.i(TAG, "cheats: neck break (HUNK) " + (on ? "on" : "off"));
+      CoreBridge.setNeckBreak(on);
     }
 
     @Override public void healthBarsChanged(boolean on) {
@@ -1603,12 +1915,13 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (!tools) return;
     File dir = AppStorage.base(this);
     CoreBridge.gxDump(new File(dir, "gx-dumps").getAbsolutePath());
-    Toast.makeText(this, R.string.ingame_capture_saved, Toast.LENGTH_SHORT).show();
+    gameToast(R.string.ingame_capture_saved, Toast.LENGTH_SHORT);
   }
 
   /** RetroTouch's editor (its gear) opened or closed: the game stands while the player arranges the controls. */
   private void touchEditing(boolean on) {
     touchEditing = on;
+    if (touchControls != null) touchControls.view().setAlpha(touchAlpha(recording && !on));  // (1.2.9) the recording mode
     input.clear();
     send();
     updateMouseCapture();
@@ -1650,6 +1963,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         exportZipInto(data.getData());
       } else if (request == REQUEST_TEXTURES && data.getData() != null) {
         importTextures(data.getData());
+      } else if ((request == REQUEST_LANGUAGE_FOLDER || request == REQUEST_LANGUAGE_ZIP) && data.getData() != null) {
+        importLanguage(data.getData(), request == REQUEST_LANGUAGE_FOLDER);
       } else if (request == REQUEST_IMPORT) {
         pendingImports.clear();
         pendingTouch = pendingInstant = pendingSettings = pendingManifest = null;
@@ -1675,6 +1990,91 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.w(TAG, "menu: " + e);
       message(getString(R.string.ingame_failed, e.getMessage()));
     }
+  }
+
+  /** The game language of the menu's choice (and the pack on or off): a restart when either changes. */
+  private void changeGameLanguage(int choice) {
+    getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putInt(GAME_LANGUAGE, choice).apply();
+    int id = LanguagePacks.idOf(this, choice);
+    LanguagePacks.Info pack = id != 0 ? LanguagePacks.info(this, id) : null;
+    int language = gameLanguageOf(choice);
+    boolean restart = language != gameLanguageNow || id != packNow;
+    Log.i(TAG, "game language: " + language + (choice == 0 ? " (the device's)" : "")
+        + (pack != null ? " with the language pack " + id + " \"" + pack.name + "\"" : "") + (restart ? ", the game restarts" : ""));
+    if (!restart) return;
+    gameLanguageNow = language;
+    packNow = id;
+    CoreBridge.setLanguagePack(id != 0 ? LanguagePacks.folder(this, id).getAbsolutePath() : "");
+    // 0x200: the pack's state from the restart on (0x100 on, the pack's id from bit 12 on), port/docs/sprachpakete.md
+    CoreBridge.restartGame(language | 0x200 | (id != 0 ? 0x100 | id << 12 : 0));
+  }
+
+  /** Before the pack in use is replaced or deleted: the game goes back to the device's language (a restart without the
+   *  pack, the core reads the discs again), then `then` runs once the restart had time to happen. */
+  private void leaveLanguagePack(Runnable then) {
+    if (packNow == 0) {
+      then.run();
+      return;
+    }
+    Log.i(TAG, "language pack in use: the game restarts without it first");
+    changeGameLanguage(0);
+    main.postDelayed(then, 3000);
+  }
+
+  /** A new pack of the same name replaces pack `old`: a game that plays with it goes over to the new one (a restart)
+   *  before the old one's folder is deleted. */
+  private void replaceLanguagePack(int old, LanguagePacks.Info now) {
+    SharedPreferences prefs = getSharedPreferences(GAME_PREFS, MODE_PRIVATE);
+    final android.content.Context app = getApplicationContext();
+    Runnable delete = () -> new Thread(() -> LanguagePacks.delete(app, old), "language-replace").start();
+    if (prefs.getInt(GAME_LANGUAGE, 0) == LanguagePacks.CHOICE_BASE + old) {
+      prefs.edit().putInt(GAME_LANGUAGE, now.choice()).apply();
+      if (packNow == old) {
+        changeGameLanguage(now.choice());
+        main.postDelayed(delete, 3000);
+        return;
+      }
+    }
+    delete.run();
+  }
+
+  /** The chosen language pack (a folder or a ZIP) into the language folder (LanguagePacks.importFrom) on a thread of
+   *  its own; the menu hears its progress and its end. */
+  private void importLanguage(Uri uri, boolean folder) {
+    final ImportManager imports = ((Re4Application) getApplication()).imports;
+    if (LanguagePacks.importing || imports.root == null) return;
+    LanguagePacks.importing = true;
+    LanguagePacks.importDone = 0;
+    LanguagePacks.importTotal = 0;
+    languageCancel.set(false);
+    final android.content.Context app = getApplicationContext();
+    final File game = imports.root;
+    Thread t = new Thread(() -> {
+      LanguagePacks.Info info = null;
+      LanguagePacks.PackException failure = null;
+      try {
+        info = LanguagePacks.importFrom(app, game, uri, folder, languageCancel, new LanguagePacks.Listener() {
+          @Override public void progress(long done, long total) {
+            main.post(() -> { if (languageListener != null) languageListener.progress(done, total); });
+          }
+          @Override public void done(LanguagePacks.Info i, LanguagePacks.PackException f) {}
+        });
+      } catch (LanguagePacks.PackException e) {
+        failure = e;
+      } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
+        failure = new LanguagePacks.PackException(LanguagePacks.READ_FAILED, "", String.valueOf(e.getMessage()));
+      }
+      final LanguagePacks.Info result = info;
+      final LanguagePacks.PackException problem = failure;
+      main.post(() -> {
+        LanguagePacks.importing = false;
+        Log.i(TAG, "language pack import: " + (problem == null ? "done" : problem.reason + " " + problem.file + " "
+            + problem.getMessage()));
+        if (result != null && result.replaces != 0) replaceLanguagePack(result.replaces, result);
+        if (languageListener != null) languageListener.done(result, problem);
+      });
+    }, "language-import");
+    t.start();
   }
 
   /** The chosen texture pack into the textures folder (TexturePacks.importFrom) on a thread of its own; the menu hears
@@ -2224,6 +2624,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     String renderer = rendererText();
     String shaders = ShaderCache.describe(this);
     String heat = thermal != null ? thermal.report(SystemClock.elapsedRealtime()) : "not watched\n";
+    // (1.2.2) the CPU's and the battery's degrees now (HudSensors), where Android lets the app read them
+    heat += HudSensors.reportLine(this);
     if (map == null || map.isEmpty())
       return new String[][] {{"memory-card.txt", card.toString()}, {"controllers.txt", controllers}, {"disc-check.txt", discs},
           {"renderer.txt", renderer}, {"shader-cache.txt", shaders}, {"thermal.txt", heat}};
@@ -2328,7 +2730,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     askExit();
   }
 
-  private static boolean controller(android.view.InputEvent e) {
+  static boolean controller(android.view.InputEvent e) {
     // "Force controller detection" (1.1.0): an external device's keys are a controller's
     if (e instanceof KeyEvent && forcedController(e.getDevice(), ((KeyEvent) e).getKeyCode())) return true;
     // a keyboard's events carry the D-pad's source too when it has arrow keys (keyboardDevice)
@@ -2364,8 +2766,23 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (turn != null) CoreBridge.aimTurn(turn[0] * aimSpeed, (aimInvert ? -turn[1] : turn[1]) * aimSpeed);
     // "Turn Leon with mouse / look area": the look zone's movement sideways, with the menu's "Aim speed"
     float body = input.takeBodyTurn();
-    if (body != 0) CoreBridge.bodyTurn(body * aimSpeed);
+    if (body != 0) CoreBridge.bodyTurn(body * aimSpeed * bodyTurnSpeed);
+    // "Move and aim" (1.1.5): the left stick while a weapon is ready, when it changed (0, 0 once when it stops)
+    float[] move = input.moveStick();
+    if (move[0] != sentMove[0] || move[1] != sentMove[1]) {
+      CoreBridge.moveAim(move[0], move[1]);
+      if (!movedLogged && (move[0] != 0 || move[1] != 0)) {
+        movedLogged = true;
+        Log.i(TAG, "move and aim: the left stick walks Leon while a weapon is ready (first time this run)");
+      }
+      sentMove[0] = move[0];
+      sentMove[1] = move[1];
+    }
   }
+
+  /** The left stick the core had last for "Move and aim" (CoreBridge.moveAim), and whether the log told it once. */
+  private final float[] sentMove = new float[2];
+  private boolean movedLogged;
 
   /** The keys the game maps or the app uses: which of them a device reports. */
   private static final int[] WATCHED_KEYS = {
@@ -2435,8 +2852,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       case KeyEvent.KEYCODE_CAMERA: case KeyEvent.KEYCODE_BRIGHTNESS_UP: case KeyEvent.KEYCODE_BRIGHTNESS_DOWN:
       case KeyEvent.KEYCODE_SLEEP: case KeyEvent.KEYCODE_WAKEUP:
         return true;
+      // the media keys: Android's own list from 12 on (KeyEvent.isMediaSessionKey, API 31), the same keys before
+      // (1.1.3: Android 7..11 stopped at the call with "Force controller detection")
+      case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+      case KeyEvent.KEYCODE_MUTE: case KeyEvent.KEYCODE_HEADSETHOOK: case KeyEvent.KEYCODE_MEDIA_STOP:
+      case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_REWIND:
+      case KeyEvent.KEYCODE_MEDIA_RECORD: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+        return true;
       default:
-        return KeyEvent.isMediaSessionKey(code);
+        return Build.VERSION.SDK_INT >= 31 && KeyEvent.isMediaSessionKey(code);
     }
   }
 
@@ -2501,6 +2925,25 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return out.toString();
   }
 
+  // (1.2.2) keys given to a combination at their press (the second key of one whose first is held): their release too
+  private final java.util.HashSet<Long> comboKeys = new java.util.HashSet<>();
+
+  /**
+   * The app function of a key now (CoreInput.appFunctionOf), none while it is the second key of a combination whose
+   * first key is held (or latched): pressed so, it stays the game's until it is let go (a player's mapping, 1.2.1:
+   * reload = L2 + R1 with "Next weapon" on R1 never reloaded). `device`: the controller's id, CoreInput.KEYBOARD for the
+   * keyboard and the mouse.
+   */
+  private int appFunction(int device, int code, boolean keyboard, boolean down, boolean first) {
+    final int function = input.appFunctionOf(code, keyboard);
+    if (function == CoreInput.APP_NONE) return function;
+    final long id = ((long) device << 32) | (code & 0xFFFFFFFFL);
+    if (first && input.combinationSecond(device, code, keyboard)) comboKeys.add(id);
+    if (!comboKeys.contains(id)) return function;
+    if (!down) comboKeys.remove(id);
+    return CoreInput.APP_NONE;
+  }
+
   @Override
   public boolean dispatchKeyEvent(KeyEvent e) {
     int code = e.getKeyCode();
@@ -2547,11 +2990,18 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       }
       return true;
     }
-    int function = input.appFunctionOf(code, keyboard);
+    int function = appFunction(keyboard ? CoreInput.KEYBOARD : e.getDeviceId(), code, keyboard, down, first);
     if (function != CoreInput.APP_NONE && first) {
-      String what = function == CoreInput.APP_MENU ? "menu" : tools ? "graphics capture" : "nothing (tools off)";
+      String what = function == CoreInput.APP_MENU ? "menu" : function == CoreInput.APP_NEXT_WEAPON ? "next weapon"
+          : function == CoreInput.APP_PREV_WEAPON ? "previous weapon" : function == CoreInput.APP_NEXT_GRENADE
+          ? "next grenade" : function == CoreInput.APP_PREV_GRENADE ? "previous grenade"
+          : function == CoreInput.APP_MINIMAP ? "minimap on/off" : function == CoreInput.APP_RECORDING_MODE
+          ? "recording mode on/off" : tools ? "graphics capture" : "nothing (tools off)";
       Log.i(TAG, "key " + KeyEvent.keyCodeToString(code) + " (" + code + ") -> app " + what);
     }
+    // the mapped "Next weapon" / "Previous weapon", "Next grenade" / "Previous grenade", "Minimap on/off",
+    // "Recording mode"
+    if (appAction(function, first && down)) return true;
     switch (function) {
       case CoreInput.APP_MENU:
         // pressed: the menu when let go; held for a second: the game's debug menu
@@ -2576,6 +3026,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (e.getAction() != KeyEvent.ACTION_DOWN && e.getAction() != KeyEvent.ACTION_UP) return true;
       if (e.getRepeatCount() > 0) return true;
       if (down) heldKeyboardKeys.add(code); else heldKeyboardKeys.remove(code);
+      if (quickWeaponKey(code, down, e.getRepeatCount())) return true;  // "Quick weapon switch": 1..9 (1.1.7)
       if (down) quickReloadKey(code);  // "Reload without aiming" (1.1.0)
       boolean taken = input.keyboardKey(e.getDeviceId(), code, down);
       if (taken || code == KeyEvent.KEYCODE_ESCAPE) {
@@ -2776,12 +3227,28 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private float tapX, tapY;
   private long tapTime;
   private final int[] surfaceAt = new int[2];
+  // 1.1.2: the finger beside the touch controls as it moves (CoreBridge.drag; the core drags an item of the attache case
+  // with it, runtime/menu_touch.cpp). It stays the same finger while a second one presses a control (the rotation).
+  private int dragFinger = -1;
+  private float dragSentX, dragSentY;
+
+  private void drag(int phase, float x, float y) {
+    if (surface == null) return;
+    surface.getLocationInWindow(surfaceAt);
+    float tsx = outputW > 0 && surface.getWidth() > 0 ? (float) outputW / surface.getWidth() : 1f;
+    float tsy = outputH > 0 && surface.getHeight() > 0 ? (float) outputH / surface.getHeight() : 1f;
+    CoreBridge.drag(phase, (x - surfaceAt[0]) * tsx, (y - surfaceAt[1]) * tsy);
+    dragSentX = x;
+    dragSentY = y;
+  }
 
   private void watchTap(MotionEvent e) {
     int i = e.getActionIndex();
     switch (e.getActionMasked()) {
       case MotionEvent.ACTION_DOWN: {
         boolean control = touchControls != null && touchControls.onControl(e.getX(), e.getY());
+        dragFinger = control || surface == null ? -1 : e.getPointerId(0);
+        if (dragFinger >= 0) drag(0, e.getX(), e.getY());
         tapFinger = control ? -1 : e.getPointerId(0);
         tapMoved = false;
         tapX = e.getX();
@@ -2800,12 +3267,22 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         }
         break;
       case MotionEvent.ACTION_MOVE: {
+        int d = dragFinger >= 0 ? e.findPointerIndex(dragFinger) : -1;
+        if (d >= 0 && Math.hypot(e.getX(d) - dragSentX, e.getY(d) - dragSentY) >= 1f) drag(1, e.getX(d), e.getY(d));
         int k = tapFinger >= 0 ? e.findPointerIndex(tapFinger) : -1;
         float slop = 2 * ViewConfiguration.get(this).getScaledTouchSlop();
         if (k >= 0 && Math.hypot(e.getX(k) - tapX, e.getY(k) - tapY) > slop) tapMoved = true;
         break;
       }
+      case MotionEvent.ACTION_POINTER_UP:
+        if (dragFinger >= 0 && dragFinger == e.getPointerId(i)) {
+          drag(2, e.getX(i), e.getY(i));
+          dragFinger = -1;
+        }
+        break;
       case MotionEvent.ACTION_UP:
+        if (dragFinger >= 0 && dragFinger == e.getPointerId(i)) drag(2, e.getX(i), e.getY(i));
+        dragFinger = -1;
         if (tapFinger >= 0 && tapFinger == e.getPointerId(i) && surface != null) {
           long time = e.getEventTime() - tapTime;
           float dx = e.getX(i) - tapX, dy = e.getY(i) - tapY;
@@ -2828,6 +3305,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         tapFinger = -1;
         break;
       case MotionEvent.ACTION_CANCEL:
+        if (dragFinger >= 0) drag(3, dragSentX, dragSentY);
+        dragFinger = -1;
         tapFinger = -1;
         break;
       default:
@@ -2926,9 +3405,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (g.getBoolean("smooth60", false)) skip = 0;
     applyGraphics();
     CoreBridge.setDof(CoreMenu.dofLevel(g));
+    CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
     CoreBridge.setSmooth(g.getBoolean("smooth60", false));
     CoreMenu.sendFrameSkip(skip);
     CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));
+    CoreBridge.setHoldClocks(CoreMenu.holdClocks(g));  // (1.2.4, issue 419)
     CoreBridge.setFxaa(g.getBoolean("fxaa", false));
     CoreBridge.setSharpen(CoreMenu.sharpenLevel(g));
     CoreBridge.setSharperText(CoreMenu.sharperText(g));
@@ -3061,6 +3542,14 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
   private boolean aimInvert, autoAim, alwaysRun;
   private float aimSpeed = 1f;
+  private volatile float bodyTurnSpeed = 1f;
+  private long stickTurnAt;  // (1.2.2) the vsync of the right stick's last turn (vsyncTick)
+
+  /** The stored turn speed on the slider's steps (1 for anything else). */
+  static float clampBodyTurn(float v) {
+    if (Float.isNaN(v) || v < BODY_TURN_MIN || v > BODY_TURN_MAX) return 1f;
+    return Math.round(v / BODY_TURN_STEP) * BODY_TURN_STEP;
+  }
 
   /** The stored aim speed on the slider's steps (1 for anything else). */
   static float clampAimSpeed(float v) {
@@ -3072,6 +3561,159 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private float mouseSensitivity = 1f;
   private int mouseButtons;  // the captured mouse's buttons held (MotionEvent.BUTTON_*)
   private boolean quickReload;  // "Reload without aiming" (1.1.0)
+
+  /**
+   * The mapping's actions of the app besides its menu, on a key or a mouse button (`press`: its press, not a repeat):
+   * "Next weapon" / "Previous weapon" (1.1.7) and "Next grenade" / "Previous grenade" (1.2.8: the grenades and the Mine
+   * Thrower, the quick weapon switch's second list; the core refuses while the switch is off), "Minimap on/off" (1.2.8),
+   * "Recording mode" (1.2.9). Nothing over the app's menu or in a game menu. Returns whether `fn` is one of them (the key
+   * is taken).
+   */
+  private boolean appAction(int fn, boolean press) {
+    final int how;
+    switch (fn) {
+      case CoreInput.APP_NEXT_WEAPON: how = 1; break;
+      case CoreInput.APP_PREV_WEAPON: how = -1; break;
+      case CoreInput.APP_NEXT_GRENADE: how = 2; break;
+      case CoreInput.APP_PREV_GRENADE: how = -2; break;
+      case CoreInput.APP_MINIMAP:
+      case CoreInput.APP_RECORDING_MODE: how = 0; break;
+      default: return false;
+    }
+    if (!press || menu != null || input.menu()) return true;
+    if (fn == CoreInput.APP_MINIMAP) {
+      minimapToggle();
+    } else if (fn == CoreInput.APP_RECORDING_MODE) {
+      setRecording(!recording, "its key");
+    } else {
+      CoreBridge.quickWeapon(how);
+    }
+    return true;
+  }
+
+  private ScreenNote screenNote;
+
+  /**
+   * "Minimap on/off" (1.2.8, the project owner's decision 06.12.2026, a player's wish: the map's key for the minimap,
+   * the map from the case): the menu's "Minimap" (GRAPHICS_PREFS "minimap", kept) the other way, and "Minimap on" /
+   * "Minimap off" at the top for a moment.
+   */
+  private void minimapToggle() {
+    SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+    final boolean on = !g.getBoolean("minimap", false);
+    g.edit().putBoolean("minimap", on).apply();
+    CoreBridge.setMinimap(on);
+    note(getString(on ? R.string.ingame_minimap_on : R.string.ingame_minimap_off));
+    Log.i(TAG, "minimap " + (on ? "on" : "off") + " (its key)");
+  }
+
+  /**
+   * "Recording mode" (1.2.9, the project owner's decision 07.12.2026, "Wie empfohlen"): the HUD's parts away for clean
+   * recordings while the game goes on. The core leaves out the life gauge with the ammo, the plain action prompts and
+   * the enemies' health bars (patch 0277, runtime/photo_mode.cpp), the app's native side its minimap (core_mode.cpp);
+   * here the Information HUD, the quick weapon label and the short notes go, and the touch controls turn invisible but
+   * work on in their places. The crosshair and the laser, the quick-time prompts, the subtitles, the game's menus, the
+   * films and this app's menu stay. Not kept: off at every start; no setting changes (they are only covered).
+   */
+  private boolean recording;
+
+  /** The recording mode on or off (`how`: the menu or the mapped key, for the log). */
+  private void setRecording(boolean on, String how) {
+    if (recording == on) return;
+    recording = on;
+    CoreBridge.setRecordingMode(on);
+    applyRecording();
+    Log.i(TAG, "recording mode " + (on ? "on" : "off") + " (" + how + ")");
+  }
+
+  /** The app's own parts of the HUD as the recording mode says. */
+  private void applyRecording() {
+    if (touchControls != null) touchControls.view().setAlpha(touchAlpha(recording && !touchEditing));
+    if (recording) {
+      if (quickLabel != null) quickLabel.reset();
+      if (screenNote != null) screenNote.view.setVisibility(View.GONE);
+    }
+    if (fpsView != null) showHud();
+  }
+
+  /** The touch controls' alpha: 0 in the recording mode (invisible; a view of alpha 0 still gets its touches), but
+   *  seen while RetroTouch's editor is open. */
+  static float touchAlpha(boolean recording) { return recording ? 0f : 1f; }
+
+  /** A short note at the top (ScreenNote); none in the recording mode (the log has it). */
+  private void note(String text) {
+    if (recording) {
+      Log.i(TAG, "note left out (recording mode): " + text);
+      return;
+    }
+    if (screenNote != null) screenNote.show(text);
+  }
+
+  /** A short message over the game (a Toast); none in the recording mode while the app's menu is closed. */
+  private void gameToast(int text, int length) {
+    if (recording && menu == null) {
+      Log.i(TAG, "message left out (recording mode): " + getString(text));
+      return;
+    }
+    Toast.makeText(this, text, length).show();
+  }
+
+  // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026; runtime/quick_weapon.cpp)
+  private boolean quickWeapon;
+  private QuickWeaponLabel quickLabel;
+  private final int[] quickState = new int[9];
+
+  /** The menu's switches to the core, and the label's watch on or off. */
+  private void quickWeaponSend() {
+    SharedPreferences p = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE);
+    int mode = quickWeaponMode(p);
+    quickWeapon = mode != 0;
+    CoreBridge.quickWeapon(quickWeaponHow(mode, quickWeaponGrenades(p)));
+    main.removeCallbacks(quickWatch);
+    if (quickLabel != null) quickLabel.reset();
+    if (quickWeapon) main.postDelayed(quickWatch, QuickWeaponLabel.POLL_MS);
+  }
+
+  /** The core's word for the menu's switches (re4_core_quick_weapon): 0x40000000 | on | grenades in the cycle << 1,
+   *  since 1.2.1 | 4 without the D-pad | 8 without a finger on the life gauge, since 1.2.8 | 16 the grenades on the
+   *  D-pad's up and down (cores before 1.2.1 read on and grenades only, before 1.2.8 no 16: no grenades then). */
+  static int quickWeaponHow(int mode, int grenades) {
+    return 0x40000000 | (mode != 0 ? 1 : 0) | (grenades == GRENADES_CYCLE ? 2 : 0) | ((mode & QUICK_DPAD) == 0 ? 4 : 0)
+        | ((mode & QUICK_SWIPE) == 0 ? 8 : 0) | (grenades == GRENADES_UP_DOWN ? 16 : 0);
+  }
+
+  /** Every 100 ms while the switch is on: a new switch shows its weapon next to the life gauge. */
+  private final Runnable quickWatch = new Runnable() {
+    @Override public void run() {
+      if (!quickWeapon || quickLabel == null) return;
+      String name = CoreBridge.quickWeaponState(quickState);
+      // (1.2.9) the recording mode: read (no label later for a switch made now), not shown
+      if (name != null && !recording && surface != null && surface.getWidth() > 0 && surface.getHeight() > 0) {
+        surface.getLocationInWindow(surfaceAt);
+        float sx = outputW > 0 ? (float) surface.getWidth() / outputW : 1f;
+        float sy = outputH > 0 ? (float) surface.getHeight() / outputH : 1f;
+        quickLabel.avoid(touchControls != null ? touchControls.shownControls() : null);
+        // (1.2.8) the count's bit 16: a switch in the grenades' list (re4_core_quick_weapon)
+        quickLabel.update(quickState[0], name, quickState[1], quickState[2] & 0xFFFF, (quickState[2] & 0x10000) != 0,
+            surfaceAt[0] + quickState[3] * sx,
+            surfaceAt[1] + quickState[4] * sy, quickState[5] * sx, quickState[6] * sy,
+            quickState[7] < 0 ? -1f : surfaceAt[0] + quickState[7] * sx,
+            quickState[8] < 0 ? -1f : surfaceAt[1] + quickState[8] * sy);
+      }
+      main.postDelayed(this, QuickWeaponLabel.POLL_MS);
+    }
+  };
+
+  /**
+   * "Quick weapon switch" (1.1.7): the keyboard's 1..9 pick the case's 1st..9th weapon, unless the button mapping uses
+   * the key; not in a game menu or the app's. Returns whether the key was taken.
+   */
+  private boolean quickWeaponKey(int code, boolean down, int repeat) {
+    if (!quickWeapon || code < KeyEvent.KEYCODE_1 || code > KeyEvent.KEYCODE_9) return false;
+    if (menu != null || input.menu() || input.keyboardMap().uses(code)) return false;
+    if (down && repeat == 0) CoreBridge.quickWeapon(100 + code - KeyEvent.KEYCODE_0);
+    return true;
+  }
 
   /**
    * "Reload without aiming" (1.1.0, keyboard): a press of the keyboard's reload key (the second key of the mapping's
@@ -3100,10 +3742,14 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // over the game's picture (0..1), moved by the captured mouse while the game shows a menu, from the middle each time
   private float menuPointerU = .5f, menuPointerV = .5f;
   private boolean menuPointerShown;
+  private int qteLines;  // (1.2.5) the log's quick-time prompt lines
   /** The pointer's way across the picture per count of the captured mouse at sensitivity 1. */
   static final float MENU_POINTER_STEP = 0.0015f;
   private int mouseCaptures;
+  // the camera's look independent of the mouse's report rate (1.1.3)
+  private final MouseLookRate mouseLookRate = new MouseLookRate();
   private final Runnable mouseRest = () -> {
+    mouseLookRate.rest();
     input.mouseLook(0, 0);
     send();
   };
@@ -3174,10 +3820,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if ((changed & bit) == 0) continue;
       int code = ActionMap.mouseButton(bit);
       boolean down = (state & bit) != 0;
-      if (input.appFunctionOf(code, true) == CoreInput.APP_MENU) {
+      final int fn = appFunction(CoreInput.KEYBOARD, code, true, down, down);
+      if (fn == CoreInput.APP_MENU) {
         select(down);
         continue;
       }
+      // (1.2.2) "Next weapon" / "Previous weapon" on a mouse button (the page takes Mouse M, 4 and 5 for them; until
+      // 1.2.1 only the app menu's button was looked at here and the two did nothing); since 1.2.8 the grenades' and
+      // "Minimap on/off" too
+      if (appAction(fn, down)) continue;
       input.keyboardKey(e.getDeviceId(), code, down);
       // a left click in a game menu (1.1.0): the entry under the pointer (runtime/mouse_menu.cpp; the button alone is
       // nothing there, the menus use the keyboard's default mapping)
@@ -3196,12 +3847,19 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     int action = e.getActionMasked();
     if (action == MotionEvent.ACTION_SCROLL) wheel(e);
     if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_HOVER_MOVE) {
-      // relative counts, the batched ones too
-      float dx = e.getX(), dy = e.getY();
+      // relative counts, the batched ones too; the camera's look as counts per a usual mouse report over the last
+      // 32 ms, each count at its own time (MouseLookRate, 1.1.3: until then the last event's counts, an eighth as many
+      // with a mouse that reports 1000 times a second)
+      float dx = 0, dy = 0;
+      float[] look = null;
       for (int h = 0; h < e.getHistorySize(); h++) {
         dx += e.getHistoricalX(h);
         dy += e.getHistoricalY(h);
+        look = mouseLookRate.add(e.getHistoricalEventTime(h), e.getHistoricalX(h), e.getHistoricalY(h));
       }
+      dx += e.getX();
+      dy += e.getY();
+      look = mouseLookRate.add(e.getEventTime(), e.getX(), e.getY());
       if ((dx != 0 || dy != 0) && input.menu()) {
         // the menu's pointer (1.1.0): the entry under it gets the highlight
         menuPointer();
@@ -3217,9 +3875,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         // since 0.99.12: moving the mouse up and down zoomed there)
         // ("Invert vertical" for the mouse too, 0.99.12: aiming, the scope, the binoculars)
         // ("Turn Leon with mouse / look area", 1.0: the movement sideways turns Leon too, where he does not aim, and
-        // the camera only looks up and down)
-        float[] turn = input.mouseMoved(dx, dy, MOUSE_AIM_RADIANS * mouseSensitivity, MOUSE_LOOK * mouseSensitivity,
-            aimInvert);
+        // the camera only looks up and down; 1.1.3: the menu's "Turn speed" on top of the sensitivity)
+        float[] turn = input.mouseMoved(dx, dy, look[0], look[1], MOUSE_AIM_RADIANS * mouseSensitivity,
+            MOUSE_LOOK * mouseSensitivity, aimInvert, bodyTurnSpeed);
         CoreBridge.aimTurn(turn[0], turn[1]);
         if (turn[2] != 0) CoreBridge.bodyTurn(turn[2]);
         main.removeCallbacks(mouseRest);
@@ -3343,7 +4001,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private void cancelBoth() {
     try {
       if (vibrator != null) vibrator.cancel();
-      if (padMotors != null) padMotors.cancel();
+      if (padMotors != null && Build.VERSION.SDK_INT >= RumbleTarget.PAD_SDK) padMotors.cancel();
     } catch (RuntimeException e) {
       Log.w(TAG, "rumble: cancel: " + e);
     }
@@ -3366,6 +4024,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (gameMenu != input.menu()) {
         input.setMenu(gameMenu);
         if (!gameMenu) menuPointerShown = false;  // the next menu's pointer starts in the middle (1.1.0)
+        send();
+      }
+      // (1.2.5) a quick-time prompt (bit 5 a prompt of the action button; its buttons from the core, 0 for the plain A
+      // of doors and ladders): with the controller's own mapping the keys that show its buttons press them
+      int qte = (r & 0x20) != 0 ? CoreBridge.qtePrompt() : 0;
+      if (qte != input.qtePrompt()) {
+        input.setQtePrompt(qte);
+        if (qte != 0 && qteLines++ < 40) {
+          Log.i(TAG, "quick-time prompt " + CoreInput.names(qte) + (input.ownControllerMap()
+              ? ": the keys that show it press it, the others keep the mapping" : ""));
+        }
         send();
       }
       // the scope or the binoculars (bit 6, cores since 12.11.2026): the mouse's movement keeps off the C stick
@@ -3400,8 +4069,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       // pulses' length carries the level, as on a phone without it
       try {
         int strength = padAmplitude ? 230 + 25 * level / 4 : VibrationEffect.DEFAULT_AMPLITUDE;
-        padMotors.vibrate(CombinedVibration.createParallel(VibrationEffect.createOneShot(rumblePulseMs(level), strength)),
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
+        final CombinedVibration pulse =
+            CombinedVibration.createParallel(VibrationEffect.createOneShot(rumblePulseMs(level), strength));
+        // the media usage's attributes from Android 13 on (VibrationAttributes.createForUsage, API 33); on 12 and 12L
+        // without them (1.1.3: the call stopped the app there)
+        if (Build.VERSION.SDK_INT >= 33) {
+          padMotors.vibrate(pulse, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
+        } else {
+          padMotors.vibrate(pulse);
+        }
       } catch (RuntimeException e) {
         Log.w(TAG, "rumble: the controller: " + e);
         padMotors = null;
@@ -3451,6 +4127,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     @Override public void doFrame(long frameTimeNanos) {
       if (!resumed) return;
       CoreBridge.vsync(frameTimeNanos);
+      // "Turn Leon with mouse / look area" (1.2.2): a controller's right stick held sideways turns him at every vsync
+      // by the time since the one before (at most 50 ms), with the menu's "Turn speed"; not while the app's menu or
+      // the photo mode is open (the core drops it while he aims, in an event, a sub screen ...)
+      final float turnRate = input.stickTurnRate();
+      if (turnRate != 0f && stickTurnAt != 0 && menu == null && (photo == null || !photo.active())) {
+        final float dt = Math.min(0.05f, (frameTimeNanos - stickTurnAt) / 1e9f);
+        if (dt > 0f) CoreBridge.bodyTurn(turnRate * dt * bodyTurnSpeed);
+      }
+      stickTurnAt = frameTimeNanos;
       if (pacing.vsync(frameTimeNanos) || (!paceLogged && pacing.hz() > 0)) pace();
       if (pacing.due(frameTimeNanos)) picture.requestRender();
       Choreographer.getInstance().postFrameCallback(this);
@@ -3528,8 +4213,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     picture.setRenderMode(renderMode);
     // 0.99.13: the pictures keep this grid on the screen too (each asks for its own vsync)
     CoreBridge.setPictureEvery(every);
-    Log.i(TAG, String.format(Locale.ROOT, "display at %.1f Hz: the picture drawn %s", pacing.hz(),
-        every > 1 ? "at every " + every + " vsyncs (the screen stayed faster than 60 Hz)" : "at each vsync"));
+    // (1.2.2) a screen where 60 a second cannot be even (90 Hz, a game mode holding it): what 60 FPS does there
+    Log.i(TAG, String.format(Locale.ROOT, "display at %.1f Hz: the picture drawn %s%s", pacing.hz(),
+        every > 1 ? "at every " + every + " vsyncs (the screen stayed faster than 60 Hz)" : "at each vsync",
+        pacing.uneven() ? "; 60 pictures a second cannot be even at this rate (the core's \"60 FPS:\" line says what "
+            + "60 FPS does here)" : ""));
   }
 
   /**
@@ -3739,10 +4427,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (Build.VERSION.SDK_INT >= 26) {
       gl.setFocusable(true);
       gl.setFocusableInTouchMode(true);
-      gl.setOnCapturedPointerListener((v, e) -> {
-        capturedMouse(e);
-        return true;
-      });
+      Api26.capturedPointer(gl, this);
     }
     if (Build.VERSION.SDK_INT >= 30) gl.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK);
     gl.setRenderMode(renderMode);
@@ -3891,9 +4576,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return gameLanguageOf(context.getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(GAME_LANGUAGE, 0));
   }
 
-  /** The game's language of a menu choice: 2..6 as they are, 0 the device's. */
+  /** The game's language of a menu choice: 2..6 as they are, 0 the device's, a language pack's (LanguagePacks.
+   *  CHOICE_BASE + id) the language whose texts it replaces (0 the Japanese mode). */
   static int gameLanguageOf(int chosen) {
     if (chosen >= 2 && chosen <= 6) return chosen;
+    Integer pack = LanguagePacks.languageOf(chosen);
+    if (pack != null) return pack;
     switch (Locale.getDefault().getLanguage()) {
       case "de": return 3;
       case "fr": return 4;
@@ -3926,6 +4614,24 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     main.removeCallbacksAndMessages(null);
     if (beatThread != null) beatThread.quitSafely();
     rooms.shutdownNow();
+    hudSensorThread.shutdownNow();
     super.onDestroy();
+  }
+
+  /**
+   * The captured mouse's listener (Android 8, API 26) in a class of its own (1.1.3): Android 7 does not know
+   * View.OnCapturedPointerListener, and a lambda of it in CoreActivity itself failed to load while Android 7 checked
+   * the activity's code (the error log of an NVIDIA Shield Tablet). Only called from Android 8 on.
+   */
+  @android.annotation.TargetApi(26)
+  private static final class Api26 {
+    private Api26() {}
+
+    static void capturedPointer(View view, CoreActivity activity) {
+      view.setOnCapturedPointerListener((v, e) -> {
+        activity.capturedMouse(e);
+        return true;
+      });
+    }
   }
 }

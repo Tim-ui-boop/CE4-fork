@@ -58,6 +58,7 @@ int re4ipc_state(void);
 const char* re4ipc_message(void);
 void re4ipc_pad(const Re4CorePad* pad);
 unsigned re4ipc_rumble(void);
+unsigned re4ipc_qte_buttons(void);  // (1.2.5)
 int re4ipc_audio(int16_t* out, int frames);
 int re4ipc_audio4(int16_t* out, int frames);
 int re4ipc_audio_surround(void);
@@ -77,7 +78,10 @@ void re4ipc_set_letterbox(int off);
 void re4ipc_touch(float u, float v);
 void re4ipc_aim_turn(float yaw, float pitch);
 void re4ipc_body_turn(float yaw);
+void re4ipc_move_aim(float x, float y);  // 1.1.5
 void re4ipc_set_leon_jacket(int on);
+void re4ipc_set_neck_break(int on);  // 1.2.2
+void re4ipc_set_recording_mode(int on);  // 1.2.9
 void re4ipc_zoom(int notches);
 void re4ipc_set_gentle_qte(int on);
 int re4ipc_rt_shadows(void);
@@ -96,6 +100,8 @@ const char* re4ipc_disc_problem(void);
 void re4ipc_set_cheats(int bits);
 int re4ipc_cheat_action(int what);
 int re4ipc_room_outline(float* out, int maxEdges, unsigned* info);
+int re4ipc_room_pickups(float* out, int max, unsigned* info);
+int re4ipc_quick_weapon(int how, char* name, int size, int* info);  // 1.1.7
 void re4ipc_set_laser_colour(int colour);
 void re4ipc_set_view_distance(int percent);
 void re4ipc_set_cpu_skip(int on);

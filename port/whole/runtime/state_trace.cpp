@@ -69,6 +69,10 @@
 //                          pool held (inSscrn), the room's cuts 0..15 updated,
 //                          the pool given back (outSscrn 1); patch 0190
 //                          (03.11.2026)
+//   RE4_TEST_INSTANT_SLOT="title+N"  (1.2.2) N frames after the title's main menu waits, the instant slot of the
+//                          data folder (<data>/instant/slot-0.ce4save, a player's slot from a report) loaded as
+//                          the app's menu loads it (re4_instant_perform); once the loaded room runs: a line with
+//                          its save flags, Room_flg[0] and the Ganados alive (ids 0x10..0x20)
 //   RE4_TEST_INSTANT="free+N:save[,free+M:load]"  N frames after the player is
 //                          free, the app's instant save into a buffer of the run
 //                          (re4_instant_game_capture), M frames after it loaded
@@ -170,6 +174,19 @@
 //   RE4_TEST_FILL_CASE="free+N:ID[,ID...]"  N frames after the player is free, item ID (0x.., up to four kinds) put into the case as a found
 //                          item goes in (PutInCase) again and again until there is no room: a full case (the
 //                          app's own items into the case only where there is room, 0.99.10)
+//   RE4_TEST_SHOP_OPEN="free+N"  N frames after the player is free, the shop's sub screen opens as the merchant opens it
+//                          (SubScreenOpen SS_OPEN_SHOP; 1.1.3, the merchant cheats of patch 0259)
+//   RE4_TEST_SSCRN_OPEN="free+N:T"  N frames after the player is free, the sub screen of type T (SS_OPEN_*: 1 the
+//                          case, 64 the files) opens (SubScreenOpen; the language pack's documents, 26.11.2026)
+//   RE4_TEST_CASE_PUT="free+N:ID*NUM[,ID*NUM...]"  N frames after the player is free, NUM of item ID put into the case
+//                          once each (PutInCase, as a found item: onto stacks with room, else a free place; up to
+//                          eight; 1.1.3, the cheat "Stack items")
+//   RE4_TEST_CASE_ATTACH=1  with RE4_TEST_CASE_PUT: after the puts, every loose stock or scope in the case goes onto the
+//                          first weapon it fits, as the case attaches it (cItemMgr::partsCombine; 1.2.1, the quick
+//                          weapon switch with parts)
+//   RE4_TEST_CASE_SIZE="free+N:S"  N frames after the player is free, the case grows to size S (0 S .. 3 XL) when it is
+//                          opened next, as the shop sets it for a bought case (with RE4_TEST_ITEM_GET of its item: a
+//                          case L before the cheat "Attaché case XL", 1.1.6)
 //   RE4_TEST_ITEM_GET="free+N:ID[,ID...]"  N frames after the player is free, the items ID (0x.., up to eight) are
 //                          got as the game gives a prize (cItemMgr::get(id, 0): key items and treasures too, the
 //                          shooting gallery's bottle caps 0xDC..0xF3; patch 0246, 21.11.2026); from then on a
@@ -315,8 +332,10 @@
 #include "re4_instant.h"
 extern "C" unsigned re4_instant_game_why(void);  // instant_game.cpp, for these checks
 extern "C" int re4_core_room_outline(float* out, int maxEdges, unsigned* info);  // minimap.cpp
+extern "C" int re4_core_room_pickups(float* out, int max, unsigned* info);        // minimap.cpp (1.1.6)
 #include "pl_sub.h"
 #include "sce_sys.h"
+#include "sce.h"
 #include "flag_rsf.h"
 #include "em_set.h"
 #include "em_wrap.h"
@@ -744,12 +763,19 @@ int g_itemUseId;
 long g_itemLoseAfter[8] = {-1, -1, -1, -1, -1, -1, -1, -1};  // RE4_TEST_ITEM_LOSE (up to eight)
 long g_fillAfter = -1;       // RE4_TEST_FILL_CASE
 long g_itemGetAfter = -1;    // RE4_TEST_ITEM_GET
+long g_caseSizeAfter = -1;   // RE4_TEST_CASE_SIZE (1.1.6)
+int g_caseSize = -1;
 bool g_itemGetWatch = false;  // (the scenario flag word 1 watched from then on)
 u32 g_itemGetFlags = 0;
 long g_atExecAfter[4] = {-1, -1, -1, -1};  // RE4_TEST_AT_EXEC
 int g_atExecNo[4];
 int g_itemGetId[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 int g_fillId[4] = {-1, -1, -1, -1};
+long g_putAfter = -1;  // RE4_TEST_CASE_PUT (1.1.3)
+long g_shopAfter = -1;  // RE4_TEST_SHOP_OPEN (1.1.3)
+long g_sscrnAfter = -1;  // RE4_TEST_SSCRN_OPEN
+int g_sscrnType;
+int g_putId[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, g_putNum[8];
 unsigned g_rsfRoom;          // RE4_TEST_RSF
 int g_sta[8], g_staCount;    // RE4_TEST_STA
 bool g_staDone;
@@ -773,6 +799,9 @@ bool g_benchBoot[4];         // RE4_TEST_BENCH "boot+N": frame N
 bool g_benchDone[4];         // RE4_TEST_BENCH "done+N": counted from the benchmark's first "done"
 long g_benchDoneAt = -1;     // that frame
 long g_titleAt = -1;         // the first frame the title's main menu waited
+long g_slotTitle = -1;       // RE4_TEST_INSTANT_SLOT "title+N" (1.2.2)
+long g_slotLoadedAt = -1;    // the frame it was loaded
+bool g_slotLogged;
 extern "C" int re4_bench_command(int what);
 extern "C" int re4_instant_play_seconds(void);  // runtime/instant_game.cpp (0.99.11)
 extern "C" int re4_instant_game_at_title(void);
@@ -874,6 +903,10 @@ long g_weaponAfter = -1;
 int g_weaponNo, g_weaponType;
 long g_weaponStop = -1;
 long g_weaponAt = -1;   // the frame it was asked for
+// (1.1.7) RE4_TEST_WEAPON_THEN="free+N:W": a second weapon after the first (e.g. back to the first one: its file fresh
+// from the disc at the same place again, the Move-and-aim legs' crash of 27.11.2026)
+long g_weapon2After = -1;
+int g_weapon2No;
 extern "C" s32 CARDGetSerialNo(s32 chan, u64* serialNo);  // SDK card (dolphin/card.h clashes with card.h)
 int g_testLoadFile = -1;  // RE4_TEST_LOAD_FILE (0-based)
 long g_weaponLv = -1;   // lv=: the weapon's levels (cItem::lv), no debug endless ammo
@@ -2212,9 +2245,28 @@ void frame(unsigned n)
                 !hit ? "not found" : g_killHp > 0 ? "left with low life" : "killed", n, hit ? (double) hit->pos.x : 0.0, hit ? (double) hit->pos.y : 0.0,
                 hit ? (double) hit->pos.z : 0.0);
     }
-    if (g_titleAt < 0 && g_benchAt[0] >= 0 && re4_instant_game_at_title()) {
+    if (g_titleAt < 0 && (g_benchAt[0] >= 0 || g_slotTitle >= 0) && re4_instant_game_at_title()) {
         g_titleAt = (long) n;
         re4_log("run: the title's main menu waits at frame %u", n);
+    }
+    if (g_slotTitle >= 0 && g_titleAt >= 0 && (long) n == g_titleAt + g_slotTitle) {
+        Re4InstantInfo slot;
+        const int loaded = re4_instant_perform(RE4_INSTANT_LOAD, &slot);
+        re4_log("run: the data folder's instant slot loaded from the title (RE4_TEST_INSTANT_SLOT) at frame %u: %d (room "
+                "r%03x, chapter %u)", n, loaded, slot.room, slot.chapter);
+        g_slotLoadedAt = (long) n;
+    }
+    if (g_slotLoadedAt >= 0 && !g_slotLogged && (long) n > g_slotLoadedAt + 60 && g->Rno0 == 3 && live(pPL)) {
+        g_slotLogged = true;
+        unsigned rsf = 0;
+        for (int b = 0; b < 32; b++) {
+            if (RsfCheck(G_ROOM_ID, b)) {
+                rsf |= 1u << b;
+            }
+        }
+        re4_log("run: after the slot load at frame %u: r%03x, its save flags 0x%08x, Room_flg[0] 0x%08x, Ganados alive "
+                "(0x10..0x20) %d, Leon at (%.0f %.0f %.0f)", n, (unsigned) g->room_id, rsf, (unsigned) g->Room_flg[0],
+                SceCountEmAlive(0x10, 0x20), (double) pPL->pos.x, (double) pPL->pos.y, (double) pPL->pos.z);
     }
     if (g_benchDoneAt < 0 && g_benchFirst >= 0 && re4_bench_command(23) == 4) {
         g_benchDoneAt = (long) n;
@@ -2404,6 +2456,49 @@ void frame(unsigned n)
                     (unsigned) ItemMgr.num(g_itemGetId[k]));
         }
     }
+    if (g_caseSizeAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_caseSizeAfter) {
+        // as the shop sets it for a bought case (ss_shop.cpp): the case grows when it is opened next
+        g_caseSizeAfter = -1;
+        SubScreenWk.board_next = (s8) g_caseSize;
+        re4_log("run: the case grows to %d when opened next (RE4_TEST_CASE_SIZE) at frame %u, now %d", g_caseSize, n,
+                (int) SubScreenWk.board_size);
+    }
+    if (g_shopAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_shopAfter) {
+        g_shopAfter = -1;
+        const int opened = SubScreenOpen(SS_OPEN_SHOP, 0);
+        re4_log("run: the shop opened (RE4_TEST_SHOP_OPEN): %d at frame %u", opened, n);
+    }
+    if (g_sscrnAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_sscrnAfter) {
+        g_sscrnAfter = -1;
+        const int opened = SubScreenOpen(g_sscrnType, 0);
+        re4_log("run: sub screen %d opened (RE4_TEST_SSCRN_OPEN): %d at frame %u", g_sscrnType, opened, n);
+    }
+    if (g_putAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_putAfter) {
+        g_putAfter = -1;
+        for (int k = 0; k < 8 && g_putId[k] >= 0; k++) {
+            const int put = PutInCase((ITEM_ID) g_putId[k], (u16) g_putNum[k], (s8) SubScreenWk.board_size);
+            re4_log("run: %d of item 0x%02x put into the case: %s, now %u (RE4_TEST_CASE_PUT) at frame %u", g_putNum[k],
+                    g_putId[k], put == 1 ? "done" : "no room", (unsigned) ItemMgr.num((u16) g_putId[k]), n);
+        }
+        if (const char* attach = getenv("RE4_TEST_CASE_ATTACH"); attach && *attach == '1') {
+            for (int i = 0; i < ItemMgr.m_array_num; i++) {
+                cItem* q = ItemMgr.at(i);
+                if (!q || !q->isAlive(0) || itemType(q->id) != 9 || q->lv != 0) {
+                    continue;
+                }
+                for (int j = 0; j < ItemMgr.m_array_num; j++) {
+                    cItem* w = ItemMgr.at(j);
+                    u16 made = 0;
+                    if (w && w->isAlive(0) && itemType(w->id) == 1 && itemCombine(w->id, q->id, &made) &&
+                        ItemMgr.partsCombine(w, q)) {
+                        re4_log("run: part 0x%02x put on weapon 0x%02x (now 0x%02x, RE4_TEST_CASE_ATTACH) at frame %u",
+                                q->id, w->id, (unsigned) ItemMgr.weaponId(w), n);
+                        break;
+                    }
+                }
+            }
+        }
+    }
     if (g_fillAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_fillAfter) {
         g_fillAfter = -1;
         for (int k = 0; k < 4 && g_fillId[k] >= 0; k++) {
@@ -2437,6 +2532,13 @@ void frame(unsigned n)
         TaskExec(2, (TaskFunc) weaponTask, 0);
         re4_log("run: weapon %d asked for (RE4_TEST_WEAPON) at frame %u%s", g_weaponNo, n,
                 g_weaponLv < 0 ? ", endless ammo on" : "");
+    } else if (g_weapon2After >= 0 && g_weaponAt >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_weapon2After &&
+               g->Rno0 == 3 && live(pPL) && TaskStatus(2) == 0) {
+        g_weaponNo = g_weapon2No;
+        g_weaponType = 0;
+        g_weapon2After = -1;
+        TaskExec(2, (TaskFunc) weaponTask, 0);
+        re4_log("run: weapon %d asked for (RE4_TEST_WEAPON_THEN) at frame %u", g_weaponNo, n);
     }
     if (g_weaponAt >= 0 && (long) n > g_weaponAt && g_weaponLines < 3000 && live(pPL) && g->Rno0 == 3) {
         g_weaponLines++;
@@ -2506,8 +2608,10 @@ void frame(unsigned n)
     if (g_freeAt >= 0 && (long) n == g_freeAt + g_instantSave) {
         instantSave(n);
     }
-    if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + 1)
+    if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + 1) {
         re4_core_room_outline(nullptr, 0, nullptr);  // the first call starts the building
+        re4_core_room_pickups(nullptr, 0, nullptr);  // 1.1.6: and the pickups' list
+    }
     if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + g_minimapAfter && live(pPL)) {
         // (malloc: no C++ container in the game-flagged code, see minimap.cpp)
         static float* outline = (float*) malloc(12000 * 5 * sizeof(float));
@@ -2520,6 +2624,12 @@ void frame(unsigned n)
             for (int i = 0; i < count; i++)
                 fprintf(f, "%.1f %.1f %.1f %.1f %.1f\n", edges[i * 5], edges[i * 5 + 1], edges[i * 5 + 2], edges[i * 5 + 3],
                         edges[i * 5 + 4]);
+            // 1.1.6: the pickups as "pick x z height kind" lines (minimap_check draws them)
+            static float picks[160 * 4];
+            unsigned pinfo[2] = {0, 0};
+            const int np = re4_core_room_pickups(picks, 160, pinfo);
+            for (int i = 0; i < np; i++)
+                fprintf(f, "pick %.1f %.1f %.1f %d\n", picks[i * 4], picks[i * 4 + 1], picks[i * 4 + 2], (int) picks[i * 4 + 3]);
             fclose(f);
         }
         re4_log("run: minimap of r%03x (outline %u): %d edges, player at (%.0f %.0f %.0f) -> %s", info[1], info[0],
@@ -2797,6 +2907,11 @@ void configure()
             g_minimapAfter = -1;
         }
     }
+    if (const char* slot = getenv("RE4_TEST_INSTANT_SLOT")) {
+        if (strncmp(slot, "title+", 6) == 0) {
+            g_slotTitle = strtol(slot + 6, 0, 10);
+        }
+    }
     if (const char* instant = getenv("RE4_TEST_INSTANT")) {
         const char* load = strstr(instant, ",free+");
         if (strncmp(instant, "free+", 5) == 0) {
@@ -2882,6 +2997,15 @@ void configure()
         if (g_weaponNo < 0) {
             g_weaponAfter = -1;
             re4_log("run: RE4_TEST_WEAPON \"%s\" not understood (free+N:W[,T][,stop=S][,lv=L])", weapon);
+        }
+    }
+    const char* weapon2 = getenv("RE4_TEST_WEAPON_THEN");
+    if (weapon2 && strncmp(weapon2, "free+", 5) == 0) {
+        char* end = 0;
+        g_weapon2After = strtol(weapon2 + 5, &end, 10);
+        g_weapon2No = end && *end == ':' ? (int) strtol(end + 1, &end, 0) : -1;
+        if (g_weapon2No < 0) {
+            g_weapon2After = -1;
         }
     }
     const char* yes = getenv("RE4_TEST_CARD_YES");
@@ -3083,6 +3207,16 @@ void configure()
             }
         }
     }
+    if (const char* cs = getenv("RE4_TEST_CASE_SIZE")) {
+        if (strncmp(cs, "free+", 5) == 0) {
+            char* end = 0;
+            g_caseSizeAfter = strtol(cs + 5, &end, 10);
+            g_caseSize = end && *end == ':' ? (int) strtol(end + 1, 0, 0) : -1;
+            if (g_caseSize < 0 || g_caseSize > 3) {
+                g_caseSizeAfter = -1;
+            }
+        }
+    }
     if (const char* fill = getenv("RE4_TEST_FILL_CASE")) {
         if (strncmp(fill, "free+", 5) == 0) {
             char* end = 0;
@@ -3093,6 +3227,34 @@ void configure()
             }
             if (g_fillId[0] < 0) {
                 g_fillAfter = -1;
+            }
+        }
+    }
+    if (const char* shop = getenv("RE4_TEST_SHOP_OPEN")) {
+        if (strncmp(shop, "free+", 5) == 0) {
+            g_shopAfter = strtol(shop + 5, 0, 10);
+        }
+    }
+    if (const char* ss = getenv("RE4_TEST_SSCRN_OPEN")) {
+        char* end = 0;
+        if (strncmp(ss, "free+", 5) == 0 && (g_sscrnAfter = strtol(ss + 5, &end, 10), end && *end == ':')) {
+            g_sscrnType = (int) strtol(end + 1, 0, 0);
+        } else {
+            g_sscrnAfter = -1;
+            re4_log("run: RE4_TEST_SSCRN_OPEN \"%s\" not understood (free+N:T)", ss);
+        }
+    }
+    if (const char* put = getenv("RE4_TEST_CASE_PUT")) {
+        if (strncmp(put, "free+", 5) == 0) {
+            char* end = 0;
+            g_putAfter = strtol(put + 5, &end, 10);
+            // ":ID*NUM[,ID*NUM...]": up to eight, each put once (PutInCase, as a found item; NUM up to the slot's limit)
+            for (int k = 0; k < 8 && end && (*end == ':' || *end == ','); k++) {
+                g_putId[k] = (int) strtol(end + 1, &end, 0);
+                g_putNum[k] = end && *end == '*' ? (int) strtol(end + 1, &end, 10) : 0;
+            }
+            if (g_putId[0] < 0) {
+                g_putAfter = -1;
             }
         }
     }
@@ -3170,6 +3332,31 @@ extern "C" void re4_trace_snd_look(int reset, unsigned out[3])
 // Cckpt.m_ActBttn, as runtime/qte_touch.cpp reads it). The app's own controller bindings apply only
 // outside (wishes of the project owner, 27.10.2026: the menus keep the default layout, and a prompt's
 // button is the one it shows).
+//
+// (1.2.5, the project owner: "Mach bitte alle Controller Tasten frei belegbar ... A und B bestätigen und gehen in den
+// Menüs weiterhin zurück, lassen sich im Spiel aber anderen Aktionen geben") A menu now also: the memory card screens
+// (the typewriter's save and load lists, card.cpp CardSave: a task of its own over the main loop, Rno0 3 without the
+// sub screen flag), the result tables and the debug tool menu (re4_picture_still), the title, and a message of the room
+// while the game stands for it (an "up cut": examining, a locked door, a question; STA_SUSPEND without STA_EVENT and a
+// message shown; the subtitles of events keep the mapping). Found by RE4_TRACE_MENU on the PC (r101's typewriter
+// screen, r103's messages): until 1.2.4 the mapping applied there, so A and B moved with it. RE4_MENU_TEST_OLD=1: the
+// test as until 1.2.4 (the PC comparison).
+extern "C" int re4_picture_still(void);  // runtime/picture.cpp
+namespace {
+bool roomMessageShown(GLOBAL_WK* g)
+{
+    if (!StaFlagChk(g, STA_SUSPEND) || StaFlagChk(g, STA_EVENT)) {
+        return false;
+    }
+    for (int i = 0; i < 16; i++) {
+        if (cMes.GetMesStatus(i) & 1u) {
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace
+
 extern "C" int re4_game_menu_open(void)
 {
     GLOBAL_WK* g = pG;
@@ -3179,9 +3366,79 @@ extern "C" int re4_game_menu_open(void)
     if (g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN) != 0) {
         return 1;
     }
+    static const bool old = getenv("RE4_MENU_TEST_OLD") && *getenv("RE4_MENU_TEST_OLD") == '1';
+    if (!old && (SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS) ||
+                 re4_picture_still() || StaFlagChk(g, STA_TITLE) || roomMessageShown(g))) {
+        return 1;
+    }
     const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
     return shown != DISP_OFF && ActBtn.isActive() ? 2 : 0;
 }
+
+// RE4_TRACE_MENU=1 (1.2.5, the controller's free mapping): a "menu state:" line whenever the states the menu test above
+// and its neighbours read change: the game task's steps, the sub screen, the game stopped (an event or an up cut: a
+// message, a pick-up), an item got, the action button's prompt (DISP_FLAG, "off" while the button is not active), the
+// active messages (cMes slots, bit per slot) and the test's answer (0 playing, 1 a menu, 2 a prompt)
+extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
+extern "C" unsigned re4_core_qte_buttons(void);  // runtime/qte_touch.cpp
+namespace {
+void menuStateTrace(unsigned n)
+{
+    GLOBAL_WK* g = pG;
+    if (!live(g)) {
+        return;
+    }
+    unsigned messages = 0;
+    for (int i = 0; i < 16; i++) {
+        messages |= (cMes.GetMesStatus(i) & 1u) << i;
+    }
+    const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
+    char line[300];
+    snprintf(line, sizeof line,
+             "Rno0 %u Rno1 %u, sub %d, card %d, still %d, title %d, keys held %d/%d, suspend %d, event %d, dying %d, "
+             "item get %d, prompt %u%s (qte 0x%x), messages 0x%04x, test %d",
+             (unsigned) g->Rno0, (unsigned) g->Rno1, StaFlagChk(g, STA_SUB_SCRN) != 0,
+             SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS),
+             re4_picture_still(), StaFlagChk(g, STA_TITLE) != 0, SpfFlagChk(g, SPF_KEY) != 0,
+             SpfFlagChk(g, SPF_PL) != 0, StaFlagChk(g, STA_SUSPEND) != 0, StaFlagChk(g, STA_EVENT) != 0,
+             StaFlagChk(g, STA_DIEDEMO) != 0, StaFlagChk(g, STA_ITEM_GET) != 0, (unsigned) shown,
+             ActBtn.isActive() ? "" : " (off)", re4_core_qte_buttons(), messages, re4_game_menu_open());
+    static char last[300];
+    static unsigned lines;
+    if (strcmp(line, last) != 0 && lines < 600) {
+        strcpy(last, line);
+        lines++;
+        re4_log("menu state: %s (frame %u)", line, n);
+    }
+    // each room's trigger areas once it plays (number:kind; the kinds of SCEAT_ID): where the checks find a message,
+    // a question, a typewriter, an item to take
+    static int areasRoom = -1;
+    if (g->Rno0 == 3 && (int) g->room_id != areasRoom) {
+        areasRoom = g->room_id;
+        static const char* kinds[] = {"normal", "door", "exec", "item", "flag", "message", "planter", "jump", "save",
+                                      "shadow", "damage", "scr", "camera", "field", "stoop", "key", "ladder", "use",
+                                      "hide", "posjump", "itemparent", "wire"};
+        char areas[900];
+        int len = 0;
+        areas[0] = 0;
+        SCE_AT_DATA* w = sceAtSetOtStart();
+        while ((w = sceAtGetOtAddr(w)) != 0 && len < (int) sizeof areas - 24) {
+            len += snprintf(areas + len, sizeof areas - len, " %u:%s", (unsigned) w->no,
+                            w->id < sizeof kinds / sizeof kinds[0] ? kinds[w->id] : "?");
+        }
+        re4_log("menu state: room r%03x areas:%s (frame %u)", (unsigned) g->room_id, areas, n);
+    }
+}
+struct MenuStateTraceInit {
+    MenuStateTraceInit()
+    {
+        const char* t = getenv("RE4_TRACE_MENU");
+        if (t && *t == '1') {
+            re4_add_frame_hook(menuStateTrace);
+        }
+    }
+} gMenuStateTraceInit;
+}  // namespace
 
 // handed to the platform layer when this library loads (runtime/pad.cpp)
 extern "C" void re4_pad_menu_probe(int (*probe)(void));

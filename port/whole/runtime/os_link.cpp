@@ -20,10 +20,20 @@
 //    restartRelData); its state must survive that. Such a relink is recognised
 //    by the header still holding the entry points OSLink wrote; a REL read
 //    from disc again holds section offsets there.
+//
+// The linked headers (1.2.2): a table of the port, never the GameCube's list in game memory. Until 1.2.1 OSLink and
+// OSUnlink walked __OSModuleInfoList (MEM1+0x30C8) through the headers' next / prev and wrote into the neighbours'
+// headers. The game frees a REL's memory with its archive (a cutscene's pl11 in r118, leaving the church) without
+// always unlinking it; the next module or an enemy's data allocated over that memory left a header with a stale next
+// in the list, and the next OSLink followed it (SIGSEGV in OSLink; the idea from a fork, Tim-ui-boop 7f903fdc, rebuilt
+// here). Now OSLink and OSUnlink look only into the table (address, the module's name as OSLink saw it) and write
+// only the header they were given; the list's head and tail words still name the first and the last linked header
+// (the debugger's and the runtime test's view), the headers' next / prev stay 0.
 #include "re4_runtime.h"
 #include "../include/re4_ptr32.h"
 
 #include <dlfcn.h>
+#include <pthread.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -65,18 +75,6 @@ struct ModuleHeader {
 static_assert(sizeof(ModuleInfo) == 0x20, "OSModuleInfo layout on ILP32");
 static_assert(sizeof(ModuleHeader) == 0x4C, "OSModuleHeader layout on ILP32");
 
-// The port's own record of the headers OSLink listed. The GameCube keeps its
-// list in game memory (MEM1+0x30C8) whose nodes are REL headers living INSIDE
-// game archives -- archives the game frees and hands back to its heap. r118
-// (report 20261127, builds 6315/6317): pl11's cutscene archive was released,
-// em17's 3.9 MB body was allocated over it, and OSLink's walk of the list read
-// the freed header's next pointer as archive bytes (0x58fe02fe) and died. The
-// port therefore never chains through game memory: membership is an
-// address-only scan of this table and the GameCube list stays empty.
-ModuleInfo* sListed[256];
-unsigned sListedCount;
-unsigned sListedNext;
-
 u32 swap32(u32 v)
 {
     return v >> 24 | (v >> 8 & 0xFF00) | (v << 8 & 0xFF0000) | v << 24;
@@ -108,37 +106,35 @@ bool isRelink(ModuleHeader* h, const char* name)
     return handle && h->prolog == (u32) (unsigned long) dlsym(handle, "_prolog");
 }
 
-bool inList(ModuleInfo* info)
+// The linked headers: their address and the module OSLink linked there (its name from re4_module_name: one pointer per
+// module). A header the game freed without OSUnlink stays here until a header at the same address is linked or
+// unlinked; nothing reads its memory.
+struct Linked {
+    ModuleInfo* info;
+    const char* name;
+};
+const int kMaxLinked = 256;
+Linked gLinked[kMaxLinked];
+int gLinkedCount;
+pthread_mutex_t gLinkedLock = PTHREAD_MUTEX_INITIALIZER;
+bool gFullLogged;
+
+int linkedAt(ModuleInfo* info)
 {
-    for (unsigned i = 0; i < sListedCount; i++) {
-        if (sListed[i] == info) {
-            return true;
+    for (int i = 0; i < gLinkedCount; i++) {
+        if (gLinked[i].info == info) {
+            return i;
         }
     }
-    return false;
+    return -1;
 }
 
-void listInsert(ModuleInfo* info)
+// the list's head and tail words in game memory as the table's first and last header (nothing walks them)
+void mirrorList()
 {
-    if (inList(info)) {
-        return;
-    }
-    if (sListedCount < (unsigned) (sizeof(sListed) / sizeof(sListed[0]))) {
-        sListed[sListedCount++] = info;
-        return;
-    }
-    sListed[sListedNext] = info;
-    sListedNext = (sListedNext + 1) % (unsigned) (sizeof(sListed) / sizeof(sListed[0]));
-}
-
-void listRemove(ModuleInfo* info)
-{
-    for (unsigned i = 0; i < sListedCount; i++) {
-        if (sListed[i] == info) {
-            sListed[i] = sListed[--sListedCount];
-            return;
-        }
-    }
+    ModuleQueue* q = moduleList();
+    q->head = gLinkedCount ? gLinked[0].info : 0;
+    q->tail = gLinkedCount ? gLinked[gLinkedCount - 1].info : 0;
 }
 
 }  // namespace
@@ -181,8 +177,15 @@ int OSLink(ModuleInfo* info, void* bss)
     }
     bool fresh = !isRelink(h, name);
     if (fresh) {
-        // (The old "linked twice" diagnostic walk over the module list is gone:
-        // it dereferenced list nodes whose memory the game may have reused.)
+        pthread_mutex_lock(&gLinkedLock);
+        bool twice = false;
+        for (int i = 0; i < gLinkedCount; i++) {
+            twice = twice || (gLinked[i].info != info && gLinked[i].name == name);
+        }
+        pthread_mutex_unlock(&gLinkedLock);
+        if (twice) {
+            re4_log("OSLink: module %s is linked twice; both copies share one library", name);
+        }
         if (re4_module_is_loaded(name)) {
             re4_module_unload(name);  // back to the module's initial data
         }
@@ -197,14 +200,38 @@ int OSLink(ModuleInfo* info, void* bss)
     if (bss && h->bssSize && fresh) {
         memset(bss, 0, h->bssSize);
     }
-    listInsert(info);
+    pthread_mutex_lock(&gLinkedLock);
+    const int at = linkedAt(info);
+    if (at >= 0) {
+        gLinked[at].name = name;  // a header at the address of one the game freed without unlinking it
+    } else if (gLinkedCount < kMaxLinked) {
+        gLinked[gLinkedCount].info = info;
+        gLinked[gLinkedCount].name = name;
+        gLinkedCount++;
+    } else if (!gFullLogged) {
+        gFullLogged = true;
+        re4_log("OSLink: more than %d modules linked at once; %s is not listed (OSUnlink will say it is not linked)",
+                kMaxLinked, name);
+    }
+    info->next = 0;
+    info->prev = 0;
+    mirrorList();
+    pthread_mutex_unlock(&gLinkedLock);
     re4_log("OSLink: module %s (id %u)%s", name, h->info.id, fresh ? "" : ", relinked");
     return 1;
 }
 
 int OSUnlink(ModuleInfo* info)
 {
-    if (!inList(info)) {
+    pthread_mutex_lock(&gLinkedLock);
+    const int at = linkedAt(info);
+    if (at >= 0) {
+        memmove(&gLinked[at], &gLinked[at + 1], (size_t) (gLinkedCount - at - 1) * sizeof(Linked));
+        gLinkedCount--;
+        mirrorList();
+    }
+    pthread_mutex_unlock(&gLinkedLock);
+    if (at < 0) {
         return 0;
     }
     // The epilog already ran (DLL_Unlink); on the GameCube it also ran the
@@ -215,7 +242,7 @@ int OSUnlink(ModuleInfo* info)
             finalize();
         }
     }
-    listRemove(info);
+
     info->next = info->prev = 0;
     return 1;
 }
