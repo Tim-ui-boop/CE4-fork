@@ -1,9 +1,18 @@
 # CE4 True Randomizer — state and next steps
 
 Last verified: 2026-12-10
-Current code commit: `fc51ff61` on `true-randomizer` and `ci/true-randomizer`
-Current green CI: [run 48596411523](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/48596411523)
-Current artifact: `CubeEvil4-core-debug-apk` 16892362123 (26,071,969 bytes)
+Current code commit: `f8e3314b` on `true-randomizer` and `ci/true-randomizer`
+Current green CI: [run 48628714099](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/48628714099)
+Current artifact: `CubeEvil4-core-debug-apk` 16448945578 (26,087,205 bytes)
+
+> **Room Capture (NEW):** patch 0292 adds a default-OFF, read-only recorder
+> (`runtime/room_capture.cpp`, launcher checkbox "Room Capture (test)") that journals
+> per-room enemies, items/keys, doors, and merchant data to
+> `<data>/randomizer-capture.txt` for a deliberate vanilla-baseline playthrough, then a
+> randomized verification run. The user is about to do the vanilla run with this build;
+> the next chat receives the error-report zip (capture file included as
+> `capture/randomizer-capture.txt`) and compiles the room-by-room report. See
+> "Room Capture (patch 0292)" under Critical current findings before changing it.
 
 > **Egg Surprise status at this commit:** the measured-rate 1–2 second dynamite
 > fuse and improved in-front/high spawn in `fc51ff61` are built and CI-green but
@@ -85,6 +94,12 @@ was true when they were written; they are not automatically the current state.
 - **Weapons:** firepower and capacity upgrade randomizers, knife multiplier,
   ammo/grenade stack rules, and starting HP options. The displayed firing
   speed now follows the actual experimental motion rate.
+- **Room Capture (patch 0292, default OFF):** a read-only playthrough journal
+  (launcher checkbox "Room Capture (test): record this playthrough", persisted in prefs
+  and mirrored into `config.txt` as `capture=1`; the journal switch itself lives in
+  `randomizer/capture.txt` so "Turn off" does not lose it). Prepared for one vanilla
+  baseline run, then a randomized verification run, to ground further enemy/item/door/
+  merchant work in observed room behaviour. See the Room Capture section below.
 - **Weapon motion:** **Experimental: animation speed** is default OFF. Fire
   and reload animation randomization requires that master switch, regeneration,
   and a new game. When it is on, each sub-option rolls 75–150% independently.
@@ -258,6 +273,82 @@ the experiment or fire-speed option is off. The seed log also only reports
 fire/reload speed as active when Experimental Motion and the sub-option are
 both enabled.
 
+### 6. Room Capture (patch 0292) — purpose, mechanics, and pending phone run
+
+**Why:** the enemy/item/door/merchant tables in this project were derived from
+offline script reads. The owner-approved plan is to ground the next round of
+work in one observed playthrough: first a completely vanilla run (all
+randomizers OFF) so room scripts, gates, item placements, door arrivals, and
+merchant behaviour are seen as the game itself does them; the capture then
+also serves the later randomized verification run once promotions are built.
+The run the user is about to do uses **cheats only** (Infinite Health,
+Infinite Ammo, Leon speed 2x) and normal play — no skipping scripted fights.
+
+**Mechanics:** `port/whole/runtime/room_capture.cpp` (registered in
+`re4_gamehooks_obj`, declarations in `runtime/re4_runtime.h`, public header
+`port/whole/include/re4_room_capture.h`). Patch 0292 hooks only existing
+randomizer touch points and only reads: `EmSetFromList2`/`EmListSetAlive`/
+`EmSetDie` (em_set.cpp), `readEmList` (stage.cpp), `SceCountEmAlive`/
+`SceDestroyEm` matched-vs-counted (sce_com.cpp), item setup before the item
+override (sce_at.cpp), door destinations after the door override with
+Ashley-blocked handling (sce_at.cpp), enemy drops in all three paths
+(em_sub.cpp), merchant stock/level snapshots on every `MerchantRoomInit`
+return path and sell prices in `Merchant::buyup` (merchant.cpp), and
+buy/tune transactions in `ss_shop.cpp` (buyItem, LvUpConfirm at the existing
+tune-up log site). A per-frame poll (`re4_capture_frame`, via
+`re4_add_frame_hook`) adds room enter/exit, the room's loaded ESL rows, room
+save-flag words, item areas at room start, enemy module slots, enemy
+alive/dead transitions, and peseta changes. Everything writes one journal,
+`<data>/randomizer-capture.txt`, appended with a per-line sequence number,
+rotating at 64 MB (`.1`, `.2`) like `runtime/log.cpp`; `CoreLog.writeReport`
+packs it into the error report as `capture/randomizer-capture.txt` whenever
+present. With `capture=0` (default) every hook returns immediately; the
+recorder never writes game memory, never calls game functions, and never
+rolls RNG, so it cannot change gameplay. If the journal file cannot be
+opened, capture disables itself silently.
+
+**Launcher:** checkbox in the True Randomizer section
+(`RandomizerUi.java`), preference `capture` (default false), plus
+`EnemyShuffle.captureEnabled/setCapture`: the switch persists in
+`randomizer/capture.txt` and is mirrored into `config.txt` as `capture=1`
+immediately, so a vanilla (no-deal) run started right after flipping it
+already records. Dealt runs also snapshot `capture=` in the header written by
+`writeConfigAndSeedLog`.
+
+**Build/verification:** commits `d0fb8a33` (feature), `1ca6fa14` (compile
+fixes from CI run 48624447856), `f8e3314b` (expect the journal's `__open_real`
+stub in `port/whole/stubs-expected.txt`). Verified locally: full
+`whole_prepare.py` chain, `port/tests/test_room_capture_sources.py` (6 tests:
+observe-only hooks, count matched/counted, door destination recorded after
+override, item setup before override, merchant snapshots/txs,
+registration/default-off), `test_weapon_motion_sources.py`,
+`check_path_case.py`, and `.harness/analysis/check_ui_java.py`. CI run
+48628714099 is green (path cases, ARM32, ARM64, APK, artifact
+16448945578, 26,087,205 bytes); no APK was installed by the agent. Two
+pre-existing `eggSurprise` failures in `check_reliability_ui.py` reproduce on
+the clean tree and are unrelated. **Not yet phone-tested:** the vanilla
+capture run itself is the pending test.
+
+**Exact run the user will do (give these settings; do not improvise):**
+install the `f8e3314b` artifact; launcher: **Room Capture ON**, tap **Turn
+Off** if a deal is active so all randomizers are OFF (vanilla); in-game
+cheats Infinite Health + Infinite Ammo ON, Leon speed 2x; New Game, Leon
+main story; play normally to the end (do not rocket through scripted waves —
+let fights trigger); afterwards send the app's **error report** zip, which
+contains `capture/randomizer-capture.txt` (plus `config.txt`/`seedlog.txt`
+context under the data folder if asked).
+
+**When the results arrive (next chat):** compile a room-by-room report for
+enemies, items/keys, doors, and merchant from the journal plus the room
+scripts (`port/tools/enemy_random_table.py` conventions): current
+classification, rows dealt/protected, count gates observed, door
+departure→arrival pairs incl. any entrance mismatch, item/key placements and
+enemy drops, merchant stock/price/tune observations. Show proposed safe
+promotions and get the owner's approval **before** changing any table/dealer;
+then regenerate, retest focused rooms, and only then do the randomized
+verification capture run. Door evidence here is still not a solvability
+proof (see limitations below).
+
 ## Verification status
 
 At commit `ea4b3350`, these actually passed:
@@ -282,6 +373,21 @@ For Egg Surprise at `fc51ff61` (2026-12-10), these actually passed:
   APK assembly, and artifact upload (`CubeEvil4-core-debug-apk`, 26,071,969
   bytes). No APK was installed by the agent.
 
+For Room Capture at `f8e3314b` (2026-12-10), these actually passed:
+
+- Full `port/tools/whole_prepare.py` patch chain (patch 0292 applies cleanly)
+- `port/tests/test_room_capture_sources.py` — 6 tests OK
+  (`RE4_WHOLE_TREE` pointed at the freshly prepared tree)
+- `port/tests/test_weapon_motion_sources.py` — OK
+- `python3 port/tools/check_path_case.py`
+- `.harness/analysis/check_ui_java.py` — compiles cleanly
+- GitHub Actions run `48628714099`: path cases, ARM32 and ARM64 native builds,
+  APK assembly, and artifact upload (`CubeEvil4-core-debug-apk` 16448945578,
+  26,087,205 bytes). The two earlier runs for this feature failed first on
+  compile errors (`48624447856`) and then on the unexpected `__open_real`
+  stub (`48626814731`); both causes were fixed in `1ca6fa14`/`f8e3314b`.
+  No APK was installed by the agent; the capture run is not yet phone-tested.
+
 Earlier merchant-save failures in the local audit were caused by a stale or
 incorrect prepared fixture. The same audit passed when supplied with the fresh
 `whole_prepare` tree. Do not patch fixtures to make them agree; regenerate
@@ -295,6 +401,16 @@ above for what earlier builds proved and disproved).
 
 ## Immediate next steps
 
+0. **Room Capture run (owner, pending):** install the `f8e3314b` artifact
+   (run 48628714099). Launcher: tick **Room Capture**, tap **Turn Off** so all
+   randomizers are OFF (pure vanilla). Cheats: Infinite Health + Infinite
+   Ammo ON, Leon speed 2x. New Game, Leon main story, play normally to the
+   end (let scripted fights happen). Then send the app's error-report zip —
+   it must contain `capture/randomizer-capture.txt`. **Next chat:** compile
+   the room-by-room enemies/items/doors/merchant report from that journal
+   plus the room scripts, and propose safe promotions for owner approval
+   before changing any table. See "Room Capture (patch 0292)" above for the
+   full mechanics and the exact settings.
 1. Test the current artifact on the phone with a **New Game**:
    - the merchant retail shelf replacement and revisit/save behaviour;
    - weapon firing/reload display and actual animation with Experimental
