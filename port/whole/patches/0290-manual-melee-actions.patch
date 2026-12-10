@@ -533,10 +533,19 @@
      FREE_EM10* w = EM10_WK(this);
      f32 dist;
      Mtx m;
-@@ -24153,13 +24157,13 @@
+@@ -24245,23 +24249,23 @@ static void em10KickAction(cEm10* em)
  {
+     FREE_EM10* w = EM10_WK(em); /* port (patch 0271) */
      switch (pG->pl_type) {
      default:
+         /* port (patch 0271): Leon with the cheat "HUNK's neck break" finishes a Ganado without a parasite as HUNK
+            does (case 3): its Dm_NeckBreak catches him into plem10NeckBreak; with a parasite out his kick */
+         if (re4_neck_break_leon() && w->pCore == 0 && w->pParasite == 0 && !(w->Be_flg & 0x80)) {
+             em->setRno(2, 0x15, 0, 0);
+             em->dmg.set(0, 0x1E);
+             pPL->dmg.set(0, 0x1E);
+             break;
+         }
 -        SetPlDamage(em, plem10Kick);
 +        SetPlDamage(em, plMeleeKick);
          break;
@@ -550,6 +559,7 @@
          break;
      case 3:
          em->setRno(2, 0x15, 0, 0);
+         em->dmg.set(0, 0x1E);
 @@ -24179,15 +24183,15 @@
  {
      switch (pG->pl_type) {

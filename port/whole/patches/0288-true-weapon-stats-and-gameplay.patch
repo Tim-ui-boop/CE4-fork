@@ -227,17 +227,17 @@
      static void (*func_tbl[])(cPlayer*) = {
          wep09_r2_ready,
          wep09_r2_set,
-@@ -283,18 +296,24 @@
+@@ -302,19 +315,25 @@ static void wep09_r3_fire10(cPlayer* pl)
  static void wep09_r3_fire10(cPlayer* pl)
  {
      cPlWep* w;
 +    f32 motionRate;
 +    f32 shotFrame;
 +    f32 releaseFrame;
--
-+
+ 
      pl->motionMove();
-     pl->m_Work4 = pl->m_Work4 + 1;   // reference store: the pG load stays below it
+-    pl->m_Work4 = pl->m_Work4 + re4_rapid_fire_step();   // reference store: the pG load stays below it (port, patch 0263: 2 with "Rapid fire")
++    pl->m_Work4 = pl->m_Work4 + motionRate;   // reference store: the pG load stays below it (upstream rapid-fire adds the same steps)
      w = pl->Wep;
 -    if (pl->m_Work4 > (u8) PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed]) {
 +    motionRate = re4_randomizer_weapon_motion_rate(pG->weapon_no, pG->weapon_lv_speed, 0);
@@ -256,6 +256,7 @@
          pl->setRno(0, 6, 3, 0);
          pl->m_Work0 = 0;
      }
+ }
 --- a/src/wep/pl_shotgun.cpp
 +++ b/src/wep/pl_shotgun.cpp
 @@ -18,6 +18,18 @@
