@@ -172,6 +172,15 @@ void emit(const char* fmt, va_list ap)
     writeText(line, m);
 }
 
+void emitf(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void emitf(const char* fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    emit(fmt, ap);
+    va_end(ap);
+}
+
 // The header: written once per process (in practice once per app run) so a later reader
 // can tell a vanilla baseline from a randomized verification run and which seed/settings
 // produced it. The launcher's seedlog.txt/config.txt beside the journal carries the rest.
@@ -183,7 +192,7 @@ void writeHeaderOnce()
         return;
     }
     g_headerDone = true;
-    emit("CAPTURE begin seed=%llu enemies=%d items=%d doors=%d merchant=%d briefcase=%d "
+    emitf("CAPTURE begin seed=%llu enemies=%d items=%d doors=%d merchant=%d briefcase=%d "
          "weapons=%d egg=%d enemies_active=%d",
          re4_randomizer_config_seed(), re4_randomizer_config_int("enemies", 0),
          re4_randomizer_config_int("items", 0), re4_randomizer_config_int("doors", 0),
@@ -247,7 +256,7 @@ unsigned g_lastFrame;
 void roomEnter(GLOBAL_WK* g)
 {
     const u16 room = g->room_id;
-    emit("ROOM enter r%03x prev r%03x stage %u room_no %u part %u jumppoint %u emlist %d %s "
+    emitf("ROOM enter r%03x prev r%03x stage %u room_no %u part %u jumppoint %u emlist %d %s "
          "pl_type %u game_cnt %u game_mode %u peseta %d frame %u",
          (unsigned) room, (unsigned) g->room_id_prev, (unsigned) (room >> 8),
          (unsigned) (room & 0xFF), (unsigned) g->Part, (unsigned) g->JumpPoint,
@@ -259,7 +268,7 @@ void roomEnter(GLOBAL_WK* g)
         if (e.room != room || e.id == 0) {
             continue;
         }
-        emit("ESL r%03x no %u be 0x%02x id 0x%02x type %u set 0x%02x flag 0x%08x hp %u "
+        emitf("ESL r%03x no %u be 0x%02x id 0x%02x type %u set 0x%02x flag 0x%08x hp %u "
              "char 0x%02x pos (%d %d %d) rot (%d %d %d) guard %d",
              (unsigned) room, (unsigned) no, (unsigned) e.be_flag, (unsigned) e.id,
              (unsigned) e.type, (unsigned) e.set, (unsigned) e.flag, (unsigned) e.hp,
@@ -269,7 +278,7 @@ void roomEnter(GLOBAL_WK* g)
     // Room save flags (first words), the snapshot the scripts branch on.
     if (livePtr(RoomData.getRoomSavePtr(room))) {
         const u32* flg = (const u32*) (RoomData.getRoomSavePtr(room) + 4);
-        emit("RSF r%03x [0]=0x%08x [1]=0x%08x [2]=0x%08x [3]=0x%08x", (unsigned) room,
+        emitf("RSF r%03x [0]=0x%08x [1]=0x%08x [2]=0x%08x [3]=0x%08x", (unsigned) room,
              (unsigned) flg[0], (unsigned) flg[1], (unsigned) flg[2], (unsigned) flg[3]);
     }
     // Item areas present at room start (the ones the player can take).
@@ -280,7 +289,7 @@ void roomEnter(GLOBAL_WK* g)
             if (w->id == SCEAT_ID_ITEM) {
                 const SCE_AT_DATA_ITEM& it = ((SCE_AT_ITEM*) w)->item;
                 if (it.item_id != 0xFFFF && it.item_id != 0x1000) {
-                    emit("ITA r%03x area 0x%02x on %u item 0x%04x num %u ctrl 0x%02x flg %u/%u "
+                    emitf("ITA r%03x area 0x%02x on %u item 0x%04x num %u ctrl 0x%02x flg %u/%u "
                          "waiting %u/%u player_type %u at (%.0f %.0f %.0f)", (unsigned) room,
                          (unsigned) w->no, (unsigned) (w->be_flg & 1), (unsigned) it.item_id,
                          (unsigned) it.item_num, (unsigned) it.ctrl_flag,
@@ -296,12 +305,12 @@ void roomEnter(GLOBAL_WK* g)
     // What is loaded in the four enemy module slots at entry.
     for (int i = 0; i < 4; i++) {
         if (EmReadModule[i].pData != 0) {
-            emit("MODULE r%03x slot %d id 0x%02x size %u", (unsigned) room, i,
+            emitf("MODULE r%03x slot %d id 0x%02x size %u", (unsigned) room, i,
                  (unsigned) EmReadModule[i].id, (unsigned) EmReadModule[i].DataSize);
         }
     }
     if (AshleyReadModule.pData != 0) {
-        emit("MODULE r%03x ashley id 0x%02x size %u", (unsigned) room,
+        emitf("MODULE r%03x ashley id 0x%02x size %u", (unsigned) room,
              (unsigned) AshleyReadModule.id, (unsigned) AshleyReadModule.DataSize);
     }
     memset(g_enemies, 0, sizeof(g_enemies));
@@ -311,7 +320,7 @@ void roomEnter(GLOBAL_WK* g)
 
 void roomExit(GLOBAL_WK* g)
 {
-    emit("ROOM exit r%03x next r%02x%02x part %u jumppoint %u frame %u",
+    emitf("ROOM exit r%03x next r%02x%02x part %u jumppoint %u frame %u",
          (unsigned) g->room_id, (unsigned) g->Stage_next, (unsigned) g->Room_next,
          (unsigned) g->Part_next, (unsigned) g->JumpPoint, g_roomFrame);
 }
@@ -335,7 +344,7 @@ void enemiesPoll(unsigned n, GLOBAL_WK* g)
         SeenEnemy& s = g_enemies[i];
         bool alive = (e->be_flag & 1) && e->id != 0;
         if (s.alive && (!alive || e->id != s.id || e->type != s.type)) {
-            emit("EM-DEAD r%03x slot %u id 0x%02x type %u list %u set 0x%02x hp %d "
+            emitf("EM-DEAD r%03x slot %u id 0x%02x type %u list %u set 0x%02x hp %d "
                  "at (%.0f %.0f %.0f) lived %u frames",
                  (unsigned) g->room_id, (unsigned) i, (unsigned) s.id, (unsigned) s.type,
                  s.emset_no, (unsigned) s.set, s.hp, (double) s.x, (double) s.y, (double) s.z,
@@ -346,7 +355,7 @@ void enemiesPoll(unsigned n, GLOBAL_WK* g)
             continue;
         }
         if (!s.alive) {
-            emit("EM-ALIVE r%03x slot %u id 0x%02x type %u list %u set 0x%02x flag 0x%08x "
+            emitf("EM-ALIVE r%03x slot %u id 0x%02x type %u list %u set 0x%02x flag 0x%08x "
                  "hp %d shown %u at (%.0f %.0f %.0f)",
                  (unsigned) g->room_id, (unsigned) i, (unsigned) e->id, (unsigned) e->type,
                  (unsigned) e->emset_no, (unsigned) e->set, (unsigned) e->flag, (int) e->hp,
@@ -371,7 +380,7 @@ void pesetaPoll(GLOBAL_WK* g)
 {
     int now = (int) g->peseta;
     if (g_peseta >= 0 && now != g_peseta) {
-        emit("PESETA r%03x %d -> %d", (unsigned) g->room_id, g_peseta, now);
+        emitf("PESETA r%03x %d -> %d", (unsigned) g->room_id, g_peseta, now);
     }
     g_peseta = now;
 }
@@ -447,7 +456,7 @@ extern "C" void re4_capture_spawn_list2(int no, int flag, int ok)
     if (!enabled()) {
         return;
     }
-    emit("EM-SPAWN2 list %d flag %d %s", no, flag, ok ? "ok" : "FAILED");
+    emitf("EM-SPAWN2 list %d flag %d %s", no, flag, ok ? "ok" : "FAILED");
 }
 
 extern "C" void re4_capture_list_read(int list_no, const char* name)
@@ -455,7 +464,7 @@ extern "C" void re4_capture_list_read(int list_no, const char* name)
     if (!enabled()) {
         return;
     }
-    emit("ESL-LOAD list %d %s", list_no, name ? name : "?");
+    emitf("ESL-LOAD list %d %s", list_no, name ? name : "?");
 }
 
 extern "C" void re4_capture_list_alive(int no, int on_off)
@@ -463,7 +472,7 @@ extern "C" void re4_capture_list_alive(int no, int on_off)
     if (!enabled()) {
         return;
     }
-    emit("EM-LISTALIVE list %d %s", no, on_off ? "on" : "off");
+    emitf("EM-LISTALIVE list %d %s", no, on_off ? "on" : "off");
 }
 
 extern "C" void re4_capture_die(int emset_no, int em_id)
@@ -471,7 +480,7 @@ extern "C" void re4_capture_die(int emset_no, int em_id)
     if (!enabled()) {
         return;
     }
-    emit("EM-DIE list %d id 0x%02x", emset_no, em_id);
+    emitf("EM-DIE list %d id 0x%02x", emset_no, em_id);
 }
 
 extern "C" void re4_capture_count_alive(int lo, int hi, int matched, int counted)
@@ -479,7 +488,7 @@ extern "C" void re4_capture_count_alive(int lo, int hi, int matched, int counted
     if (!enabled()) {
         return;
     }
-    emit("COUNT r%03x lo 0x%02x hi %d matched %d counted %d", (unsigned) (livePtr(pG) ? pG->room_id : 0),
+    emitf("COUNT r%03x lo 0x%02x hi %d matched %d counted %d", (unsigned) (livePtr(pG) ? pG->room_id : 0),
          lo, hi, matched, counted);
 }
 
@@ -488,7 +497,7 @@ extern "C" void re4_capture_destroy(int lo, int hi, int matched_count)
     if (!enabled()) {
         return;
     }
-    emit("DESTROY r%03x lo 0x%02x hi %d matched %d", (unsigned) (livePtr(pG) ? pG->room_id : 0), lo,
+    emitf("DESTROY r%03x lo 0x%02x hi %d matched %d", (unsigned) (livePtr(pG) ? pG->room_id : 0), lo,
          hi, matched_count);
 }
 
@@ -499,7 +508,7 @@ extern "C" void re4_capture_item_setup(int room, int area_no, int item_id, int i
     if (!enabled()) {
         return;
     }
-    emit("ITEM-SET r%03x area 0x%02x item 0x%04x num %d waiting %d/%d ctrl 0x%02x on %d "
+    emitf("ITEM-SET r%03x area 0x%02x item 0x%04x num %d waiting %d/%d ctrl 0x%02x on %d "
          "at (%.0f %.0f %.0f) taken %d found %d",
          (unsigned) room, (unsigned) area_no, (unsigned) item_id, item_num, waiting_type,
          waiting_no, (unsigned) ctrl_flag, be_flg, (double) x, (double) y, (double) z, taken, found);
@@ -511,7 +520,7 @@ extern "C" void re4_capture_drop(int room, int em_id, int em_type, int emset_no,
     if (!enabled()) {
         return;
     }
-    emit("DROP r%03x em 0x%02x/%u list %d item 0x%04x num %d at (%.0f %.0f %.0f) source %d",
+    emitf("DROP r%03x em 0x%02x/%u list %d item 0x%04x num %d at (%.0f %.0f %.0f) source %d",
          (unsigned) room, (unsigned) em_id, (unsigned) em_type, emset_no, (unsigned) item_id,
          item_num, (double) x, (double) y, (double) z, source);
 }
@@ -523,7 +532,7 @@ extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_lock
     if (!enabled()) {
         return;
     }
-    emit("DOOR r%03x area 0x%02x key %d locked %d ashley_blocked %d -> stage %d room %02x part %d "
+    emitf("DOOR r%03x area 0x%02x key %d locked %d ashley_blocked %d -> stage %d room %02x part %d "
          "at (%.1f %.1f %.1f) ang %.5f",
          (unsigned) room, (unsigned) area_no, key_id, key_locked, ashley_blocked, to_stage,
          (unsigned) to_room, to_part, (double) x, (double) y, (double) z, (double) ang);
@@ -534,7 +543,7 @@ extern "C" void re4_capture_merchant_init(int room, int stage)
     if (!enabled()) {
         return;
     }
-    emit("MERCHANT-INIT r%03x stage %d peseta %d", (unsigned) room, stage,
+    emitf("MERCHANT-INIT r%03x stage %d peseta %d", (unsigned) room, stage,
          livePtr(pG) ? (int) pG->peseta : -1);
 }
 
@@ -543,7 +552,7 @@ extern "C" void re4_capture_merchant_stock(int id, int num, int is_new)
     if (!enabled()) {
         return;
     }
-    emit("STOCK id 0x%04x num %d new %d", (unsigned) id, num, is_new);
+    emitf("STOCK id 0x%04x num %d new %d", (unsigned) id, num, is_new);
 }
 
 extern "C" void re4_capture_merchant_level(int id, int lv0, int lv1, int lv2, int lv3)
@@ -551,7 +560,7 @@ extern "C" void re4_capture_merchant_level(int id, int lv0, int lv1, int lv2, in
     if (!enabled()) {
         return;
     }
-    emit("TUNE-OFFER id 0x%04x lv %d/%d/%d/%d", (unsigned) id, lv0, lv1, lv2, lv3);
+    emitf("TUNE-OFFER id 0x%04x lv %d/%d/%d/%d", (unsigned) id, lv0, lv1, lv2, lv3);
 }
 
 extern "C" void re4_capture_buy(int item_id, int num, int price, int peseta_before,
@@ -560,7 +569,7 @@ extern "C" void re4_capture_buy(int item_id, int num, int price, int peseta_befo
     if (!enabled()) {
         return;
     }
-    emit("BUY item 0x%04x num %d price %d peseta %d -> %d", (unsigned) item_id, num, price,
+    emitf("BUY item 0x%04x num %d price %d peseta %d -> %d", (unsigned) item_id, num, price,
          peseta_before, peseta_after);
 }
 
@@ -570,7 +579,7 @@ extern "C" void re4_capture_sell(int item_id, int num, int price, int peseta_bef
     if (!enabled()) {
         return;
     }
-    emit("SELL item 0x%04x num %d price %d peseta %d -> %d", (unsigned) item_id, num, price,
+    emitf("SELL item 0x%04x num %d price %d peseta %d -> %d", (unsigned) item_id, num, price,
          peseta_before, peseta_after);
 }
 
@@ -580,6 +589,6 @@ extern "C" void re4_capture_tune(int item_id, int fire, int mag, int speed, int 
     if (!enabled()) {
         return;
     }
-    emit("TUNE item 0x%04x lv %d/%d/%d/%d cost %d peseta %d -> %d", (unsigned) item_id, fire, mag,
+    emitf("TUNE item 0x%04x lv %d/%d/%d/%d cost %d peseta %d -> %d", (unsigned) item_id, fire, mag,
          speed, ex, cost, peseta_before, peseta_after);
 }

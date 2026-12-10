@@ -42,15 +42,19 @@ class RoomCaptureSources(unittest.TestCase):
 
     def test_patch_hooks_are_observe_only(self):
         # Every hook site must only call a re4_capture_* function and never write
-        # game state. The one allowed assignment in the patch is the new local
-        # `cap_before`/`cap_price` pair in Merchant::buyup, which reads the pocket
-        # to report the price; no game field may be assigned on a capture line.
+        # game state. The patch's only assignments are the new locals it introduces
+        # to report prices (`cap_before`/`cap_price`, also in Merchant::buyup);
+        # no game field may be assigned on a capture line.
         for relative in ("src/game/sce_com.cpp", "src/game/em_set.cpp",
                          "src/game/stage.cpp", "src/game/em_sub.cpp",
                          "src/game/sce_at.cpp", "src/game/merchant.cpp",
                          "src/Sscrn/ss_shop.cpp"):
             text = (self.tree / relative).read_text()
             for lineno, line in enumerate(text.splitlines(), 1):
+                if "re4_capture_buy(" in line and "extern" not in line:
+                    # The buy hook: the only legal write is the new local above.
+                    self.assertIn("cap_before = (int) pG->peseta", line)
+                    continue
                 if "re4_capture_sell(" in line and "extern" not in line:
                     # The buyup hook: the only legal writes are the new locals above.
                     self.assertIn("*pocket += cap_price", line)

@@ -73,14 +73,14 @@
  #include "global.h"
  #include "db_log.h"
  #include "em.h"
-@@ -168,6 +172,7 @@
-         if (EM_SET_ID_NG(d->id)) {
-             continue;
-         }
+@@ -217,6 +221,7 @@
+     if (checkListId(no) == 0) {
+         return errEm;
+     }
 +    if (re4_capture_on()) re4_capture_spawn_list2(no, flag, 1);
-         em = EmCreate(d->id);
-         if (em == 0) {
-             pLog->err(0, 0, "EmSetFromList() Em set failed, Id = %x", d->id);
+     em = EmCreate(d->id);
+     if (em == 0) {
+         pLog->err(0, 0, "EmSetFromList2() Em set failed, Id = %x", d->id);
 @@ -301,6 +306,7 @@
  void EmListSetAlive(int no, int on_off)
  {
@@ -205,15 +205,11 @@
  extern "C" void re4_log(const char* fmt, ...);
  extern "C" int re4_randomizer_config_int(const char* key, int fallback);
  extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
-@@ -703,6 +708,7 @@
- }
- 
- static void merchantReleaseData(); /* PORT (patch 0187) */
+@@ -1409,9 +1414,11 @@
+ {
+     /* PORT (patch 0187): the retail discs' merchant (prices, tune prices, stock rules) */
+     merchantReleaseData();
 +    if (re4_capture_on()) re4_capture_merchant_init((int) pG->room_id, (int) pG->stage_no);
- static void merchantRoomInitRetail();
- 
- // New game: favor 50, no discount, empty stock and tune tables.
-@@ -1412,6 +1418,7 @@
      if (re4_disc_retail()) {
          merchantRoomInitRetail();
          merchantApplyRandomizerConfig();
@@ -249,22 +245,30 @@
 
 --- a/src/Sscrn/ss_shop.cpp
 +++ b/src/Sscrn/ss_shop.cpp
-@@ -1729,7 +1729,7 @@
+@@ -17,6 +17,9 @@
+ #include "joy.h"
+ #include "snd.h"
+ #include "db_log.h"
++extern "C" int re4_capture_on(void);
++extern "C" void re4_capture_buy(int item_id, int num, int price, int peseta_before, int peseta_after);
++extern "C" void re4_capture_tune(int item_id, int fire, int mag, int speed, int ex, int cost, int peseta_before, int peseta_after);
+ #include "camera.h"
+ #include "trans_ot.h"
+ #include "math_sub.h"
+@@ -1729,7 +1732,7 @@
      SSCRN_SHOP* sw = wk->shop;
      int ret = 0;
  
 -    wk->merchant->sell(sw->_item_id, sw->_item_num, (int*) &pG->peseta);
-+    { extern "C" int re4_capture_on(void); extern "C" void re4_capture_buy(int item_id, int num, int price, int peseta_before, int peseta_after); int cap_before = (int) pG->peseta; wk->merchant->sell(sw->_item_id, sw->_item_num, (int*) &pG->peseta); if (re4_capture_on()) re4_capture_buy((int) sw->_item_id, (int) sw->_item_num, cap_before - (int) pG->peseta, cap_before, (int) pG->peseta); }
++    { int cap_before = (int) pG->peseta; wk->merchant->sell(sw->_item_id, sw->_item_num, (int*) &pG->peseta); if (re4_capture_on()) re4_capture_buy((int) sw->_item_id, (int) sw->_item_num, cap_before - (int) pG->peseta, cap_before, (int) pG->peseta); }
      ItemMgr.get(sw->_item_id, (u16) sw->_item_num);
      if (sw->_puzzle) {
          cItem* p = ItemMgr.newbie();
---- a/src/Sscrn/ss_shop.cpp
-+++ b/src/Sscrn/ss_shop.cpp
-@@ -2561,6 +2561,7 @@
+@@ -2561,6 +2564,7 @@
                  it->lv = (u16) ((f & 0xF) << 12 | (g & 0xF) << 8 | (s & 0xF) << 4 | (e & 0xF));
                  re4_log("shop: tune-up of item 0x%02x: levels %d/%d/%d/%d (firepower, firing speed, reload, "
                          "capacity), %d pesetas", (unsigned) it->id, f + 1, g + 1, s + 1, e + 1, (int) sw->m_lv_cost);
-+                { extern "C" int re4_capture_on(void); extern "C" void re4_capture_tune(int item_id, int fire, int mag, int speed, int ex, int cost, int peseta_before, int peseta_after); if (re4_capture_on()) re4_capture_tune((int) it->id, f + 1, g + 1, s + 1, e + 1, (int) sw->m_lv_cost, (int) pG->peseta + (int) sw->m_lv_cost, (int) pG->peseta); }
++                { if (re4_capture_on()) re4_capture_tune((int) it->id, f + 1, g + 1, s + 1, e + 1, (int) sw->m_lv_cost, (int) pG->peseta + (int) sw->m_lv_cost, (int) pG->peseta); }
              }
              if (sw->m_level_type == 3 || sw->m_level_type == 4) {
                  cItem* item = sw->m_p_item;
