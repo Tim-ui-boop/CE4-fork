@@ -1,0 +1,29 @@
+# Egg Surprise (patch 0291): a thrown brown egg that breaks on the ground rolls
+# 50/50 (runtime/egg_hatch.cpp): 1-3 enemies hatch at the splat spot using the
+# game's own event spawner (EmSetEvent), or one standard loot drop appears there
+# (SceAtCreateItemAt, the enemy death-drop routine). Loaded room enemies first;
+# a fresh module is pulled only when the room has none, and at most one fresh
+# kind per egg (only four enemy modules load at once). The fresh pool includes
+# Krauser human (0x39 types 0/1), Krauser mutated (0x39 type 2) and Verdugo
+# (0x2C). A hatch that places nothing falls back to loot. Gold/white eggs and
+# eaten eggs never reach here; with egg_surprise=0 (default) the hook returns
+# before any game state is touched and the egg behaves exactly as released.
+--- a/src/game/objSubWep.cpp
++++ b/src/game/objSubWep.cpp
+@@ -13,5 +13,6 @@
+ #include "pl_wep.h"
+ #include "player.h"
++extern "C" void re4_egg_hatch(Vec* pos, int eggType); /* port (patch 0291): runtime/egg_hatch.cpp */
+ 
+ void setThrowSpeed(Vec* spd, f32 power);
+ 
+@@ -725,8 +726,9 @@
+     StaFlagOn(pG, STA_PL_FIRE);
+     PlWepHitCheck2(0, &pos, &pos, 0x19, 0, 2000.0f);
+     StaFlagOn(pG, STA_SE_BURST);
+     pG->SeInfo.pos = pos;
+     pG->SeInfo.type = 1;
++    re4_egg_hatch(&pos, type); /* port (patch 0291): brown eggs (type 3) hatch enemies or loot */
+ }
+ 
+ // Nothing: an egg just sinks.

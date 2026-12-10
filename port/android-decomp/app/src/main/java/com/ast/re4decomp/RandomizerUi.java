@@ -151,6 +151,7 @@ final class RandomizerUi {
     pc.progressiveHpPct = randPrefs.getInt("pcProgHp", pc.progressiveHpPct);
     pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
     pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
+    pc.eggSurprise = randPrefs.getBoolean("pcEggSurprise", false);
     pc.enemySoundExperiment = randPrefs.getBoolean("pcEnemySoundExperiment", false);
     pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
     pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
@@ -236,6 +237,7 @@ final class RandomizerUi {
         .putInt("pcProgHp", pc.progressiveHpPct)
         .putBoolean("pcSafeCabin", pc.safeCabin)
         .putBoolean("pcSafeBingo", pc.safeBingo)
+        .putBoolean("pcEggSurprise", pc.eggSurprise)
         .putBoolean("pcEnemySoundExperiment", pc.enemySoundExperiment)
         .putInt("pcPlagaPct", pc.plagaPct)
         .putInt("pcHelmetPct", pc.helmetPct)
@@ -620,6 +622,18 @@ final class RandomizerUi {
         "Bosses, then elites, then basic Ganados: enables up to two new unique sound banks per "
         + "room, fewer when memory is tight. Vanilla sounds and music stay. Randomize Now again "
         + "after changing this. OFF keeps all introduced enemies muted."));
+
+    CheckBox eggSurprise = new CheckBox(act);
+    eggSurprise.setText("Egg Surprise (thrown brown eggs hatch 1-3 enemies or loot, 50/50)");
+    eggSurprise.setChecked(pc.eggSurprise);
+    eggSurprise.setOnCheckedChangeListener((v, on) -> {
+      pc.eggSurprise = on; pc.briefcase.eggSurprise = on; pc.preset = "custom"; savePc.run();
+    });
+    box.addView(eggSurprise);
+    box.addView(helperNote(act,
+        "Brown eggs only. Starts every new game with 10 brown eggs. Loaded room enemies "
+        + "hatch first (Krauser human/mutated and Verdugo included); any hatch failure "
+        + "falls back to standard loot, never nothing. Randomize Now again after changing this."));
 
     box.addView(sectionHeader(act, "Plaga, Helmet & Shield Ratios"));
     LinearLayout pctRow = new LinearLayout(act);

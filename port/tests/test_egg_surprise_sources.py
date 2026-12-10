@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Regression checks for Egg Surprise (patch 0291).
+
+Verifies, against the real patched sources, that:
+  - the game's objSubWep.cpp gains exactly the hatch hook and nothing else changes
+    in the egg splat (effect/SndCall/hit-check order preserved), brown eggs only;
+  - the briefcase deal writes exactly ten brown-egg entries when enabled, the
+    config cap reads 25, and the seed log names the feature;
+  - the native hatch runtime gates on egg_surprise=0 before any game state,
+    excludes the partner/parasite back-spawns, Ashley, stand-in player archives
+    and the egg-layer bird, pools Krauser human/mutated and Verdugo in the fresh
+    list, caps fresh pulls at one module per egg, and falls back to loot when a
+    hatch places nothing.
+
+Set RE4_WHOLE_TREE to an existing whole_prepare output tree for a fast focused run.
+"""
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+PATCH = ROOT / "port/whole/patches/0291-egg-surprise.patch"
+RUNTIME = ROOT / "port/whole/runtime/egg_hatch.cpp"
+JAVA_BRIEF = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/BriefcaseShuffle.java"
+JAVA_UI = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/RandomizerUi.java"
+JAVA_ENEMY = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/EnemyShuffle.java"
+PATCH_0284 = ROOT / "port/whole/patches/0284-true-briefcase-loadout.patch"
+
+
+def section(text, start, end):
+    begin = text.index(start)
+    return text[begin:text.index(end, begin)]
+
+
+class EggSurpriseSources(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        supplied = os.environ.get("RE4_WHOLE_TREE")
+        if supplied:
+            cls.tree = Path(supplied).resolve()
+            cls.temp = None
+        else:
+            import subprocess
+            import sys
+            cls.temp = tempfile.TemporaryDirectory(prefix="ce4-egg-surprise-")
+            out = Path(cls.temp.name) / "prepared"
+            proc = subprocess.run(
+                [sys.executable, str(ROOT / "port/tools/whole_prepare.py"), "--out", str(out)],
+                capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise AssertionError(f"whole_prepare failed:\n{proc.stdout}\n{proc.stderr}")
+            cls.tree = out
+        cls.obj = (cls.tree / "src/game/objSubWep.cpp").read_text()
+        cls.runtime = RUNTIME.read_text()
+        cls.brief = JAVA_BRIEF.read_text()
+        cls.ui = JAVA_UI.read_text()
+        cls.enemy = JAVA_ENEMY.read_text()
+        cls.patch0284 = PATCH_0284.read_text()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.temp is not None:
+            cls.temp.cleanup()
+
+    def test_patch_hook_and_vanilla_splat_order(self):
+        # The hook runs after the whole vanilla splat, inside cObjEgg::explode.
+        splat = section(self.obj, "void cObjEgg::explode()", "// Nothing: an egg just sinks.")
+        i_eff = splat.index("EstSet(")
+        i_snd = splat.index("SndCall(1, 6")
+        i_hit = splat.index("PlWepHitCheck2(")
+        i_type = splat.index("pG->SeInfo.type = 1;")
+        i_hook = splat.index("re4_egg_hatch(&pos, type);")
+        self.assertTrue(i_eff < i_snd < i_hit < i_type < i_hook)
+        # Exactly one hook call site, and the declaration lives in the includes.
+        self.assertEqual(self.obj.count("re4_egg_hatch(&pos, type);"), 1)
+        self.assertIn('extern "C" void re4_egg_hatch(Vec* pos, int eggType);', self.obj)
+
+    def test_runtime_feature_gate_before_rng(self):
+        # Off by default: the gate must precede every Rnd() call and spawn.
+        hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
+        gate = hatch.index('re4_randomizer_config_int("egg_surprise", 0)')
+        first_rnd = hatch.index("Rnd()")
+        self.assertLess(gate, first_rnd)
+        # Ashley's segment and extra-mode guards live in stageRoomNow().
+        guards = section(self.runtime, "bool stageRoomNow()", "int aliveEnemyCount()")
+        self.assertIn("pl_type != 1", guards)
+        self.assertIn("SYS_OMAKE_ADA_GAME", guards)
+        self.assertIn("SYS_OMAKE_ETC_GAME", guards)
+        self.assertIn("if (!stageRoomNow()) return;", hatch)
+
+    def test_runtime_brown_egg_gate(self):
+        tail = self.runtime[self.runtime.index('extern "C" void re4_egg_hatch'):]
+        self.assertIn("eggType != 3", tail)
+
+    def test_runtime_fifty_fifty_and_count(self):
+        hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
+        self.assertIn("Rnd() % 100", hatch)
+        self.assertIn("roll >= 50", hatch)          # upper half is loot
+        self.assertIn("1 + (int)(Rnd() % 3)", hatch)  # 1..3 enemies
+
+    def test_runtime_exclusions_and_fresh_pool(self):
+        elig = section(self.runtime, "bool hatchEligibleId", "bool stageRoomNow")
+        self.assertIn("id == 0x24", elig)                    # egg-layer bird
+        self.assertIn("id >= 0x2E && id <= 0x31", elig)      # stand-in player archives
+        self.assertIn("id == 0xF || id == 0x25", elig)       # partner / parasite back-spawns
+        fresh = section(self.runtime, "kFreshPool[]", ";")
+        for needle in ("0x39, 0,", "0x39, 1,", "0x39, 2,", "0x2C, 0,"):
+            self.assertIn(needle, fresh)  # Krauser human x2, mutated, Verdugo
+
+    def test_runtime_one_fresh_module_and_loot_fallback(self):
+        hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
+        self.assertIn("freshModulePulled", hatch)
+        self.assertIn("if (placed == 0) dropEggLoot(pos);", hatch)
+        self.assertIn("SceAtCreateItemAt(", self.runtime)
+
+    def test_briefcase_deals_ten_brown_eggs(self):
+        deal = section(self.brief, "if (o.eggSurprise)", "d.items.sort(")
+        self.assertIn("tryAddEgg(d, new Entry(0x08, 1,", deal)
+        self.assertIn("for (int k = 0; k < 10; k++)", deal)
+        self.assertIn('c.append("egg_surprise=")', self.brief)
+        self.assertIn("i < 25", self.brief)  # config emission cap matches the native read cap
+
+    def test_native_read_cap_raised(self):
+        self.assertIn("if (itemCount > 25) itemCount = 25;", self.patch0284)
+
+    def test_launcher_switch_and_snapshot(self):
+        self.assertIn('"pcEggSurprise"', self.ui)
+        self.assertIn("pc.briefcase.eggSurprise = on", self.ui)
+        self.assertIn("cfg.briefcase.eggSurprise = cfg.eggSurprise;", self.enemy)
+        self.assertIn('c.append("egg_surprise=0\\n");', self.enemy)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -304,6 +304,7 @@ final class EnemyShuffle {
     int progressiveHpPct = 25;
     boolean safeCabin = false;
     boolean safeBingo = true;
+    boolean eggSurprise = false;
     boolean enemySoundExperiment = false;
     int plagaPct = 5;
     int helmetPct = 1;
@@ -330,6 +331,7 @@ final class EnemyShuffle {
       progressiveHpPct = s.progressiveHpPct;
       safeCabin = s.safeCabin;
       safeBingo = s.safeBingo;
+      eggSurprise = s.eggSurprise;
       enemySoundExperiment = s.enemySoundExperiment;
       plagaPct = s.plagaPct;
       helmetPct = s.helmetPct;
@@ -759,6 +761,9 @@ final class EnemyShuffle {
     c.append("preset=").append(cfg.preset).append('\n');
     c.append("enemies=1\n");
     c.append("enemy_sound_experiment=").append(cfg.enemySoundExperiment ? 1 : 0).append('\n');
+    // Snapshot the egg-surprise switch into the briefcase deal before generating, so the
+    // written config, the starting eggs and the native hatch hook can never disagree.
+    cfg.briefcase.eggSurprise = cfg.eggSurprise;
     MerchantShuffle.Deal mDeal = cfg.enableMerchant ? MerchantShuffle.generate(seed, cfg.merchant) : null;
     BriefcaseShuffle.Deal bDeal = cfg.enableBriefcase ? BriefcaseShuffle.generate(seed, cfg.briefcase) : null;
     if (mDeal != null) {
@@ -770,6 +775,7 @@ final class EnemyShuffle {
       BriefcaseShuffle.appendConfig(c, bDeal);
     } else {
       c.append("briefcase=0\n");
+      c.append("egg_surprise=0\n");
     }
     // Keys that ride on an enemy must ride on the enemy that is actually spawned, not the
     // imported disc's row: dealing can change an id/type into one the runtime drop rules

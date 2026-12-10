@@ -27,7 +27,7 @@
 +        /* The count bounds the list so item id 0 (magnum ammunition) stays valid. */
 +        int itemCount = re4_randomizer_config_int("briefcase_item_count", 16);
 +        if (itemCount < 0) itemCount = 0;
-+        if (itemCount > 16) itemCount = 16;
++        if (itemCount > 25) itemCount = 25; /* port (patch 0291): Egg Surprise deals up to 10 extra 1x1 eggs */
 +        for (int k = 0; k < itemCount; k++) {
 +            int id = re4_randomizer_config_int_idx("briefcase_item_", k, -1);
 +            int num = re4_randomizer_config_int_idx("briefcase_num_", k, 1);

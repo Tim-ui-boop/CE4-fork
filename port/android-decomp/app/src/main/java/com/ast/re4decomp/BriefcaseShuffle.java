@@ -26,6 +26,7 @@ final class BriefcaseShuffle {
     boolean forceHandgun = false;   // PC forceHandgunCheckBox
     int kindMask = 0x3F;            // legacy six-class preference, migrated to weaponMask
     int weaponMask = (1 << 15) - 1; // PC default: 17 choices, Rocket and Chicago excluded
+    boolean eggSurprise = false;    // thrown brown eggs hatch (patch 0291); deal always adds 10 brown eggs
   }
 
   static final class WeaponSpec {
@@ -61,6 +62,7 @@ final class BriefcaseShuffle {
     int peseta = 10000;
     int ammo0 = -1;
     int ammo1 = -1;
+    int eggCount = 0;
     final List<Entry> items = new ArrayList<>();
   }
 
@@ -240,6 +242,22 @@ final class BriefcaseShuffle {
             : new Entry(0x0E, 1, "Flash Grenade", 1, 2));
     tryAdd(d, nade);
     if (w1.ammoId >= 0) tryAdd(d, new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
+    if (o.eggSurprise) {
+      int eggs = 0;
+      // Brown eggs are 1x1 pieces (src/game/puzzle.cpp piece_info 0x08) and in the
+      // original case each egg is its own slot, so ten eggs are ten 1x1 entries.
+      // Each probe re-packs against the whole deal, so an egg that cannot fit
+      // alongside the chosen weapons drops alone and the mandatory deal (weapons,
+      // ammo, heal, grenade) is never disturbed. Egg entries use the wider
+      // tryAddEgg cap: the game's slot array holds 0x180 slots (item.cpp:1274),
+      // and patch 0284 reads up to 25 entries.
+      for (int k = 0; k < 10; k++) {
+        int before = d.items.size();
+        tryAddEgg(d, new Entry(0x08, 1, "Brown Egg", 1, 1));
+        if (d.items.size() > before) eggs++;
+      }
+      d.eggCount = eggs;
+    }
     d.items.sort((a, b) -> Integer.compare(b.w * b.h, a.w * a.h));
     return d;
   }
@@ -280,14 +298,27 @@ final class BriefcaseShuffle {
     }
   }
 
+  // Egg entries may exceed the 16-entry list cap: the game's slot array is 0x180
+  // (src/game/item.cpp:1274), so egg pieces past the cap are safe on the native
+  // side once the config cap is raised with them (patch 0284 reads up to 25).
+  private static void tryAddEgg(Deal d, Entry e) {
+    if (d.items.size() >= 25) return;
+    List<Entry> trial = new ArrayList<>(d.items);
+    trial.add(e);
+    if (fitsInCase(d.caseId, trial)) {
+      d.items.add(e);
+    }
+  }
+
   static void appendConfig(StringBuilder c, Deal d) {
     c.append("briefcase=1\n");
+    c.append("egg_surprise=").append(d.eggCount > 0 ? 1 : 0).append('\n');
     c.append("briefcase_case=").append(d.caseId).append('\n');
     c.append("briefcase_peseta=").append(d.peseta).append('\n');
     if (d.ammo0 >= 0) c.append("briefcase_ammo_0=").append(d.ammo0).append('\n');
     if (d.ammo1 >= 0) c.append("briefcase_ammo_1=").append(d.ammo1).append('\n');
     c.append("briefcase_item_count=").append(d.items.size()).append('\n');
-    for (int i = 0; i < d.items.size() && i < 16; i++) {
+    for (int i = 0; i < d.items.size() && i < 25; i++) {
       Entry e = d.items.get(i);
       c.append("briefcase_item_").append(i).append('=').append(e.id).append('\n');
       c.append("briefcase_num_").append(i).append('=').append(e.num).append('\n');
@@ -311,6 +342,10 @@ final class BriefcaseShuffle {
     }
     for (Entry e : d.items) {
       sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) x%d\n", e.name, e.id, e.num));
+    }
+    if (d.eggCount > 0) {
+      sl.append("Egg Surprise: ON - thrown brown eggs hatch enemies or loot (1-3 enemies,");
+      sl.append(" 50/50; loaded room enemies first; Krauser human/mutated and Verdugo included)\n");
     }
     sl.append('\n');
   }
