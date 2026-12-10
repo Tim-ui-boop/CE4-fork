@@ -13,7 +13,8 @@ was true when they were written; they are not automatically the current state.
 
 - The user is not a programmer and has no PC. Explain results plainly, do the
   technical work directly, and never install an APK for them.
-- Work only in `.harness/clones/CE4-fork`. `true-randomizer` is the working
+- Work only in `CE4-fork` (top-level checkout, moved there 2026-12-10; the old
+  `.harness/clones/CE4-fork` location is retired). `true-randomizer` is the working
   branch; mirror the exact reviewed commit to `ci/true-randomizer` to trigger
   the normal `Android core APK` build.
 - The randomizer deal is written before play into the app-private file tree.
@@ -44,7 +45,24 @@ was true when they were written; they are not automatically the current state.
   generated for a room are not remapped again.
 - **Briefcase:** starting case/loadout generation, checked packing, individual
   weapon selection for up to two direct weapons, the 17-weapon pool, Force
-  Handgun, Prevent Same Kind, and matching ammunition rules.
+  Handgun, Prevent Same Kind, and matching ammunition rules. When **Egg Surprise**
+  (default OFF) is on, the deal also adds ten separate 1×1 brown-egg slots on top
+  of the normal heal/grenade extras (egg entries may exceed the usual 16-entry list;
+  the native reader cap is 25 and the game's slot array is far larger). Eggs that
+  cannot fit alongside the chosen weapons are simply not dealt; the mandatory
+  weapons/ammo/heal/grenade deal is never disturbed.
+- **Egg Surprise (experimental, patch 0291):** default OFF, brown eggs only. A
+  thrown brown egg that breaks on the ground rolls 50/50: 1–3 enemies hatch at the
+  splat spot (facing the player) or one standard loot drop appears there. Enemy
+  choice is loaded-first (distinct ids already in the room's enemy list for the
+  current stage/room, excluding partner/parasite back-spawns, Ashley, stand-in
+  player archives 0x2E–0x31, scripted/object kinds, and the egg-layer bird 0x24);
+  only an enemy-free room pulls a fresh type, and at most one fresh module per egg
+  (only four enemy modules load at once). The fresh pool includes Krauser human
+  (0x39 types 0/1), Krauser mutated (0x39 type 2), and Verdugo (0x2C) alongside
+  basic families and elites. A hatch that places nothing falls back to loot, so an
+  egg never fizzles. Gold/white eggs and eaten eggs never hatch; never during
+  Ashley's segment or extra modes.
 - **Items, doors, and drops:** world/key-item placement, enemy drops, crate
   snakes, ammo/peseta adjustments, and the conservative verified two-way door
   permutation. The modelled door graph is not proof of exact geometry, script
@@ -138,8 +156,8 @@ incorrect prepared fixture. The same audit passed when supplied with the fresh
 them from the current source.
 
 No APK was installed by the agent. Phone testing remains required for the
-merchant changes, weapon motion/display changes, stand-in sound fix, and the
-reported audio loop.
+merchant changes, weapon motion/display changes, stand-in sound fix, the
+reported audio loop, and **Egg Surprise** (both the hatch and the loot half).
 
 ## Immediate next steps
 
@@ -147,7 +165,10 @@ reported audio loop.
    - the merchant retail shelf replacement and revisit/save behaviour;
    - weapon firing/reload display and actual animation with Experimental
      Motion both OFF and ON;
-   - seed `284203` with Wesker and the exact options used in the report.
+   - seed `284203` with Wesker and the exact options used in the report;
+   - **Egg Surprise**: 10 brown eggs in the case; thrown-egg hatches/loot in an
+     enemy room, in an empty room (fresh pulls incl. Krauser/Verdugo), and with
+     the switch OFF (vanilla eggs).
 2. If the loop remains, reproduce it in one room, switch the same save/room
    between Leon and Wesker if possible, note whether it starts at room entry
    or after a specific enemy action, and capture fresh logcat without first

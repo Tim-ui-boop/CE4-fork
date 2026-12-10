@@ -11,6 +11,12 @@ plus presets, settings persistence, generation results, sidecar reloads, and use
 > maps through `stockDataAddRetail`, the displayed weapon firing speed follows the real
 > Experimental Motion rate, and stand-in enemy archives are translated to logical modules
 > for sound decisions. Those later fixes were not part of the 2026-12-03 audit below.
+>
+> **Addendum, 2026-12-10 (Egg Surprise):** patch 0291 adds an experimental, default-off
+> hatch for thrown brown eggs (50/50: 1–3 loaded-first enemies, or standard loot; at most
+> one fresh module per egg; loot fallback; Krauser human/mutated and Verdugo in the fresh
+> pool). The briefcase deal adds ten 1×1 brown eggs when it is on (native read cap 25).
+> Phone testing of the hatch is still outstanding; see the current-state doc.
 
 ## Outcome
 
