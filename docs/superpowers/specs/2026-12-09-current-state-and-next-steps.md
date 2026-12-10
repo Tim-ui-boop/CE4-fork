@@ -1,9 +1,16 @@
 # CE4 True Randomizer — state and next steps
 
-Last verified: 2026-12-09
-Current code commit: `ea4b3350` on `true-randomizer` and `ci/true-randomizer`
-Current green CI: [run 48355326004](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/48355326004)
-Current artifact: `CubeEvil4-core-debug-apk` 16309343383 (24,723,686 bytes)
+Last verified: 2026-12-10
+Current code commit: `fc51ff61` on `true-randomizer` and `ci/true-randomizer`
+Current green CI: [run 48596411523](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/48596411523)
+Current artifact: `CubeEvil4-core-debug-apk` 16892362123 (26,071,969 bytes)
+
+> **Egg Surprise status at this commit:** the measured-rate 1–2 second dynamite
+> fuse and improved in-front/high spawn in `fc51ff61` are built and CI-green but
+> **not yet phone-tested**. The immediately preceding build (`4c059fc5`) was
+> phone-tested by the user: dynamite lighting/ticking sounds worked, but the
+> 9–30-frame fuse was too fast and the spawn landed at the player's feet. See the
+> Egg Surprise history under Critical current findings before changing it again.
 
 This is the entry point for a new chat. Read it before older specs, plans, or
 workspace handoffs. Older documents describe how a feature was designed or what
@@ -56,8 +63,8 @@ was true when they were written; they are not automatically the current state.
   dynamite: 1–3 enemies hatch at the
   splat spot (facing the player), one short-lived loot drop (gone in ~3 seconds
   if unpicked) appears there, or a lit
-  dynamite drops a little way in front of the player (~1–2 second randomized fuse,
-  9000-unit blast vs a Ganado dynamite's
+  dynamite drops a little way in front of the player (~1–2 second randomized fuse
+  measured against the live frame rate, 9000-unit blast vs a Ganado dynamite's
   5000, so fleeing is not a safe answer). While it is on, eggs and grenades also
   throw twice as fast (wep19 motion at double speed). Enemy
   choice is loaded-first (the room's own not-live enemy-list entries for the
@@ -69,7 +76,8 @@ was true when they were written; they are not automatically the current state.
   (0x39 types 0/1), Krauser mutated (0x39 type 2), and Verdugo (0x2C) alongside
   basic families and elites. A hatch that places nothing falls back to loot, so an
   egg never fizzles. Gold/brown eggs and eaten eggs never hatch; never during
-  Ashley's segment or extra modes.
+  Ashley's segment or extra modes. The latest measured-fuse/in-front-spawn build
+  is untested on the phone; see the Egg Surprise history below.
 - **Items, doors, and drops:** world/key-item placement, enemy drops, crate
   snakes, ammo/peseta adjustments, and the conservative verified two-way door
   permutation. The modelled door graph is not proof of exact geometry, script
@@ -134,7 +142,113 @@ European Professional Tactical Vest exclusion, and does not remap generated
 bonus items. Saved shelves are intentionally not remapped after generation;
 stock behaviour should be tested from a New Game.
 
-### 4. Weapon speed display
+### 4. Egg Surprise (patch 0291) — history, bugs found, current state
+
+Egg Surprise is an experimental, default-OFF runtime feature. It is dealt
+before play (ten separate 1×1 **white** eggs, weapon `0x19`, obj type 3) and
+implemented in `port/whole/runtime/egg_hatch.cpp` plus patch 0291
+(`objSubWep.cpp` hook, `emwep.cpp` big-blast hunk, `em_sub.cpp` wider
+`PlBombHitCk` reach, `pl_grenade.cpp` throw-speed wrap). Gold/brown eggs and
+eaten eggs never trigger it; it never runs in Ashley's segment or extra
+modes, and with `egg_surprise=0` every hook returns before touching game
+state. Current roll: **40% enemies / 40% loot / 20% lit dynamite**.
+
+Enemy hatching:
+- Loaded-first: candidates are the room's own not-live enemy-list entries
+  for the current stage/room, revived through `EmSetFromList2` with the death
+  check off (the room-script respawn path), then marked alive. Exclusions:
+  partner/parasite back-spawns (`0x0F`/`0x25`), Ashley, stand-in player
+  archives `0x2E–0x31`, scripted/object kinds, egg-layer bird `0x24`.
+- Module-aware: only kinds already loaded in `EmReadModule[4]`, or fitting a
+  free slot, are ever rolled. The game keeps four enemy modules; spawning a
+  fifth kind fails silently.
+- Only an enemy-free room pulls a fresh type from `kFreshPool` (basic
+  families, elites, Krauser human `0x39` types 0/1, Krauser mutated `0x39`
+  type 2, Verdugo `0x2C`), at most **one** fresh module per egg. A hatch that
+  places nothing falls back to loot. There is also a deliberate live-enemy
+  cap (`kMaxAlive = 24`) plus the game's own per-room work pool; both make
+  eggs fall back to loot rather than overcrowding a fight.
+- **Bug fixed in `29f77e61`:** the first implementation spawned fresh
+  `EmSetEvent` copies of room enemies. Once a room enemy had been created
+  (and especially once killed, which records it in the death-bit table), the
+  game refused those copies, so hatching died permanently for the room once
+  its originals were all dead — exactly the user's first report ("killed all
+  enemies at the start, no more spawns, loot still drops"). Reviving the
+  list entries is the fix; do not regress to `EmSetEvent` copies for room
+  enemies. Phone logcat after the fix showed remaining
+  `Em set failed, Id = 15/36/39…` lines, which led to the module-aware
+  picking above (blind rolls against four full module slots wasted most
+  hatches). Diagnostic lines are tagged `EggSurprise:` in logcat.
+
+Loot:
+- Uses `SceAtCreateItemAt` from the standard enemy-drop pool, then converts
+  the drop to the game's short-lived expiry: `disappear_timer = 6`
+  (half-seconds = ~3 seconds, with the normal disappear effect) and clears
+  any persistent room save record (`item_save`), freeing the vanilla save
+  slot. Unpicked egg loot must never become a permanent room item or pile up
+  in save slots; normal enemy drops are untouched.
+
+Lit dynamite (added in `3927480c`, refined since):
+- Model: Ganado dynamite archive entries `0xA2/0xA3` of module `0x12`,
+  created with `SetWeapon`, thrown with the game's own `setBombThrow`.
+  Module `0x12` is loaded on demand when a slot is free; with all four slots
+  taken the outcome falls back to loot (seen in logcat as
+  `dynamite skipped, no free enemy module slot`).
+- Presentation (fixed in `4c059fc5` after the user reported an "unlit"
+  dynamite): set `pEm_old = pPL` so BombThrow's ticking SE (`0x95` every 6
+  frames) and explosion SE (`0x96`) play; apply the Ganado ignition
+  treatment — `setEffAlways(0x10, 0x2D)` flame, `setEffAlways2(0x10, 0x2F,
+  …)` smoke, `be_flag |= 2` (visible, which the per-frame emitters check),
+  and ignition `SndCall(8, 0x94, …)`.
+- Blast: patch 0291 marks egg dynamites in `Timer3` (`0xE66`); the
+  `emWep_R1_BombThrow` hunk then blasts at **9000** instead of the normal
+  5000, and the `PlBombHitCk` hunk grants the wider player reach (the game's
+  6000-unit cap would otherwise swallow it) plus a wider full-damage ring
+  (`lim = 4500`). Walls still block player damage via the existing
+  `EatMgr.hitCheck`.
+- Fuse history — the frame-rate trap: the game logic ticks at 30 fps, but
+  the port's 60 FPS mode runs two game frames per display frame. The first
+  dynamite used 180 frames expecting 60 fps and measured ~6 seconds in the
+  owner's log. `4c059fc5` then used a randomized 9–30 frames (assuming
+  30 fps); logcat proved that build ran at 60 fps (fuse 21 exploded 0.72 s
+  later, fuse 28 after 0.95 s) and the user found it too fast. **Current**
+  (`fc51ff61`): a frame hook measures live fps from `Frame_cnt` over wall
+  time (default 30 until the first full second), and the fuse rolls
+  **1.0–2.0 seconds converted at the measured rate** (30–60 frames at
+  30 fps, 60–120 at 60 fps). The log line is
+  `EggSurprise: dynamite lit (fuse N @ M fps) at (…)` — use it to verify the
+  measurement on the phone. This build is **not yet phone-tested**.
+- Spawn history: first at the splat spot, then "just in front" using the
+  player matrix `+Z` column with `SatMgr.getFloor` + 200 — the user reported
+  it landing on the ground they stood on, invisible. Logs showed spawns at
+  the player's own Y (e.g. `y = -0`/`200` with floor at 0, 300 units ahead,
+  buried in the player model). **Current:** forward is derived from the aim
+  (player → splat direction, which is current at hatch time even if the
+  player matrix is stale), **800 units (~8 m) ahead**, and **500 units
+  (~5 m) above the floor**, so it visibly falls. Also not yet phone-tested.
+
+Throw speed:
+- While Egg Surprise is on, `PlGrenadeMove` is wrapped by
+  `re4_egg_throw_begin/end` (patch 0291): the wep19 throw motion plays at
+  double speed (release at motion frame 5, next-ready at 15/25/30), so eggs
+  and grenades throw about twice as fast. Same idiom as the Rapid fire
+  cheat; nested safely, restores the prior speed exactly, and is a no-op
+  when Egg Surprise is off.
+
+Verification for Egg Surprise: `port/tests/test_egg_surprise_sources.py`
+(14 checks: hook order, white-egg gate, 40/40/20 roll, dynamite model/fuse/
+ignition/spawn/big-blast, quick loot expiry, module-aware picking, revive
+path, throw-speed doubling, briefcase deal, read cap, launcher switch).
+Green CI runs: `48566417110` (`29f77e61`, revive fix), `48576991920`
+(`3927480c`, dynamite + throw speed), `48587079898` (`4c059fc5`, short fuse
++ lit presentation + loot expiry), `48596411523` (`fc51ff61`, measured fuse
++ spawn). Phone-tested so far: hatching after clearing a room, dynamite
+lighting/ticking sounds, and (negatively) the too-fast fuse and foot-level
+spawn of `4c059fc5`. Still to test on `fc51ff61`: fuse really 1–2 s at the
+phone's mode, visible in-front drop from height, hatch/loot/dynamite
+balance, and switch OFF = vanilla eggs.
+
+### 5. Weapon speed display
 
 `WeaponId2ShotFrame` feeds the item/shop display. It previously used an
 independent firing-frame roll, so the displayed value could change while the
@@ -157,6 +271,17 @@ At commit `ea4b3350`, these actually passed:
 - GitHub Actions run `48355326004`: path cases, ARM32 and ARM64 native builds,
   APK assembly, and artifact upload
 
+For Egg Surprise at `fc51ff61` (2026-12-10), these actually passed:
+
+- `python3 port/tools/check_path_case.py`
+- Full `port/tools/whole_prepare.py` patch chain (twice, fresh trees)
+- `port/tests/test_egg_surprise_sources.py` — 14 tests OK
+  (`RE4_WHOLE_TREE` pointed at the freshly prepared tree)
+- `port/tests/test_weapon_motion_sources.py` — OK
+- GitHub Actions run `48596411523`: path cases, ARM32 and ARM64 native builds,
+  APK assembly, and artifact upload (`CubeEvil4-core-debug-apk`, 26,071,969
+  bytes). No APK was installed by the agent.
+
 Earlier merchant-save failures in the local audit were caused by a stale or
 incorrect prepared fixture. The same audit passed when supplied with the fresh
 `whole_prepare` tree. Do not patch fixtures to make them agree; regenerate
@@ -164,7 +289,9 @@ them from the current source.
 
 No APK was installed by the agent. Phone testing remains required for the
 merchant changes, weapon motion/display changes, stand-in sound fix, the
-reported audio loop, and **Egg Surprise** (both the hatch and the loot half).
+reported audio loop, and **Egg Surprise** — specifically the untested
+`fc51ff61` measured-fuse/in-front-spawn build (see the Egg Surprise history
+above for what earlier builds proved and disproved).
 
 ## Immediate next steps
 
@@ -173,9 +300,16 @@ reported audio loop, and **Egg Surprise** (both the hatch and the loot half).
    - weapon firing/reload display and actual animation with Experimental
      Motion both OFF and ON;
    - seed `284203` with Wesker and the exact options used in the report;
-   - **Egg Surprise**: 10 white eggs in the case; thrown-egg hatches/loot in an
-     enemy room, in an empty room (fresh pulls incl. Krauser/Verdugo), and with
-     the switch OFF (vanilla eggs).
+   - **Egg Surprise** (NEW GAME, switch ON): 10 white eggs in the case. Kill
+     all enemies in the first room, then throw — hatches must keep working.
+     Throw in an enemy room (loaded revives), an empty room (fresh pulls
+     incl. Krauser human/mutated and Verdugo), and check unpicked loot
+     vanishes in ~3 seconds. Throw repeatedly for the lit dynamite: it must
+     drop visibly ~8 m in front of you from above the floor, burn/tick, and
+     explode after 1–2 real seconds; confirm with logcat
+     (`dynamite lit (fuse N @ M fps)`, then `dynamite exploded`) and note the
+     phone's FPS mode. Finally switch Egg Surprise OFF, regenerate, and
+     confirm vanilla eggs/grenades (normal throw speed, no hatches).
 2. If the loop remains, reproduce it in one room, switch the same save/room
    between Leon and Wesker if possible, note whether it starts at room entry
    or after a specific enemy action, and capture fresh logcat without first
