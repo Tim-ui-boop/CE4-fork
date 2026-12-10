@@ -624,14 +624,14 @@ final class RandomizerUi {
         + "after changing this. OFF keeps all introduced enemies muted."));
 
     CheckBox eggSurprise = new CheckBox(act);
-    eggSurprise.setText("Egg Surprise (thrown brown eggs hatch 1-3 enemies or loot, 50/50)");
+    eggSurprise.setText("Egg Surprise (thrown white eggs hatch 1-3 enemies or loot, 50/50)");
     eggSurprise.setChecked(pc.eggSurprise);
     eggSurprise.setOnCheckedChangeListener((v, on) -> {
       pc.eggSurprise = on; pc.briefcase.eggSurprise = on; pc.preset = "custom"; savePc.run();
     });
     box.addView(eggSurprise);
     box.addView(helperNote(act,
-        "Brown eggs only. Starts every new game with 10 brown eggs. Loaded room enemies "
+        "White eggs only. Starts every new game with 10 white eggs. Loaded room enemies "
         + "hatch first (Krauser human/mutated and Verdugo included); any hatch failure "
         + "falls back to standard loot, never nothing. Randomize Now again after changing this."));
 

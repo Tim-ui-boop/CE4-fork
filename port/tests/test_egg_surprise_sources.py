@@ -3,8 +3,8 @@
 
 Verifies, against the real patched sources, that:
   - the game's objSubWep.cpp gains exactly the hatch hook and nothing else changes
-    in the egg splat (effect/SndCall/hit-check order preserved), brown eggs only;
-  - the briefcase deal writes exactly ten brown-egg entries when enabled, the
+    in the egg splat (effect/SndCall/hit-check order preserved), white eggs only;
+  - the briefcase deal writes exactly ten white-egg entries when enabled, the
     config cap reads 25, and the seed log names the feature;
   - the native hatch runtime gates on egg_surprise=0 before any game state,
     excludes the partner/parasite back-spawns, Ashley, stand-in player archives
@@ -89,7 +89,7 @@ class EggSurpriseSources(unittest.TestCase):
         self.assertIn("SYS_OMAKE_ETC_GAME", guards)
         self.assertIn("if (!stageRoomNow()) return;", hatch)
 
-    def test_runtime_brown_egg_gate(self):
+    def test_runtime_white_egg_gate(self):
         tail = self.runtime[self.runtime.index('extern "C" void re4_egg_hatch'):]
         self.assertIn("eggType != 3", tail)
 
@@ -114,7 +114,25 @@ class EggSurpriseSources(unittest.TestCase):
         self.assertIn("if (placed == 0) dropEggLoot(pos);", hatch)
         self.assertIn("SceAtCreateItemAt(", self.runtime)
 
-    def test_briefcase_deals_ten_brown_eggs(self):
+    def test_runtime_room_hatches_revive_list_entries(self):
+        # Loaded room enemies must hatch by reviving their own list slot
+        # (EmSetFromList2, death check off): a fresh EmSetEvent copy is refused
+        # by the game once the entry was created/killed, so hatches died for
+        # good once a room's originals were all dead. Fresh-pool pulls still
+        # use EmSetEvent, and revive failures are logged for diagnosis.
+        revive = section(self.runtime, "bool reviveEgg(", "bool hatchAt(")
+        self.assertIn("EmSetFromList2(pick.listNo, 0)", revive)
+        self.assertIn("EmListSetAlive(pick.listNo, 1)", revive)
+        self.assertIn("EggSurprise: revive failed", revive)
+        spawn = section(self.runtime, "bool placeEgg(", "bool reviveEgg(")
+        self.assertIn("EmSetEvent(&d)", spawn)
+        self.assertIn("EggSurprise: spawn failed", spawn)
+        hatch = section(self.runtime, "void eggHatch(Vec* pos)", "}  // namespace")
+        self.assertIn("hatchAt(&spot, cands[at], angY)", hatch)
+        self.assertIn("cands[ncand].listNo = i;", hatch)
+        self.assertIn('extern "C" void re4_log(const char* fmt, ...);', self.runtime)
+
+    def test_briefcase_deals_ten_white_eggs(self):
         deal = section(self.brief, "if (o.eggSurprise)", "d.items.sort(")
         self.assertIn("tryAddEgg(d, new Entry(0x08, 1,", deal)
         self.assertIn("for (int k = 0; k < 10; k++)", deal)

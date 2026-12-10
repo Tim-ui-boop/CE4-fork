@@ -46,22 +46,23 @@ was true when they were written; they are not automatically the current state.
 - **Briefcase:** starting case/loadout generation, checked packing, individual
   weapon selection for up to two direct weapons, the 17-weapon pool, Force
   Handgun, Prevent Same Kind, and matching ammunition rules. When **Egg Surprise**
-  (default OFF) is on, the deal also adds ten separate 1×1 brown-egg slots on top
+  (default OFF) is on, the deal also adds ten separate 1×1 white-egg slots on top
   of the normal heal/grenade extras (egg entries may exceed the usual 16-entry list;
   the native reader cap is 25 and the game's slot array is far larger). Eggs that
   cannot fit alongside the chosen weapons are simply not dealt; the mandatory
   weapons/ammo/heal/grenade deal is never disturbed.
-- **Egg Surprise (experimental, patch 0291):** default OFF, brown eggs only. A
-  thrown brown egg that breaks on the ground rolls 50/50: 1–3 enemies hatch at the
+- **Egg Surprise (experimental, patch 0291):** default OFF, white eggs only. A
+  thrown white egg that breaks on the ground rolls 50/50: 1–3 enemies hatch at the
   splat spot (facing the player) or one standard loot drop appears there. Enemy
-  choice is loaded-first (distinct ids already in the room's enemy list for the
-  current stage/room, excluding partner/parasite back-spawns, Ashley, stand-in
+  choice is loaded-first (the room's own not-live enemy-list entries for the
+  current stage/room, revived through the room-script respawn path, excluding
+  partner/parasite back-spawns, Ashley, stand-in
   player archives 0x2E–0x31, scripted/object kinds, and the egg-layer bird 0x24);
   only an enemy-free room pulls a fresh type, and at most one fresh module per egg
   (only four enemy modules load at once). The fresh pool includes Krauser human
   (0x39 types 0/1), Krauser mutated (0x39 type 2), and Verdugo (0x2C) alongside
   basic families and elites. A hatch that places nothing falls back to loot, so an
-  egg never fizzles. Gold/white eggs and eaten eggs never hatch; never during
+  egg never fizzles. Gold/brown eggs and eaten eggs never hatch; never during
   Ashley's segment or extra modes.
 - **Items, doors, and drops:** world/key-item placement, enemy drops, crate
   snakes, ammo/peseta adjustments, and the conservative verified two-way door
@@ -166,7 +167,7 @@ reported audio loop, and **Egg Surprise** (both the hatch and the loot half).
    - weapon firing/reload display and actual animation with Experimental
      Motion both OFF and ON;
    - seed `284203` with Wesker and the exact options used in the report;
-   - **Egg Surprise**: 10 brown eggs in the case; thrown-egg hatches/loot in an
+   - **Egg Surprise**: 10 white eggs in the case; thrown-egg hatches/loot in an
      enemy room, in an empty room (fresh pulls incl. Krauser/Verdugo), and with
      the switch OFF (vanilla eggs).
 2. If the loop remains, reproduce it in one room, switch the same save/room

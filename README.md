@@ -42,12 +42,12 @@ seed.
 - **Starting briefcase.** Randomize the starting guns and ammunition, or select an exact one- or
   two-weapon pool from 17 supported weapons. The generator checks that the selected loadout fits.
   With the optional **Egg Surprise** switch on (default off), the deal adds ten separate 1×1
-  brown-egg slots on top of the normal extras; eggs that cannot fit are simply not dealt.
-- **Egg Surprise (experimental, default off).** A thrown brown egg that breaks on the ground rolls
+  white-egg slots on top of the normal extras; eggs that cannot fit are simply not dealt.
+- **Egg Surprise (experimental, default off).** A thrown white egg that breaks on the ground rolls
   50/50: 1–3 enemies hatch at that spot, or one standard loot drop appears there. Enemies come first
   from those already loaded in the room; only an enemy-free room pulls a fresh type (at most one
   new kind per egg), and that pool includes Krauser human/mutated and Verdugo. If nothing can
-  hatch, you get loot instead — never nothing. Gold/white eggs and eaten eggs never hatch.
+  hatch, you get loot instead — never nothing. Gold/brown eggs and eaten eggs never hatch.
   Needs a regenerated deal and a new game; phone testing is still required.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
   and yellow herbs. Key placement uses an offline reachability check, with safe fallback pickups.
@@ -75,7 +75,7 @@ playable. A successful seed check is not the same as a completed playthrough.
 changes existing player and held weapon animations and their timing without replacing animation
 assets. Recoil, reload cancellation, sound synchronization, and weapon-specific behavior still
 need phone testing. Leave this disabled if you want the most vanilla weapon behavior. Egg Surprise
-changes only thrown brown eggs (see above); gold/white eggs and eaten eggs stay normal.
+changes only thrown white eggs (see above); gold/brown eggs and eaten eggs stay normal.
 
 **Still work in progress or intentionally limited:**
 

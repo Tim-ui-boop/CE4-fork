@@ -1,26 +1,32 @@
-/* Egg Surprise (True Randomizer, patch 0291): a thrown brown egg that breaks on the
+/* Egg Surprise (True Randomizer, patch 0291): a thrown white egg that breaks on the
  * ground rolls 50/50 - either 1-3 enemies hatch at the splat spot, or one standard
  * loot drop appears there. Vanilla behaviour everywhere else.
  *
- * Enemy choice is loaded-first: candidates are the distinct enemy ids already
- * present in the room's enemy list for the current stage/room (the same records the
+ * Enemy choice is loaded-first: candidates are the not-currently-live entries of
+ * the room's own enemy list for the current stage/room (the same records the
  * room-start spawner uses), excluding the ids the game treats as partner/parasite
  * back-spawns, Ashley (3/5), player stand-ins (0x2E-0x31 own the player archives),
  * scripted-only and object kinds, plus the egg-layer bird (0x24, already covered by
- * the 0x1000 crate-snake rule). Only when the room has no loaded candidate do we
- * pull a fresh type from the small safe pool below (which includes, by explicit
- * request, Krauser human 0x39 type 0/1, Krauser mutated 0x39 type 2 and Verdugo
- * 0x2C). At most one fresh (not-yet-loaded) module is pulled per egg, because the
- * game keeps only four enemy modules loaded at once (EmReadModule[4]); pulling a
- * second fresh kind would evict the first spawn's archive mid-room. A hatch that
- * cannot place any enemy falls back to loot, so an egg never fizzles to nothing.
+ * the 0x1000 crate-snake rule). Loaded entries hatch by reviving them through
+ * EmSetFromList2 with the death check off (the room-script respawn path): a plain
+ * EmSetEvent copy of an already-created entry is refused by the game once the
+ * original has been created or killed, which is why hatches used to die for good
+ * once the room's originals were all dead. Only when the room has no loaded
+ * candidate do we pull a fresh type from the small safe pool below (which
+ * includes, by explicit request, Krauser human 0x39 type 0/1, Krauser mutated
+ * 0x39 type 2 and Verdugo 0x2C). At most one fresh (not-yet-loaded) module is
+ * pulled per egg, because the game keeps only four enemy modules loaded at once
+ * (EmReadModule[4]); pulling a second fresh kind would evict the first spawn's
+ * archive mid-room. A hatch that cannot place any enemy falls back to loot, so
+ * an egg never fizzles to nothing.
  *
- * Spawning uses the game's own event spawner (EmSetEvent, as the crow/chicken egg
- * layer ITA 0x1000 and room scripts do), with the entry's room fields normalised
- * to the current stage/room. Loot uses SceAtCreateItemAt, the enemy death-drop
- * routine. Guards mirror randomizer_items.cpp: never in Ashley's segment, never
- * in extra modes, never when the feature is off. Gold/white eggs (0x09/0x0A) and
- * eggs eaten from the case never reach here - only a thrown brown egg breaks.
+ * Spawning uses the game's own spawners (EmSetFromList2 for revived list entries,
+ * EmSetEvent for fresh pulls - as the crow/chicken egg layer ITA 0x1000 and room
+ * scripts do), with the entry's room fields normalised to the current stage/room.
+ * Loot uses SceAtCreateItemAt, the enemy death-drop routine. Guards mirror
+ * randomizer_items.cpp: never in Ashley's segment, never in extra modes, never
+ * when the feature is off. Gold/brown eggs (0x09/0x0A) and eggs eaten from the
+ * case never reach here - only a thrown white egg breaks.
  */
 
 #include "types.h"
@@ -37,6 +43,7 @@
 #include <string.h>
 
 extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+extern "C" void re4_log(const char* fmt, ...);
 
 namespace {
 
@@ -44,6 +51,7 @@ struct HatchPick {
     unsigned char id;
     unsigned char type;
     unsigned short hp;
+    int listNo; // live ESL index for room picks (-1 for fresh-pool picks)
 };
 
 /* Standard drop pool: the same safe supply/treasure set as randomizer_items.cpp's
@@ -127,6 +135,9 @@ int aliveEnemyCount()
     return n;
 }
 
+/* Revive one room-list enemy (EmSetFromList2 with chkDead off, the room-script
+ * respawn path) at the splat spot: the list entry moves to the spot and faces
+ * the player, then the spawn runs. */
 bool placeEgg(Vec* pos, const HatchPick& pick, float angY)
 {
     EM_LIST d;
@@ -145,7 +156,34 @@ bool placeEgg(Vec* pos, const HatchPick& pick, float angY)
     d.room = (u16)((pG->stage_no << 8) | pG->room_no);
     d.Guard_r = 1;
     cEm* em = EmSetEvent(&d);
-    return em != 0 && em != errEm;
+    if (em == 0 || em == errEm) {
+        re4_log("EggSurprise: spawn failed id=0x%02x type=%d", (unsigned) pick.id, (int) pick.type);
+        return false;
+    }
+    return true;
+}
+
+bool reviveEgg(Vec* pos, const HatchPick& pick, float angY)
+{
+    EM_LIST* d = &pG->Em_list[pick.listNo];
+    d->pos[0] = (s16)(pos->x / 10.0f);
+    d->pos[1] = (s16)(pos->y / 10.0f);
+    d->pos[2] = (s16)(pos->z / 10.0f);
+    d->rot[1] = (s16)(angY * 57.295776f) * 0x8000 / 360;
+    d->be_flag &= ~2; // room scripts go through EmSetFromList2, which refuses set entries
+    cEm* em = EmSetFromList2(pick.listNo, 0);
+    if (em == 0 || em == errEm) {
+        re4_log("EggSurprise: revive failed list=%d id=0x%02x type=%d",
+                pick.listNo, (unsigned) pick.id, (int) pick.type);
+        return false;
+    }
+    EmListSetAlive(pick.listNo, 1);
+    return true;
+}
+
+bool hatchAt(Vec* pos, const HatchPick& pick, float angY)
+{
+    return pick.listNo >= 0 ? reviveEgg(pos, pick, angY) : placeEgg(pos, pick, angY);
 }
 
 void dropEggLoot(Vec* pos)
@@ -177,24 +215,31 @@ void eggHatch(Vec* pos)
         return;
     }
 
-    /* Loaded candidates: distinct (id,type) pairs already in this room's enemy
-     * list for the current stage/room, with their list health. Scraped from the
-     * live list, so enemy-randomizer rooms hatch their dealt enemies. */
-    HatchPick cands[16];
+    /* Loaded candidates: the not-currently-live entries of this room's
+     * enemy list for the current stage/room. Scraped from the live list, so
+     * enemy-randomizer rooms hatch their dealt enemies. Entries already created
+     * by the room start (be_flag bit1 set) or killed earlier are revived where
+     * they lie - the only spawn the game still accepts for them. */
+    HatchPick cands[32];
     int ncand = 0;
     s16 wantRoom = (s16)((pG->stage_no << 8) | pG->room_no);
-    for (int i = 0; i < 256 && ncand < 16; i++) {
+    for (int i = 0; i < 256 && ncand < 32; i++) {
         EM_LIST* e = &pG->Em_list[i];
         if (e->id == 0 || (e->room & 0xFF00) != (wantRoom & 0xFF00) || (e->room & 0xFF) != (wantRoom & 0xFF)) continue;
         if (!hatchEligibleId(e->id)) continue;
-        bool dup = false;
-        for (int k = 0; k < ncand; k++) {
-            if (cands[k].id == e->id && cands[k].type == e->type) { dup = true; break; }
+        /* Entries with a live enemy already created from them are not candidates:
+         * EmSetFromList2 refuses those anyway, and reviving a live one would
+         * teleport it. Fresh spawns carry emset_no 0xFF and never match. */
+        bool taken = false;
+        for (u32 w = 0; w < EmMgr.getArrayNum(); w++) {
+            cEm* em = EmMgr.at(w);
+            if (em->isAlive() && em->emset_no == (u8) i) { taken = true; break; }
         }
-        if (dup) continue;
+        if (taken) continue;
         cands[ncand].id = e->id;
         cands[ncand].type = e->type;
         cands[ncand].hp = e->hp ? e->hp : 1000;
+        cands[ncand].listNo = i;
         ncand++;
     }
 
@@ -214,8 +259,10 @@ void eggHatch(Vec* pos)
             spot.z += cosf(a) * 120.0f;
         }
         if (ncand > 0) {
-            int at = (int)(Rnd() % ncand);
-            if (placeEgg(&spot, cands[at], angY)) placed++;
+            for (int tries = 0; tries < 4 && placed < k + 1; tries++) {
+                int at = (int)(Rnd() % ncand);
+                if (hatchAt(&spot, cands[at], angY)) placed++;
+            }
             continue;
         }
         if (!freshModulePulled) {
@@ -229,7 +276,7 @@ void eggHatch(Vec* pos)
          * further slots in this egg repeat the loaded kind if one exists. */
         else if (ncand > 0) {
             int at = (int)(Rnd() % ncand);
-            if (placeEgg(&spot, cands[at], angY)) placed++;
+            if (hatchAt(&spot, cands[at], angY)) placed++;
         }
     }
 
@@ -240,11 +287,11 @@ void eggHatch(Vec* pos)
 }  // namespace
 
 /* Called by patch 0291 from cObjEgg::explode() after the vanilla splat (effect,
- * sound and the 0x19 hit check all run first, exactly as released). Brown eggs
+ * sound and the 0x19 hit check all run first, exactly as released). White eggs
  * only: the caller passes the thrown item's weapon_no-derived type, and only the
- * brown egg (weapon_no 0x19, obj type 3) hatches. */
+ * white egg (weapon_no 0x19, obj type 3) hatches. */
 extern "C" void re4_egg_hatch(Vec* pos, int eggType)
 {
-    if (eggType != 3) return; // 3 = brown egg (pl_grenade itemThrow type 3..5)
+    if (eggType != 3) return; // 3 = white egg (pl_grenade itemThrow type 3..5)
     eggHatch(pos);
 }

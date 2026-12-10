@@ -26,7 +26,7 @@ final class BriefcaseShuffle {
     boolean forceHandgun = false;   // PC forceHandgunCheckBox
     int kindMask = 0x3F;            // legacy six-class preference, migrated to weaponMask
     int weaponMask = (1 << 15) - 1; // PC default: 17 choices, Rocket and Chicago excluded
-    boolean eggSurprise = false;    // thrown brown eggs hatch (patch 0291); deal always adds 10 brown eggs
+    boolean eggSurprise = false;    // thrown white eggs hatch (patch 0291); deal always adds 10 white eggs
   }
 
   static final class WeaponSpec {
@@ -244,7 +244,7 @@ final class BriefcaseShuffle {
     if (w1.ammoId >= 0) tryAdd(d, new Entry(w1.ammoId, w1.ammoCount, w1.name + " ammo", 2, 1));
     if (o.eggSurprise) {
       int eggs = 0;
-      // Brown eggs are 1x1 pieces (src/game/puzzle.cpp piece_info 0x08) and in the
+      // White eggs are 1x1 pieces (src/game/puzzle.cpp piece_info 0x08) and in the
       // original case each egg is its own slot, so ten eggs are ten 1x1 entries.
       // Each probe re-packs against the whole deal, so an egg that cannot fit
       // alongside the chosen weapons drops alone and the mandatory deal (weapons,
@@ -344,7 +344,7 @@ final class BriefcaseShuffle {
       sl.append(String.format(Locale.ROOT, "  - %s (0x%02X) x%d\n", e.name, e.id, e.num));
     }
     if (d.eggCount > 0) {
-      sl.append("Egg Surprise: ON - thrown brown eggs hatch enemies or loot (1-3 enemies,");
+      sl.append("Egg Surprise: ON - thrown white eggs hatch enemies or loot (1-3 enemies,");
       sl.append(" 50/50; loaded room enemies first; Krauser human/mutated and Verdugo included)\n");
     }
     sl.append('\n');
