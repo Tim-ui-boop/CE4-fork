@@ -1,10 +1,11 @@
 # Egg Surprise (patch 0291): a thrown white egg that breaks on the ground rolls
 # 40% enemies / 40% loot / 20% lit dynamite (runtime/egg_hatch.cpp): 1-3 enemies
 # hatch at the splat spot using the game's own spawners (EmSetFromList2 revives
-# for loaded room enemies, EmSetEvent for fresh pulls), or one standard loot
-# drop appears there (SceAtCreateItemAt, the enemy death-drop routine), or a lit
-# dynamite (cEmWep BombThrow with the Ganado dynamite model) lands there: a
-# 180-frame (3 second) fuse and, marked in Timer3, a 9000-unit blast instead
+# for loaded room enemies, EmSetEvent for fresh pulls), or one short-lived loot
+# drop appears there (SceAtCreateItemAt, converted to a 3-second expiry), or a lit
+# dynamite (cEmWep BombThrow with the Ganado dynamite model) drops just in front
+# of the player: a randomized 9-30 frame (~0.3-1.0 second at 30 fps) fuse and,
+# marked in Timer3, a 9000-unit blast instead
 # of 5000 - the wider player reach is granted in PlBombHitCk (em_sub.cpp hunk),
 # whose 6000-unit game-wide cap would otherwise swallow the bigger blast.
 # Loaded room enemies first (only kinds already loaded, or fitting a free

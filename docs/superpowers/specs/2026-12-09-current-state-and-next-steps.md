@@ -54,8 +54,10 @@ was true when they were written; they are not automatically the current state.
 - **Egg Surprise (experimental, patch 0291):** default OFF, white eggs only. A
   thrown white egg that breaks on the ground rolls 40% enemies / 40% loot / 20% lit
   dynamite: 1–3 enemies hatch at the
-  splat spot (facing the player), one standard loot drop appears there, or a lit
-  dynamite lands there (~3-second fuse, 9000-unit blast vs a Ganado dynamite's
+  splat spot (facing the player), one short-lived loot drop (gone in ~3 seconds
+  if unpicked) appears there, or a lit
+  dynamite drops just in front of the player (~0.3–1.0 second randomized fuse,
+  9000-unit blast vs a Ganado dynamite's
   5000, so fleeing is not a safe answer). While it is on, eggs and grenades also
   throw twice as fast (wep19 motion at double speed). Enemy
   choice is loaded-first (the room's own not-live enemy-list entries for the

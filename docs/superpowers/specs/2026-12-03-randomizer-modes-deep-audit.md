@@ -13,8 +13,8 @@ plus presets, settings persistence, generation results, sidecar reloads, and use
 > for sound decisions. Those later fixes were not part of the 2026-12-03 audit below.
 >
 > **Addendum, 2026-12-10 (Egg Surprise):** patch 0291 adds an experimental, default-off
-> hatch for thrown white eggs (40% enemies / 40% loot / 20% lit dynamite with a ~3-second
-> fuse and a 9000-unit blast; 1–3 loaded-first enemies, or standard loot; at most
+> hatch for thrown white eggs (40% enemies / 40% short-lived loot / 20% lit dynamite with a
+> randomized ~0.3–1.0 second fuse and a 9000-unit blast; 1–3 loaded-first enemies; at most
 > one fresh module per egg; loot fallback; Krauser human/mutated and Verdugo in the fresh
 > pool; eggs/grenades also throw twice as fast while it is on). The briefcase deal adds ten 1×1 white eggs when it is on (native read cap 25).
 > Phone testing of the hatch is still outstanding; see the current-state doc.

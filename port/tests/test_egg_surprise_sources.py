@@ -103,18 +103,38 @@ class EggSurpriseSources(unittest.TestCase):
         self.assertIn("1 + (int)(Rnd() % 3)", hatch)  # 1..3 enemies
 
     def test_runtime_dynamite_and_big_blast(self):
-        # The dynamite outcome: the Ganado dynamite model from the loaded 0x12
-        # module, BombThrow with a 180-frame fuse, Timer3-marked for patch
-        # 0291's 9000-unit blast (the emwep/em_sub hunks of the same patch).
+        # The dynamite outcome: the Ganado dynamite model (module 0x12 loaded
+        # on demand, free slot required), BombThrow with a randomized short
+        # fuse (9-30 frames at the game's 30 fps = ~0.3-1.0 s, not 180), the
+        # thrower pointer set so the ticking/explosion sounds play, the lit-fuse
+        # Ganado ignition effects + sound, dropped just in front of the player
+        # just above the floor, and Timer3-marked for patch 0291's 9000-unit
+        # blast (the emwep/em_sub hunks of the same patch).
         dyn = section(self.runtime, "bool placeEggDynamite(", "void eggHatch(")
-        self.assertIn("SearchEmModule(0x12)", dyn)
+        self.assertIn("EmReadSearch(0x12, 0, 0)", dyn)
         self.assertIn("PL_ARC_PTR(arc, 0xA2)", dyn)
         self.assertIn("PL_ARC_PTR(arc, 0xA3)", dyn)
-        self.assertIn("setBombThrow(&spd, 180)", dyn)   # ~3 second fuse
-        self.assertIn("Timer3 = 0xE66", dyn)            # big-blast mark
+        self.assertIn("rnd % 22", dyn.lower().replace("rnd()", "rnd"))  # short randomized fuse roll
+        self.assertIn("9 + (int)(Rnd() % 22)", dyn)
+        self.assertIn("pEm_old = pPL", dyn)                 # tick gating (thrower)
+        self.assertIn("setEffAlways(0x10, 0x2D)", dyn)      # Ganado ignition flame
+        self.assertIn("setEffAlways2(0x10, 0x2F, 0, &ofs, 3)", dyn)  # fuse smoke
+        self.assertIn("SndCall(8, 0x94", dyn)               # ignition sound
+        self.assertIn("SatMgr.getFloor", dyn)               # just above the floor
+        self.assertIn("Timer3 = 0xE66", dyn)                # big-blast mark
         self.assertIn("Timer3 == 0xE66 ? 9000.0f : 5000.0f", self.patch)
-        self.assertIn("radius > 6000.0f", self.patch)   # wider player reach
-        self.assertIn("lim = 4500.0f", self.patch)      # wider full-damage ring
+        self.assertIn("radius > 6000.0f", self.patch)       # wider player reach
+        self.assertIn("lim = 4500.0f", self.patch)          # wider full-damage ring
+
+    def test_runtime_egg_loot_expires_quickly(self):
+        # Egg loot is converted to the game's short-lived drop: 6 half-seconds
+        # (3 s) with the disappear effect, save record cleared - unpicked egg
+        # loot must not pile up as persistent room items.
+        loot = section(self.runtime, "void dropEggLoot(", "bool moduleLoaded(")
+        self.assertIn("SceAtCreateItemAt(", loot)
+        self.assertIn("disappear_timer = 6", loot)
+        self.assertIn("ctrl_flag |= 0x20", loot)
+        self.assertIn("memset(&pG->item_save[it.save_no]", loot)
 
     def test_runtime_throw_speed_doubling(self):
         # While Egg Surprise is on, the wep19 throw motion doubles (patch 0291

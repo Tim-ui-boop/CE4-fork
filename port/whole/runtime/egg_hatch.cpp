@@ -1,8 +1,9 @@
 /* Egg Surprise (True Randomizer, patch 0291): a thrown white egg that breaks on the
  * ground rolls 40% enemies / 40% loot / 20% lit dynamite - either 1-3 enemies hatch
- * at the splat spot, one standard loot drop appears there, or a lit dynamite
- * (cEmWep BombThrow, ~180-frame = 3-second fuse, Timer3-marked 9000-unit blast -
- * see the emwep/em_sub hunks of patch 0291) lands there. While the feature is on,
+ * at the splat spot, one short-lived loot drop appears there, or a lit dynamite
+ * (cEmWep BombThrow, a randomized 9-30 frame = ~0.3-1.0 second fuse, Timer3-marked
+ * 9000-unit blast - see the emwep/em_sub hunks of patch 0291) drops just in front
+ * of the player. While the feature is on,
  * the grenade/egg throw motion also plays at double speed (re4_egg_throw_begin /
  * _end below), so eggs and grenades can be thrown twice as fast. Vanilla
  * behaviour everywhere else.
@@ -31,7 +32,10 @@
  * Spawning uses the game's own spawners (EmSetFromList2 for revived list entries,
  * EmSetEvent for fresh pulls - as the crow/chicken egg layer ITA 0x1000 and room
  * scripts do), with the entry's room fields normalised to the current stage/room.
- * Loot uses SceAtCreateItemAt, the enemy death-drop routine. Guards mirror
+ * Loot uses SceAtCreateItemAt, the enemy death-drop routine, then is converted to
+ * the game's short-lived drop expiry (disappear_timer 6 = 3 seconds) and its
+ * persistent room-save record is cleared, so unpicked egg loot cannot pile up in
+ * vanilla item-save slots. Guards mirror
  * randomizer_items.cpp: never in Ashley's segment, never in extra modes, never
  * when the feature is off. Gold/brown eggs (0x09/0x0A) and eggs eaten from the
  * case never reach here - only a thrown white egg breaks.
@@ -46,6 +50,8 @@
 #include "vec.h"
 #include "item.h"
 #include "sce_at.h"
+#include "atari.h"
+#include "snd.h"
 #include "rnd.h"
 #include "read.h"
 
@@ -206,7 +212,25 @@ void dropEggLoot(Vec* pos)
 {
     const int n = (int)(sizeof(kEggLootPool) / sizeof(kEggLootPool[0]));
     int i = (int)(Rnd() % n);
-    SceAtCreateItemAt(pos, (ITEM_ID)kEggLootPool[i].id, kEggLootPool[i].num, -1, -1, 0, -1);
+    int no = SceAtCreateItemAt(pos, (ITEM_ID)kEggLootPool[i].id, kEggLootPool[i].num, -1, -1, 0, -1);
+    if (no < 0) return;
+
+    /* Egg loot must not become a persistent room item. SceAtCreateItemAt gives
+     * save-backed ids a room save record (and only non-save ids the normal
+     * 61-half-second expiry); convert this drop to a 3-second expiry instead:
+     * timer 6 counts in half-seconds, and the disappear effect starts at 6,
+     * so the record is removed before room transitions / slot exhaustion.
+     * Clearing the save record frees the vanilla save slot this loot claimed. */
+    SCE_AT_DATA* at = SceAtPtr(no);
+    if (at == 0 || at->id != SCEAT_ID_ITEM) return;
+    SCE_AT_DATA_ITEM& it = ((SCE_AT_ITEM*) at)->item;
+    if ((it.ctrl_flag & 8) && it.save_no >= 0 && it.save_no < 0x100) {
+        memset(&pG->item_save[it.save_no], 0, sizeof(ITEM_SAVE_WORK));
+        it.save_no = -1;
+    }
+    it.ctrl_flag &= ~8;
+    it.ctrl_flag |= 0x20;
+    it.disappear_timer = 6; /* six half-seconds = 3 seconds in the item tick */
 }
 
 /* The game keeps four enemy modules loaded (EmReadModule[4]); a spawn whose kind
@@ -234,30 +258,80 @@ bool hatchableId(int id)
 }
 
 /* The lit-dynamite outcome: the Ganado dynamite model (archive entries 0xA2/0xA3
- * of the loaded 0x12 module, the pair em10MakeWeapon type 9 uses) as a cEmWep,
- * thrown with the game's own BombThrow at a ~3-second fuse and marked in Timer3
- * so patch 0291's emwep hunk blasts it at 9000 (and em_sub's wider reach lets
- * the player feel it). A failed spawn falls back to loot like a failed hatch. */
+ * of module 0x12, the pair em10MakeWeapon type 9 uses) as a cEmWep, thrown with
+ * the game's own BombThrow at a randomized 9-30 frame fuse (~0.3-1.0 seconds at
+ * the game's 30 fps) and marked in Timer3 so patch 0291's emwep hunk blasts it
+ * at 9000 (and em_sub's wider reach lets the player feel it). It spawns just
+ * above the floor in front of the player and falls the last few inches, rather
+ * than being lobbed from the splat. The module is loaded on demand (a free slot
+ * is required; with all four slots full this outcome falls back to loot). A
+ * failed spawn falls back to loot like a failed hatch. */
 bool placeEggDynamite(Vec* pos)
 {
-    MODULE_DAT* m12 = SearchEmModule(0x12);
-    if (m12 == 0 || m12->pData == 0) {
-        re4_log("EggSurprise: dynamite skipped, Ganado module 0x12 not loaded");
+    /* Module 0x12 on demand: already loaded, or fit it into a free slot. With
+     * all four slots taken the game's own loader returns NULL - fall back. */
+    if (!moduleLoaded(0x12) && !moduleSlotFree()) {
+        re4_log("EggSurprise: dynamite skipped, no free enemy module slot");
         return false;
     }
-    PlArc* arc = (PlArc*) m12->pData;
+    void* arcData = EmReadSearch(0x12, 0, 0);
+    if (arcData == 0) {
+        re4_log("EggSurprise: dynamite skipped, Ganado module 0x12 could not load");
+        return false;
+    }
+    PlArc* arc = (PlArc*) arcData;
+
+    /* Just in front of the player, just above the floor: step forward from the
+     * player along the player's facing matrix, then settle onto the floor
+     * height there (SatMgr is the room's walkable floor; fall back to the
+     * splat height if no floor is found). */
+    Vec spawn = *pos;
+    if (pPL != 0) {
+        Vec fwd = {0.0f, 0.0f, 1.0f};
+        PSMTXMultVecSR(pPL->mat, &fwd, &fwd);
+        fwd.y = 0.0f;
+        float fl = fwd.x * fwd.x + fwd.z * fwd.z;
+        if (fl > 0.0001f) {
+            fl = 1.0f / sqrtf(fl);
+            fwd.x *= fl;
+            fwd.z *= fl;
+            spawn.x = pPL->pos.x + fwd.x * 300.0f;
+            spawn.z = pPL->pos.z + fwd.z * 300.0f;
+            spawn.y = pPL->pos.y;
+        }
+    }
+    f32 floorY = SatMgr.getFloor(&spawn, 0, 0.0f, 100000.0f, 0);
+    if (floorY > -100000.0f && floorY < spawn.y + 600.0f) spawn.y = floorY + 200.0f;
+
     Vec rot = {0.0f, 0.0f, 0.0f};
-    cEmWep* wep = SetWeapon(PL_ARC_PTR(arc, 0xA2), PL_ARC_PTR(arc, 0xA3), pos, &rot, 0);
+    cEmWep* wep = SetWeapon(PL_ARC_PTR(arc, 0xA2), PL_ARC_PTR(arc, 0xA3), &spawn, &rot, 0);
     if (wep == 0) {
         re4_log("EggSurprise: dynamite spawn failed");
         return false;
     }
-    /* Small upward pop so it tumbles like a Ganado throw; the fuse does the rest. */
-    Vec spd = {0.0f, 55.0f, 10.0f};
-    wep->setBombThrow(&spd, 180); /* ~3 seconds at 60 fps (180 frames) */
-    EMWEP_WK(wep)->Timer3 = 0xE66; /* patch 0291's big-blast mark */
-    re4_log("EggSurprise: dynamite lit at (%.0f %.0f %.0f)", (double) pos->x, (double) pos->y,
-            (double) pos->z);
+    FREE_EMWEP* w = EMWEP_WK(wep);
+    /* The bomb-throw ticking and explosion sounds key off pEm_old (the thrower):
+     * the player stands in for the Ganado who would have thrown it. Without a
+     * thrower BombThrow stays silent - the "unlit" dynamite from the logs. */
+    w->pEm_old = pPL;
+    /* A short pop so it tumbles the last few inches to the floor. */
+    Vec spd = {0.0f, 20.0f, 0.0f};
+    int fuse = 9 + (int)(Rnd() % 22); /* 9..30 frames at 30 fps = ~0.3-1.0 s */
+    wep->setBombThrow(&spd, fuse);
+    w->Timer3 = 0xE66; /* patch 0291's big-blast mark */
+    w->pEm_old = pPL;  /* setBombThrow keeps an owner only if one was parented; restore */
+
+    /* Lit-fuse presentation, exactly as a dynamite Ganado's ignition does it
+     * (em10_R1_BombIgnition / EM10_BOMB_FIRE_EFFECT): the fuse flame and smoke
+     * effects plus the ignition sound. be_flag bit1 (visible) is what the
+     * per-frame effAlways/seAlways emitters check. */
+    wep->setEffAlways(0x10, 0x2D);
+    Vec ofs = {0.0f, 40.0f, 60.0f};
+    wep->setEffAlways2(0x10, 0x2F, 0, &ofs, 3);
+    wep->be_flag |= 2;
+    SndCall(8, 0x94, &wep->pos, 0x12, 0, wep);
+    re4_log("EggSurprise: dynamite lit (fuse %d) at (%.0f %.0f %.0f)", fuse, (double) spawn.x,
+            (double) spawn.y, (double) spawn.z);
     return true;
 }
 
