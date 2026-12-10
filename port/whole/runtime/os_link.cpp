@@ -129,12 +129,14 @@ int linkedAt(ModuleInfo* info)
     return -1;
 }
 
-// the list's head and tail words in game memory as the table's first and last header (nothing walks them)
-void mirrorList()
+bool inList(ModuleInfo* info)
 {
-    ModuleQueue* q = moduleList();
-    q->head = gLinkedCount ? gLinked[0].info : 0;
-    q->tail = gLinkedCount ? gLinked[gLinkedCount - 1].info : 0;
+    for (int i = 0; i < gLinkedCount; i++) {
+        if (gLinked[i].info == info) {
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace
@@ -215,7 +217,6 @@ int OSLink(ModuleInfo* info, void* bss)
     }
     info->next = 0;
     info->prev = 0;
-    mirrorList();
     pthread_mutex_unlock(&gLinkedLock);
     re4_log("OSLink: module %s (id %u)%s", name, h->info.id, fresh ? "" : ", relinked");
     return 1;
@@ -228,7 +229,6 @@ int OSUnlink(ModuleInfo* info)
     if (at >= 0) {
         memmove(&gLinked[at], &gLinked[at + 1], (size_t) (gLinkedCount - at - 1) * sizeof(Linked));
         gLinkedCount--;
-        mirrorList();
     }
     pthread_mutex_unlock(&gLinkedLock);
     if (at < 0) {
