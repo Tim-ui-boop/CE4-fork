@@ -3,8 +3,9 @@
 # hatch at the splat spot using the game's own spawners (EmSetFromList2 revives
 # for loaded room enemies, EmSetEvent for fresh pulls), or one short-lived loot
 # drop appears there (SceAtCreateItemAt, converted to a 3-second expiry), or a lit
-# dynamite (cEmWep BombThrow with the Ganado dynamite model) drops just in front
-# of the player: a randomized 9-30 frame (~0.3-1.0 second at 30 fps) fuse and,
+# dynamite (cEmWep BombThrow with the Ganado dynamite model) drops a little way
+# in front of the player: a randomized 1-2 second fuse (converted from the live
+# measured frame rate, so it is 1-2 seconds at both 30 and 60 fps) and,
 # marked in Timer3, a 9000-unit blast instead
 # of 5000 - the wider player reach is granted in PlBombHitCk (em_sub.cpp hunk),
 # whose 6000-unit game-wide cap would otherwise swallow the bigger blast.

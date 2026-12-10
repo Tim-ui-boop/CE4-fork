@@ -56,7 +56,7 @@ was true when they were written; they are not automatically the current state.
   dynamite: 1–3 enemies hatch at the
   splat spot (facing the player), one short-lived loot drop (gone in ~3 seconds
   if unpicked) appears there, or a lit
-  dynamite drops just in front of the player (~0.3–1.0 second randomized fuse,
+  dynamite drops a little way in front of the player (~1–2 second randomized fuse,
   9000-unit blast vs a Ganado dynamite's
   5000, so fleeing is not a safe answer). While it is on, eggs and grenades also
   throw twice as fast (wep19 motion at double speed). Enemy

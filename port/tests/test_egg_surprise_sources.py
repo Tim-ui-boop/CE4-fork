@@ -104,23 +104,30 @@ class EggSurpriseSources(unittest.TestCase):
 
     def test_runtime_dynamite_and_big_blast(self):
         # The dynamite outcome: the Ganado dynamite model (module 0x12 loaded
-        # on demand, free slot required), BombThrow with a randomized short
-        # fuse (9-30 frames at the game's 30 fps = ~0.3-1.0 s, not 180), the
+        # on demand, free slot required), BombThrow with a randomized 1-2
+        # second fuse converted from the live measured frame rate (the hook
+        # counts Frame_cnt over wall time, so it is 1-2 s at both 30 and
+        # 60 fps - a hardcoded frame count was wrong in one mode), the
         # thrower pointer set so the ticking/explosion sounds play, the lit-fuse
-        # Ganado ignition effects + sound, dropped just in front of the player
-        # just above the floor, and Timer3-marked for patch 0291's 9000-unit
+        # Ganado ignition effects + sound, dropped a little way in front of
+        # the player (along the aim, player -> splat) a little above the
+        # floor, and Timer3-marked for patch 0291's 9000-unit
         # blast (the emwep/em_sub hunks of the same patch).
         dyn = section(self.runtime, "bool placeEggDynamite(", "void eggHatch(")
         self.assertIn("EmReadSearch(0x12, 0, 0)", dyn)
         self.assertIn("PL_ARC_PTR(arc, 0xA2)", dyn)
         self.assertIn("PL_ARC_PTR(arc, 0xA3)", dyn)
-        self.assertIn("rnd % 22", dyn.lower().replace("rnd()", "rnd"))  # short randomized fuse roll
-        self.assertIn("9 + (int)(Rnd() % 22)", dyn)
+        self.assertIn("eggFuseFrames()", dyn)            # measured-rate fuse
+        fuse = section(self.runtime, "int eggFuseFrames()", "/* The lit-dynamite outcome")
+        self.assertIn("gEggFps * 2", fuse)               # up to 2 seconds
+        self.assertIn("re4_add_frame_hook(eggFpsHook)", self.runtime)
+        self.assertIn("Frame_cnt", self.runtime)         # measured, not assumed
         self.assertIn("pEm_old = pPL", dyn)                 # tick gating (thrower)
         self.assertIn("setEffAlways(0x10, 0x2D)", dyn)      # Ganado ignition flame
         self.assertIn("setEffAlways2(0x10, 0x2F, 0, &ofs, 3)", dyn)  # fuse smoke
         self.assertIn("SndCall(8, 0x94", dyn)               # ignition sound
-        self.assertIn("SatMgr.getFloor", dyn)               # just above the floor
+        self.assertIn("SatMgr.getFloor", dyn)               # a little above the floor
+        self.assertIn("dx * 800.0f", dyn)                   # a little way in front
         self.assertIn("Timer3 = 0xE66", dyn)                # big-blast mark
         self.assertIn("Timer3 == 0xE66 ? 9000.0f : 5000.0f", self.patch)
         self.assertIn("radius > 6000.0f", self.patch)       # wider player reach

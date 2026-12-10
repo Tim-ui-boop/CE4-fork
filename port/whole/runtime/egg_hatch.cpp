@@ -1,9 +1,9 @@
 /* Egg Surprise (True Randomizer, patch 0291): a thrown white egg that breaks on the
  * ground rolls 40% enemies / 40% loot / 20% lit dynamite - either 1-3 enemies hatch
  * at the splat spot, one short-lived loot drop appears there, or a lit dynamite
- * (cEmWep BombThrow, a randomized 9-30 frame = ~0.3-1.0 second fuse, Timer3-marked
- * 9000-unit blast - see the emwep/em_sub hunks of patch 0291) drops just in front
- * of the player. While the feature is on,
+ * (cEmWep BombThrow, a randomized 1-2 second fuse measured against the live
+ * frame rate, Timer3-marked 9000-unit blast - see the emwep/em_sub hunks of
+ * patch 0291) drops a little way in front of the player. While the feature is on,
  * the grenade/egg throw motion also plays at double speed (re4_egg_throw_begin /
  * _end below), so eggs and grenades can be thrown twice as fast. Vanilla
  * behaviour everywhere else.
@@ -57,9 +57,11 @@
 
 #include <math.h>
 #include <string.h>
+#include <time.h>
 
 extern "C" int re4_randomizer_config_int(const char* key, int fallback);
 extern "C" void re4_log(const char* fmt, ...);
+extern "C" void re4_add_frame_hook(void (*hook)(unsigned)); /* port/whole/runtime/pad.cpp */
 
 namespace {
 
@@ -257,17 +259,75 @@ bool hatchableId(int id)
     return moduleLoaded(id) || moduleSlotFree();
 }
 
+/* Live game frames-per-second, measured once a second from Frame_cnt against
+ * the monotonic clock (the port's 60 FPS mode runs two game frames per display
+ * frame, so any hardcoded frame count is wrong in one mode or the other - the
+ * 9-30 frame fuse measured 0.3-0.5 s on the phone with 60 FPS on). The frame
+ * hook updates it; until the first full second is measured the game's native
+ * 30 fps is assumed. */
+long long eggNowNs()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+int gEggFps = 30;
+long long gEggFpsT0 = 0;
+u32 gEggFpsC0 = 0;
+
+void eggFpsHook(unsigned)
+{
+    long long now = eggNowNs();
+    u32 cnt = pG ? pG->Frame_cnt : 0;
+    if (gEggFpsT0 == 0) {
+        gEggFpsT0 = now;
+        gEggFpsC0 = cnt;
+        return;
+    }
+    long long dt = now - gEggFpsT0;
+    if (dt >= 1000000000LL) {
+        float fps = (float) (cnt - gEggFpsC0) * 1.0e9f / (float) dt;
+        int rounded = (int) (fps + 0.5f);
+        if (rounded >= 15 && rounded <= 240) gEggFps = rounded;
+        gEggFpsT0 = now;
+        gEggFpsC0 = cnt;
+    }
+}
+
+bool gEggFpsHooked = false;
+
+void ensureEggFpsHook()
+{
+    if (!gEggFpsHooked) {
+        gEggFpsHooked = true;
+        re4_add_frame_hook(eggFpsHook);
+    }
+}
+
+/* Frames for a random 1.0-2.0 second fuse at the measured frame rate. */
+int eggFuseFrames()
+{
+    int lo = gEggFps;            /* 1.0 s */
+    int hi = gEggFps * 2;        /* 2.0 s */
+    if (hi <= lo) return lo > 0 ? lo : 30;
+    return lo + (int) (Rnd() % (hi - lo + 1));
+}
+
 /* The lit-dynamite outcome: the Ganado dynamite model (archive entries 0xA2/0xA3
  * of module 0x12, the pair em10MakeWeapon type 9 uses) as a cEmWep, thrown with
- * the game's own BombThrow at a randomized 9-30 frame fuse (~0.3-1.0 seconds at
- * the game's 30 fps) and marked in Timer3 so patch 0291's emwep hunk blasts it
- * at 9000 (and em_sub's wider reach lets the player feel it). It spawns just
- * above the floor in front of the player and falls the last few inches, rather
- * than being lobbed from the splat. The module is loaded on demand (a free slot
- * is required; with all four slots full this outcome falls back to loot). A
- * failed spawn falls back to loot like a failed hatch. */
+ * the game's own BombThrow at a randomized 1-2 second fuse (converted from the
+ * measured live frame rate, so it is 1-2 seconds at both 30 and 60 fps) and
+ * marked in Timer3 so patch 0291's emwep hunk blasts it
+ * at 9000 (and em_sub's wider reach lets the player feel it). It spawns a
+ * little way in front of the player (along the aim, player -> splat) and a
+ * little above the floor, and falls visibly to the ground. The module is
+ * loaded on demand (a free slot is required; with all four slots full this
+ * outcome falls back to loot). A failed spawn falls back to loot like a failed
+ * hatch. */
 bool placeEggDynamite(Vec* pos)
 {
+    ensureEggFpsHook();
     /* Module 0x12 on demand: already loaded, or fit it into a free slot. With
      * all four slots taken the game's own loader returns NULL - fall back. */
     if (!moduleLoaded(0x12) && !moduleSlotFree()) {
@@ -281,27 +341,27 @@ bool placeEggDynamite(Vec* pos)
     }
     PlArc* arc = (PlArc*) arcData;
 
-    /* Just in front of the player, just above the floor: step forward from the
-     * player along the player's facing matrix, then settle onto the floor
-     * height there (SatMgr is the room's walkable floor; fall back to the
-     * splat height if no floor is found). */
+    /* A little way in front of the player, along the aim (player -> splat: the
+     * direction the egg was thrown, always current at hatch time, unlike the
+     * player matrix which the throw may not have refreshed yet), and a little
+     * above the floor, so it visibly falls. Falls back to the splat spot when
+     * there is no usable aim direction. */
     Vec spawn = *pos;
     if (pPL != 0) {
-        Vec fwd = {0.0f, 0.0f, 1.0f};
-        PSMTXMultVecSR(pPL->mat, &fwd, &fwd);
-        fwd.y = 0.0f;
-        float fl = fwd.x * fwd.x + fwd.z * fwd.z;
-        if (fl > 0.0001f) {
+        float dx = pos->x - pPL->pos.x;
+        float dz = pos->z - pPL->pos.z;
+        float fl = dx * dx + dz * dz;
+        if (fl > 10000.0f) {
             fl = 1.0f / sqrtf(fl);
-            fwd.x *= fl;
-            fwd.z *= fl;
-            spawn.x = pPL->pos.x + fwd.x * 300.0f;
-            spawn.z = pPL->pos.z + fwd.z * 300.0f;
+            dx *= fl;
+            dz *= fl;
+            spawn.x = pPL->pos.x + dx * 800.0f;
+            spawn.z = pPL->pos.z + dz * 800.0f;
             spawn.y = pPL->pos.y;
         }
     }
     f32 floorY = SatMgr.getFloor(&spawn, 0, 0.0f, 100000.0f, 0);
-    if (floorY > -100000.0f && floorY < spawn.y + 600.0f) spawn.y = floorY + 200.0f;
+    if (floorY > -100000.0f && floorY < spawn.y + 600.0f) spawn.y = floorY + 500.0f;
 
     Vec rot = {0.0f, 0.0f, 0.0f};
     cEmWep* wep = SetWeapon(PL_ARC_PTR(arc, 0xA2), PL_ARC_PTR(arc, 0xA3), &spawn, &rot, 0);
@@ -314,9 +374,9 @@ bool placeEggDynamite(Vec* pos)
      * the player stands in for the Ganado who would have thrown it. Without a
      * thrower BombThrow stays silent - the "unlit" dynamite from the logs. */
     w->pEm_old = pPL;
-    /* A short pop so it tumbles the last few inches to the floor. */
-    Vec spd = {0.0f, 20.0f, 0.0f};
-    int fuse = 9 + (int)(Rnd() % 22); /* 9..30 frames at 30 fps = ~0.3-1.0 s */
+    /* A small pop so it tumbles the last little way to the floor. */
+    Vec spd = {0.0f, 25.0f, 0.0f};
+    int fuse = eggFuseFrames(); /* 1-2 seconds at the measured frame rate */
     wep->setBombThrow(&spd, fuse);
     w->Timer3 = 0xE66; /* patch 0291's big-blast mark */
     w->pEm_old = pPL;  /* setBombThrow keeps an owner only if one was parented; restore */
@@ -330,8 +390,8 @@ bool placeEggDynamite(Vec* pos)
     wep->setEffAlways2(0x10, 0x2F, 0, &ofs, 3);
     wep->be_flag |= 2;
     SndCall(8, 0x94, &wep->pos, 0x12, 0, wep);
-    re4_log("EggSurprise: dynamite lit (fuse %d) at (%.0f %.0f %.0f)", fuse, (double) spawn.x,
-            (double) spawn.y, (double) spawn.z);
+    re4_log("EggSurprise: dynamite lit (fuse %d @ %d fps) at (%.0f %.0f %.0f)", fuse, gEggFps,
+            (double) spawn.x, (double) spawn.y, (double) spawn.z);
     return true;
 }
 

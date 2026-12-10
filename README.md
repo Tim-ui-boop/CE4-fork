@@ -45,8 +45,8 @@ seed.
   white-egg slots on top of the normal extras; eggs that cannot fit are simply not dealt.
 - **Egg Surprise (experimental, default off).** A thrown white egg that breaks on the ground rolls
   40% enemies / 40% loot / 20% lit dynamite: 1–3 enemies hatch at that spot, one short-lived loot
-  drop (gone in ~3 seconds if unpicked) appears there, or a lit dynamite drops just in front of you
-  with a randomized ~0.3–1.0 second fuse and a much bigger blast than
+  drop (gone in ~3 seconds if unpicked) appears there, or a lit dynamite drops a little way in front of you
+  with a randomized 1–2 second fuse (measured in real time, so it is 1–2 seconds at both 30 and 60 fps) and a much bigger blast than
   a Ganado's (9000 vs 5000 units) so running away is not a safe answer. Enemies come first
   from those already loaded in the room; only an enemy-free room pulls a fresh type (at most one
   new kind per egg), and that pool includes Krauser human/mutated and Verdugo. If nothing can
