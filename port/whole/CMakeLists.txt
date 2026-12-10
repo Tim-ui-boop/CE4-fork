@@ -220,7 +220,6 @@ add_library(re4_platform_obj OBJECT
     runtime/dvd.cpp
     runtime/enemy_sidecar.cpp
     runtime/enemy_sound.cpp
-    runtime/egg_hatch.cpp
     runtime/randomizer_config.cpp
     runtime/randomizer_items.cpp
     runtime/randomizer_doors.cpp
@@ -314,7 +313,7 @@ add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge
     runtime/rt_shadow.cpp runtime/ashley_catchup.cpp runtime/health_bars.cpp runtime/mouse_menu.cpp
     runtime/title_skip.cpp runtime/berserker.cpp runtime/bloody.cpp runtime/rapid_fire.cpp runtime/parry.cpp
     runtime/photo_mode.cpp runtime/move_aim.cpp runtime/move_aim_legs.cpp runtime/quick_weapon.cpp
-    runtime/text_rtl.cpp runtime/quiet_shot.cpp)
+    runtime/text_rtl.cpp runtime/quiet_shot.cpp runtime/egg_hatch.cpp)
 target_link_libraries(re4_gamehooks_obj PRIVATE re4_game_flags)
 target_include_directories(re4_gamehooks_obj PRIVATE runtime)
 string(APPEND RE4_LINK_OBJECTS "main=$<TARGET_OBJECTS:re4_gamehooks_obj>\n")
