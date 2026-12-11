@@ -114,10 +114,12 @@ class BouncyGrenadeSources(unittest.TestCase):
         self.assert_native_files()
         bounce = section(self.obj, "void cSubWep::bounce(Vec* norm)", "// Effect surface type")
         trigger = section(bounce, "if (bouncy && type != 0)", "if (norm->y > lim)")
-        self.assertIn("scrAdjust();", trigger)
+        self.assertIn("impactSpeed > 25.0f", trigger)
         self.assertIn("explode();", trigger)
         self.assertIn("return;", trigger)
+        self.assertNotIn("scrAdjust();", trigger)
         self.assertNotIn("ObjMgr.destroy", trigger)
+        self.assertIn("const f32 impactSpeed = -(spd.x * norm->x + spd.y * norm->y + spd.z * norm->z);", bounce)
         self.assertIn("re4_egg_hatch(&pos, type);", self.obj)
 
     def test_launcher_defaults_snapshot_and_preferences(self):

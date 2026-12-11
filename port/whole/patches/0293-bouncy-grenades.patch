@@ -2,10 +2,10 @@
 # incendiary and flash grenades. With bouncy_grenades=0 the released behavior
 # remains in force. Enabled grenades launch at 1.5x speed and retain 98% on a
 # scenery bounce, with a floor rebound of at least half the damped speed. Hand
-# grenades keep their 45-frame fuse and use a swept knife-strength contact hit;
-# incendiary/flash trigger their existing effect on every ricochet, then once
-# more when their configured 1-10 second live-FPS fuse expires. Eggs and
-# enemy-thrown objects are not changed. A port feature; matching sources stay
+# grenades keep their 45-frame fuse and use a swept knife-strength contact hit.
+# Incendiary/flash grenades trigger their existing effect on a real ricochet,
+# then once more when their configured 1-10 second live-FPS fuse expires. Eggs
+# and enemy-thrown objects are not changed. A port feature; matching sources stay
 # untouched and the GameCube build is unaffected.
 --- a/src/game/objSubWep.cpp
 +++ b/src/game/objSubWep.cpp
@@ -37,7 +37,7 @@
      EatMgr.hitCheck(&old, &pos, &hit, 0, 0, 0x4000);
      if (GetWaterHeight(&pos, &wh) && pos.y <= wh && hit.y < wh) {
          pos.y = wh + 20.0f;
-@@ -321,7 +326,8 @@
+@@ -321,10 +326,12 @@
      f32 len;
      const f32 lim = 0.7f;
      const f32 minSpd = 50.0f;
@@ -47,7 +47,11 @@
      const f32 rotRate = -0.8f;
  
      len = RootSumSquare3(&spd);
-@@ -333,6 +339,18 @@
++    const f32 impactSpeed = -(spd.x * norm->x + spd.y * norm->y + spd.z * norm->z);
+     C_VECReflect(&spd, norm, &ref);
+     PSVECScale(&ref, &spd, len * rate);
+     if (norm->y > 0.0f && norm->y < lim) {
+@@ -333,6 +340,19 @@
          }
      }
      PSVECScale(&rot_spd, &rot_spd, rotRate);
@@ -58,15 +62,16 @@
 +        }
 +    }
 +    if (bouncy && type != 0) {
-+        scrAdjust();
-+        explode();
-+        return; /* port (patch 0293): effect without the vanilla early destruction */
++        if (impactSpeed > 25.0f) {
++            explode(); /* port (patch 0293): impact effects; no scrAdjust on every contact */
++        }
++        return;
 +    }
 +
      if (norm->y > lim) {
          if (fabsf(spd.y) > 10.0f) {
              if (Flag & 1) {
-@@ -475,6 +493,12 @@
+@@ -475,6 +495,12 @@
          timer = 300;
          break;
      }
