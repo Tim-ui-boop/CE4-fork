@@ -305,6 +305,8 @@ final class EnemyShuffle {
     boolean safeCabin = false;
     boolean safeBingo = true;
     boolean eggSurprise = false;
+    boolean bouncyGrenades = false;
+    int bouncyGrenadeFuseSeconds = 5;
     boolean enemySoundExperiment = false;
     int plagaPct = 5;
     int helmetPct = 1;
@@ -332,6 +334,8 @@ final class EnemyShuffle {
       safeCabin = s.safeCabin;
       safeBingo = s.safeBingo;
       eggSurprise = s.eggSurprise;
+      bouncyGrenades = s.bouncyGrenades;
+      bouncyGrenadeFuseSeconds = s.bouncyGrenadeFuseSeconds;
       enemySoundExperiment = s.enemySoundExperiment;
       plagaPct = s.plagaPct;
       helmetPct = s.helmetPct;
@@ -625,6 +629,51 @@ final class EnemyShuffle {
     }
   }
 
+  /** Bouncy Grenades (patch 0293): an independent gameplay switch and its saved fuse.
+   *  Mirror both into config.txt immediately so no new deal is required. Turn Off clears
+   *  config.txt but deliberately leaves this small preference file intact. */
+  private static File bouncyGrenadesFile(File dataRoot) {
+    return new File(new File(dataRoot, "randomizer"), "bouncy_grenades.txt");
+  }
+
+  static void setBouncyGrenades(File dataRoot, boolean on, int seconds) {
+    if (dataRoot == null) return;
+    int fuse = Math.max(1, Math.min(10, seconds));
+    try {
+      File pref = bouncyGrenadesFile(dataRoot);
+      pref.getParentFile().mkdirs();
+      String saved = "enabled=" + (on ? 1 : 0) + "\nfuse_seconds=" + fuse + "\n";
+      writeAll(pref, saved.getBytes(StandardCharsets.UTF_8));
+
+      File cf = configFile(dataRoot);
+      String body = "";
+      if (cf.isFile()) {
+        byte[] old = read(cf);
+        if (old != null) body = new String(old, StandardCharsets.UTF_8);
+      }
+      StringBuilder sb = new StringBuilder();
+      boolean seenEnabled = false;
+      boolean seenFuse = false;
+      for (String line : body.split("\n")) {
+        if (line.startsWith("bouncy_grenades=")) {
+          sb.append("bouncy_grenades=").append(on ? 1 : 0).append('\n');
+          seenEnabled = true;
+        } else if (line.startsWith("bouncy_grenade_fuse_seconds=")) {
+          sb.append("bouncy_grenade_fuse_seconds=").append(fuse).append('\n');
+          seenFuse = true;
+        } else if (!line.trim().isEmpty()) {
+          sb.append(line).append('\n');
+        }
+      }
+      if (!seenEnabled) sb.append("bouncy_grenades=").append(on ? 1 : 0).append('\n');
+      if (!seenFuse) sb.append("bouncy_grenade_fuse_seconds=").append(fuse).append('\n');
+      cf.getParentFile().mkdirs();
+      writeAll(cf, sb.toString().getBytes(StandardCharsets.UTF_8));
+    } catch (IOException e) {
+      Log.w(TAG, "could not write the bouncy-grenade settings: " + e.getMessage());
+    }
+  }
+
   private static int deleteTree(File f) {
     if (f == null || !f.exists()) return 0;
     int n = 0;
@@ -813,6 +862,9 @@ final class EnemyShuffle {
     c.append("enemies=1\n");
     c.append("capture=").append(EnemyShuffle.captureEnabled(dataRoot) ? 1 : 0).append('\n');
     c.append("enemy_sound_experiment=").append(cfg.enemySoundExperiment ? 1 : 0).append('\n');
+    c.append("bouncy_grenades=").append(cfg.bouncyGrenades ? 1 : 0).append('\n');
+    c.append("bouncy_grenade_fuse_seconds=")
+        .append(Math.max(1, Math.min(10, cfg.bouncyGrenadeFuseSeconds))).append('\n');
     // Snapshot the egg-surprise switch into the briefcase deal before generating, so the
     // written config, the starting eggs and the native hatch hook can never disagree.
     cfg.briefcase.eggSurprise = cfg.eggSurprise;

@@ -152,6 +152,8 @@ final class RandomizerUi {
     pc.safeCabin = randPrefs.getBoolean("pcSafeCabin", pc.safeCabin);
     pc.safeBingo = randPrefs.getBoolean("pcSafeBingo", pc.safeBingo);
     pc.eggSurprise = randPrefs.getBoolean("pcEggSurprise", false);
+    pc.bouncyGrenades = randPrefs.getBoolean("pcBouncyGrenades", false);
+    pc.bouncyGrenadeFuseSeconds = clamp(randPrefs.getInt("pcBouncyGrenadeFuseSeconds", 5), 1, 10);
     pc.enemySoundExperiment = randPrefs.getBoolean("pcEnemySoundExperiment", false);
     pc.plagaPct = randPrefs.getInt("pcPlagaPct", pc.plagaPct);
     pc.helmetPct = randPrefs.getInt("pcHelmetPct", pc.helmetPct);
@@ -238,6 +240,8 @@ final class RandomizerUi {
         .putBoolean("pcSafeCabin", pc.safeCabin)
         .putBoolean("pcSafeBingo", pc.safeBingo)
         .putBoolean("pcEggSurprise", pc.eggSurprise)
+        .putBoolean("pcBouncyGrenades", pc.bouncyGrenades)
+        .putInt("pcBouncyGrenadeFuseSeconds", pc.bouncyGrenadeFuseSeconds)
         .putBoolean("pcEnemySoundExperiment", pc.enemySoundExperiment)
         .putInt("pcPlagaPct", pc.plagaPct)
         .putInt("pcHelmetPct", pc.helmetPct)
@@ -343,24 +347,36 @@ final class RandomizerUi {
     Runnable applyDefault = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
       pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
       savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET default");
     };
     Runnable applyNormal = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
       pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
       savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET normal");
     };
     Runnable applyHard = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
       pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
       savePc.run(); syncHubButtons.run();
       EnemyShuffle.logSetting(imports.root, "PRESET hard");
     };
@@ -401,6 +417,61 @@ final class RandomizerUi {
     captureNote.setTextSize(11);
     captureNote.setPadding(0, dp(act, 2), 0, dp(act, 6));
     body.addView(captureNote);
+
+    // Bouncy Grenades (patch 0293): independent of the dealt lists, so changes mirror into
+    // config.txt immediately. Turn Off can update this same checkbox on the main hub.
+    final CheckBox bouncyBox = new CheckBox(act);
+    bouncyBox.setText("Bouncy Grenades (ricochet + contact hits)");
+    bouncyBox.setTextSize(13);
+    bouncyBox.setChecked(pc.bouncyGrenades);
+    final TextView bouncyFuseLabel = new TextView(act);
+    bouncyFuseLabel.setTextSize(12);
+    bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+    final Runnable saveBouncy = () -> {
+      savePc.run();
+      EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
+    };
+    bouncyBox.setOnCheckedChangeListener((v, on) -> {
+      pc.bouncyGrenades = on;
+      saveBouncy.run();
+      EnemyShuffle.logSetting(imports.root, "BOUNCY_GRENADES " + (on ? "ON" : "OFF")
+          + " fuse=" + pc.bouncyGrenadeFuseSeconds);
+    });
+    body.addView(bouncyBox);
+
+    LinearLayout bouncyFuseRow = new LinearLayout(act);
+    bouncyFuseRow.setOrientation(LinearLayout.HORIZONTAL);
+    bouncyFuseRow.setGravity(Gravity.CENTER_VERTICAL);
+    Button bouncyFuseDown = new Button(act);
+    bouncyFuseDown.setText("-");
+    bouncyFuseDown.setOnClickListener(v -> {
+      if (pc.bouncyGrenadeFuseSeconds > 1) {
+        pc.bouncyGrenadeFuseSeconds--;
+        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+        saveBouncy.run();
+      }
+    });
+    bouncyFuseRow.addView(bouncyFuseDown, new LinearLayout.LayoutParams(dp(act, 56),
+        ViewGroup.LayoutParams.WRAP_CONTENT));
+    bouncyFuseRow.addView(bouncyFuseLabel, new LinearLayout.LayoutParams(0,
+        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    Button bouncyFuseUp = new Button(act);
+    bouncyFuseUp.setText("+");
+    bouncyFuseUp.setOnClickListener(v -> {
+      if (pc.bouncyGrenadeFuseSeconds < 10) {
+        pc.bouncyGrenadeFuseSeconds++;
+        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+        saveBouncy.run();
+      }
+    });
+    bouncyFuseRow.addView(bouncyFuseUp, new LinearLayout.LayoutParams(dp(act, 56),
+        ViewGroup.LayoutParams.WRAP_CONTENT));
+    body.addView(bouncyFuseRow);
+    body.addView(helperNote(act,
+        "Hand grenades ricochet and nick enemies while keeping their normal fuse. Flash and "
+        + "incendiary effects trigger on every ricochet, then detonate when this timer expires. "
+        + "Works without Randomize Now; Turn Off disables it but keeps the timer."));
+    EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
 
     btnEnemies.setOnClickListener(v -> openEnemiesPage(act, imports, randPrefs, ratioPrefs, optsKey, opts2Key, pc, options, options2, ratios, savePc));
     btnMerchant.setOnClickListener(v -> openMerchantPage(act, pc, savePc, syncHubButtons));
@@ -481,6 +552,10 @@ final class RandomizerUi {
     turnOffBtn.setTextSize(12);
     turnOffBtn.setOnClickListener(v -> {
       EnemyShuffle.logSetting(imports.root, "TURN_OFF");
+      pc.bouncyGrenades = false;
+      savePc.run();
+      bouncyBox.setChecked(false);
+      EnemyShuffle.setBouncyGrenades(imports.root, false, pc.bouncyGrenadeFuseSeconds);
       randStatus.setText(EnemyShuffle.clear(imports.root));
     });
     footerRow.addView(turnOffBtn, new LinearLayout.LayoutParams(

@@ -1,0 +1,81 @@
+# Bouncy Player Grenades (patch 0293): optional ricochets for player hand,
+# incendiary and flash grenades. With bouncy_grenades=0 the released behavior
+# remains in force. Enabled grenades launch at 1.5x speed and retain 98% on a
+# scenery bounce, with a floor rebound of at least half the damped speed. Hand
+# grenades keep their 45-frame fuse and use a swept knife-strength contact hit;
+# incendiary/flash trigger their existing effect on every ricochet, then once
+# more when their configured 1-10 second live-FPS fuse expires. Eggs and
+# enemy-thrown objects are not changed. A port feature; matching sources stay
+# untouched and the GameCube build is unaffected.
+--- a/src/game/objSubWep.cpp
++++ b/src/game/objSubWep.cpp
+@@ -12,6 +12,8 @@
+ #include "rnd.h"
+ #include "pl_wep.h"
+ #include "player.h"
++extern "C" int re4_bouncy_grenades_enabled(void); /* port (patch 0293): runtime/bouncy_grenades.cpp */
++extern "C" int re4_bouncy_grenade_fuse_frames(void); /* port (patch 0293): real-time fuse */
+ extern "C" void re4_egg_hatch(Vec* pos, int eggType); /* port (patch 0291): runtime/egg_hatch.cpp */
+ 
+ void setThrowSpeed(Vec* spd, f32 power);
+@@ -34,7 +36,7 @@
+         if (timer > 0) {
+             timer--;
+         } else {
+-            if (type == 0) {
++            if (type == 0 || (type <= 2 && re4_bouncy_grenades_enabled())) {
+                 scrAdjust();
+                 explode();
+             }
+@@ -194,6 +196,9 @@
+     old = pos;
+     spd.y -= gravity;
+     PSVECAdd(&pos, &spd, &pos);
++    if (type == 0 && re4_bouncy_grenades_enabled()) {
++        PlWepHitCheck2(0, &old, &pos, 0x10, 3, 6000.0f); /* port (patch 0293): small swept contact hit */
++    }
+     EatMgr.hitCheck(&old, &pos, &hit, 0, 0, 0x4000);
+     if (GetWaterHeight(&pos, &wh) && pos.y <= wh && hit.y < wh) {
+         pos.y = wh + 20.0f;
+@@ -321,7 +326,8 @@
+     f32 len;
+     const f32 lim = 0.7f;
+     const f32 minSpd = 50.0f;
+-    const f32 rate = 0.5f;
++    const bool bouncy = type <= 2 && re4_bouncy_grenades_enabled();
++    const f32 rate = bouncy ? 0.98f : 0.5f;
+     const f32 rotRate = -0.8f;
+ 
+     len = RootSumSquare3(&spd);
+@@ -333,6 +339,18 @@
+         }
+     }
+     PSVECScale(&rot_spd, &rot_spd, rotRate);
++    if (bouncy && norm->y > lim) {
++        const f32 rebound = len * rate * 0.5f;
++        if (spd.y < rebound) {
++            spd.y = rebound;
++        }
++    }
++    if (bouncy && type != 0) {
++        scrAdjust();
++        explode();
++        return; /* port (patch 0293): effect without the vanilla early destruction */
++    }
++
+     if (norm->y > lim) {
+         if (fabsf(spd.y) > 10.0f) {
+             if (Flag & 1) {
+@@ -475,6 +493,12 @@
+         timer = 300;
+         break;
+     }
++    if (type <= 2 && re4_bouncy_grenades_enabled()) {
++        PSVECScale(&spd, &spd, 1.5f);
++        if (type != 0) {
++            timer = re4_bouncy_grenade_fuse_frames();
++        }
++    }
+     return 1;
+ }
+ 

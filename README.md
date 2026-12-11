@@ -57,6 +57,14 @@ seed.
   dynamite timing/placement, hatch-after-clear behaviour, and the previous fixes described in
   the current-state spec. The latest build implementing the measured 1–2 second fuse and the
   improved spawn is not yet phone-tested.
+- **Bouncy Grenades (experimental, default off).** Player hand, incendiary and flash grenades launch
+  1.5× faster and retain 98% of their speed on each scenery ricochet, with an extra floor rebound.
+  Hand grenades keep their normal fuse and deal a small knife-strength contact hit while flying.
+  Incendiary and flash grenades trigger their existing effects on every ricochet, then detonate
+  when their configurable 1–10 second fuse expires (default 5 seconds, measured against the live
+  frame rate). Repeated incendiary fire areas and flash hits are intentional. Eggs and enemy-thrown
+  explosives stay vanilla. The switch works without generating a new deal; **Turn Off** disables it
+  while retaining the selected fuse. Full phone playtesting is still needed.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
   and yellow herbs. Key placement uses an offline reachability check, with safe fallback pickups.
 - **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
@@ -79,7 +87,7 @@ project has offline generation checks, source regression tests, and Android buil
 Those checks cannot prove that every scripted room, cutscene, Ashley segment, or full-game route is
 playable. A successful seed check is not the same as a completed playthrough.
 
-**Experimental — off by default:** fire/reload animation speed, and Egg Surprise. Animation speed
+**Experimental — off by default:** fire/reload animation speed, Egg Surprise, and Bouncy Grenades. Animation speed
 changes existing player and held weapon animations and their timing without replacing animation
 assets. Recoil, reload cancellation, sound synchronization, and weapon-specific behavior still
 need phone testing. Leave this disabled if you want the most vanilla weapon behavior. Egg Surprise
