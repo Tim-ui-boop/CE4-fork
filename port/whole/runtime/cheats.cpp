@@ -965,9 +965,8 @@ void loadLeon(int costume)
 // pl_type 6). Without it (or unreadable) he plays with Leon's model and motions throughout.
 void loadLuis()
 {
-    if (gLuisArcLoaded) {
-        return;
-    }
+    // Reload each room: SndNextRoomInit clears the partner voice bank.
+    gLuisArcLoaded = false;
     DVD_READINFO info;
     int ret;
     int req = DvdReadN("em/pl14.drs", (void*) (unsigned long) kLuisArcAddr, 0, 0, 0, 0x8100, __FILE__, __LINE__);
@@ -1985,7 +1984,7 @@ void re4_story_char_room(void)
     int type = pG->pl_type;
     if (type == 0 && want) {
         type = want;
-    } else if (type >= 2 && type <= 5 && type == gSwitched && type != want) {
+    } else if (type >= 2 && type <= 6 && type == gSwitched && type != want) {
         type = want;  // the cheat off (0) or another character
     }
     if (type != pG->pl_type) {
@@ -2152,6 +2151,14 @@ int re4_story_char_stand_in(void)
 
 // Patch 0294 (pl_leon.cpp, pl_handgun.cpp): Luis's partner archive while he plays the story
 // (0 otherwise or when it could not be read); pl_type 6 then keeps Leon's model and motions
+// cSubLuis::damageCheck plays enemy sound ID 4, cue 0x13. Map only the
+// three ordinary player hurt grunts, whose equivalents are otherwise absent.
+int re4_luis_hurt_voice(unsigned short blk, unsigned short no)
+{
+    return standIn() && pG->pl_type == 6 && gLuisArcLoaded
+        && blk == 1 && no >= 9 && no <= 11;
+}
+
 void* re4_luis_arc(void)
 {
     return standIn() && pG->pl_type == 6 && gLuisArcLoaded ? (void*) (unsigned long) kLuisArcAddr : 0;

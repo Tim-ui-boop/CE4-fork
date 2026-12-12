@@ -1,0 +1,84 @@
+# Luis: use the cabin blend order (level, positive pitch, negative pitch).
+# Preserve native weapon fallbacks and the already-correct recoil blend.
+--- a/src/wep/pl_handgun.cpp
++++ b/src/wep/pl_handgun.cpp
+@@ -337,7 +337,7 @@
+     PlArc* arc = pG->pWep;
+ 
+     /* PORT (patch 0294): Luis's aim idle for his handguns */
+-    mot3.set(pl, luisWepMot(0x25, PL_ARC_PTR(arc, 0x26)), luisWepMot(0x1F, PL_ARC_PTR(arc, 0x27)), luisWepMot(0x26, PL_ARC_PTR(arc, 0x28)), 0, 3, 0, 4, 0);
++    mot3.set(pl, luisWepMot(0x1F, PL_ARC_PTR(arc, 0x26)), luisWepMot(0x25, PL_ARC_PTR(arc, 0x27)), luisWepMot(0x26, PL_ARC_PTR(arc, 0x28)), 0, 3, 0, 4, 0);
+     mot3.move(m3r);
+     pl->motionMove();
+     pl->r_no_3 = 1;
+@@ -553,7 +553,7 @@
+         PlArc* arc = pG->pWep;
+ 
+         /* PORT (patch 0294): Luis's aim idle back after the reload */
+-        mot3.set(pl, luisWepMot(0x25, PL_ARC_PTR(arc, 0x26)), luisWepMot(0x1F, PL_ARC_PTR(arc, 0x27)), luisWepMot(0x26, PL_ARC_PTR(arc, 0x28)), 0, 9, 0, 4, 0);
++        mot3.set(pl, luisWepMot(0x1F, PL_ARC_PTR(arc, 0x26)), luisWepMot(0x25, PL_ARC_PTR(arc, 0x27)), luisWepMot(0x26, PL_ARC_PTR(arc, 0x28)), 0, 9, 0, 4, 0);
+         pl->m_Work0 = 0;
+         pl->r_no_3 = 3;
+     }
+--- a/src/wep/pl_rifle.cpp
++++ b/src/wep/pl_rifle.cpp
+@@ -307,7 +307,7 @@
+     f32 releaseFrame;
+ 
+     pl->motionMove();
+-    pl->m_Work4 = pl->m_Work4 + motionRate;   // reference store: the pG load stays below it (upstream rapid-fire adds the same steps)
++    pl->m_Work4++;   // reference store: the pG load stays below it (upstream rapid-fire adds the same steps)
+     w = pl->Wep;
+     motionRate = re4_randomizer_weapon_motion_rate(pG->weapon_no, pG->weapon_lv_speed, 0);
+     shotFrame = PlShotFrameTbl[pG->weapon_no][pG->weapon_lv_speed] / motionRate;
+@@ -462,7 +462,8 @@
+                 pl->m_Work0 = 1;
+             }
+         }
+-        if (pl->Motion.Seq_frame >= (f32) (pl->Motion.Seq_frame_num - 5)) {
++        /* PORT (patch 0297): release during rifle reload must not reopen the scope. */
++        if (joyKamae() && pl->Motion.Seq_frame >= (f32) (pl->Motion.Seq_frame_num - 5)) {
+             CamCtrl.startScope(0, 0);
+             CameraMove();
+             scopeOn(pl);
+--- a/src/game/snd.cpp
++++ b/src/game/snd.cpp
+@@ -714,6 +714,8 @@
+ // Plays SE `no` of block `blk` with pan and volume from the camera and the room's distance curves,
+ // and sends the request to the driver (Snd_iss_req_para). Positional sounds get a SndSurWork so
+ // sndSurroundCalc keeps updating them. Returns the sound id, or 0 when not played.
++extern "C" int re4_luis_hurt_voice(unsigned short blk, unsigned short no);
++
+ u32 SndCall(u16 blk, u16 no, Vec* pos, int id, int vol, cUnit* obj)
+ {
+     SND_CTRL* c = &Snd_ctrl_work;
+@@ -741,6 +743,18 @@
+ 
+     if (DbgFlagChk(pG, DBG_SE_STOP)) {
+         return 0;
++    }
++    // PORT (patch 0297): cSubLuis::moveDamage uses partner ID 4, cue 9.
++    // Only substitute when that bank and cue are actually resident.
++    if (re4_luis_hurt_voice(blk, no)) {
++        for (int slot = 0; slot < 6; ++slot) {
++            if (pSnd->snd_em_id[slot] == 4 && sndExistCheck(slot + 8, 9)) {
++                blk = 8;
++                no = 9;
++                id = 4;
++                break;
++            }
++        }
+     }
+     pan_calc = 1;
+     pan_ok = 1;
+--- a/src/game/pl_class.cpp
++++ b/src/game/pl_class.cpp
+@@ -863,7 +863,7 @@
+                 kind94 = 8;
+                 break;
+             }
+-            SndCall(kind94, (u16) se94, &getPartsPtr(parts94)->world, id, 0, 0);
++            SndCall(kind94, (u16) se94, &getPartsPtr(parts94)->world, kind94 == 8 ? 4 : id, 0, 0);
+             Motion.Seq_old.Se = 0;
+             return;
+         }

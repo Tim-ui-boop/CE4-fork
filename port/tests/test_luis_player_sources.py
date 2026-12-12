@@ -124,12 +124,42 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertIn("PlClothMoveLuis(this, &luisHair);", cloth)
 
     def test_luis_handgun_motions(self):
-        # draw 0x1E, aim idle down/level/up 0x25/0x1F/0x26, fire 0x3D/0x3E/0x3F,
+        # draw 0x1E, aim idle level/up/down 0x1F/0x25/0x26, fire 0x3D/0x3E/0x3F,
         # holster 0x22, reload 0x40 (partner entries)
         for luis_no in ("0x1E", "0x25", "0x1F", "0x26", "0x3D", "0x3E", "0x3F", "0x22", "0x40"):
             self.assertIn(f"luisWepMot({luis_no},", self.handgun)
         self.assertIn("pG->pl_type == 6", self.handgun)
         self.assertIn("re4_luis_arc()", self.handgun)
+
+    def test_luis_aim_blend_matches_cabin_order(self):
+        # cRoutine::moveWepSet uses level, positive pitch, negative pitch:
+        # 0x7C, 0x94, 0x98 -> Luis entries 0x1F, 0x25, 0x26.
+        aim = ("luisWepMot(0x1F, PL_ARC_PTR(arc, 0x26)), "
+               "luisWepMot(0x25, PL_ARC_PTR(arc, 0x27)), "
+               "luisWepMot(0x26, PL_ARC_PTR(arc, 0x28))")
+        self.assertEqual(self.handgun.count(aim), 2)  # initial aim and after reload
+        self.assertIn("luisWepMot(0x3D, PL_ARC_PTR(arc, 0x29)), luisWepMot(0x3E, PL_ARC_PTR(arc, 0x2A))", self.handgun)
+
+    def test_luis_rifle_scope_does_not_reopen_after_release(self):
+        rifle = (self.tree / "src/wep/pl_rifle.cpp").read_text(encoding="utf-8")
+        # The release branch and the reopen branch share a frame. Reopening must
+        # require the aim key still being held.
+        self.assertIn("if (joyKamae() && pl->Motion.Seq_frame >=", rifle)
+        self.assertIn("/* PORT (patch 0297): release during rifle reload must not reopen the scope. */", rifle)
+
+    def test_luis_hurt_voice_and_bank_reload(self):
+        sound = (self.tree / "src/game/snd.cpp").read_text(encoding="utf-8")
+        self.assertIn("re4_luis_hurt_voice(blk, no)", sound)
+        self.assertIn("id = 4;", sound)
+        self.assertIn("int re4_luis_hurt_voice", self.cheats)
+        loader = section(self.cheats, "void loadLuis()", "// The type re4_story_char_room")
+        self.assertNotIn("if (gLuisArcLoaded)", loader)
+        self.assertIn("each room", loader)
+
+    def test_rifle_timer_is_initialized_before_use(self):
+        rifle = (self.tree / "src/wep/pl_rifle.cpp").read_text(encoding="utf-8")
+        self.assertNotIn("pl->m_Work4 = pl->m_Work4 + motionRate", rifle)
+        self.assertIn("pl->m_Work4++;", rifle)
 
     def test_runtime_stand_in_switch(self):
         self.assertIn('"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "?"', self.cheats)
