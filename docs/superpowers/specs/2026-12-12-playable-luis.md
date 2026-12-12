@@ -30,3 +30,14 @@ format change; saves keep Leon, as with every stand-in).
 - Ganado melee reactions stay Leon's (he has no Mercenaries move set).
 
 Regression: `port/tests/test_luis_player_sources.py`.
+
+## Phone test of c48b2581, fixed by patch 0295
+
+The first build's case screen never opened, sound streaming stalled and the
+life meter was wrong; the core log filled with endless DVD read retries. All
+`pl_type` switches with no case 6: the sub screen's weapon filename (garbage
+name retried forever in the shared disc queue), its preview model builders and
+weapon-change request, the life meter's unit select, and `getLifeLevel`'s
+ UNKNOWN-PL-TYPE danger default. Patch 0295 gives Luis Leon's filenames and
+life meter, his own case-screen model (`luisModelInit`), and his 1200 life
+scale. The case screen now shows Luis himself, not Leon.

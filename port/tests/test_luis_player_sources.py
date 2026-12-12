@@ -16,6 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "port/whole/patches/0294-luis-player.patch"
+PATCH2 = ROOT / "port/whole/patches/0295-luis-subscreen-life.patch"
 CHEATS = ROOT / "port/whole/runtime/cheats.cpp"
 COREMENU = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/CoreMenu.java"
 
@@ -54,6 +55,11 @@ class LuisPlayerSources(unittest.TestCase):
         cls.read = (cls.tree / "src/game/read.cpp").read_text(encoding="utf-8")
         cls.player = (cls.tree / "src/game/player.cpp").read_text(encoding="utf-8")
         cls.handgun = (cls.tree / "src/wep/pl_handgun.cpp").read_text(encoding="utf-8")
+        cls.ss_model = (cls.tree / "src/Sscrn/ss_model.cpp").read_text(encoding="utf-8")
+        cls.ss_main = (cls.tree / "src/Sscrn/ss_main.cpp").read_text(encoding="utf-8")
+        cls.cockpit = (cls.tree / "src/game/cockpit.cpp").read_text(encoding="utf-8")
+        cls.pl_class = (cls.tree / "src/game/pl_class.cpp").read_text(encoding="utf-8")
+        cls.cam_ctrl = (cls.tree / "src/game/cam_ctrl.cpp").read_text(encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -132,6 +138,38 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertIn("void* re4_luis_arc(void)", self.cheats)
         room = section(self.cheats, "void re4_story_char_room(void)", "// Patch 0228")
         self.assertIn("loadLuis();", room)
+
+    def test_subscreen_weapon_filename_and_preview(self):
+        # patch 0295: the case screen's weapon data filename switch had no case 6, so it
+        # read a garbage name forever (the DVD queue jammed: inventory hung, sound
+        # streaming stalled, the HUD froze) and the preview switch built no model at all
+        self.assertTrue(PATCH2.is_file(), "missing ordered patch 0295-luis-subscreen-life.patch")
+        fname = section(self.ss_model, "void weaponFilename(char* name, int no)", "// Every model gets")
+        self.assertIn("case 6:", fname)
+        preview = section(self.ss_model, "void playerModelInit()", "// Place the character model")
+        self.assertIn("case 6:", preview)
+        self.assertIn("luisModelInit(no, type);", preview)
+        init = section(self.ss_model, "void luisModelInit(u16 no, u16 type)", "void leonModelInit(u16 no, u16 type)")
+        for entry in ("4", "5", "6", "7", "8", "9", "10", "11"):
+            self.assertIn(f"PL_ARC_PTR(luis, {entry})", init)
+        self.assertIn("wep02Init(type);", init)
+        change = section(self.ss_main, "void weaponChangeRequest(u16 no, u16 type)", "// 1 when no weapon change")
+        self.assertIn("case 6:", change)
+        wchange = section(self.ss_main, "void weaponChangeTask()", "case 6: {")
+        self.assertIn("luisModelInit(wep_no, wep_type);", wchange)
+
+    def test_life_meter_and_level(self):
+        room = section(self.cockpit, "void LifeMeter::roomInit()", "disp(1);")
+        self.assertIn("case 6:", room)
+        self.assertIn("case 0:", room)
+        level = section(self.pl_class, "getLifeLevel()", "// Event start: interrupt")
+        self.assertIn("case 6:", level)
+        self.assertIn("max = 1200;", level)
+
+    def test_camera_attr_leon_for_luis(self):
+        # patch 0201 routes every stand-in (standIn() covers 6 since 0294) to Leon here
+        attr = section(self.cam_ctrl, "if (SubCharGetStatus() & 0x20000000) {", "attr = 0x40;")
+        self.assertIn("re4_story_char_stand_in() ? 0 : pG->pl_type", attr)
 
     def test_launcher_character_row(self):
         self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)

@@ -1,0 +1,226 @@
+# Playable Luis: the sub screen and the life meter (patch 0295, follows 0294).
+# A phone test of build c48b2581 showed the case screen never opening, the sound
+# streaming stalled and the life meter wrong with Luis (pl_type 6), and its log
+# filled with endless "DVD: Read Error!!!" retries. Root causes, all pl_type
+# switches with no case 6:
+# - Sscrn/ss_model.cpp weaponFilename: no case wrote the name at all, so the
+#   screen read a garbage file name forever; the shared disc queue spun on the
+#   failing read, starving the sound banks' streaming and the HUD. Luis takes
+#   Leon's weapon pictures (case 6 falls into case 0; patch 0195's Leon-weapon
+#   remap already leaves his numbers alone, ownWeapon(6) being true).
+# - Sscrn/ss_model.cpp playerModelInit and Sscrn/ss_main.cpp weaponChangeTask:
+#   no case built the preview model. New luisModelInit: his partner archive's
+#   parts (4/5 body, 6/7 hair, 8/7 face, 9/10/11) with Leon's weapon builder,
+#   Leon's model when his archive is not read. ss_main.cpp weaponChangeRequest:
+#   case 6 dropped every equip request; it is in the list now.
+# - game/cockpit.cpp LifeMeter::roomInit: no meter unit was flagged for him;
+#   case 6 takes Leon's (0x40, his 1200 scale).
+# - game/pl_class.cpp getLifeLevel: pl_type 6 hit the default, logging UNKNOWN
+#   PL TYPE and reporting danger every frame; his max is Leon's 1200 now.
+# (game/cam_ctrl.cpp needs no case: patch 0201 already routes every stand-in,
+# Luis included since 0294 widened standIn(), to Leon's camera attributes.)
+# At every other pl_type nothing changes. A port feature; the GameCube
+# matching sources stay untouched.
+--- a/include/ss_main.h
++++ b/include/ss_main.h
+@@ -419,6 +419,7 @@
+ void weaponFilename(char* name, int no);
+ void playerModelInit();
+ void leonModelInit(u16 no, u16 type);
++void luisModelInit(u16 no, u16 type);  /* PORT (patch 0295) */
+ void ashleyModelInit();
+ void adaModelInit(u16 no, u16 type);
+ void klauserModelInit(u16 no, u16 type);
+--- a/src/Sscrn/ss_model.cpp
++++ b/src/Sscrn/ss_model.cpp
+@@ -63,6 +63,8 @@
+ /* PORT (patch 0195): the story's player character of the cheat menu (runtime/cheats.cpp) */
+ extern "C" int re4_story_char_leon_weapon(int no);
+ extern "C" void* re4_story_char_leon(void);
++/* PORT (patch 0295): Luis's partner archive for his case-screen model (runtime/cheats.cpp) */
++extern "C" void* re4_luis_arc();
+ 
+ void weaponFilename(char* name, int no)
+ {
+@@ -72,6 +74,7 @@
+         no = 0;
+     }
+     switch (pG->pl_type) {
++    case 6:  /* PORT (patch 0295): Luis takes Leon's weapon pictures (his own set is patch 0294's) */
+     case 0:
+         switch (no) {
+         case 0x00: case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06: case 0x07:
+@@ -242,6 +245,9 @@
+         break;
+     case 5:
+         weskerModelInit(no, type);
++        break;
++    case 6:  /* PORT (patch 0295) */
++        luisModelInit(no, type);
+         break;
+     }
+ }
+@@ -1097,6 +1103,123 @@
+     MotionSetCore(m, &m->Motion, WEP_ARC(wk, 7), 0, 0, 4, 0);
+ }
+ 
++// PORT (patch 0295): Luis's case-screen model (his partner archive's parts; without it
++// Leon's, above in spirit: the weapon builder itself is Leon's, shared).
++void luisModelInit(u16 no, u16 type)
++{
++    cModel* m = ssPlModel;
++    cModel* wep = ssWepModel;
++    static Vec luis_pos = {850.0f, -1370.0f, 0.0f};
++    static Vec luis_rot = {0.0f, -0.3f, 0.0f};
++    static f32 luis_scale[1] = {1.0f};
++
++    PlArc* luis = (PlArc*) re4_luis_arc();
++
++    if (luis == 0) {
++        leonModelInit(no, type);
++        return;
++    }
++    m->modelInit(PL_ARC_PTR(luis, 4), PL_ARC_PTR(luis, 5));
++    m->addModel(ssModInfoMgr.create(PL_ARC_PTR(luis, 6), PL_ARC_PTR(luis, 7)));
++    m->addModel(ssModInfoMgr.create(PL_ARC_PTR(luis, 8), PL_ARC_PTR(luis, 7)));
++    m->addModel(ssModInfoMgr.create(PL_ARC_PTR(luis, 9), PL_ARC_PTR(luis, 5)));
++    m->addModel(ssModInfoMgr.create(PL_ARC_PTR(luis, 10), PL_ARC_PTR(luis, 5)));
++    m->addModel(ssModInfoMgr.create(PL_ARC_PTR(luis, 11), PL_ARC_PTR(luis, 5)));
++    ssModelLight(m);
++    SS_MODEL_PLACE(m, luis_pos, luis_rot, luis_scale);
++    MotionClear(wep, 0);
++    switch (no) {
++    case 0x00:
++        wep00Init(type);
++        break;
++    case 0x01:
++        wep01Init(type);
++        break;
++    case 0x02:
++        wep02Init(type);
++        break;
++    case 0x03:
++        wep03Init(type);
++        break;
++    case 0x04:
++        wep04Init(type);
++        break;
++    case 0x05:
++        wep05Init(type);
++        break;
++    case 0x06:
++        wep06Init(type);
++        break;
++    case 0x07:
++        wep07Init(type);
++        break;
++    case 0x08:
++        wep08Init(type);
++        break;
++    case 0x09:
++        wep09Init(type);
++        break;
++    case 0x0A:
++        wep10Init(type);
++        break;
++    case 0x0B:
++        wep11Init(type);
++        break;
++    case 0x0C:
++        wep12Init(type);
++        break;
++    case 0x0D:
++        wep13Init(type);
++        break;
++    case 0x0E:
++        wep14Init(type);
++        break;
++    case 0x0F:
++        wep15Init(type);
++        break;
++    case 0x10:
++        wep16Init(type);
++        break;
++    case 0x11:
++        wep17Init(type);
++        break;
++    case 0x21:
++        wep33Init(type);
++        break;
++    case 0x13:
++        wep19Init(0x13, type);
++        break;
++    case 0x16:
++        wep19Init(0x16, type);
++        break;
++    case 0x17:
++        wep19Init(0x17, type);
++        break;
++    case 0x19:
++        wep19Init(0x19, type);
++        break;
++    case 0x1F:
++        wep19Init(0x1F, type);
++        break;
++    case 0x20:
++        wep19Init(0x20, type);
++        break;
++    default:
++        wep02Init(type);
++        break;
++    }
++    ssPlMotion = (cModel*) 1;
++    ssWepModel2 = (cModel*) 1;
++    switch (no) {
++    case 0x00:
++        ssWepModel2 = 0;
++        break;
++    case 0x13: case 0x16: case 0x17: case 0x19: case 0x1F: case 0x20:
++        ssWepMagazine(wep, no, type);
++        break;
++    }
++}
++
+ // Leon's weapons take the weapon *type* (tune / costume variant), his rifles the number too.
+ void leonModelInit(u16 no, u16 type)
+ {
+--- a/src/Sscrn/ss_main.cpp
++++ b/src/Sscrn/ss_main.cpp
+@@ -970,6 +970,7 @@
+     case 3:
+     case 4:
+     case 5:
++    case 6:  /* PORT (patch 0295) */
+         wk->wepChange[wk->wep_idx].req = 1;
+         wk->wepChange[wk->wep_idx].no = no;
+         wk->wepChange[wk->wep_idx].type = type;
+@@ -1079,6 +1080,9 @@
+             case 5:
+                 weskerModelInit(wep_no, wep_type);
+                 break;
++            case 6:  /* PORT (patch 0295) */
++                luisModelInit(wep_no, wep_type);
++                break;
+             }
+             if (ssPlModel) {
+                 ssPlModel->be_flag |= 2;
+--- a/src/game/cockpit.cpp
++++ b/src/game/cockpit.cpp
+@@ -117,6 +117,7 @@
+     IdSys.unitPtr(0x41, IDC_LIFE_METER)->be_flag &= ~8;
+     IdSys.unitPtr(0x42, IDC_LIFE_METER)->be_flag &= ~8;
+     switch (pG->pl_type) {
++    case 6:  /* PORT (patch 0295): Luis takes Leon's life meter (his 1200 scale) */
+     case 0:
+         IdSys.unitPtr(0x40, IDC_LIFE_METER)->be_flag |= 8;
+         break;
+--- a/src/game/pl_class.cpp
++++ b/src/game/pl_class.cpp
+@@ -1033,6 +1033,7 @@
+     int ret;
+ 
+     switch (pG->pl_type) {
++    case 6:  /* PORT (patch 0295): Luis, at Leon's 1200 (no more UNKNOWN PL TYPE every frame) */
+     case 0:
+         max = 1200;
+         break;
