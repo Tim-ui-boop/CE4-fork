@@ -17,6 +17,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "port/whole/patches/0294-luis-player.patch"
 PATCH2 = ROOT / "port/whole/patches/0295-luis-subscreen-life.patch"
+PATCH3 = ROOT / "port/whole/patches/0296-luis-aim-sound.patch"
 CHEATS = ROOT / "port/whole/runtime/cheats.cpp"
 COREMENU = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/CoreMenu.java"
 
@@ -60,6 +61,7 @@ class LuisPlayerSources(unittest.TestCase):
         cls.cockpit = (cls.tree / "src/game/cockpit.cpp").read_text(encoding="utf-8")
         cls.pl_class = (cls.tree / "src/game/pl_class.cpp").read_text(encoding="utf-8")
         cls.cam_ctrl = (cls.tree / "src/game/cam_ctrl.cpp").read_text(encoding="utf-8")
+        cls.pl_sub = (cls.tree / "src/game/pl_sub.cpp").read_text(encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -170,6 +172,22 @@ class LuisPlayerSources(unittest.TestCase):
         # patch 0201 routes every stand-in (standIn() covers 6 since 0294) to Leon here
         attr = section(self.cam_ctrl, "if (SubCharGetStatus() & 0x20000000) {", "attr = 0x40;")
         self.assertIn("re4_story_char_stand_in() ? 0 : pG->pl_type", attr)
+
+    def test_aim_gate_accepts_luis(self):
+        # patch 0296: joyKamae defaulted to 0 for pl_type 6, so every weapon routine
+        # holstered the moment it readied (no aim, no fire, no grenade/egg throw)
+        self.assertTrue(PATCH3.is_file(), "missing ordered patch 0296-luis-aim-sound.patch")
+        kamae = section(self.pl_sub, "int joyKamae()", "// Knife stance key")
+        self.assertGreaterEqual(kamae.count("case 6:"), 2)
+
+    def test_luis_motion_sounds_use_his_dispatch(self):
+        # patch 0296: his motions' sound keys dispatch as cSubLuis dispatches them
+        # (blk5 +7 footsteps, blk8 the rest), not in the player's banks
+        seq = section(self.pl_class, "void cPlayer::seqSeCtrl()", "// Aiming: the aim key held")
+        self.assertIn("re4_luis_arc()", seq)
+        self.assertIn("0x120000", seq)
+        self.assertIn("SndCall(kind94", seq)
+        self.assertIn("kind94 = 8;", seq)
 
     def test_launcher_character_row(self):
         self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)

@@ -41,3 +41,13 @@ weapon-change request, the life meter's unit select, and `getLifeLevel`'s
  UNKNOWN-PL-TYPE danger default. Patch 0295 gives Luis Leon's filenames and
 life meter, his own case-screen model (`luisModelInit`), and his 1200 life
 scale. The case screen now shows Luis himself, not Leon.
+
+Second phone test (build 7041151a): healthbar and inventory fixed, but he
+could not aim/shoot/throw and had overlapping wrong sounds until a weapon
+switch. Patch 0296: `joyKamae` defaulted to 0 for pl_type 6, so every weapon
+routine holstered instantly — he joins the gun characters' arm in both
+branches. And his motions' sound keys now dispatch as `cSubLuis::seqSeCtrl`
+dispatches them (foot bank +7, his bank 8), detected by the motion pointer
+falling in his archive; the player's dispatch had played them in Leon's banks
+(illegal SE numbers in the log until a weapon switch restored Leon's
+footwork). Regression: 13 tests.
