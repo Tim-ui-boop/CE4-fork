@@ -50,7 +50,7 @@
 //     costume (EXT_COSTUME: the new game would ask for it).
 // The story's player character (wish of the project owner, 03.11.2026; port/docs/cheat-menu-plan.md,
 // "Spielfiguren"): bits 32..224 of the switches hold a player type (pl_type << 5: 2 Ada, 3 HUNK, 4
-// Krauser, 5 Wesker; 0 Leon). Patch 0195 asks here: the room that loads next (gameRoomInit, before ReadPlayerData)
+// Krauser, 5 Wesker, 6 Luis (patch 0294); 0 Leon). Patch 0195 asks here: the room that loads next (gameRoomInit, before ReadPlayerData)
 // gets that character instead of Leon (a change while the story runs starts the room again where the player
 // stands: switchNow), in the story only (not Ashley's part, Assignment Ada or The
 // Mercenaries). What is Leon's stays his: the case, the life, the money, the room items for Leon
@@ -134,7 +134,7 @@ std::atomic<int> gNeckBreak(-1);
 bool gNeckBreakLogged;
 int gHooked;
 // pl_type's names (the log, the story's player character)
-const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "?", "?"};
+const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "?"};
 
 // The weapon buttons: the item and its highest levels (fire, speed, reload, capacity; 0: none), the
 // exclusive tune-ups of the merchant's last tables included (merchant.cpp level_ext_normal, level_ext_sw500 as
@@ -658,6 +658,11 @@ void hook(unsigned frame)
 // at 0x82000000, now above the larger heaps)
 const u32 kLeonArcAddr = RE4_MEM1_CHEAT_ADDR;
 const u32 kLeonArcMax = 0x118000u;  // read.cpp ReadPlayerData: Leon's limit
+// Patch 0294: Luis's partner archive (em/pl14.drs, his cabin body and motions) in the gap after
+// Leon's archive, before Krauser's weapon buffer; 0xB4B20 bytes of data on the US disc
+const u32 kLuisArcAddr = RE4_MEM1_CHEAT_ADDR + 0x118000u;
+const u32 kLuisArcMax = 0xE8000u;
+static_assert(0x118000u + 0xE8000u <= 0x200000u, "Luis's archive place runs into Krauser's weapon buffer");
 const u32 kWepPlaceAddr = RE4_MEM1_CHEAT_ADDR + 0x200000u;
 // Ada's own right hands for Leon's weapons (patch 0196): her handgun's, TMP's and rifle's files (their grip
 // hands 0xA, 0xC, 0xD, as wep38/39/40.cpp give initWepHand), each in a place of 0x80000 after Krauser's
@@ -710,6 +715,7 @@ const StandInSet kStandInSet[4] = {
 };
 
 int gLeonCostume = -1;  // the costume of the archive at kLeonArcAddr, -1 none
+bool gLuisArcLoaded;    // patch 0294: em/pl14.drs read to kLuisArcAddr
 int gSwitched;          // the type the cheat gave the story's player (0: none)
 int gCostumeGiven;      // 1 while the cheat gave the special costume (game_costume 1)
 
@@ -757,7 +763,7 @@ int wantedChar()
     }
     int wanted = wantedBits();
     int type = (wanted & kChar) >> kCharShift;
-    return type >= 2 && type <= 5 ? type : 0;
+    return type >= 2 && type <= 6 ? type : 0;
 }
 
 bool storyGame()
@@ -765,11 +771,11 @@ bool storyGame()
     return !SysFlagChk(pG, SYS_OMAKE_ADA_GAME) && !SysFlagChk(pG, SYS_OMAKE_ETC_GAME);
 }
 
-// The story's player is a stand-in for Leon: Ada, HUNK, Krauser or Wesker in the story (also from the
-// debug start menu, RE4_TEST_PLAYER)
+// The story's player is a stand-in for Leon: Ada, HUNK, Krauser, Wesker or Luis (patch 0294) in the
+// story (also from the debug start menu, RE4_TEST_PLAYER)
 bool standIn()
 {
-    return pG->pl_type >= 2 && pG->pl_type <= 5 && storyGame();
+    return pG->pl_type >= 2 && pG->pl_type <= 6 && storyGame();
 }
 
 // Leon's costume by his rule (pl_sub.cpp PlSetCostume, pl_type 0)
@@ -953,6 +959,36 @@ void loadLeon(int costume)
             (unsigned) size, (unsigned) kLeonArcAddr);
 }
 
+// Patch 0294: Luis's partner archive (em/pl14.drs: the cabin partner's body and motions) to
+// kLuisArcAddr, as loadLeon reads Leon's. cPlLuis (pl_leon.cpp) takes his model and his own
+// motions from it; where he has none the player keeps Leon's (his archive is pG->pPlayer at
+// pl_type 6). Without it (or unreadable) he plays with Leon's model and motions throughout.
+void loadLuis()
+{
+    if (gLuisArcLoaded) {
+        return;
+    }
+    DVD_READINFO info;
+    int ret;
+    int req = DvdReadN("em/pl14.drs", (void*) (unsigned long) kLuisArcAddr, 0, 0, 0, 0x8100, __FILE__, __LINE__);
+    while ((ret = Dvd.ReadCheck(req, &info)) != 1) {
+        if (ret < 0) {
+            re4_log("cheat: em/pl14.drs not readable: Luis plays with Leon's model and motions");
+            return;
+        }
+        TaskSleep(1);
+    }
+    u32 size = info.read_size[0][0] + info.read_size[0][1];
+    if (size > kLuisArcMax) {
+        re4_log("cheat: em/pl14.drs is %u bytes, more than its place (%u): Luis plays with Leon's model and motions",
+                (unsigned) size, (unsigned) kLuisArcMax);
+        return;
+    }
+    gLuisArcLoaded = true;
+    re4_log("cheat: Luis's archive em/pl14.drs (%u bytes) read to 0x%08x", (unsigned) size,
+            (unsigned) kLuisArcAddr);
+}
+
 // The type re4_story_char_room gives the story's player in the next room (the current one when
 // nothing changes)
 int nextType()
@@ -962,7 +998,7 @@ int nextType()
     if (type == 0 && want) {
         return want;
     }
-    if (type >= 2 && type <= 5 && type == gSwitched && type != want) {
+    if (type >= 2 && type <= 6 && type == gSwitched && type != want) {
         return want;
     }
     return type;
@@ -1963,9 +1999,16 @@ void re4_story_char_room(void)
     }
     if (standIn()) {
         loadLeon(leonLook());
-        loadStandInSet(pG->pl_type);
-        if (pG->pl_type == 2) {
-            loadAdaGrips();
+        if (pG->pl_type == 6) {
+            // patch 0294: Luis has no set of his own moves on the Ganados (no Mercenaries file
+            // of his); Leon's melee reactions stay, and a set read for another character goes
+            loadLuis();
+            gSetType = -6;
+        } else {
+            loadStandInSet(pG->pl_type);
+            if (pG->pl_type == 2) {
+                loadAdaGrips();
+            }
         }
     } else if (pG->pl_type == 0 && neckBreakWanted()) {
         loadStandInSet(3);  // (1.2.2, issue 401) HUNK's neck break for Leon: HUNK's moves on the Ganados (em60.drs)
@@ -2105,6 +2148,13 @@ void re4_story_char_continue(void)
 int re4_story_char_stand_in(void)
 {
     return standIn();
+}
+
+// Patch 0294 (pl_leon.cpp, pl_handgun.cpp): Luis's partner archive while he plays the story
+// (0 otherwise or when it could not be read); pl_type 6 then keeps Leon's model and motions
+void* re4_luis_arc(void)
+{
+    return standIn() && pG->pl_type == 6 && gLuisArcLoaded ? (void*) (unsigned long) kLuisArcAddr : 0;
 }
 
 // Leon's player archive while a stand-in plays the story (0 otherwise, or when it could not be read)

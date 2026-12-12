@@ -2891,19 +2891,20 @@ final class CoreMenu extends Dialog {
    *  at once (the room starts again where the player stands); bits 32..224 of the switches hold its
    *  player type (runtime/cheats.cpp). Saves keep Leon. Three buttons a row without a row label, as wide as
    *  the cheat buttons above (the owner, 03.11.2026), the sixth the switch for the special costumes of Leon
-   *  and Ashley (bit 256). */
+   *  and Ashley (bit 256). Luis (patch 0294) stands in Leon's row: he is no Mercenary, he keeps his own
+   *  cabin motions and takes Leon's where he has none. */
   private void playerCharacter() {
     heading(R.string.ingame_cheat_character);
-    final String[] labels = {"Leon", "Ada", "HUNK", "Krauser", "Wesker"};
-    final int[] values = {0, 2, 3, 4, 5};
+    final String[] labels = {"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"};
+    final int[] values = {0, 6, 2, 3, 4, 5};
     int selected = (cheatBits & CHARACTER_BITS) >> CHARACTER_SHIFT;
     // (1.1.0, the project owner's fourth menu round, 21.11.2026) "Main character" with Leon over the row, "Mercenaries"
-    // with Ada | HUNK and Krauser | Wesker under it
+    // with Ada | HUNK and Krauser | Wesker under it; Luis (patch 0294) in Leon's row beside him
     MenuLayout.Buttons leon = cheatRow(labelledOptions(R.string.ingame_side_main_character));
     LinearLayout mercenaries = labelledOptions(R.string.ingame_side_mercenaries);
-    MenuLayout.Buttons[] rows = {leon, cheatRow(mercenaries), null, cheatRow(mercenaries), null};
-    rows[2] = rows[1];
-    rows[4] = rows[3];
+    MenuLayout.Buttons[] rows = {leon, leon, cheatRow(mercenaries), null, cheatRow(mercenaries), null};
+    rows[3] = rows[2];
+    rows[5] = rows[4];
     Button[] buttons = new Button[labels.length];
     for (int i = 0; i < labels.length; i++) {
       final int index = i;
@@ -2923,7 +2924,7 @@ final class CoreMenu extends Dialog {
     }
     help(R.string.ingame_cheat_character_help);
   }
-  /** Before Ada, HUNK, Krauser or Wesker take Leon's place (wish of the project owner, 08.11.2026): a reddish
+  /** Before Ada, HUNK, Krauser, Wesker or Luis take Leon's place (wish of the project owner, 08.11.2026): a reddish
    *  warning that they are not made for the main game, the menu's other questions' dialog in red: the chosen
    *  character's name centred on top, the warning centred under it, the one button "I understand" centred below
    *  (the owner, 08.11.2026). Only that button switches (touch, click, A, Enter); Back, B, Esc, START, SELECT or

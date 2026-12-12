@@ -1,0 +1,32 @@
+# Playable Luis (patch 0294) — design and limits
+
+Luis plays the story as `pl_type` 6 through the existing character replacement
+cheat (patch 0195): the cheat menu's "Player character" row gains Luis beside
+Leon (bits 32..224 of the switches already hold types 0..7, so 6 fits without a
+format change; saves keep Leon, as with every stand-in).
+
+## How he is built
+
+- `cPlLuis` (game/pl_leon.cpp, patch 0294) is Leon's player construction —
+  init, weapon load, camera, briefcase, doors, saves are all the player's own.
+- His model and motions come from his partner archive `em/pl14.drs`, read by
+  the runtime at the room start into the cheat MEM1 gap after Leon's archive
+  (`re4_luis_arc`, cheats.cpp). At pl_type 6 `pG->pPlayer` is Leon's archive.
+- His own animations are kept: footwork (idle/walk/run/turns/turn-180 slots),
+  hair cloth, and the handgun draw/aim/fire/holster/reload (wep/pl_handgun.cpp).
+- Leon's animations fill what Luis has none of: knife and back step (weapon
+  archives), ladder, crouch, damaged sets, neck motions, every non-handgun
+  weapon. His cabin body carries its hands, so no hand models are swapped
+  while his archive is present. Without the archive he is Leon throughout.
+
+## Known limits (need phone testing)
+
+- Borrowed motions were authored for Leon's skeleton; if part layouts differ,
+  a borrowed motion can move the wrong parts. The cabin fight is the test:
+  walk/run/aim/fire/reload are his own there, knife/back/ladder are Leon's.
+- The handgun reload plays his motion but refills on the weapon level's timing.
+- Cutscenes and radio still show Leon (patch 0195's event bodies); the cabin
+  partner Luis does not spawn while Luis is the player (he is the player).
+- Ganado melee reactions stay Leon's (he has no Mercenaries move set).
+
+Regression: `port/tests/test_luis_player_sources.py`.
