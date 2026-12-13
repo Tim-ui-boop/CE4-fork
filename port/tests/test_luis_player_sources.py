@@ -88,6 +88,9 @@ class LuisPlayerSources(unittest.TestCase):
         for entry in ("4", "5", "6", "7", "8", "9", "10", "11"):
             self.assertIn(f"PL_ARC_PTR(luis, {entry})", model)
         self.assertIn("Body->m_pFace = info;", model)
+        self.assertIn("re4_luis_knife_arc()", model)
+        self.assertIn("PL_ARC_PTR(knifeArc, 0xE)", model)
+        self.assertIn("PL_ARC_PTR(knifeArc, 9)", model)
         self.assertIn("Body->setKnife(false);", model)
         # without the archive the model is Leon's (the debug start path)
         self.assertIn("luis == 0", model)
@@ -258,6 +261,15 @@ class LuisPlayerSources(unittest.TestCase):
         java = (ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/BriefcaseShuffle.java").read_text()
         self.assertIn('new WeaponSpec(0x37, "Handcannon"', java)
         self.assertIn('new WeaponSpec(0x34, "Chicago Typewriter"', java)
+
+    def test_unified_progression_integration(self):
+        item = (self.tree / "src/game/item.cpp").read_text()
+        self.assertIn("re4_randomizer_weapon_progression()", item)
+        self.assertIn("re4_randomizer_weapon_reload_frame", item)
+        construct = section(item, "void cItemMgr::construct(", "// Slot by index")
+        self.assertIn("p->lv = 0;", construct)
+        merchant = (self.tree / "src/game/merchant.cpp").read_text()
+        self.assertIn("re4_randomizer_weapon_progression()", merchant)
 
     def test_launcher_character_row(self):
         self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)

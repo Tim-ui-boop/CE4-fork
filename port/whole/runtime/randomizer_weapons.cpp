@@ -32,11 +32,85 @@ float roundTenth(float v)
     return floorf(v * 10.0f + 0.5f) / 10.0f;
 }
 
+// A versioned pure stat snapshot: no call-order dependence and no mutable game tables.
+// Canonical weapon numbers share their curve with stock/scope variants.
+struct ProgressionBase {
+    int weapon;
+    float power;
+    int capacity;
+};
+const ProgressionBase progressionBases[] = {
+    {1, .9f, 10}, {2, 1.f, 10}, {3, 1.4f, 8}, {4, 1.6f, 15},
+    {5, 13.f, 6}, {6, 25.f, 7}, {7, 4.f, 6}, {8, 6.f, 12},
+    {9, 4.f, 5}, {10, 7.f, 10}, {11, .4f, 30}, {12, 3.f, 20},
+    {14, 2.f, 5}, {15, 30.f, 3}, {17, 1.f, 15}, {33, 5.f, 7}
+};
+
+const ProgressionBase* progressionBase(int weapon)
+{
+    for (unsigned i = 0; i < sizeof(progressionBases) / sizeof(progressionBases[0]); ++i)
+        if (progressionBases[i].weapon == weapon) return &progressionBases[i];
+    return 0;
+}
+
+bool progressionEnabled()
+{
+    return re4_randomizer_config_int("weapons", 0) != 0 &&
+        re4_randomizer_config_int("weapons_progression", 0) == 2;
+}
+
+unsigned long long statRoll(int weapon, int stat, int level)
+{
+    return mix64(re4_randomizer_config_seed() ^ (0x9E3779B185EBCA87ULL * (weapon + 1)) ^
+        (0xC2B2AE3D27D4EB4FULL * (stat + 1)) ^ (0x165667B19E3779F9ULL * (level + 1)));
+}
+
+float powerCurve(int weapon, int lv, float base)
+{
+    int tier = re4_randomizer_config_int("weapons_power_inc", 1);
+    if (tier < 0) tier = 0;
+    if (tier > 2) tier = 2;
+    float value = roundTenth(base * (70 + statRoll(weapon, 0, 0) % 86) / 100.f);
+    if (value < .1f) value = .1f;
+    for (int k = 1; k <= lv; ++k) {
+        float step = roundTenth(base * (8 + tier * 6 + statRoll(weapon, 0, k) % 20) / 100.f);
+        if (step < .1f) step = .1f;
+        value = roundTenth(value + step);
+    }
+    if (value > 99.9f) value = 99.9f;
+    return value;
+}
+
+int capacityCurve(int weapon, int lv, int base)
+{
+    int tier = re4_randomizer_config_int("weapons_cap_inc", 1);
+    if (tier < 0) tier = 0;
+    if (tier > 2) tier = 2;
+    int value = (base * (70 + statRoll(weapon, 3, 0) % 91) + 50) / 100;
+    if (value < 1) value = 1;
+    for (int k = 1; k <= lv && k <= 5; ++k) {
+        int step = (base * (8 + tier * 6 + statRoll(weapon, 3, k) % 20) + 50) / 100;
+        value += step > 0 ? step : 1;
+    }
+    if (value > 250) value = 250;
+    return value;
+}
+
 }  // namespace
+
+extern "C" int re4_randomizer_weapon_progression()
+{
+    return progressionEnabled() ? 1 : 0;
+}
 
 extern "C" float re4_randomizer_weapon_power(int wep_no, int lv, float base_power)
 {
     if (base_power <= 0.0f || lv < 0 || lv > 6) return base_power;
+    if (progressionEnabled()) {
+        const ProgressionBase* b = progressionBase(wep_no);
+        if (!b || !re4_randomizer_config_int("weapons_rand_power", 1)) return base_power;
+        return powerCurve(wep_no, lv, b->power);
+    }
     // Leave knife (0x14), grenades/RL (0x0F), and non-gun entries untouched.
     if (wep_no <= 0 || wep_no == 0x0F || wep_no == 0x14) return base_power;
     if (re4_randomizer_config_int("weapons", 0) == 0) return base_power;
@@ -79,6 +153,16 @@ extern "C" float re4_randomizer_weapon_power(int wep_no, int lv, float base_powe
 
 extern "C" int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap)
 {
+    if (progressionEnabled() && lv >= 0 && lv <= 6) {
+        const ProgressionBase* b = progressionBase(wep_no);
+        if (!b || !re4_randomizer_config_int("weapons_rand_cap", 1)) return base_cap;
+        if (base_cap <= 0 || base_cap == 0x8000) return base_cap;
+        if (lv == 6 && (wep_no == 8 || wep_no == 17)) {
+            int previous = capacityCurve(wep_no, 5, b->capacity);
+            return previous + 1 + statRoll(wep_no, 4, 6) % (999 - previous);
+        }
+        return capacityCurve(wep_no, lv, b->capacity);
+    }
     // Preserve empty (0) and endless-ammo (0x8000) magazine entries untouched.
     if (base_cap <= 0 || base_cap >= 0x1000 || lv < 0 || lv > 6) return base_cap;
     if (re4_randomizer_config_int("weapons", 0) == 0) return base_cap;
@@ -112,6 +196,14 @@ extern "C" int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap)
 extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_reload)
 {
     if (wep_no <= 0 || lv < 0 || lv > 6) return 1.0f;
+    if (progressionEnabled()) {
+        if (!progressionBase(wep_no) || !re4_randomizer_config_int(
+                is_reload ? "weapons_rand_reload" : "weapons_rand_speed", 1)) return 1.0f;
+        int stat = is_reload ? 2 : 1;
+        int rate = 75 + statRoll(wep_no, stat, 0) % 76;
+        for (int k = 1; k <= lv; ++k) rate += 3 + statRoll(wep_no, stat, k) % 8;
+        return rate / 100.f;
+    }
     if (re4_randomizer_config_int("weapons", 0) == 0) return 1.0f;
     if (re4_randomizer_config_int("weapons_motion_experiment", 0) == 0) return 1.0f;
     const char* key = is_reload ? "weapons_rand_reload" : "weapons_rand_speed";
@@ -122,6 +214,21 @@ extern "C" float re4_randomizer_weapon_motion_rate(int wep_no, int lv, int is_re
         ^ ((unsigned long long)(unsigned int)wep_no * 0x85EBCA6BULL)
         ^ ((unsigned long long)(unsigned int)lv * 0xC2B2AE35ULL) ^ salt);
     return (75.0f + (float)(h % 76ULL)) / 100.0f;
+}
+
+extern "C" int re4_randomizer_weapon_exclusive_capacity(int wep_no, int normal_capacity)
+{
+    if (!progressionEnabled() || (wep_no != 8 && wep_no != 17) ||
+        !re4_randomizer_config_int("weapons_rand_cap", 1)) return normal_capacity;
+    const ProgressionBase* b = progressionBase(wep_no);
+    int previous = capacityCurve(wep_no, 5, b->capacity);
+    return previous + 1 + statRoll(wep_no, 4, 6) % (999 - previous);
+}
+
+extern "C" float re4_randomizer_weapon_reload_frame(int wep_no, int lv, float base_frame)
+{
+    if (!progressionEnabled() || base_frame <= 0.f) return base_frame;
+    return base_frame / re4_randomizer_weapon_motion_rate(wep_no, lv, 1);
 }
 
 extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame)

@@ -1,0 +1,113 @@
+# Apply the progression rate to Mine Thrower motions and bound shop preview lookups.
+--- a/src/wep14/wep14.cpp
++++ b/src/wep14/wep14.cpp
+@@ -68,8 +68,17 @@
+ // WeaponMoveFunc: dispatches on r_no_2 (0..5) and runs the lock-on stick control.
+ extern "C" void re4_rapid_fire_begin(cPlayer* pl); /* port (patch 0263): runtime/rapid_fire.cpp */
+ extern "C" void re4_rapid_fire_end(cPlayer* pl);   /* port (patch 0263) */
++extern "C" int re4_randomizer_weapon_progression();
++extern "C" float re4_randomizer_weapon_motion_rate(int, int, int);
++
+ void Wep14_move(cPlayer* pl)
+ {
++    if (re4_randomizer_weapon_progression()) {
++        bool reload = pl->r_no_2 == 4;
++        pl->Motion.Seq_speed = (reload || pl->r_no_2 == 2)
++            ? re4_randomizer_weapon_motion_rate(14, reload ? pG->weapon_lv_reload : pG->weapon_lv_speed, reload)
++            : 1.f;
++    }
+     static void (*func_tbl[])(cPlayer*) = {
+         wep14_r2_ready,
+         wep14_r2_set,
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -205,6 +205,7 @@
+ // handgun's base (0x36 Mine Thrower: fixed 2/4/6); 0 for non-weapons.
+ f32 getPowerRatio(ITEM_ID id, int level)
+ {
++    if (level < 1 || level > 7) return 0;
+     f32 ret;
+ 
+     if (itemType(id) != 1) {
+@@ -240,6 +241,7 @@
+ // Merchant display: firing speed of the weapon at the level in seconds (shot frames / 30).
+ f32 getSpeedRatio(ITEM_ID id, int level)
+ {
++    if (level < 1 || level > 5) return 0;
+     if (itemType(id) != 1) {
+         return 0.0f;
+     }
+@@ -250,6 +252,7 @@
+ // Merchant display: reload time of the weapon at the level in seconds.
+ f32 getReloadRatio(ITEM_ID id, int level)
+ {
++    if (level < 1 || level > 3) return 0;
+     if (itemType(id) != 1) {
+         return 0.0f;
+     }
+@@ -260,6 +263,7 @@
+ // Merchant display: magazine capacity of the weapon at the level.
+ f32 getBulletRatio(ITEM_ID id, int level)
+ {
++    if (level < 1 || level > 7) return 0;
+     if (itemType(id) != 1) {
+         return 0.0f;
+     }
+@@ -3290,6 +3294,7 @@
+ // Weapon table: magazine capacity at capacity level `level` (1-based).
+ u16 WeaponId2ChargeNum(ITEM_ID id, int level)
+ {
++    if (level < 1 || level > 7) return 0;
+     static int tbl_num = sizeof(wep_info) / sizeof(wep_info[0]);
+     int i;
+ 
+--- a/src/Sscrn/ss_shop.cpp
++++ b/src/Sscrn/ss_shop.cpp
+@@ -2000,6 +2000,8 @@
+ // Draws the tune-up type panel of the cursor weapon: per type (lvType 0 firepower, 1 capacity,
+ // 2 firing speed, 3 exclusive) the current level bar, the next-level cost and the "MAX" marks;
+ // sw 1 shows the type cursor (lvType) and its price, 0 the overview.
++extern "C" int re4_randomizer_weapon_progression();
++
+ void levelItemDisp(SUB_SCREEN* wk, int sw)
+ {
+     // swk before m: `wk` then dies at the m load, which sched1 issues first (weight rule), and the
+@@ -2117,29 +2119,34 @@
+             }
+             {
+                 u16 id = item->id;
++                int preview = lv;
++                if (re4_randomizer_weapon_progression()) {
++                    if (m->specialTunable(item) && swk->m_level_type == 4) preview = max;
++                    else if (lv > max || lv > WeaponId2MaxLevel(id, type)) preview = lv - 1;
++                }
+ 
+                 switch (type) {
+                 case 0:
+                     val[0] = (int) (getPowerRatio(id, lv - 1) * 10.0f + 0.5f);
+-                    val[1] = (int) (getPowerRatio(id, lv) * 10.0f + 0.5f);
++                    val[1] = (int) (getPowerRatio(id, preview) * 10.0f + 0.5f);
+                     tag[0] = '1';
+                     tag[1] = '4';
+                     break;
+                 case 1:
+                     val[0] = (int) (getSpeedRatio(id, lv - 1) * 100.0f + 0.5f);
+-                    val[1] = (int) (getSpeedRatio(id, lv) * 100.0f + 0.5f);
++                    val[1] = (int) (getSpeedRatio(id, preview) * 100.0f + 0.5f);
+                     tag[0] = 'Q';
+                     tag[1] = 'T';
+                     break;
+                 case 2:
+                     val[0] = (int) (getReloadRatio(id, lv - 1) * 100.0f + 0.5f);
+-                    val[1] = (int) (getReloadRatio(id, lv) * 100.0f + 0.5f);
++                    val[1] = (int) (getReloadRatio(id, preview) * 100.0f + 0.5f);
+                     tag[0] = 'a';
+                     tag[1] = 'd';
+                     break;
+                 case 3:
+                     val[0] = (int) getBulletRatio(id, lv - 1);
+-                    val[1] = (int) getBulletRatio(id, lv);
++                    val[1] = (int) getBulletRatio(id, preview);
+                     tag[0] = 'q';
+                     tag[1] = 't';
+                     break;

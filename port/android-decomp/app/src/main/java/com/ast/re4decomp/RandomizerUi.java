@@ -921,7 +921,7 @@ final class RandomizerUi {
     box.addView(en);
 
     box.addView(sectionHeader(act, "Weapon Upgrade Stats"));
-    CheckBox powBox = new CheckBox(act); powBox.setText("Randomize Firepower (max 99.9, Handgun Lv1 = 1.0)");
+    CheckBox powBox = new CheckBox(act); powBox.setText("Randomize Firepower (base + tune-ups, max 99.9)");
     powBox.setChecked(pc.weapons.randPower);
     powBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randPower = on; savePc.run(); });
     box.addView(powBox);
@@ -933,7 +933,7 @@ final class RandomizerUi {
     });
     box.addView(powBtn);
 
-    CheckBox capBox = new CheckBox(act); capBox.setText("Randomize Magazine Capacity (max 250)");
+    CheckBox capBox = new CheckBox(act); capBox.setText("Randomize Capacity (normal max 250, exclusives max 999)");
     capBox.setChecked(pc.weapons.randCap);
     capBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randCap = on; savePc.run(); });
     box.addView(capBox);
@@ -945,33 +945,21 @@ final class RandomizerUi {
     });
     box.addView(capBtn);
 
-    CheckBox experimentBox = new CheckBox(act);
-    experimentBox.setText("Experimental: animation speed (75-150%, off unless enabled)");
-    experimentBox.setChecked(pc.weapons.motionExperiment);
-    box.addView(experimentBox);
     TextView experimentWarning = new TextView(act);
-    experimentWarning.setText("Experimental: some weapon recoil and shot timing combinations need phone testing. With this off, fire/reload animations stay vanilla.");
+    experimentWarning.setText("New deals randomize base stats and tune-ups together. Fire/reload timing changes need phone testing. Numeric capacity exclusives can reach 999; special effects still require their final upgrade.");
     experimentWarning.setTextSize(12);
     box.addView(experimentWarning);
 
-    CheckBox spdBox = new CheckBox(act); spdBox.setText("Fire animation: 75-150% (Experimental only)");
+    CheckBox spdBox = new CheckBox(act); spdBox.setText("Randomize Fire Rate (base + tune-ups)");
     spdBox.setChecked(pc.weapons.randSpeed);
-    spdBox.setEnabled(pc.weapons.motionExperiment);
     spdBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randSpeed = on; savePc.run(); });
     box.addView(spdBox);
 
     CheckBox reloadBox = new CheckBox(act);
-    reloadBox.setText("Reload animation/refill: 75-150% (Experimental only)");
+    reloadBox.setText("Randomize Reload Speed (base + tune-ups)");
     reloadBox.setChecked(pc.weapons.randReload);
-    reloadBox.setEnabled(pc.weapons.motionExperiment);
     reloadBox.setOnCheckedChangeListener((v, on) -> { pc.weapons.randReload = on; savePc.run(); });
     box.addView(reloadBox);
-    experimentBox.setOnCheckedChangeListener((v, on) -> {
-      pc.weapons.motionExperiment = on;
-      spdBox.setEnabled(on);
-      reloadBox.setEnabled(on);
-      savePc.run();
-    });
 
     box.addView(sectionHeader(act, "Gameplay & Stack Rules"));
     Button knifeBtn = new Button(act); knifeBtn.setTextSize(12);
@@ -1256,8 +1244,8 @@ final class RandomizerUi {
         + "• New Weapon/Case Chance: Rolls whether each newly reached merchant adds a weapon or case. Stock and prices do not reroll when you revisit or load a save.\n"
         + "• Unlock Early Tune-Ups / Full Shop: Lets you upgrade weapons earlier or unlocks every story weapon and upgrade tier right from r104.\n\n"
         + "3. WEAPONS & GAMEPLAY SETTINGS\n"
-        + "• Randomize Firepower / Capacity: Randomizes every gun's upgrade curve (Handgun Lv1 stays 1.0, max firepower 99.9, max capacity 250). Real damage/magazines and Merchant screens use the same values.\n"
-        + "• Experimental Animation Speed: OFF unless deliberately enabled. When enabled, the fire/reload options roll 75-150% speed for the player and held weapon; recoil and sound timing still need phone testing.\n"
+        + "• Weapon progression: Newly acquired guns start untuned. The seed rolls base firepower, magazine capacity, fire rate, reload speed, and the values at available tune-up levels.\n"
+        + "• Exclusives still require the final purchase. Striker and Matilda can roll up to 999 rounds. Fire/reload timing still needs phone testing and can be switched off separately.\n"
         + "• Leon Knife Damage: Multiplies knife power from 1.0x up to 5.0x.\n"
         + "• 250-Round Ammo Stacks & Stackable Grenades/RL: Lets ammo stack to 250, grenades to 10, and Rocket Launchers to 5 per slot.\n"
         + "• Leon / Ashley Start HP: Start with Vanilla, Random, Low, High, or Max health.\n\n"

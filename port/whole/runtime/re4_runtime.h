@@ -69,7 +69,10 @@ void re4_capture_sell(int item_id, int num, int price, int peseta_before, int pe
 void re4_capture_tune(int item_id, int fire, int mag, int speed, int ex, int cost,
     int peseta_before, int peseta_after);
 /* Phase 1 Weapon Stats, Stack Caps, Knife Damage & Start HP (runtime/randomizer_weapons.cpp). */
+int re4_randomizer_weapon_progression(void);
 float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
+float re4_randomizer_weapon_reload_frame(int wep_no, int lv, float base_frame);
+int re4_randomizer_weapon_exclusive_capacity(int wep_no, int normal_capacity);
 int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap);
 float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
 int re4_randomizer_knife_damage(int base_val);

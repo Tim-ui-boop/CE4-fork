@@ -6,8 +6,7 @@
 [Andiweli's CubeEvil4 port](https://github.com/Andiweli/CubeEvil4-Android).**
 
 > [!IMPORTANT]
-> The randomizer is **beta** and needs more full-game testing. **Experimental: animation speed** is
-> a separate, default-off option. Import your game and configure graphics and controls as usual,
+> The randomizer is **beta** and needs more full-game testing. Import your game and configure graphics and controls as usual,
 > then use the **True Randomizer** section on the launcher's main page. No game data is included.
 
 **[WHAT THIS FORK ADDS](#what-this-fork-adds) • [PROJECT STATUS](#project-status) •
@@ -70,10 +69,9 @@ seed.
 - **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
   an offline reachability check. This is a conservative adaptation, not the PC tool's complete
   scripted main-path generator.
-- **Weapons and gameplay.** Change upgrade curves and optional stack limits, knife damage, and
-  starting health. Optional fire/reload animation speed ranges from 75% to 150% of normal, but
-  requires the separate Experimental animation-speed switch and a regenerated deal. The item/shop
-  firing-speed display follows that same experimental rate.
+- **Weapons and gameplay.** New randomized deals use seeded base stats and tune-ups for firepower,
+  capacity, fire rate, and reload speed. Newly acquired guns start untuned. Striker and Matilda's
+  capacity exclusives can roll up to 999 rounds. Existing generated deals retain their legacy rules.
 
 The launcher writes randomizer files in the app's own data folder before play. **Your disc imports
 and save files are not rewritten.** **Turn Off** removes the generated overrides so the game reads
@@ -87,10 +85,9 @@ project has offline generation checks, source regression tests, and Android buil
 Those checks cannot prove that every scripted room, cutscene, Ashley segment, or full-game route is
 playable. A successful seed check is not the same as a completed playthrough.
 
-**Experimental — off by default:** fire/reload animation speed, Egg Surprise, and Bouncy Grenades. Animation speed
-changes existing player and held weapon animations and their timing without replacing animation
-assets. Recoil, reload cancellation, sound synchronization, and weapon-specific behavior still
-need phone testing. Leave this disabled if you want the most vanilla weapon behavior. Egg Surprise
+**Experimental — off by default:** Egg Surprise and Bouncy Grenades. Randomized fire and reload
+rates change existing animation timing. Recoil, reload cancellation, and sound synchronization
+still need phone testing; the two timing options can be disabled independently. Egg Surprise
 changes only thrown white eggs (see above); gold/brown eggs and eaten eggs stay normal.
 
 **Still work in progress or intentionally limited:**
@@ -109,15 +106,14 @@ changes only thrown white eggs (see above); gold/brown eggs and eaten eggs stay 
   phone retest is still required.
 
 Please report the **seed, enabled options, room, and exact problem**. For weapon animation issues,
-also include the weapon, upgrade levels, and whether Experimental animation speed was enabled. For
+also include the weapon, upgrade levels, and whether fire rate or reload speed was randomized. For
 sound issues, include the player character and whether Experimental Priority Enemy Sounds was on.
 
 ## How to randomize
 
 1. Follow [How to use?](#how-to-use) below to install the app and import your own discs.
 2. Open **True Randomizer** on the main launcher page.
-3. Choose a preset or adjust the individual randomizer pages. Leave **Experimental: animation
-   speed** off unless you specifically want to test it.
+3. Choose a preset or adjust the individual randomizer pages.
 4. Enter a seed or tap **Roll**, then tap **Randomize Now** and check the result.
 5. Start a new game and use a separate save slot. **Turn Off** disables generated content before a
    normal, unrandomized run.

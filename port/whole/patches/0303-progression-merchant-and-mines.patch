@@ -1,0 +1,58 @@
+# Complete owned-gun tune access, bonus prices, and Mine Thrower radius/display parity.
+--- a/src/game/merchant.cpp
++++ b/src/game/merchant.cpp
+@@ -2159,7 +2159,9 @@
+ {
+     LevelEntry* l = level.e;
+ 
+-    if (id == 0x21) {
++    if (re4_randomizer_weapon_progression() && ItemMgr.search(id)) {
++        // A starting or found gun must be tunable even if this shop has never sold it.
++    } else if (id == 0x21) {
+         if (stockPtr(0x21) == 0 && stockPtr(0x40) == 0) {
+             return 0;
+         }
+@@ -2778,6 +2780,10 @@
+             break;
+         }
+     }
++    if (re4_randomizer_weapon_progression() && (id == 0x34 || id == 0x37) &&
++        l && p && lv >= 2 && lv <= l->lv[type] && price <= 0) {
++        price = 1000 + lv * 500;
++    }
+     int finalPrice = price * 10;
+     if (finalPrice > 0) {
+         finalPrice = re4_randomizer_merchant_scale(finalPrice, (int) id * 16 + type * 4 + lv, 2);
+--- a/src/game/emmine.cpp
++++ b/src/game/emmine.cpp
+@@ -917,6 +917,9 @@
+ 
+ // Rno1 == 6: 2 frames after the explosion effect: applies the blast damage (PlWepHitCheck2 type
+ // 0x13) with radius 2000 / 4000 / 6000 by firepower level at the mine's nose, then Lost.
++extern "C" int re4_randomizer_weapon_progression();
++extern "C" float re4_randomizer_weapon_power(int, int, float);
++
+ void emMine_R1_BombWait2(cEmMine* pEm)
+ {
+     FREE_EMMINE* w = EMMINE_WK(pEm);
+@@ -950,6 +953,9 @@
+             r = 6000.0f;
+             break;
+         }
++        // Mine Thrower "power" is blast radius, not the grenade damage multiplier.
++        if (re4_randomizer_weapon_progression())
++            r = 1000.f * re4_randomizer_weapon_power(14, w->Lv, r / 1000.f);
+         PlWepHitCheck2(0, &p, &p, 0x13, 0, r);
+         pEm->setLost();
+         break;
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -229,6 +229,8 @@
+             ret = 0.0f;
+             break;
+         }
++        if (re4_randomizer_weapon_progression())
++            return re4_randomizer_weapon_power(14, level - 1, ret);
+         return ret;
+     }
+     int wno = WeaponId2WeaponNo(id);

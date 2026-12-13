@@ -1,0 +1,29 @@
+# Use the knife model paired with Krauser motions; retain Leon fallback.
+--- a/src/game/pl_leon.cpp
++++ b/src/game/pl_leon.cpp
+@@ -348,7 +348,8 @@
+    damaged sets): pG->pPlayer is Leon's archive at pl_type 6 (read.cpp). Without his archive
+    (the debug start, or unreadable) he is Leon throughout. The handgun motions are his in
+    wep/pl_handgun.cpp; every other weapon keeps its own. */
+-extern "C" void* re4_luis_arc();  // runtime/cheats.cpp
++extern "C" void* re4_luis_arc();
++extern "C" void* re4_luis_knife_arc();  // runtime/cheats.cpp
+ 
+ static bool luisArcOn()
+ {
+@@ -482,6 +483,15 @@
+     info = ModInfoMgr.create(PL_ARC_PTR(luis, 11), PL_ARC_PTR(luis, 5));
+     if (!VALID_PTR(info)) {
+         pLog->err(0, 0, "cPlLuis::setModel() failed.");
++        return;
++    }
++    addModel(info);
++    // pl14 entry 11 is a cabin prop, not the player's drawn knife.
++    PlArc* knifeArc = (PlArc*) re4_luis_knife_arc();
++    info = knifeArc ? ModInfoMgr.create(PL_ARC_PTR(knifeArc, 0xE), PL_ARC_PTR(knifeArc, 9))
++                    : ModInfoMgr.create(PL_ARC_PTR(pG->pPlayer, 0xD), PL_ARC_PTR(pG->pPlayer, 5));
++    if (!VALID_PTR(info)) {
++        pLog->err(0, 0, "cPlLuis::setModel() knife failed.");
+         return;
+     }
+     addModel(info);

@@ -1,0 +1,72 @@
+# Versioned seeded stat integration; preserve WeaponId2MaxLevel and native exclusive conditions.
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -25,6 +25,9 @@
+ extern "C" int re4_disc_retail(void); /* port (patch 0187) */
+ extern "C" int re4_randomizer_config_int(const char* key, int fallback);
+ extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback);
++extern "C" int re4_randomizer_weapon_progression();
++extern "C" float re4_randomizer_weapon_reload_frame(int, int, float);
++extern "C" int re4_randomizer_weapon_exclusive_capacity(int, int);
+ extern "C" float re4_randomizer_weapon_power(int wep_no, int lv, float base_power);
+ extern "C" int re4_randomizer_weapon_capacity(int wep_no, int lv, int base_cap);
+ extern "C" float re4_randomizer_weapon_shot_frame(int wep_no, int lv, float base_frame);
+@@ -248,7 +251,8 @@
+     if (itemType(id) != 1) {
+         return 0.0f;
+     }
+-    return PlReloadSpeedTbl[WeaponId2WeaponNo(id)][level - 1] / 30.0f;
++    int wno = WeaponId2WeaponNo(id);
++    return re4_randomizer_weapon_reload_frame(wno, level - 1, PlReloadSpeedTbl[wno][level - 1]) / 30.0f;
+ }
+ 
+ // Merchant display: magazine capacity of the weapon at the level.
+@@ -1778,6 +1782,7 @@
+             asm("");
+             break;
+         }
++        if (re4_randomizer_weapon_progression()) p->lv = 0;
+         p->bullet = BULLET(p);
+         setBullet(p, WeaponId2ChargeNum(id, 1));
+     }
+@@ -3288,6 +3293,8 @@
+ 
+     for (i = 0; i < tbl_num; i++) {
+         if (id == wep_info[i].weapon_id) {
++            if (re4_randomizer_weapon_progression() && level == 7 && (id == 0x2D || id == 0x03))
++                return (u16) re4_randomizer_weapon_exclusive_capacity(wep_info[i].weapon_no, wep_info[i].charge_num[6]);
+             return (u16) re4_randomizer_weapon_capacity((int) wep_info[i].weapon_no, level - 1, (int) wep_info[i].charge_num[level - 1]);  // PORT (patch 0146, 0265)
+         }
+     }
+@@ -3302,6 +3309,7 @@
+ 
+     for (i = 0; i < (int) (sizeof(wep_level_info) / sizeof(wep_level_info[0])); i++) {
+         if (id == wep_level_info[i].id) {
++            if (re4_randomizer_weapon_progression() && id == 0x34 && type == 2) return 3;
+             return wep_level_info[i].level[type];
+         }
+     }
+--- a/src/game/merchant.cpp
++++ b/src/game/merchant.cpp
+@@ -19,6 +19,8 @@
+ extern "C" int re4_randomizer_merchant_resale(int base_resale, int item_id, int base_purchase);
+ extern "C" int re4_randomizer_merchant_stock_map(int item_id);
+ static u16 merchantReplacementId(u16 id);
++
++extern "C" int re4_randomizer_weapon_progression();
+ 
+ #define MERCHANT_NUM 1
+ #define STOCK_MAX 64
+@@ -1295,6 +1297,12 @@
+ 
+ static void merchantApplyRandomizerConfig()
+ {
++    // weapons_progression=2: bonus guns have purchasable normal levels and an exclusive.
++    // level_ext_tompson remains vanilla outside the new mode.
++    if (re4_randomizer_weapon_progression()) {
++        LevelEntry bonus[] = {{0x34, {7, 1, 3, 7}, 0, 0}, {0x37, {7, 1, 3, 7}, 0, 0}, {0xFFFF, {0, 0, 0, 0}, 0, 0}};
++        levelDataAddQuiet(merchantData, bonus);
++    }
+     if (re4_randomizer_config_int("merchant", 0) == 0) return;
+     int fullShop = re4_randomizer_config_int("merchant_full_shop", 0);
+     int earlyTune = re4_randomizer_config_int("merchant_early_tune", 0);
