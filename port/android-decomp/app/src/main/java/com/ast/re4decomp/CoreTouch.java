@@ -58,7 +58,8 @@ final class CoreTouch {
       // binoculars only; not in the default layout
       ZOOM_IN = "zoomin", ZOOM_OUT = "zoomout",
       // Character-native manual melee, added by the editor; these are app commands, not GC buttons.
-      STRIKE = "strike", GRAPPLE = "grapple";
+      STRIKE = "strike", GRAPPLE = "grapple", ROLL = "stalker_roll",
+      STEP = "stalker_step", FLIP = "stalker_flip", COMBO = "stalker_combo", VOLLEY = "stalker_volley", GRAB = "stalker_grab";
   // the D-pad's directions (RetroTouchNavigation)
   static final String UP = "nav_up", DOWN = "nav_down", LEFT = "nav_left", RIGHT = "nav_right";
   /** This way of a looking finger (share of the screen's shorter side) tilts the C stick fully. */
@@ -71,9 +72,9 @@ final class CoreTouch {
    * adds it.
    */
   static final String[] ACTIONS = {A, B, X, Y, Z, L, R, START, MENU, R3, C_STICK, ZOOM_IN, ZOOM_OUT, AIM_STICK,
-      KNIFE_STICK, STRIKE, GRAPPLE};
+      KNIFE_STICK, STRIKE, GRAPPLE, ROLL, STEP, FLIP, COMBO, VOLLEY, GRAB};
   static final String[] LABELS = {"A", "B", "X", "Y", "Z", "L", "R", "START", "MENU", "R3", "C", "+", "\u2212", "AIM",
-      "KNIFE", "HIT", "GRAB"};
+      "KNIFE", "HIT", "GRAB", "ROLL", "STEP", "FLIP", "COMBO", "VOLLEY", "GRAB"};
   // the GameCube's official colours (the project owner's palette, 19.10.2026): A green, B red,
   // Z purple, the C stick yellow, the others grey (RetroTouch writes dark labels on the light grey
   // and the yellow)
@@ -82,7 +83,7 @@ final class CoreTouch {
   /** The border of every button (wish of the project owner, 03.11.2026). */
   static final int BORDER = 0xFF3E3C29;
   static final int[] COLOURS = {GC_GREEN, GC_RED, GC_GREY, GC_GREY, GC_PURPLE, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY,
-      GC_YELLOW, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY};
+      GC_YELLOW, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY, GC_GREY};
 
   /** Whether an action zooms (the editor's + and -), not a GameCube button. */
   static boolean isZoom(String action) {
@@ -232,6 +233,8 @@ final class CoreTouch {
       host.zoom(ZOOM_IN.equals(action) ? 1 : -1, down);
     } else if (STRIKE.equals(action) || GRAPPLE.equals(action)) {
       if (down) host.melee(STRIKE.equals(action) ? 1 : 2);
+    } else if (ROLL.equals(action) || STEP.equals(action) || FLIP.equals(action) || COMBO.equals(action) || VOLLEY.equals(action) || GRAB.equals(action)) {
+      if (down) host.melee(ROLL.equals(action) ? 3 : STEP.equals(action) ? 4 : FLIP.equals(action) ? 5 : COMBO.equals(action) ? 6 : VOLLEY.equals(action) ? 7 : 8);
     } else if (latch && (L.equals(action) || R.equals(action))) {
       if (!down) return;
       boolean on = L.equals(action) ? (l = !l) : (r = !r);

@@ -165,8 +165,9 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertIn("pl->m_Work4++;", rifle)
 
     def test_runtime_stand_in_switch(self):
-        self.assertIn('"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "?"', self.cheats)
-        self.assertIn("type <= 6 ? type : 0", self.cheats)
+        self.assertIn('"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "Stalker Krauser"', self.cheats)
+        self.assertIn("type <= kStalkerChoice ? type : 0", self.cheats)
+        self.assertIn("if (wantsStalker) want = 4;", self.cheats)
         self.assertIn("pG->pl_type <= 6 && storyGame()", self.cheats)
         self.assertIn('"em/pl14.drs"', self.cheats)
         self.assertIn("kLuisArcAddr", self.cheats)
@@ -272,8 +273,8 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertIn("re4_randomizer_weapon_progression()", merchant)
 
     def test_launcher_character_row(self):
-        self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)
-        self.assertIn("{0, 6, 2, 3, 4, 5}", self.menu)
+        self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker", "Stalker Krauser"}', self.menu)
+        self.assertIn("{0, 6, 2, 3, 4, 5, 7}", self.menu)
 
 
 if __name__ == "__main__":

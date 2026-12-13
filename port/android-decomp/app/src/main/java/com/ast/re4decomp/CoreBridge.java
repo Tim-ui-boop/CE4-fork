@@ -278,9 +278,9 @@ public final class CoreBridge {
    * 3 done by the next game frame, -2 the core has no cheat menu.
    */
   public static native int cheatAction(int what);
-  /** A one-shot overlay melee request: 1 Strike, 2 Grapple (core commands 26/27). */
+  /** A one-shot overlay melee request: 1 Strike, 2 Grapple, 3–5 Stalker evasions, 6 combo, 7 volley. */
   public static int meleeAction(int kind) {
-    return kind >= 1 && kind <= 2 ? cheatAction(25 + kind) : 0;
+    return kind >= 1 && kind <= 8 ? cheatAction(25 + kind) : 0;
   }
   /**
    * 60 FPS (experimental): the renderer draws an in-between picture of two game pictures at each

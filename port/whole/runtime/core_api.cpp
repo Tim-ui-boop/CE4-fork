@@ -34,6 +34,7 @@ extern "C" int re4_cheats_wanted(void);
 extern "C" int re4_cheat_queue(int what);
 extern "C" int re4_cheat_perform(int what);
 extern "C" int re4_melee_request(int kind);
+extern "C" int re4_stalker_request(int kind);
 // the card library's control blocks (src/lib/__card.h, CARDControl): the
 // first word of slot A's says whether the library has the card mounted
 extern "C" char __CARDBlock[];
@@ -733,7 +734,8 @@ int re4_core_cheat_action(int what)
         re4_speed_set_level(what - 11);
         return 1;
     }
-    if (what == 26 || what == 27) return re4_melee_request(what - 25);
+    if (what == 26 || what == 27 || what == 33) return re4_melee_request(what - 25);
+    if (what >= 28 && what <= 32) return re4_stalker_request(what - 25);
     // (10: "Refill ammo", 1.1.0; 0x100 + an item: "Into the case", 1.2.3, runtime/cheats.cpp)
     if ((what < 1 || what > 10) && (what < 0x100 || what > 0x1FF)) return 0;
     pthread_mutex_lock(&gPauseLock);

@@ -1874,7 +1874,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     }
 
     @Override public void melee(int kind) {
-      if (kind == 1 || kind == 2) CoreBridge.meleeAction(kind);
+      CoreBridge.meleeAction(kind);
     }
 
     @Override public void r3(boolean down) {

@@ -1,0 +1,115 @@
+# Stalker-only weapon poses and a three-arrow player volley.
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -453,7 +453,14 @@
+     }
+     moveBinocular();
+     subCharLiveCheck();
+-    if (stalkerInput) stalkerDodgeStart(this, stalkerInput, stalkerCaught);
++    if (stalkerInput == 7) {
++        if (re4_stalker_entry(0x15) && pG->weapon_no == 0x1c && r_no_0 == 0 &&
++            r_no_1 == 6 && r_no_2 == 1 && !stalkerDodgeBlocked(this, stalkerCaught) &&
++            joyKamae() && Wep->m_pWep && Wep->m_pWep->bulletNum()) {
++            m_Work7 = 3;
++            setRno(0, 6, 2, 0);
++        }
++    } else if (stalkerInput) stalkerDodgeStart(this, stalkerInput, stalkerCaught);
+     Pl_func_tbl[r_no_0](this);
+     if (r_no_0 == 0 && r_no_1 <= 5 && DbgFlagChk(pG, DBG_KAIOUKEN)) {
+         // the u8 compared as an int (`cmpwi -1`): the original's test, always true
+--- a/src/wep/pl_bow.cpp
++++ b/src/wep/pl_bow.cpp
+@@ -89,6 +89,7 @@
+     int hokan;
+ 
+     pl->m_Work1 = 0;
++    pl->m_Work7 = 0;
+     pl->Wep->m_CenterY = 0.0f;
+     pitch = CamCtrl.getCameraPitch();
+     if (pitch > 0.0f) {
+@@ -176,10 +177,12 @@
+             wepDown(pl);
+         }
+     } else if (joyFireTrg()) {
++        pl->m_Work7 = 0;
+         if (pl->Wep->m_pWep->bulletNum()) {
+             pl->setRno(0, 6, 2, 0);
+         }
+     } else if (joyFireOn() && pl->Wep->m_pWep->bulletNum()) {
++        pl->m_Work7 = 0;
+         pl->setRno(0, 6, 2, 0);
+     }
+ }
+@@ -295,8 +298,17 @@
+         BOW(pl)->setDispAllow(1);
+     }
+     if (pl->motionMove()) {
+-        pl->setRno(0, 6, 1, 0);
++        if (pl->m_Work7 > 1 && joyKamae() && pl->Wep->m_pWep->bulletNum() &&
++            !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM) &&
++            !StaFlagChk(pG, STA_ACT_DONT_FIRE)) {
++            --pl->m_Work7;
++            pl->setRno(0, 6, 2, 0);
++        } else {
++            pl->m_Work7 = 0;
++            pl->setRno(0, 6, 1, 0);
++        }
+     } else if (pl->Motion.Seq_frame >= (f32) endFrame && joyKamae() == 0) {
++        pl->m_Work7 = 0;
+         pl->r_no_0 = 0;
+         pl->r_no_1 = 6;
+         pl->r_no_2 = 3;
+--- a/src/wep/pl_machine.cpp
++++ b/src/wep/pl_machine.cpp
+@@ -16,6 +16,14 @@
+ #include "math_sub.h"
+ /* PORT (patch 0230): the reload motion's level (runtime/cheats.cpp) */
+ extern "C" int re4_story_char_reload_level(int lv);
++extern "C" void* re4_stalker_entry(unsigned no);
++
++static void* stalkerMachineClip(cPlayer* pl, unsigned clip)
++{
++    if (pl->stat.check(cPlayer::F_CROUCH) || StaFlagChk(pG, STA_EVENT) ||
++        StaFlagChk(pG, STA_EVENT_SYSYTEM) || StaFlagChk(pG, STA_ACT_DONT_FIRE)) return 0;
++    return re4_stalker_entry(clip);
++}
+ 
+ 
+ 
+@@ -341,6 +349,14 @@
+     PlWepLockRand(pl, 2, &pitch, &pl->m_Fwork0);
+     m3r = pitch;
+     pl->Wep->m_pWep->drawLaserSight(1, 0);
++    if (void* burst = stalkerMachineClip(pl, 0x92)) {
++        // Keep the native aimed hit ray above; sample successive poses across the burst.
++        const int phase = (pl->m_Work6++ % 8) * 3;
++        MotionSetCore(pl, &pl->Motion, burst, 0, 0, 4, phase);
++        pl->m_Work7 = phase;
++    } else {
++        pl->m_Work7 = 0;
++    }
+     pl->r_no_3 = 1;
+ }
+ 
+@@ -355,7 +371,7 @@
+     pl->motionMove();
+     pl->Wep->m_pWep->drawLaserSight(1, 1);
+     /* port (patch 0263): "Rapid fire" halves the wait (3 frames a round): 1.5, every other round fired at once */
+-    if (pl->Motion.Seq_frame >= re4_rapid_fire_wait(3.0f, 0.0f)) {
++    if (pl->Motion.Seq_frame - pl->m_Work7 >= re4_rapid_fire_wait(3.0f, 0.0f)) {
+         if (joyKamae()) {
+             if (joyFireOn()) {
+                 if (pl->Wep->m_pWep->bulletNum()) {
+@@ -428,7 +444,11 @@
+             mot = WEP_ARC_PTR(0x24);
+             break;
+         }
+-        MotionSetCore(pl, &pl->Motion, mot, 0, 3, 5, 0);
++        if (void* reload = stalkerMachineClip(pl, 0x90)) {
++            MotionSetCore(pl, &pl->Motion, reload, 0, 3, 4, 0);
++        } else {
++            MotionSetCore(pl, &pl->Motion, mot, 0, 3, 5, 0);
++        }
+         MotionMove(pl, 0);
+         pl->Wep->m_WepUd = 1;
+         pl->r_no_3 = 1;

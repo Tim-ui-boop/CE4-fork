@@ -1,0 +1,230 @@
+# Human em39 assets on the existing story Krauser controller. Keep native story action dispatch.
+--- a/src/pl0a/pl_klauser.cpp
++++ b/src/pl0a/pl_klauser.cpp
+@@ -12,6 +12,8 @@
+ #include "joy.h"
+ #include "motion.h"
+ #include "TexRender.h"
++#include "obj12.h"
++extern "C" void* re4_stalker_entry(unsigned no);
+ #include <dolphin/os.h>
+ 
+ 
+@@ -99,6 +101,7 @@
+ void cPlKlauser::move()
+ {
+     cPlayer::move();
++    if (re4_stalker_entry(0x15)) return;
+     if (krEffWait > 0) {
+         krEffWait--;
+         if (krEffWait == 0) {
+@@ -116,7 +119,7 @@
+ // Before the matrix calculation of the frame: the arm / glow alpha fades.
+ void cPlKlauser::moveMatCalcBefore()
+ {
+-    transMove();
++    if (!re4_stalker_entry(0x15)) transMove();
+ }
+ 
+ // Fades a model info's alpha byte in (+0x40 up to 0xFF): a store per arm (jump2 merges them; a single
+@@ -217,6 +220,7 @@
+     if (cmd >= 0) {
+         return cmd;
+     }
++    if (re4_stalker_entry(0x15)) return 0;
+     if ((Joy[0].trg & 0x400) && !StaFlagChk(pG, STA_KLAUSER_TRANSFORM) && krEffWait == 0) {
+         pFuncAux = pl_R1_KlauserAttack;
+         r_no_0 = 0;
+@@ -238,6 +242,32 @@
+ {
+     cModelInfo* info;
+ 
++    if (void* body = re4_stalker_entry(0x15)) {
++        if (!modelInit(body, re4_stalker_entry(0x17))) {
++            pLog->err(0, 0, "Stalker modelInit failed; using Krauser body");
++        } else {
++            const unsigned models[][2] = {{5, 0x10}, {6, 0x18}, {7, 0x12}};
++            for (const auto& pair : models) {
++                info = ModInfoMgr.create(re4_stalker_entry(pair[0]), re4_stalker_entry(pair[1]));
++                if (info) addModel(info);
++            }
++            // em39 entry 9 is the stowed prop; the player toggles the drawn blade.
++            if (cModelInfo* blade = ModInfoMgr.create(PL_ARC(0xE), PL_ARC(9))) {
++                addModel(blade);
++                Body->m_pKnife = blade;
++            }
++            Vec pos = {0.0f, 146.0f, 22.6f};
++            Vec rot = {};
++            if (cObj12* cap = SetObj12(re4_stalker_entry(0x16), re4_stalker_entry(0x19), &pos, &rot)) {
++                cap->setParent(this, 4, 1);
++            }
++            TevScaleGroup = 1;
++            Body->setKnife(false);
++            setRightHand(0);
++            setLeftHand(1);
++            return;
++        }
++    }
+     info = (cModelInfo*) modelInit(PL_ARC(4), PL_ARC(5));
+     if (!VALID_PTR(info)) {
+         pLog->err(0, 0, "cPlKlauser::setModel() failed.");
+@@ -331,7 +359,12 @@
+         data = (void*) RE4_ADDR32(no);
+         break;
+     }
+-    if ((info = ModInfoMgr.create(data, PL_ARC(0x11))) != 0) {
++    void* tpl = PL_ARC(0x11);
++    if (no >= 0 && no <= 9 && no != 1 && re4_stalker_entry(0x15)) {
++        data = re4_stalker_entry(0x0b);
++        tpl = re4_stalker_entry(0x14);
++    }
++    if ((info = ModInfoMgr.create(data, tpl)) != 0) {
+         addModel(info);
+         Body->m_pHandR = info;
+         Body->pRightData = data;
+@@ -383,7 +416,12 @@
+     }
+     Body->oldLhandNo = Body->nowLhandNo;
+     Body->nowLhandNo = no;
+-    info = ModInfoMgr.create(data, PL_ARC_PTR(pG->pPlayer, 0x11));
++    void* tpl = PL_ARC_PTR(pG->pPlayer, 0x11);
++    if (no <= 9 && re4_stalker_entry(0x15)) {
++        data = re4_stalker_entry(no == 7 ? 0x0f : 0x0e);
++        tpl = re4_stalker_entry(0x14);
++    }
++    info = ModInfoMgr.create(data, tpl);
+     if (info == 0) {
+         pLog->err(0, 0, "cPlKlauser::setLeftHand() ModInfoMgr.create() failed");
+     } else {
+--- a/src/wep/pl_grenade.cpp
++++ b/src/wep/pl_grenade.cpp
+@@ -376,8 +376,22 @@
+ // fire step 0: start the throw: 0x12/0x15/0x18 while more than one item is left (m_Work4 = 0:
+ // the next one is readied afterwards), 0x13/0x16/0x19 for the last one (m_Work4 = 1: the hand
+ // ends empty); throw SE 1/1, waist twisted to the lock yaw m_Fwork0. Step 1.
++extern "C" void* re4_stalker_entry(unsigned no);
++
+ static void wep19_r3_fire00(cPlayer* pl)
+ {
++    const unsigned weapon = pG->weapon_no;
++    if ((weapon == 0x13 || weapon == 0x16 || weapon == 0x17) && !pl->stat.check(cPlayer::F_CROUCH) &&
++        !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_PL_BOAT) &&
++        !StaFlagChk(pG, STA_EVENT_SYSYTEM) && !StaFlagChk(pG, STA_KLAUSER_TRANSFORM) &&
++        !StaFlagChk(pG, STA_ACT_DONT_FIRE)) {
++        if (void* clip = re4_stalker_entry(0x9b)) {
++            MotionSetCore(pl, &pl->Motion, clip, re4_stalker_entry(0x9c), 3, 1, 0);
++            pl->m_Work4 = 2;  // waiting for the release event
++            pl->r_no_3 = 1;
++            return;
++        }
++    }
+     if (ItemMgr.bulletNum() > 1) {
+         PlArc* arc = pG->pWep;
+ 
+@@ -404,6 +418,24 @@
+ // is reset and the routine leaves to footwork sub-routine 2 (or crouch 0x11).
+ static void wep19_r3_fire10(cPlayer* pl)
+ {
++    if (pl->m_Work4 == 2 || pl->m_Work4 == 3) {
++        const bool end = pl->motionMove() != 0;
++        // Enemy cue IDs are not player-bank IDs; retain the gameplay event bits.
++        pl->Motion.Seq_old.Se = 0;
++        if (pl->Motion.Seq_old.Free & 2) readyWeapon(pl);
++        if (pl->m_Work4 == 2 && (pl->Motion.Seq_old.Free & 1)) {
++            pl->m_Work4 = 3;  // consume at most once, even at a fractional motion rate
++            if (ItemMgr.bulletNum()) itemThrow(pl);
++            pl->Wep->m_pWepHand->setDisp(ItemMgr.bulletNum() ? 1 : 0, 0);
++        }
++        if (end || (pl->m_Work4 == 3 && (pl->Motion.Seq_old.Free & 4))) {
++            pl->setRightHand(1);
++            pl->m_Work4 = 0;
++            // Return through ordinary footwork so an action prompt can take over.
++            pl->setRno(0, 0, 2, 0);
++        }
++        return;
++    }
+     const f32 throwFrame = 5.0f;
+ 
+     pl->motionMove();
+--- a/src/game/pl_knife.cpp
++++ b/src/game/pl_knife.cpp
+@@ -334,8 +334,19 @@
+ 
+ // Slash step 0: three-way slash blend (archive 0x82 / 0x84 / 0x86), waist toward m_Fwork0, the
+ // slash effect 0x2B.
++extern "C" void* re4_stalker_entry(unsigned no);
++
+ void knife_r3_fire00(cPlayer* pl)
+ {
++    if (!pl->stat.check(cPlayer::F_CROUCH) && !StaFlagChk(pG, STA_ACT_DONT_FIRE) &&
++        !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM) &&
++        !StaFlagChk(pG, STA_PL_CATCHED) && !StaFlagChk(pG, STA_PL_BOAT)) {
++        if (void* slash = re4_stalker_entry(0xa1)) {
++            MotionSetCore(pl, &pl->Motion, slash, re4_stalker_entry(0xa2), 3, 1, 0);
++            pl->r_no_3 = 1;
++            return;
++        }
++    }
+     PlArc* arc = knifeArc();
+ 
+     mot3.set(pl, PL_ARC_PTR(arc, 0x82), PL_ARC_PTR(arc, 0x84), PL_ARC_PTR(arc, 0x86), 0, 3, 0, 4, 0);
+@@ -353,6 +364,20 @@
+ // splash when the hand is under water at frame 6; near the end -> set state, sub-step 4.
+ void knife_r3_fire10(cPlayer* pl)
+ {
++    const void* stalkerSlash = re4_stalker_entry(0xa1);
++    if (stalkerSlash && pl->Motion.pMot == stalkerSlash) {
++        const bool end = pl->motionMove() != 0;
++        pl->Motion.Seq_old.Se = 0;
++        if (pl->Motion.Seq_old.Free & 1) {
++            pl->partsWorldCalc();
++            hitCheck(pl, 2, MotionCheckCrossFrame(&pl->Motion, 21.0f) ? 8 : 0);
++        }
++        if (end) {
++            pl->r_no_2 = 1;
++            pl->r_no_3 = 4;
++        }
++        return;
++    }
+     f32 st = 6.0f;   // unused: only order the constant pool (6.0, 10.0 before 3.0)
+     f32 ed = 10.0f;
+     f32 wh;
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -458,6 +458,8 @@
+ }
+ 
+ // Walk (m_MotTbl[2] / damaged 0x61), turning with SPEED_WALK_TURN; run (routine 3) on the run key.
++extern "C" void* re4_stalker_entry(unsigned no);
++
+ void pl_R1_Walk(cPlayer* pEm)
+ {
+     if (pEm->r_no_2 == 0) {
+@@ -480,7 +482,12 @@
+             frame = 0;
+             hokan = 8;
+         }
+-        pEm->motionSet(tbl[2], tbl[3], tbl[0x61], tbl[0x62], hokan, (u16) frame);
++        if (re4_stalker_entry(0x3c) && !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM)) {
++            pEm->motionSet(re4_stalker_entry(0x3c), re4_stalker_entry(0x3d),
++                           tbl[0x61], tbl[0x62], hokan, 0);
++        } else {
++            pEm->motionSet(tbl[2], tbl[3], tbl[0x61], tbl[0x62], hokan, 0);
++        }
+         if (dmMotCk()) {
+             pEm->Neck->init(pEm->m_MotTbl[0x39], pEm->m_MotTbl[0x3A], (u16) frame);
+         } else {
+@@ -576,7 +583,12 @@
+             frame = 0;
+             hokan = 8;
+         }
+-        pEm->motionSet(tbl[6], tbl[7], tbl[0x65], tbl[0x66], hokan, (u16) frame);
++        if (re4_stalker_entry(0x3e) && !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM)) {
++            pEm->motionSet(re4_stalker_entry(0x3e), re4_stalker_entry(0x3f),
++                           tbl[0x65], tbl[0x66], hokan, 0);
++        } else {
++            pEm->motionSet(tbl[6], tbl[7], tbl[0x65], tbl[0x66], hokan, 0);
++        }
+         if (dmMotCk()) {
+             pEm->Neck->init(pEm->m_MotTbl[0x41], pEm->m_MotTbl[0x42], (u16) frame);
+         } else {

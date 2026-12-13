@@ -1,0 +1,74 @@
+# Player-only evasions through the existing auxiliary routine.
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -301,6 +301,53 @@
+ 
+ extern "C" int re4_body_turned(void); /* port (patch 0234): runtime/gyro.cpp, the mouse or the look area turned Leon this frame */
+ 
++extern "C" int re4_stalker_take();
++extern "C" void* re4_stalker_entry(unsigned no);
++
++static bool stalkerDodgeBlocked(cPlayer* pl, bool caught)
++{
++    return caught || pl->hp <= 0 || pl->stat.check(cPlayer::F_EVENT) || pl->stat.check(cPlayer::F_CROUCH) ||
++           pl->stat.check(cPlayer::F_BINOCULAR) || StaFlagChk(pG, STA_EVENT) ||
++           StaFlagChk(pG, STA_EVENT_SYSYTEM) || StaFlagChk(pG, STA_DIEDEMO) ||
++           StaFlagChk(pG, STA_RIDE_GONDOLA) || StaFlagChk(pG, STA_ACT_DONT_FIRE) ||
++           SpfFlagChk(pG, SPF_ACTBTN);
++}
++
++static void stalkerDodgeMove(cPlayer* pl)
++{
++    const Vec from = pl->pos;
++    int end = pl->motionMove();
++    pl->Motion.Seq_old.Se = 0;
++    Vec to = pl->pos;
++    to.y = from.y;
++    Vec a = from, b = to;
++    a.y += 700.0f;
++    b.y += 700.0f;
++    const float floor = SatMgr.getFloor(&to, 0, 300.0f, 300.0f, 0);
++    if (floor == -100000.0f || SatMgr.hitCheck(&a, &b, 0, 0, 0, 0)) {
++        pl->pos = from;
++        end = 1;
++    } else {
++        pl->pos.y = floor;  // keep boss root height out of player traversal
++    }
++    if (end || ++pl->m_Work0 >= 120) pl->setRno(0, 0, 0, 0);
++}
++
++static void stalkerDodgeStart(cPlayer* pl, int kind, bool caught)
++{
++    if (kind < 3 || kind > 5 || pl->r_no_0 != 0 || pl->r_no_1 > 4 ||
++        !pl->actCheck() || stalkerDodgeBlocked(pl, caught)) return;
++    static const unsigned clips[] = {0x44, 0x6f, 0x75};
++    const unsigned no = clips[kind - 3];
++    void* mot = re4_stalker_entry(no);
++    void* seq = re4_stalker_entry(no + 1);
++    if (!mot || !seq) return;
++    pl->pFuncAux = stalkerDodgeMove;
++    pl->m_Work0 = 0;
++    MotionSetCore(pl, &pl->Motion, mot, seq, 3, 1, 0);
++    pl->setRno(0, 0xA, 0, 0);
++}
++
+ // Per-frame update.
+ void cPlayer::move()
+ {
+@@ -309,6 +356,8 @@
+     int moved;
+     int i;
+ 
++    const int stalkerInput = re4_stalker_take();
++    const bool stalkerCaught = StaFlagChk(pG, STA_PL_CATCHED) || StaFlagChk(pG, STA_PL_BOAT);
+     StaFlagOff(pG, STA_SUBCHAR_CTRL);
+     StaFlagOff(pG, STA_PL_FIRE);
+     StaFlagOff(pG, STA_PL_SE_WHISTLE);
+@@ -355,6 +404,7 @@
+     }
+     moveBinocular();
+     subCharLiveCheck();
++    if (stalkerInput) stalkerDodgeStart(this, stalkerInput, stalkerCaught);
+     Pl_func_tbl[r_no_0](this);
+     if (r_no_0 == 0 && r_no_1 <= 5 && DbgFlagChk(pG, DBG_KAIOUKEN)) {
+         // the u8 compared as an int (`cmpwi -1`): the original's test, always true

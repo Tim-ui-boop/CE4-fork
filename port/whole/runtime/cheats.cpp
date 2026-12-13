@@ -86,6 +86,9 @@
 #include "puzzle.h"
 #include <dolphin/dvd.h>
 #include "re4_mem1_map.h"
+#include "stalker_archive.h"
+#include "snd.h"
+#include "formats/formats.h"
 
 #include <algorithm>
 
@@ -134,7 +137,7 @@ std::atomic<int> gNeckBreak(-1);
 bool gNeckBreakLogged;
 int gHooked;
 // pl_type's names (the log, the story's player character)
-const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "?"};
+const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "Luis", "Stalker Krauser"};
 
 // The weapon buttons: the item and its highest levels (fire, speed, reload, capacity; 0: none), the
 // exclusive tune-ups of the merchant's last tables included (merchant.cpp level_ext_normal, level_ext_sw500 as
@@ -720,6 +723,9 @@ bool gLuisKnifeArcLoaded;
 // Luis never loads Ada's grip models; reuse their combined region for Krauser's archive.
 const u32 kLuisKnifeArcAddr = RE4_MEM1_CHEAT_ADDR + 0x300000u;
 const u32 kLuisKnifeArcMax = 0x180000u;
+constexpr int kStalkerChoice = 7;  // menu only; engine and saves keep their existing types
+bool gStalkerSelected;
+bool gStalkerLoaded;
 int gSwitched;          // the type the cheat gave the story's player (0: none)
 int gCostumeGiven;      // 1 while the cheat gave the special costume (game_costume 1)
 
@@ -767,7 +773,7 @@ int wantedChar()
     }
     int wanted = wantedBits();
     int type = (wanted & kChar) >> kCharShift;
-    return type >= 2 && type <= 6 ? type : 0;
+    return type >= 2 && type <= kStalkerChoice ? type : 0;
 }
 
 bool storyGame()
@@ -1006,8 +1012,41 @@ void loadLuisKnife()
     re4_log("cheat: Luis borrows Krauser knife motions (%u bytes)", (unsigned) size);
 }
 
+void loadStalker()
+{
+    if (gStalkerLoaded) return;
+    gLuisArcLoaded = false;  // one mutually exclusive player asset slot
+    DVDFileInfo fi;
+    if (!DVDOpen((char*) "em/em39.drs", &fi)) return;
+    u8* base = (u8*) (unsigned long) kLuisArcAddr;
+    const auto read = [&](unsigned at, unsigned n, unsigned char* dst) {
+        return DVDReadPrio(&fi, dst, (s32) n, (s32) at, 2) == (s32) n;
+    };
+    const unsigned size = stalker_archive::extract(read, fi.length, base, kLuisArcMax);
+    DVDClose(&fi);
+    if (!size) {
+        re4_log("cheat: Stalker archive unavailable; using playable Krauser assets");
+        return;
+    }
+    DvdHeader h = {};
+    h.type = TRANS_MRAM;
+    h.size = size;
+    h.dest = kLuisArcAddr;
+    re4_formats_part_loaded("em/player-stalker.drs", 0, 0, &h, kLuisArcAddr);
+    const u32* offsets = (const u32*) base;  // em39 has more entries than PlArc::ofs
+    for (unsigned i = 4; i < 305; ++i) {
+        const unsigned end = i == 304 ? size : offsets[i + 1];
+        if (offsets[i] != end && re4fmt::entryStatus(base + offsets[i]) != re4fmt::kEntryConverted) {
+            re4_log("cheat: Stalker archive conversion failed for entry 0x%x", i);
+            return;
+        }
+    }
+    gStalkerLoaded = true;
+}
+
 void loadLuis()
 {
+    gStalkerLoaded = false;
     // Reload each room: SndNextRoomInit clears the partner voice bank.
     gLuisArcLoaded = false;
     DVD_READINFO info;
@@ -1036,6 +1075,7 @@ void loadLuis()
 int nextType()
 {
     int want = wantedChar();
+    if (want == kStalkerChoice) want = 4;
     int type = pG->pl_type;
     if (type == 0 && want) {
         return want;
@@ -1058,12 +1098,20 @@ void switchNow()
         return;
     }
     int want = (wantedBits() & (kChar | kCostume)) | (jacketWanted() ? 0x40000000 : 0);
-    if (nextType() == pG->pl_type && !costumeChange() && !jacketChange()) {
+    const bool stalkerChange = pG->pl_type == 4 && gSwitched == 4 &&
+                               gStalkerSelected != (wantedChar() == kStalkerChoice);
+    if (nextType() == pG->pl_type && !stalkerChange && !costumeChange() && !jacketChange()) {
         tried = -1;
         return;
     }
     if (tried == want || pG->Rno0 != 3 || StaFlagChk(pG, STA_EVENT) || StaFlagChk(pG, STA_SUB_SCRN) ||
         StaFlagChk(pG, STA_MOVIE_ON)) {
+        return;
+    }
+    const bool touchesStalker = gStalkerSelected || wantedChar() == kStalkerChoice;
+    if (touchesStalker && (pPL->r_no_0 != 0 || pPL->r_no_1 > 4 || !pPL->actCheck() ||
+                           StaFlagChk(pG, STA_PL_CATCHED) || StaFlagChk(pG, STA_EVENT_SYSYTEM) ||
+                           StaFlagChk(pG, STA_PL_BOAT) || SpfFlagChk(pG, SPF_ACTBTN))) {
         return;
     }
     tried = want;
@@ -1987,6 +2035,7 @@ void re4_cheats_install(void)
 void re4_story_char_room(void)
 {
     if (!storyGame()) {
+        gStalkerSelected = false;
         gSwitched = 0;
         re4_story_ganado = 0;
         // patch 0211: the Ganados' flying rocket takes Leon's model (re4_ganado_rocket); The Mercenaries and the
@@ -2024,6 +2073,8 @@ void re4_story_char_room(void)
                 PlIsArmor() ? "yes" : "no");
     }
     int want = wantedChar();
+    const bool wantsStalker = want == kStalkerChoice;
+    if (wantsStalker) want = 4;
     int type = pG->pl_type;
     if (type == 0 && want) {
         type = want;
@@ -2039,8 +2090,12 @@ void re4_story_char_room(void)
         PlSetCostume();
         pG->pl_flag |= 1;
     }
+    const bool stalker = wantsStalker && pG->pl_type == 4 && gSwitched == 4;
+    if (stalker != gStalkerSelected && pG->pl_type == 4) pG->pl_flag |= 1;
+    gStalkerSelected = stalker;
     if (standIn()) {
         loadLeon(leonLook());
+        if (gStalkerSelected) loadStalker();
         if (pG->pl_type == 6) {
             // patch 0294: Luis has no set of his own moves on the Ganados (no Mercenaries file
             // of his); Leon's melee reactions stay, and a set read for another character goes
@@ -2197,6 +2252,38 @@ int re4_story_char_stand_in(void)
 // (0 otherwise or when it could not be read); pl_type 6 then keeps Leon's model and motions
 // cSubLuis::damageCheck plays enemy sound ID 4, cue 0x13. Map only the
 // three ordinary player hurt grunts, whose equivalents are otherwise absent.
+extern "C" void* re4_stalker_entry(unsigned no)
+{
+    if (!gStalkerSelected || !gStalkerLoaded || !pG || pG->pl_type != 4 || !storyGame() ||
+        no < 4 || no >= 304) return nullptr;
+    u8* base = (u8*) (unsigned long) kLuisArcAddr;
+    const u32* offsets = (const u32*) base;
+    if (offsets[no] == offsets[no + 1]) return nullptr;
+    return base + offsets[no];
+}
+
+extern "C" int re4_stalker_grab_ready()
+{
+    return gStalkerSelected && pG && pPL && pG->pl_type == 4 && storyGame() &&
+           pPL->r_no_0 == 0 && pPL->r_no_1 <= 4 && pPL->actCheck() &&
+           !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM) &&
+           !StaFlagChk(pG, STA_PL_CATCHED) && !StaFlagChk(pG, STA_DIEDEMO) &&
+           !SpfFlagChk(pG, SPF_ACTBTN);
+}
+
+extern "C" void re4_stalker_voice(cPlayer* pl)
+{
+    if (!pSnd || !pl || !re4_stalker_entry(0x15)) return;
+    for (int i = 0; i < 6; ++i) {
+        if (pSnd->snd_em_id[i] == 0x39 && SND_BIT_CK(pSnd->blk_flag, i + 8)) {
+            SndCall(8, 0x19, &pl->pos, 0x39, 0, pl);
+            return;
+        }
+    }
+    // Do not reserve or evict an enemy bank for a standalone player cue.
+    SndCall(1, 0x53, &pl->pos, 0, 0, pl);
+}
+
 int re4_luis_hurt_voice(unsigned short blk, unsigned short no)
 {
     return standIn() && pG->pl_type == 6 && gLuisArcLoaded
@@ -2462,7 +2549,7 @@ int re4_story_char_xbutton(cPlayer* pl)
     if (!pG || !standIn() || pSUB == 0 || pSUB->id != 3) {
         return -1;
     }
-    if (pG->pl_type == 4 && joyKamae()) {
+    if (pG->pl_type == 4 && !gStalkerSelected && joyKamae()) {
         if (Key.trg & 0x200) {
             re4_log("cheat: Krauser aims: X is his arm (Ashley follows, aim + X)");
         }

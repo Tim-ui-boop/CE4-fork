@@ -1,0 +1,62 @@
+# Standalone human boss combo; no paired boss QTE or enemy state ownership.
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -334,10 +334,57 @@
+     if (end || ++pl->m_Work0 >= 120) pl->setRno(0, 0, 0, 0);
+ }
+ 
++void hitCheck(cPlayer* pl, int no, u32 flag);
++
++static const unsigned stalkerComboClips[] = {0xba, 0xbc, 0xbe, 0xc0};
++
++static void stalkerComboMotion(cPlayer* pl)
++{
++    const unsigned no = stalkerComboClips[pl->r_no_3];
++    MotionSetCore(pl, &pl->Motion, re4_stalker_entry(no), re4_stalker_entry(no + 1), 0, 0, 0);
++}
++
++static void stalkerComboMove(cPlayer* pl)
++{
++    const bool ended = pl->motionMove() != 0;
++    pl->Motion.Seq_old.Se = 0;
++    // Only the first original clip has an attack marker; the next three used paired QTE timers.
++    static const float hitFrames[] = {19.0f, 8.0f, 10.0f, 11.0f};
++    if (!pl->m_Work1 && MotionCheckCrossFrame(&pl->Motion, hitFrames[pl->r_no_3])) {
++        pl->m_Work1 = 1;
++        pl->partsWorldCalc();
++        hitCheck(pl, 2, 8);
++        re4_stalker_voice(pl);
++    }
++    if (ended || ++pl->m_Work0 >= 120) {
++        if (pl->r_no_3 == 3 || pl->m_Work0 >= 120 || stalkerDodgeBlocked(pl, false)) {
++            pl->Body->setKnife(false);
++            pl->setRno(0, 0, 0, 0);
++        } else {
++            ++pl->r_no_3;
++            pl->m_Work0 = 0;
++            pl->m_Work1 = 0;
++            stalkerComboMotion(pl);
++        }
++    }
++}
++
+ static void stalkerDodgeStart(cPlayer* pl, int kind, bool caught)
+ {
+-    if (kind < 3 || kind > 5 || pl->r_no_0 != 0 || pl->r_no_1 > 4 ||
++    if (kind < 3 || kind > 6 || pl->r_no_0 != 0 || pl->r_no_1 > 4 ||
+         !pl->actCheck() || stalkerDodgeBlocked(pl, caught)) return;
++    if (kind == 6) {
++        for (unsigned no : stalkerComboClips) {
++            if (!re4_stalker_entry(no) || !re4_stalker_entry(no + 1)) return;
++        }
++        pl->pFuncAux = stalkerComboMove;
++        pl->m_Work0 = 0;
++        pl->m_Work1 = 0;
++        pl->Body->setKnife(true);
++        pl->setRno(0, 0xA, 0, 0);
++        stalkerComboMotion(pl);
++        return;
++    }
+     static const unsigned clips[] = {0x44, 0x6f, 0x75};
+     const unsigned no = clips[kind - 3];
+     void* mot = re4_stalker_entry(no);

@@ -1,0 +1,32 @@
+# Target-only Stalker grab through existing Ganado pairing.
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -35,6 +35,7 @@
+ #include "pl_sub.h"
+ 
+ extern "C" int re4_melee_take(void);
++extern "C" int re4_stalker_grab_ready();
+ #include "pl_wep.h"
+ #include "pl_cloth.h"
+ #include "cockpit.h"
+@@ -27731,6 +27732,11 @@
+ {
+     int kind = re4_melee_take();
+     if (!kind) return;
++    const bool stalkerGrab = kind == 8;
++    if (stalkerGrab) {
++        if (!re4_stalker_grab_ready()) return;
++        kind = 2;  // existing paired Mercenaries Krauser fallback
++    }
+     re4_log("melee: tap char=%d kind=%d routine=%d/%d hp=%d",
+             pG ? pG->pl_type : -1, kind, pPL ? pPL->r_no_0 : -1, pPL ? pPL->r_no_1 : -1,
+             pPL ? pPL->hp : -1);
+@@ -27741,7 +27747,7 @@
+             target ? target->id : 0, target ? target->type : -1,
+             target ? target->l_pl : -1.0f, target ? (void*) target->subArc : 0);
+     if (!target) {
+-        plManualMelee(kind, 0);
++        if (!stalkerGrab) plManualMelee(kind, 0);
+         return;
+     }
+     if (kind == 1) {
