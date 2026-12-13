@@ -233,7 +233,7 @@ class LuisPlayerSources(unittest.TestCase):
         motion = (self.tree / "src/game/motion.cpp").read_text(encoding="utf-8")
         body = section(motion, "void MotionMoveCore(", "void MotionHokan(")
         guard = body.index("pG->pl_type == 6 && re4_luis_arc()")
-        self.assertIn("pEm == pPL || pEm == ssPlModel", body[guard:guard + 250])
+        self.assertIn("pEm == pPL || (pEm->kindid == 2 && pEm->nParts == 90)", body[guard:guard + 250])
         self.assertIn("pno >= pEm->nParts", body[guard:guard + 250])
         self.assertIn("continue;", body[guard:guard + 300])
         self.assertLess(guard, body.index("u16 fp = flipTbl[pno]"))

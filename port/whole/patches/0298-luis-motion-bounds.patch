@@ -3,17 +3,16 @@
 # joints before the mirror table and parts lookup, only for Luis's two models.
 --- a/src/game/motion.cpp
 +++ b/src/game/motion.cpp
-@@ -9,6 +9,9 @@
+@@ -9,6 +9,8 @@
  #include "eprintf.h"
  #include <string.h>
  
-+extern cModel* ssPlModel;
 +extern "C" void* re4_luis_arc();
 +
  
  // Matrix copy written out as loops, a variant of MTX_COPY (vec.h), because the original never calls
  // PSMTXCopy here. Only this exact shape makes all four sites byte-identical.
-@@ -714,6 +717,13 @@
+@@ -714,6 +716,13 @@
              }
              continue;
          }
@@ -21,7 +20,7 @@
 +        // The case screen uses the same body. Do not index the flip table or
 +        // the contiguous parts pool with a joint outside this model.
 +        if (pG->pl_type == 6 && re4_luis_arc() &&
-+            (pEm == pPL || pEm == ssPlModel) && pno >= pEm->nParts) {
++            (pEm == pPL || (pEm->kindid == 2 && pEm->nParts == 90)) && pno >= pEm->nParts) {
 +            continue;
 +        }
          if (w->Mot_attr & 0x40) {
