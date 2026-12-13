@@ -58,9 +58,9 @@ unsigned extract(Read read, unsigned length, unsigned char* out, unsigned capaci
             tag = "BIN";
         } else if (no == 16 || no == 18 || no == 20 || (no >= 23 && no <= 25)) {
             tag = "TPL";
-        } else if (no == 0x3c || no == 0x3e || no == 0x44 || no == 0x6f || no == 0x75 || no == 0x90 || no == 0x92 || no == 0x94 || no == 0x97 || no == 0x99 || no == 0x9b || no == 0xa1 || (no >= 0xba && no <= 0xc0 && !(no & 1)) || no == 0xd6) {
+        } else if (no == 0x3c || no == 0x3e || no == 0x44 || no == 0x6d || no == 0x6f || no == 0x75 || no == 0x90 || no == 0x92 || no == 0x94 || no == 0x97 || no == 0x99 || no == 0x9b || no == 0xa1 || no == 0xae || no == 0x114 || (no >= 0xba && no <= 0xc0 && !(no & 1)) || no == 0xd6) {
             tag = "FCV";
-        } else if (no == 0x3d || no == 0x3f || no == 0x45 || no == 0x70 || no == 0x76 || no == 0x95 || no == 0x98 || no == 0x9a || no == 0x9c || no == 0xa2 || (no >= 0xbb && no <= 0xc1 && (no & 1))) {
+        } else if (no == 0x3d || no == 0x3f || no == 0x45 || no == 0x6e || no == 0x70 || no == 0x76 || no == 0x95 || no == 0x98 || no == 0x9a || no == 0x9c || no == 0xa2 || no == 0xaf || (no >= 0xbb && no <= 0xc1 && (no & 1))) {
             tag = "SEQ";
         }
         put(out + 16 + i * 4, used);

@@ -74,7 +74,7 @@ final class CoreTouch {
   static final String[] ACTIONS = {A, B, X, Y, Z, L, R, START, MENU, R3, C_STICK, ZOOM_IN, ZOOM_OUT, AIM_STICK,
       KNIFE_STICK, STRIKE, GRAPPLE, ROLL, STEP, FLIP, COMBO, VOLLEY, GRAB};
   static final String[] LABELS = {"A", "B", "X", "Y", "Z", "L", "R", "START", "MENU", "R3", "C", "+", "\u2212", "AIM",
-      "KNIFE", "HIT", "GRAB", "ROLL", "STEP", "FLIP", "COMBO", "VOLLEY", "GRAB"};
+      "KNIFE", "HIT", "GRAB", "ROLL", "STEP", "FLIP", "COMBO", "VOLLEY", "KNIFE GRAB"};
   // the GameCube's official colours (the project owner's palette, 19.10.2026): A green, B red,
   // Z purple, the C stick yellow, the others grey (RetroTouch writes dark labels on the light grey
   // and the yellow)

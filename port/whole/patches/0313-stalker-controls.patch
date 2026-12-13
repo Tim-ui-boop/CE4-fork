@@ -1,0 +1,203 @@
+# Stalker phone controls and combat follow-up.
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -369,9 +369,46 @@
+     }
+ }
+ 
++static int stalkerStickFlick(cPlayer* pl, bool caught)
++{
++    static cPlayer* owner;
++    static unsigned room;
++    static bool neutral;
++    static int last;
++    static float age;
++    if (owner != pl || room != pG->room_id || !re4_stalker_entry(0x15) ||
++        pl->r_no_0 != 0 || pl->r_no_1 > 4 || stalkerDodgeBlocked(pl, caught)) {
++        owner = pl;
++        room = pG->room_id;
++        neutral = false;
++        last = 0;
++        age = 0;
++        return 0;
++    }
++    age += pG->Speed;
++    if (age > 10.0f) last = 0;
++    const int x = Joy[0].stickX, y = Joy[0].stickY;
++    if (x >= -20 && x <= 20 && y >= -20 && y <= 20) neutral = true;
++    if (!neutral) return 0;
++    int direction = 0;
++    if (x <= -48 && -x > abs(y)) direction = 4;
++    else if (x >= 48 && x > abs(y)) direction = 9;
++    else if (y <= -48 && -y > abs(x)) direction = 5;
++    else if (abs(x) >= 48 || abs(y) >= 48) {
++        neutral = false;
++        last = 0;
++    }
++    if (!direction) return 0;
++    neutral = false;
++    const int result = direction == last ? direction : 0;
++    last = result ? 0 : direction;
++    age = 0;
++    return result;
++}
++
+ static void stalkerDodgeStart(cPlayer* pl, int kind, bool caught)
+ {
+-    if (kind < 3 || kind > 6 || pl->r_no_0 != 0 || pl->r_no_1 > 4 ||
++    if ((kind < 3 || (kind > 6 && kind != 9)) || pl->r_no_0 != 0 || pl->r_no_1 > 4 ||
+         !pl->actCheck() || stalkerDodgeBlocked(pl, caught)) return;
+     if (kind == 6) {
+         for (unsigned no : stalkerComboClips) {
+@@ -386,7 +423,7 @@
+         return;
+     }
+     static const unsigned clips[] = {0x44, 0x6f, 0x75};
+-    const unsigned no = clips[kind - 3];
++    const unsigned no = kind == 9 ? 0x6d : clips[kind - 3];
+     void* mot = re4_stalker_entry(no);
+     void* seq = re4_stalker_entry(no + 1);
+     if (!mot || !seq) return;
+@@ -453,6 +490,8 @@
+     }
+     moveBinocular();
+     subCharLiveCheck();
++    const int flick = stalkerStickFlick(this, stalkerCaught);
++    if (flick) stalkerDodgeStart(this, flick, stalkerCaught);
+     if (stalkerInput == 7) {
+         if (re4_stalker_entry(0x15) && pG->weapon_no == 0x1c && r_no_0 == 0 &&
+             r_no_1 == 6 && r_no_2 == 1 && !stalkerDodgeBlocked(this, stalkerCaught) &&
+--- a/src/em2c/em2c.cpp
++++ b/src/em2c/em2c.cpp
+@@ -115,6 +115,7 @@
+ static void plem2cSit(cPlayer* pl);
+ static void em2cEscapeAction(cEm2c* em);
+ static void plem2cEscape(cPlayer* pl);
++extern "C" void* re4_stalker_entry(unsigned no);
+ static void em2cBackjumpAction(cEm2c* em);
+ static void em2cBackjumpAction2(cEm2c* em);
+ static void plemBackjump2(cPlayer* pl);
+@@ -5914,7 +5915,10 @@
+             if (wall & 2) {
+                 side = 0;
+             }
+-            if (side) {
++            void* stalkerRoll = re4_stalker_entry(0x44);
++            if (stalkerRoll) {
++                MotionSetCore(pl, &pl->Motion, stalkerRoll, re4_stalker_entry(0x45), 5, side ? 1 : 0x41, 0);
++            } else if (side) {
+                 MotionSetCore(pl, &pl->Motion, EM_ARC(pl, EM2C_MOT_PL_ESCAPE), EM_ARC(pl, EM2C_SEQ_PL_ESCAPE), 5, 1, 0);
+             } else {
+                 MotionSetCore(pl, &pl->Motion, EM_ARC(pl, EM2C_MOT_PL_ESCAPE), EM_ARC(pl, EM2C_SEQ_PL_ESCAPE), 5, 0x41, 0);
+--- a/src/game/pl_knife.cpp
++++ b/src/game/pl_knife.cpp
+@@ -337,6 +337,9 @@
+ extern "C" void* re4_stalker_entry(unsigned no);
+ extern "C" void re4_stalker_voice(cPlayer* pl);
+ 
++static const unsigned stalkerKnifeChain[] = {0xa1, 0xba, 0xbc, 0xbe, 0xc0};
++static const float stalkerKnifeHits[] = {21, 19, 8, 10, 11};
++
+ void knife_r3_fire00(cPlayer* pl)
+ {
+     if (!pl->stat.check(cPlayer::F_CROUCH) && !StaFlagChk(pG, STA_ACT_DONT_FIRE) &&
+@@ -344,6 +347,8 @@
+         !StaFlagChk(pG, STA_PL_CATCHED) && !StaFlagChk(pG, STA_PL_BOAT)) {
+         if (void* slash = re4_stalker_entry(0xa1)) {
+             MotionSetCore(pl, &pl->Motion, slash, re4_stalker_entry(0xa2), 3, 1, 0);
++            pl->m_Work6 = 0;
++            pl->m_Work7 = 0;
+             pl->r_no_3 = 1;
+             return;
+         }
+@@ -365,16 +370,37 @@
+ // splash when the hand is under water at frame 6; near the end -> set state, sub-step 4.
+ void knife_r3_fire10(cPlayer* pl)
+ {
+-    const void* stalkerSlash = re4_stalker_entry(0xa1);
+-    if (stalkerSlash && pl->Motion.pMot == stalkerSlash) {
++    unsigned move = 0;
++    const void* slash = nullptr;
++    for (; move < 5; ++move) {
++        slash = re4_stalker_entry(stalkerKnifeChain[move]);
++        if (slash && pl->Motion.pMot == slash) break;
++    }
++    if (move < 5) {
++        const float speed = pl->Motion.Seq_speed;
++        pl->Motion.Seq_speed = speed * 1.55f;
+         const bool end = pl->motionMove() != 0;
++        pl->Motion.Seq_speed = speed;
+         pl->Motion.Seq_old.Se = 0;
+-        if (pl->Motion.Seq_old.Free & 1) {
++        const float hit = stalkerKnifeHits[move];
++        if (joyFireTrg()) pl->m_Work7 = 1;
++        if (pl->Motion.Seq_frame >= hit && pl->Motion.Seq_frame < hit + 5.0f) {
+             pl->partsWorldCalc();
+-            if (MotionCheckCrossFrame(&pl->Motion, 21.0f)) re4_stalker_voice(pl);
+-            hitCheck(pl, 2, MotionCheckCrossFrame(&pl->Motion, 21.0f) ? 8 : 0);
+-        }
+-        if (end) {
++            if (!pl->m_Work6) re4_stalker_voice(pl);
++            hitCheck(pl, 2, pl->m_Work6 ? 0 : 8);
++            pl->m_Work6 = 1;
++        }
++        if (end || pl->Motion.Seq_frame >= hit + 7.0f) {
++            if (move < 4 && joyLKamae() && (joyFireOn() || pl->m_Work7) &&
++                !StaFlagChk(pG, STA_ACT_DONT_FIRE) && !StaFlagChk(pG, STA_EVENT) &&
++                !StaFlagChk(pG, STA_EVENT_SYSYTEM)) {
++                const unsigned next = stalkerKnifeChain[move + 1];
++                if (void* nextSlash = re4_stalker_entry(next)) {
++                    MotionSetCore(pl, &pl->Motion, nextSlash, re4_stalker_entry(next + 1), 3, 1, 0);
++                    pl->m_Work6 = pl->m_Work7 = 0;
++                    return;
++                }
++            }
+             pl->r_no_2 = 1;
+             pl->r_no_3 = 4;
+         }
+--- a/src/wep/pl_machine.cpp
++++ b/src/wep/pl_machine.cpp
+@@ -352,7 +352,12 @@
+     if (void* burst = stalkerMachineClip(pl, 0x92)) {
+         // Keep the native aimed hit ray above; sample successive poses across the burst.
+         const int phase = (pl->m_Work6++ % 8) * 3;
++        pl->pMotionB = 0;
+         MotionSetCore(pl, &pl->Motion, burst, 0, 0, 4, phase);
++        const float speed = pl->Motion.Seq_speed;
++        pl->Motion.Seq_speed = 0.0f;
++        MotionMove(pl, 0);  // evaluate the boss pose before rendering this shot
++        pl->Motion.Seq_speed = speed;
+         pl->m_Work7 = phase;
+     } else {
+         pl->m_Work7 = 0;
+@@ -371,7 +376,8 @@
+     pl->motionMove();
+     pl->Wep->m_pWep->drawLaserSight(1, 1);
+     /* port (patch 0263): "Rapid fire" halves the wait (3 frames a round): 1.5, every other round fired at once */
+-    if (pl->Motion.Seq_frame - pl->m_Work7 >= re4_rapid_fire_wait(3.0f, 0.0f)) {
++    const float stalkerBurstElapsed = pl->Motion.Seq_frame - pl->m_Work7;
++    if (stalkerBurstElapsed >= re4_rapid_fire_wait(3.0f, 0.0f)) {
+         if (joyKamae()) {
+             if (joyFireOn()) {
+                 if (pl->Wep->m_pWep->bulletNum()) {
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -31,6 +31,7 @@
+ #include "main.h"
+ #include "act_btn.h"
+ #include "player.h"
++#include "pl_body.h"
+ #include "pl_npc.h"
+ #include "pl_sub.h"
+ 
+@@ -27748,7 +27749,9 @@
+     }
+     StaFlagOn(pG, STA_PL_EM_ACTION);
+     pl->dmg.set(0, 0x1E);
+-    if (MotionMove(pl, 0)) {
++    const bool end = pl->Motion.Seq_frame < 30.0f && pl->pEmCatch && pl->pEmCatch->r_no_0 == 2
++                         ? EmCatchMotionMove(pl, 1.0f, 1.0f) != 0 : MotionMove(pl, 0) != 0;
++    if (end) {
+         pl->Body->setKnife(false);
+         pl->Wep->setTrans(1, 0);
+         EndPlDamage();

@@ -118,13 +118,29 @@ class StalkerArchive(unittest.TestCase):
         self.assertEqual(actions[-6:], ['ROLL', 'STEP', 'FLIP', 'COMBO', 'VOLLEY', 'GRAB'])
 
     def test_grab_requires_supported_target(self):
-        patch = ROOT / 'port/whole/patches/0310-stalker-grab.patch'
+        patch = ROOT / 'port/whole/patches/0312-stalker-knife-grab.patch'
         self.assertTrue(patch.is_file(), 'missing target-only fallback')
         source = patch.read_text()
-        for marker in ('kind == 8', 're4_stalker_grab_ready()', 'kind = 2;',
-                       'if (!stalkerGrab) plManualMelee(kind, 0);'):
+        for marker in ('kind == 8', 're4_stalker_grab_ready()', 'em10StalkerGrabValid',
+                       'EmCatchPLSet', 'plem10StalkerKnifeGrab', 'target->setRno(2, 0x15, 0, 1);',
+                       're4_stalker_entry(0xae)', 're4_stalker_entry(0x114)'):
             self.assertIn(marker, source)
-        self.assertNotIn('EmCatchPLSet', source)
+        self.assertNotIn('kind = 2;', '\n'.join(line for line in source.splitlines() if line.startswith('+')))
+
+    def test_phone_followup_release_and_run(self):
+        path = ROOT / 'port/whole/patches/0311-stalker-run-grenade-volley.patch'
+        patch = path.read_text() if path.exists() else ''
+        self.assertIn('MotionSetCore(pEm, &pEm->Motion, stalkerRun', patch)
+        self.assertIn('pl->Motion.Seq_frame >= pl->m_Work0', patch)
+        self.assertIn('pl->Motion.Seq_frame >= 2.0f', patch)
+        touch = (ROOT / 'port/android-decomp/app/src/main/java/com/ast/re4decomp/CoreTouch.java').read_text()
+        self.assertIn('"VOLLEY", "KNIFE GRAB"', touch)
+
+    def test_combined_controls_and_motion(self):
+        path = ROOT / 'port/whole/patches/0313-stalker-controls.patch'
+        source = path.read_text() if path.exists() else ''
+        for marker in ('stalkerStickFlick', '0x6d', 'stalkerKnifeChain', 'stalkerRoll', 'stalkerBurstElapsed'):
+            self.assertIn(marker, source)
 
     def test_extract(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get('HARNESS_SCRATCH')) as tmp:
@@ -161,7 +177,7 @@ class StalkerArchive(unittest.TestCase):
                         selected.add(i + 4)
                         self.assertEqual(packed[lo:hi], original.entries[i][1])
                 self.assertEqual(selected, {5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25,
-                                            0x3c, 0x3d, 0x3e, 0x3f, 0x44, 0x45, 0x6f, 0x70, 0x75, 0x76, 0x90, 0x92, 0x94, 0x95, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0xa1, 0xa2, *range(0xba, 0xc2), 0xd6})
+                                            0x3c, 0x3d, 0x3e, 0x3f, 0x44, 0x45, 0x6d, 0x6e, 0x6f, 0x70, 0x75, 0x76, 0x90, 0x92, 0x94, 0x95, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0xa1, 0xa2, 0xae, 0xaf, 0x114, *range(0xba, 0xc2), 0xd6})
                 if previous is not None:
                     self.assertEqual(previous, packed)
                 previous = packed

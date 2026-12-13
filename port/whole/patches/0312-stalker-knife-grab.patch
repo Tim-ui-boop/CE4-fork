@@ -1,0 +1,106 @@
+# Stalker paired finisher: keep native fatal Ganado state, replace both animation tracks.
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -36,6 +36,8 @@
+ 
+ extern "C" int re4_melee_take(void);
+ extern "C" int re4_stalker_grab_ready();
++extern "C" void* re4_stalker_entry(unsigned no);
++static void plem10StalkerKnifeGrab(cPlayer* pl);
+ #include "pl_wep.h"
+ #include "pl_cloth.h"
+ #include "cockpit.h"
+@@ -14593,9 +14595,15 @@
+         if (w->Claw_rno_r != 4) {
+             w->Claw_rno_r = 3;
+         }
+-        MotionSetCore(em, &em->Motion, PL_ARC_PTR(em->subArc, 0x2BA), PL_ARC_PTR(em->subArc, 0x2BB), 0, 1, 0);
+-        EstSet(em, -1, 0, 0, EFF_EM10, 0x90, 0, ESP_CORE_KIND_NONE, em, 0);
+-        EmCatchPLSet(em, 0.0f, 2, -75.21f, 0.0f, 1076.1f, plem10NeckBreak);
++        if (em->r_no_3 == 1) {
++            MotionSetCore(em, &em->Motion, re4_stalker_entry(0x114), 0, 0, 1, 0);
++            EmCatchPLSet(em, 0.0f, 2, 25.34f, 0.0f, 239.75f, plem10StalkerKnifeGrab);
++            em10SetPoint(em);
++        } else {
++            MotionSetCore(em, &em->Motion, PL_ARC_PTR(em->subArc, 0x2BA), PL_ARC_PTR(em->subArc, 0x2BB), 0, 1, 0);
++            EstSet(em, -1, 0, 0, EFF_EM10, 0x90, 0, ESP_CORE_KIND_NONE, em, 0);
++            EmCatchPLSet(em, 0.0f, 2, -75.21f, 0.0f, 1076.1f, plem10NeckBreak);
++        }
+         em10SetDmWaterEff(em, 1);
+         SndStop(w->Seid_csaw, 0);
+         em->hp = 0;
+@@ -27715,6 +27723,8 @@
+     return 1;
+ }
+ 
++static bool em10StalkerGrabValid(cEm10* em);
++
+ static cEm10* em10ManualTarget(int kind)
+ {
+     cEm10* best = 0;
+@@ -27722,10 +27732,34 @@
+         // All 16 shared-em10 Ganado modules: em10..em20, except Trader em18.
+         if (em->id < 0x10 || em->id > 0x20 || em->id == 0x18) continue;
+         cEm10* candidate = (cEm10*) em;
+-        if (!em10ManualTargetValid(kind, candidate)) continue;
++        if (!(kind == 8 ? em10StalkerGrabValid(candidate) : em10ManualTargetValid(kind, candidate))) continue;
+         if (!best || candidate->l_pl < best->l_pl) best = candidate;
+     }
+     return best;
++}
++
++static void plem10StalkerKnifeGrab(cPlayer* pl)
++{
++    if (pl->r_no_2 == 0) {
++        MotionSetCore(pl, &pl->Motion, re4_stalker_entry(0xae), re4_stalker_entry(0xaf), 3, 1, 0);
++        pl->Wep->setTrans(0, 0);
++        pl->Body->setKnife(true);
++        pl->r_no_2 = 1;
++    }
++    StaFlagOn(pG, STA_PL_EM_ACTION);
++    pl->dmg.set(0, 0x1E);
++    if (MotionMove(pl, 0)) {
++        pl->Body->setKnife(false);
++        pl->Wep->setTrans(1, 0);
++        EndPlDamage();
++        pl->dmg.set(0, 0xF);
++    }
++}
++
++static bool em10StalkerGrabValid(cEm10* em)
++{
++    FREE_EM10* w = EM10_WK(em);
++    return w->Ganado && !w->pCore && !w->pParasite && !(w->Be_flg & 0x80) && em10ManualFSCheck(em);
+ }
+ 
+ static void em10ManualMeleeRequest()
+@@ -27734,13 +27768,13 @@
+     if (!kind) return;
+     const bool stalkerGrab = kind == 8;
+     if (stalkerGrab) {
+-        if (!re4_stalker_grab_ready()) return;
+-        kind = 2;  // existing paired Mercenaries Krauser fallback
++        if (!re4_stalker_grab_ready() || !re4_stalker_entry(0xae) ||
++            !re4_stalker_entry(0xaf) || !re4_stalker_entry(0x114)) return;
+     }
+     re4_log("melee: tap char=%d kind=%d routine=%d/%d hp=%d",
+             pG ? pG->pl_type : -1, kind, pPL ? pPL->r_no_0 : -1, pPL ? pPL->r_no_1 : -1,
+             pPL ? pPL->hp : -1);
+-    if (!plManualMeleeReady(kind)) return;
++    if (!stalkerGrab && !plManualMeleeReady(kind)) return;
+     cEm10* target = em10ManualTarget(kind);
+     re4_log("melee: request char=%d kind=%d routine=%d/%d target=%d id=%02x type=%d dist2=%.0f arc=%p",
+             pG->pl_type, kind, pPL->r_no_0, pPL->r_no_1, target != 0,
+@@ -27750,7 +27784,11 @@
+         if (!stalkerGrab) plManualMelee(kind, 0);
+         return;
+     }
+-    if (kind == 1) {
++    if (stalkerGrab) {
++        target->setRno(2, 0x15, 0, 1);
++        target->dmg.set(0, 0x1E);
++        pPL->dmg.set(0, 0x1E);
++    } else if (kind == 1) {
+         em10KickAction(target);
+         re4_log("melee: callback em10KickAction char=%d", pG->pl_type);
+     } else if (em10ManualUsesFS(kind, target)) {
