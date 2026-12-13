@@ -239,6 +239,26 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertLess(guard, body.index("u16 fp = flipTbl[pno]"))
         self.assertLess(guard, body.index("p = pEm->getPartsPtr(pno)"))
 
+    def test_luis_knife_input_and_archive(self):
+        knife_key = section(self.pl_sub, "int joyLKamae()", "// Player in water")
+        self.assertEqual(knife_key.count("pG->pl_type == 6"), 2)
+        gun_key = section(self.pl_sub, "int joyKamae()", "// Knife stance key")
+        self.assertIn("case 6:", gun_key[:gun_key.index("if (joyLKamae()")])
+        knife = (self.tree / "src/game/pl_knife.cpp").read_text()
+        self.assertIn("re4_luis_knife_arc()", knife)
+        self.assertIn('DVDOpen((char*) "em/pl0a.drs"', self.cheats)
+        self.assertIn("void* re4_luis_knife_arc()", self.cheats)
+
+    def test_starting_bonus_weapons_are_base_level(self):
+        item = (self.tree / "src/game/item.cpp").read_text()
+        deal = section(item, 'int caseId = re4_randomizer_config_int("briefcase_case"', 'return caseSize;')
+        self.assertIn("wp->lv = 0;", deal)
+        self.assertIn("arm(primary);", deal)
+        self.assertIn('"briefcase_primary"', deal)
+        java = (ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp/BriefcaseShuffle.java").read_text()
+        self.assertIn('new WeaponSpec(0x37, "Handcannon"', java)
+        self.assertIn('new WeaponSpec(0x34, "Chicago Typewriter"', java)
+
     def test_launcher_character_row(self):
         self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)
         self.assertIn("{0, 6, 2, 3, 4, 5}", self.menu)

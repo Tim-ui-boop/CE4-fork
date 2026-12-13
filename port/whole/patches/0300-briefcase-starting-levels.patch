@@ -1,0 +1,42 @@
+# Randomized starting weapons are untuned; reacquire primary after case packing.
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -287,6 +287,7 @@
+         get((u16) caseId, 0);
+         int caseSize = caseId - 0x7C;
+         int armed = 0;
++        int primaryId = re4_randomizer_config_int("briefcase_primary", -1);
+         /* The count bounds the list so item id 0 (magnum ammunition) stays valid. */
+         int itemCount = re4_randomizer_config_int("briefcase_item_count", 16);
+         if (itemCount < 0) itemCount = 0;
+@@ -299,9 +300,11 @@
+             if (itemType((u16) id) == 1) {
+                 cItem* wp = search((u16) id);
+                 if (wp != 0) {
++                    // Starting deals are untuned, including the normally exclusive Chicago.
++                    wp->lv = 0;
+                     setBullet(wp, WeaponId2ChargeNum(wp->id, 1));
+                     if (!armed) {
+-                        arm(wp);
++                        if (primaryId < 0) primaryId = id;
+                         armed = 1;
+                     }
+                 }
+@@ -311,6 +314,17 @@
+             PutInCase(0x23, 1, caseSize);
+             cItem* wp = search(0x23);
+             if (wp != 0) { setBullet(wp, WeaponId2ChargeNum(wp->id, 1)); arm(wp); }
++        }
++        // Packing order is size-based, not the chosen primary. Arm by explicit item
++        // identity after insertion rather than letting the largest gun win.
++        cItem* primary = primaryId >= 0 ? search((u16) primaryId) : 0;
++        if (primary && itemType(primary->id) == 1) arm(primary);
++        else if (armed) {
++            for (int k = 0; k < itemCount; ++k) {
++                int id = re4_randomizer_config_int_idx("briefcase_item_", k, -1);
++                cItem* candidate = id >= 0 ? search((u16) id) : 0;
++                if (candidate && itemType(candidate->id) == 1) { arm(candidate); break; }
++            }
+         }
+         return caseSize;
+     }

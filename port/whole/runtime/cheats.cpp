@@ -716,6 +716,10 @@ const StandInSet kStandInSet[4] = {
 
 int gLeonCostume = -1;  // the costume of the archive at kLeonArcAddr, -1 none
 bool gLuisArcLoaded;    // patch 0294: em/pl14.drs read to kLuisArcAddr
+bool gLuisKnifeArcLoaded;
+// Luis never loads Ada's grip models; reuse their combined region for Krauser's archive.
+const u32 kLuisKnifeArcAddr = RE4_MEM1_CHEAT_ADDR + 0x300000u;
+const u32 kLuisKnifeArcMax = 0x180000u;
 int gSwitched;          // the type the cheat gave the story's player (0: none)
 int gCostumeGiven;      // 1 while the cheat gave the special costume (game_costume 1)
 
@@ -963,6 +967,45 @@ void loadLeon(int costume)
 // kLuisArcAddr, as loadLeon reads Leon's. cPlLuis (pl_leon.cpp) takes his model and his own
 // motions from it; where he has none the player keeps Leon's (his archive is pG->pPlayer at
 // pl_type 6). Without it (or unreadable) he plays with Leon's model and motions throughout.
+u32 be32At(const u8* p);
+
+void loadLuisKnife()
+{
+    gLuisKnifeArcLoaded = false;
+    gAdaGrips = 0;  // this region must be reloaded if the player later changes to Ada.
+    DVDFileInfo fi;
+    if (!DVDOpen((char*) "em/pl0a.drs", &fi)) return;
+    u8* base = (u8*) (unsigned long) kLuisKnifeArcAddr;
+    u32 size = 0, offset = 0;
+    bool ok = DVDReadPrio(&fi, base, 0x400, 0, 2) == 0x400;
+    if (ok) {
+        for (u32 at = 0x20; at + 0x20 <= 0x400; at += 0x20) {
+            u32 kind = be32At(base + at);
+            if (kind == 0xFFFFFFFFu) break;
+            if (kind == TRANS_MRAM) {
+                size = be32At(base + at + 4);
+                offset = be32At(base + at + 0xC);
+                break;
+            }
+        }
+        ok = size >= 0x20 && size <= kLuisKnifeArcMax && offset >= 0x400;
+    }
+    if (ok) ok = DVDReadPrio(&fi, base, (s32) size, (s32) offset, 2) == (s32) size;
+    DVDClose(&fi);
+    if (!ok) {
+        re4_log("cheat: Krauser knife archive unavailable; Luis uses Leon's knife motions");
+        return;
+    }
+    DvdHeader h;
+    memset(&h, 0, sizeof(h));
+    h.type = TRANS_MRAM;
+    h.size = size;
+    h.dest = kLuisKnifeArcAddr;
+    re4_formats_part_loaded("em/pl0a.drs", 0, 0, &h, kLuisKnifeArcAddr);
+    gLuisKnifeArcLoaded = true;
+    re4_log("cheat: Luis borrows Krauser knife motions (%u bytes)", (unsigned) size);
+}
+
 void loadLuis()
 {
     // Reload each room: SndNextRoomInit clears the partner voice bank.
@@ -2002,6 +2045,7 @@ void re4_story_char_room(void)
             // patch 0294: Luis has no set of his own moves on the Ganados (no Mercenaries file
             // of his); Leon's melee reactions stay, and a set read for another character goes
             loadLuis();
+            loadLuisKnife();
             gSetType = -6;
         } else {
             loadStandInSet(pG->pl_type);
@@ -2157,6 +2201,12 @@ int re4_luis_hurt_voice(unsigned short blk, unsigned short no)
 {
     return standIn() && pG->pl_type == 6 && gLuisArcLoaded
         && blk == 1 && no >= 9 && no <= 11;
+}
+
+void* re4_luis_knife_arc()
+{
+    return standIn() && pG->pl_type == 6 && gLuisArcLoaded && gLuisKnifeArcLoaded
+        ? (void*) (unsigned long) kLuisKnifeArcAddr : 0;
 }
 
 void* re4_luis_arc(void)

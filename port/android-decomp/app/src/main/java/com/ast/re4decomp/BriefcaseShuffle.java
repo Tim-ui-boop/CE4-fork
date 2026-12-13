@@ -59,6 +59,7 @@ final class BriefcaseShuffle {
     String fillName = "-";
     String error;
     int directCount;
+    int primaryId = 0x23;
     int peseta = 10000;
     int ammo0 = -1;
     int ammo1 = -1;
@@ -84,8 +85,8 @@ final class BriefcaseShuffle {
     new WeaponSpec(0x36, "Mine Thrower",      5, 2, 0x46, 5, 5),
     new WeaponSpec(0x2F, "Semi-Auto Rifle",   7, 2, 0x07, 10, 2),
     new WeaponSpec(0x35, "Rocket Launcher",   8, 2, -1, 0, 6),
-    new WeaponSpec(0x34, "Handcannon",        7, 3, 0x6A, 10, 4),
-    new WeaponSpec(0x3E, "Chicago Typewriter",4, 2, 0x1A, 100, 3),
+    new WeaponSpec(0x37, "Handcannon",        4, 2, 0x1A, 10, 4),
+    new WeaponSpec(0x34, "Chicago Typewriter",7, 3, 0x6A, 100, 3),
   };
 
   static String validate(Options o) {
@@ -223,6 +224,7 @@ final class BriefcaseShuffle {
     }
 
     WeaponSpec w1 = fixed.get(0);
+    d.primaryId = w1.id;
     d.ammo0 = w1.ammoId;
     d.ammo1 = d.secondGun ? fixed.get(1).ammoId : -1;
     d.peseta = o.randomPesetas ? (2 + pick(seed, 102, 19)) * 1000 : 10000;
@@ -314,6 +316,7 @@ final class BriefcaseShuffle {
     c.append("briefcase=1\n");
     c.append("egg_surprise=").append(d.eggCount > 0 ? 1 : 0).append('\n');
     c.append("briefcase_case=").append(d.caseId).append('\n');
+    c.append("briefcase_primary=").append(d.primaryId).append('\n');
     c.append("briefcase_peseta=").append(d.peseta).append('\n');
     if (d.ammo0 >= 0) c.append("briefcase_ammo_0=").append(d.ammo0).append('\n');
     if (d.ammo1 >= 0) c.append("briefcase_ammo_1=").append(d.ammo1).append('\n');
