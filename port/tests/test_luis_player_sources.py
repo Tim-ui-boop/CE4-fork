@@ -100,17 +100,17 @@ class LuisPlayerSources(unittest.TestCase):
         # Luis's own footwork (partner entries: idle 0x10, walk 0x16, run 0x1A,
         # turn180 0x1C, turn left 0x12, turn right 0x14)
         self.assertIn("LUIS_MOT(this, 0x00, 0x10);", motion)
-        self.assertIn("LUIS_MOT(this, 0x01, 0x10);", motion)
+        self.assertIn("LUIS_MOT(this, 0x01, 0x11);", motion)
         self.assertIn("LUIS_MOT(this, 0x02, 0x16);", motion)
-        self.assertIn("LUIS_MOT(this, 0x03, 0x16);", motion)
+        self.assertIn("LUIS_MOT(this, 0x03, 0x17);", motion)
         self.assertIn("LUIS_MOT(this, 0x06, 0x1A);", motion)
-        self.assertIn("LUIS_MOT(this, 0x07, 0x1A);", motion)
+        self.assertIn("LUIS_MOT(this, 0x07, 0x1B);", motion)
         self.assertIn("LUIS_MOT(this, 0x0B, 0x1C);", motion)
-        self.assertIn("LUIS_MOT(this, 0x0C, 0x1C);", motion)
+        self.assertIn("LUIS_MOT(this, 0x0C, 0x1D);", motion)
         self.assertIn("LUIS_MOT(this, 0x0D, 0x12);", motion)
-        self.assertIn("LUIS_MOT(this, 0x0E, 0x12);", motion)
+        self.assertIn("LUIS_MOT(this, 0x0E, 0x13);", motion)
         self.assertIn("LUIS_MOT(this, 0x0F, 0x14);", motion)
-        self.assertIn("LUIS_MOT(this, 0x10, 0x14);", motion)
+        self.assertIn("LUIS_MOT(this, 0x10, 0x15);", motion)
         # no Luis back step / knife: slots 0x08..0x0A and 0x55.. stay the weapon's
         self.assertNotIn("LUIS_MOT(this, 0x08", motion)
         self.assertNotIn("LUIS_MOT(this, 0x55", motion)
@@ -218,6 +218,26 @@ class LuisPlayerSources(unittest.TestCase):
         self.assertIn("0x120000", seq)
         self.assertIn("SndCall(kind94", seq)
         self.assertIn("kind94 = 8;", seq)
+
+    def test_luis_sequence_slots_are_sequences(self):
+        motion = section(self.leon, "void cPlLuis::setMotion()", "void cPlLuis::move()")
+        for slot, entry in ((1, 0x11), (3, 0x17), (7, 0x1B), (0xC, 0x1D),
+                            (0xE, 0x13), (0x10, 0x15)):
+            self.assertIn(f"LUIS_MOT(this, 0x{slot:02X}, 0x{entry:02X});", motion)
+
+    def test_luis_handgun_never_uses_motion_as_sequence(self):
+        self.assertIn("mot1 = (pG->pl_type == 6 && re4_luis_arc()) ? 0 : WEP_ARC_PTR(0x23);", self.handgun)
+        self.assertIn("luisWepMot(0x23, WEP_ARC_PTR(0x25))", self.handgun)
+
+    def test_luis_borrowed_motion_bounds_before_flip_and_lookup(self):
+        motion = (self.tree / "src/game/motion.cpp").read_text(encoding="utf-8")
+        body = section(motion, "void MotionMoveCore(", "void MotionHokan(")
+        guard = body.index("pG->pl_type == 6 && re4_luis_arc()")
+        self.assertIn("pEm == pPL || pEm == ssPlModel", body[guard:guard + 250])
+        self.assertIn("pno >= pEm->nParts", body[guard:guard + 250])
+        self.assertIn("continue;", body[guard:guard + 300])
+        self.assertLess(guard, body.index("u16 fp = flipTbl[pno]"))
+        self.assertLess(guard, body.index("p = pEm->getPartsPtr(pno)"))
 
     def test_launcher_character_row(self):
         self.assertIn('{"Leon", "Luis", "Ada", "HUNK", "Krauser", "Wesker"}', self.menu)

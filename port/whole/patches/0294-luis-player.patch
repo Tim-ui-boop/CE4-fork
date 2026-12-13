@@ -271,17 +271,17 @@
 +        return;
 +    }
 +    LUIS_MOT(this, 0x00, 0x10);
-+    LUIS_MOT(this, 0x01, 0x10);
++    LUIS_MOT(this, 0x01, 0x11);
 +    LUIS_MOT(this, 0x02, 0x16);
-+    LUIS_MOT(this, 0x03, 0x16);
++    LUIS_MOT(this, 0x03, 0x17);
 +    LUIS_MOT(this, 0x06, 0x1A);
-+    LUIS_MOT(this, 0x07, 0x1A);
++    LUIS_MOT(this, 0x07, 0x1B);
 +    LUIS_MOT(this, 0x0B, 0x1C);
-+    LUIS_MOT(this, 0x0C, 0x1C);
++    LUIS_MOT(this, 0x0C, 0x1D);
 +    LUIS_MOT(this, 0x0D, 0x12);
-+    LUIS_MOT(this, 0x0E, 0x12);
++    LUIS_MOT(this, 0x0E, 0x13);
 +    LUIS_MOT(this, 0x0F, 0x14);
-+    LUIS_MOT(this, 0x10, 0x14);
++    LUIS_MOT(this, 0x10, 0x15);
 +}
 +
 +// The cabin body carries its hands (cSubLuis adds no hand models; his gun hangs on the right
@@ -542,7 +542,7 @@
 -    mot0 = WEP_ARC_PTR(0x22);
 -    mot1 = WEP_ARC_PTR(0x23);
 +    mot0 = luisWepMot(0x1E, WEP_ARC_PTR(0x22));  /* PORT (patch 0294) */
-+    mot1 = luisWepMot(0x1E, WEP_ARC_PTR(0x23));  /* PORT (patch 0294) */
++    mot1 = (pG->pl_type == 6 && re4_luis_arc()) ? 0 : WEP_ARC_PTR(0x23);  /* Luis draw has no SEQ. */
      mot3.set(pl, mot0, mot0, mot0, mot1, 3, 0, 4, 0);
      mot3.move(m3r);
      pl->r_no_3 = 1;
@@ -572,7 +572,7 @@
          }
 -        MotionSetCore(pl, &pl->Motion, WEP_ARC_PTR(0x24), WEP_ARC_PTR(0x25), hokan, 5, frame);
 +        /* PORT (patch 0294): Luis's lower motion for his handguns */
-+        MotionSetCore(pl, &pl->Motion, luisWepMot(0x22, WEP_ARC_PTR(0x24)), luisWepMot(0x22, WEP_ARC_PTR(0x25)), hokan, 5, frame);
++        MotionSetCore(pl, &pl->Motion, luisWepMot(0x22, WEP_ARC_PTR(0x24)), luisWepMot(0x23, WEP_ARC_PTR(0x25)), hokan, 5, frame);
          pl->r_no_0 = 0;
          pl->r_no_1 = 0;
          pl->r_no_2 = 2;

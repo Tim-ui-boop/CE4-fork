@@ -1,0 +1,29 @@
+# Luis has 90 body joints; borrowed weapon/case motions include joint 110.
+# getPartsPtr's contiguous-pool path does not bounds-check, so skip absent
+# joints before the mirror table and parts lookup, only for Luis's two models.
+--- a/src/game/motion.cpp
++++ b/src/game/motion.cpp
+@@ -9,6 +9,9 @@
+ #include "eprintf.h"
+ #include <string.h>
+ 
++extern cModel* ssPlModel;
++extern "C" void* re4_luis_arc();
++
+ 
+ // Matrix copy written out as loops, a variant of MTX_COPY (vec.h), because the original never calls
+ // PSMTXCopy here. Only this exact shape makes all four sites byte-identical.
+@@ -714,6 +717,13 @@
+             }
+             continue;
+         }
++        // Luis's cabin skeleton lacks the extra joints in player weapon poses.
++        // The case screen uses the same body. Do not index the flip table or
++        // the contiguous parts pool with a joint outside this model.
++        if (pG->pl_type == 6 && re4_luis_arc() &&
++            (pEm == pPL || pEm == ssPlModel) && pno >= pEm->nParts) {
++            continue;
++        }
+         if (w->Mot_attr & 0x40) {
+             u16 fp = flipTbl[pno];
+             if (fp != 0xFFFF) {
