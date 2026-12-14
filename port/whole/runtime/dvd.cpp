@@ -920,6 +920,24 @@ int re4_dvd_header_check(const void* table, const char* name, unsigned offset, u
     return 2;
 }
 
+int re4_dvd_read_disc_file(const char* path, int discNo, void* out, unsigned capacity)
+{
+    if (!path || !out || !capacity || discNo < 0 || discNo > 1) return 0;
+    Disc* inserted = current();
+    if (!inserted || !loadDisc(discNo) || gDiscs[discNo].release != inserted->release) return 0;
+    Disc& d = gDiscs[discNo];
+    const s32 entry = lookup(d, path);
+    if (entry < 0 || isDir(d, (u32) entry)) return 0;
+    char full[2048];
+    entryPath(d, (u32) entry, full, sizeof(full));
+    FILE* f = fopen(full, "rb");
+    if (!f) return 0;
+    const size_t n = fread(out, 1, capacity, f);
+    const bool complete = n > 0 && !ferror(f) && (n < capacity || fgetc(f) == EOF);
+    fclose(f);
+    return complete ? (int) n : 0;
+}
+
 void re4_set_data_dir(const char* dir)
 {
     snprintf(gDataDir, sizeof(gDataDir), "%s", dir);

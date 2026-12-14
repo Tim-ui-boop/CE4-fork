@@ -726,6 +726,7 @@ const u32 kLuisKnifeArcMax = 0x180000u;
 constexpr int kStalkerChoice = 7;  // menu only; engine and saves keep their existing types
 bool gStalkerSelected;
 bool gStalkerLoaded;
+bool gStalkerOutfitLoaded;
 int gSwitched;          // the type the cheat gave the story's player (0: none)
 int gCostumeGiven;      // 1 while the cheat gave the special costume (game_costume 1)
 
@@ -978,6 +979,7 @@ u32 be32At(const u8* p);
 void loadLuisKnife()
 {
     gLuisKnifeArcLoaded = false;
+    gStalkerOutfitLoaded = false;
     gAdaGrips = 0;  // this region must be reloaded if the player later changes to Ada.
     DVDFileInfo fi;
     if (!DVDOpen((char*) "em/pl0a.drs", &fi)) return;
@@ -1012,9 +1014,52 @@ void loadLuisKnife()
     re4_log("cheat: Luis borrows Krauser knife motions (%u bytes)", (unsigned) size);
 }
 
+extern "C" int re4_dvd_read_disc_file(const char*, int, void*, unsigned);
+
+void loadStalkerOutfit()
+{
+    gStalkerOutfitLoaded = false;
+    gAdaGrips = 0;
+    gLuisKnifeArcLoaded = false;
+    const unsigned max = 0x180000;
+    unsigned char* raw = (unsigned char*) malloc(max);
+    if (!raw) return;
+    const int length = re4_dvd_read_disc_file("Evd/r317s00.evd", 1, raw, max);
+    constexpr u32 kStalkerOutfitAddr = RE4_MEM1_CHEAT_ADDR + 0x280000u;
+    constexpr unsigned kStalkerOutfitMax = 0x80000u;
+    static_assert(0x200000u + 0x70000u <= 0x280000u && 0x280000u + kStalkerOutfitMax <= 0x300000u,
+                  "Stalker outfit overlaps weapon or character asset buffers");
+    u8* base = (u8*) (unsigned long) kStalkerOutfitAddr;
+    const auto read = [&](unsigned at, unsigned n, unsigned char* dst) {
+        if (length <= 0 || at > (unsigned) length || n > (unsigned) length - at) return false;
+        memcpy(dst, raw + at, n);
+        return true;
+    };
+    const unsigned size = length > 0 ? stalker_archive::extractOutfit(read, length, base, kStalkerOutfitMax) : 0;
+    free(raw);
+    if (!size) {
+        re4_log("Stalker: first knife-fight outfit unavailable on Disc 2");
+        return;
+    }
+    DvdHeader h = {};
+    h.type = TRANS_MRAM;
+    h.size = size;
+    h.dest = kStalkerOutfitAddr;
+    re4_formats_part_loaded("em/stalker-outfit.drs", 0, 0, &h, kStalkerOutfitAddr);
+    const u32* offsets = (const u32*) base;
+    for (unsigned i = 4; i < 10; ++i) {
+        if (re4fmt::entryStatus(base + offsets[i]) != re4fmt::kEntryConverted) return;
+    }
+    gStalkerOutfitLoaded = true;
+    re4_log("Stalker: first knife-fight outfit loaded, %u bytes", size);
+}
+
 void loadStalker()
 {
-    if (gStalkerLoaded) return;
+    if (gStalkerLoaded) {
+        if (!gStalkerOutfitLoaded) loadStalkerOutfit();
+        return;
+    }
     gLuisArcLoaded = false;  // one mutually exclusive player asset slot
     DVDFileInfo fi;
     if (!DVDOpen((char*) "em/em39.drs", &fi)) return;
@@ -1042,6 +1087,7 @@ void loadStalker()
         }
     }
     gStalkerLoaded = true;
+    loadStalkerOutfit();
 }
 
 void loadLuis()
@@ -1129,6 +1175,7 @@ void switchNow()
 // ReadWepData: the files' sounds go to the weapon's sound block, which the weapon's own read fills again.
 void loadAdaGrips()
 {
+    gStalkerOutfitLoaded = false;
     for (int k = 0; k < 3; k++) {
         if (gAdaGrips & (1 << k)) {
             continue;
@@ -2260,6 +2307,13 @@ extern "C" void* re4_stalker_entry(unsigned no)
     const u32* offsets = (const u32*) base;
     if (offsets[no] == offsets[no + 1]) return nullptr;
     return base + offsets[no];
+}
+
+extern "C" void* re4_stalker_outfit_entry(unsigned no)
+{
+    if (!re4_stalker_entry(0x15) || !gStalkerOutfitLoaded || no < 4 || no > 9) return nullptr;
+    u8* base = (u8*) (unsigned long) (RE4_MEM1_CHEAT_ADDR + 0x280000u);
+    return base + ((u32*) base)[no];
 }
 
 extern "C" int re4_stalker_grab_ready()

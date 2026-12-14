@@ -1,0 +1,148 @@
+# Second Stalker phone pass: movement, actual TMP fire loop, knife re-hit and event costume.
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -423,7 +423,7 @@
+         return;
+     }
+     static const unsigned clips[] = {0x44, 0x6f, 0x75};
+-    const unsigned no = kind == 9 ? 0x6d : clips[kind - 3];
++    const unsigned no = kind == 4 ? 0x6d : kind == 9 ? 0x6f : clips[kind - 3];
+     void* mot = re4_stalker_entry(no);
+     void* seq = re4_stalker_entry(no + 1);
+     if (!mot || !seq) return;
+@@ -728,10 +728,10 @@
+             frame = 0;
+             hokan = 8;
+         }
+-        void* stalkerRun = re4_stalker_entry(0x3e);
++        void* stalkerRun = re4_stalker_entry(0x40);
+         if (stalkerRun && !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM)) {
+             // Do not let the normal hurt-motion selector replace the Stalker sprint.
+-            MotionSetCore(pEm, &pEm->Motion, stalkerRun, re4_stalker_entry(0x3f), hokan, 5, 0);
++            MotionSetCore(pEm, &pEm->Motion, stalkerRun, re4_stalker_entry(0x41), hokan, 5, 0);
+         } else {
+             pEm->motionSet(tbl[6], tbl[7], tbl[0x65], tbl[0x66], hokan, (u16) frame);
+         }
+--- a/src/wep/pl_machine.cpp
++++ b/src/wep/pl_machine.cpp
+@@ -323,10 +323,18 @@
+     cObjWep* obj;
+ 
+     pl->Wep->m_pWep->trigger();
+-    arc = pG->pWep;
+-    mot3.set(pl, PL_ARC_PTR(arc, 0x1C), PL_ARC_PTR(arc, 0x20), PL_ARC_PTR(arc, 0x22), 0, 0, 0, 4, 0);
+-    mot3.move(m3r);
+-    MotionMove(pl, 0);
++    if (void* burst = stalkerMachineClip(pl, 0x7f)) {
++        if (pl->Motion.pMot != burst) {
++            pl->pMotionB = 0;
++            MotionSetCore(pl, &pl->Motion, burst, 0, 2, 4, 0);
++        }
++        MotionMove(pl, 0);
++    } else {
++        arc = pG->pWep;
++        mot3.set(pl, PL_ARC_PTR(arc, 0x1C), PL_ARC_PTR(arc, 0x20), PL_ARC_PTR(arc, 0x22), 0, 0, 0, 4, 0);
++        mot3.move(m3r);
++        MotionMove(pl, 0);
++    }
+     pl->Body->waistMove();
+     pl->partsWorldCalc();
+     parts = pl->getPartsPtr(0xA);
+@@ -349,19 +357,7 @@
+     PlWepLockRand(pl, 2, &pitch, &pl->m_Fwork0);
+     m3r = pitch;
+     pl->Wep->m_pWep->drawLaserSight(1, 0);
+-    if (void* burst = stalkerMachineClip(pl, 0x92)) {
+-        // Keep the native aimed hit ray above; sample successive poses across the burst.
+-        const int phase = (pl->m_Work6++ % 8) * 3;
+-        pl->pMotionB = 0;
+-        MotionSetCore(pl, &pl->Motion, burst, 0, 0, 4, phase);
+-        const float speed = pl->Motion.Seq_speed;
+-        pl->Motion.Seq_speed = 0.0f;
+-        MotionMove(pl, 0);  // evaluate the boss pose before rendering this shot
+-        pl->Motion.Seq_speed = speed;
+-        pl->m_Work7 = phase;
+-    } else {
+-        pl->m_Work7 = 0;
+-    }
++    pl->m_Work7 = 0;
+     pl->r_no_3 = 1;
+ }
+ 
+@@ -376,7 +372,10 @@
+     pl->motionMove();
+     pl->Wep->m_pWep->drawLaserSight(1, 1);
+     /* port (patch 0263): "Rapid fire" halves the wait (3 frames a round): 1.5, every other round fired at once */
+-    const float stalkerBurstElapsed = pl->Motion.Seq_frame - pl->m_Work7;
++    const bool stalkerBurst = pl->Motion.pMot && pl->Motion.pMot == stalkerMachineClip(pl, 0x7f);
++    if (stalkerBurst) pl->m_Work7++;
++    const float stalkerBurstElapsed = stalkerBurst ? pl->m_Work7 * pG->Speed * pl->Motion.Seq_speed
++                                                   : pl->Motion.Seq_frame;
+     if (stalkerBurstElapsed >= re4_rapid_fire_wait(3.0f, 0.0f)) {
+         if (joyKamae()) {
+             if (joyFireOn()) {
+--- a/src/game/pl_knife.cpp
++++ b/src/game/pl_knife.cpp
+@@ -387,7 +387,7 @@
+         if (pl->Motion.Seq_frame >= hit && pl->Motion.Seq_frame < hit + 5.0f) {
+             pl->partsWorldCalc();
+             if (!pl->m_Work6) re4_stalker_voice(pl);
+-            hitCheck(pl, 2, pl->m_Work6 ? 0 : 8);
++            hitCheck(pl, 2, (pl->m_Work6 ? 0 : 8) | (move && !pl->m_Work6 ? 0x100 : 0));
+             pl->m_Work6 = 1;
+         }
+         if (end || pl->Motion.Seq_frame >= hit + 7.0f) {
+--- a/src/game/pl_wep.cpp
++++ b/src/game/pl_wep.cpp
+@@ -327,7 +327,7 @@
+         n = GetWepTargetListBomb(pPos, radius, list, prio, weapon_no, f4);
+         break;
+     default:
+-        n = GetWepTargetList2(pPos, pPos2, list, prio, &hit, &nrm, &attr, weapon_no, f4);
++        n = GetWepTargetList2(pPos, pPos2, list, prio, &hit, &nrm, &attr, weapon_no, f4 | ((flag & 0x100) ? 2 : 0));
+         break;
+     }
+     for (i = 0; i < n; i++) {
+--- a/src/game/em_sub.cpp
++++ b/src/game/em_sub.cpp
+@@ -1314,10 +1314,12 @@
+         if (em->hp <= 0) {
+             continue;
+         }
+-        if (em->id != 0x50) {
+-            if (em->dmg.isDamage()) {
+-                continue;
+-            }
++        if (em->id != 0x50 && em->dmg.isDamage()) {
++            // Only retry an already processed knife hit on an ordinary Ganado in a damage state.
++            const bool stalkerComboRehit = type == 0x10 && (flag & 2) && em->r_no_0 == 2 &&
++                em->id >= 0x10 && em->id <= 0x20 && em->id != 0x18 && em->r_no_1 < 0x10 &&
++                em->dmg.m_Flag == 0 && em->dmg.m_Wep == 0x10 && em->dmg.m_Timer <= 17;
++            if (!stalkerComboRehit) continue;
+         }
+         parts = em->getPartsPtr(0);
+         switch (em->id) {
+--- a/src/pl0a/pl_klauser.cpp
++++ b/src/pl0a/pl_klauser.cpp
+@@ -14,6 +14,7 @@
+ #include "TexRender.h"
+ #include "obj12.h"
+ extern "C" void* re4_stalker_entry(unsigned no);
++extern "C" void* re4_stalker_outfit_entry(unsigned no);
+ #include <dolphin/os.h>
+ 
+ 
+@@ -250,6 +251,13 @@
+             for (const auto& pair : models) {
+                 info = ModInfoMgr.create(re4_stalker_entry(pair[0]), re4_stalker_entry(pair[1]));
+                 if (info) addModel(info);
++            }
++            // Same model-info attachments as the opening knife fight, on the original rig.
++            if (re4_stalker_outfit_entry(4)) {
++                for (unsigned i = 4; i < 7; ++i) {
++                    info = ModInfoMgr.create(re4_stalker_outfit_entry(i), re4_stalker_outfit_entry(i + 3));
++                    if (info) addModel(info);
++                }
+             }
+             // em39 entry 9 is the stowed prop; the player toggles the drawn blade.
+             if (cModelInfo* blade = ModInfoMgr.create(PL_ARC(0xE), PL_ARC(9))) {

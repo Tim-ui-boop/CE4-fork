@@ -58,9 +58,9 @@ unsigned extract(Read read, unsigned length, unsigned char* out, unsigned capaci
             tag = "BIN";
         } else if (no == 16 || no == 18 || no == 20 || (no >= 23 && no <= 25)) {
             tag = "TPL";
-        } else if (no == 0x3c || no == 0x3e || no == 0x44 || no == 0x6d || no == 0x6f || no == 0x75 || no == 0x90 || no == 0x92 || no == 0x94 || no == 0x97 || no == 0x99 || no == 0x9b || no == 0xa1 || no == 0xae || no == 0x114 || (no >= 0xba && no <= 0xc0 && !(no & 1)) || no == 0xd6) {
+        } else if (no == 0x3c || no == 0x3e || no == 0x40 || no == 0x7f || no == 0x80 || no == 0x81 || no == 0x44 || no == 0x6d || no == 0x6f || no == 0x75 || no == 0x90 || no == 0x92 || no == 0x94 || no == 0x97 || no == 0x99 || no == 0x9b || no == 0xa1 || no == 0xae || no == 0x114 || (no >= 0xba && no <= 0xc0 && !(no & 1)) || no == 0xd6) {
             tag = "FCV";
-        } else if (no == 0x3d || no == 0x3f || no == 0x45 || no == 0x6e || no == 0x70 || no == 0x76 || no == 0x95 || no == 0x98 || no == 0x9a || no == 0x9c || no == 0xa2 || no == 0xaf || (no >= 0xbb && no <= 0xc1 && (no & 1))) {
+        } else if (no == 0x3d || no == 0x3f || no == 0x41 || no == 0x45 || no == 0x6e || no == 0x70 || no == 0x76 || no == 0x95 || no == 0x98 || no == 0x9a || no == 0x9c || no == 0xa2 || no == 0xaf || (no >= 0xbb && no <= 0xc1 && (no & 1))) {
             tag = "SEQ";
         }
         put(out + 16 + i * 4, used);
@@ -74,6 +74,48 @@ unsigned extract(Read read, unsigned length, unsigned char* out, unsigned capaci
         }
         memcpy(out + 16 + (count + i) * 4, tag, 4);
         used += n;
+    }
+    return used;
+}
+
+// Extract cutscene clothing entries into a compact event file for format conversion.
+template <typename Read>
+unsigned extractOutfit(Read read, unsigned length, unsigned char* out, unsigned capacity)
+{
+    alignas(32) unsigned char head[0x60], rec[64], other[64];
+    if (length < sizeof(head) || capacity < 0x400 || !read(0, sizeof(head), head) ||
+        memcmp(head, "event/evd/r317s00.evd", 21) != 0) return 0;
+    const unsigned count = word(head + 0x48), table = word(head + 0x4c);
+    if (!count || count > 128 || table < sizeof(head) || table > length || count > (length - table) / 64) return 0;
+    const char* names[6] = {"event/model/ev3900/ev3901.bin", "event/model/ev3900/ev3902.bin",
+                            "event/model/ev3900/ev3904.bin", "event/model/ev3900/ev3901.tpl",
+                            "event/model/ev3900/ev3902.tpl", "event/model/ev3900/ev3904.tpl"};
+    memset(out, 0, 64);
+    put(out, 6);
+    unsigned used = 64;
+    for (unsigned k = 0; k < 6; ++k) {
+        bool found = false;
+        for (unsigned i = 0; i < count; ++i) {
+            if (!read(table + i * 64, sizeof(rec), rec)) return 0;
+            if (strncmp((const char*) rec, names[k], 47) != 0) continue;
+            const unsigned at = word(rec + 48);
+            if (at < table + count * 64 || at >= length || (at & 31)) return 0;
+            unsigned end = length;
+            for (unsigned j = 0; j < count; ++j) {
+                if (!read(table + j * 64, sizeof(other), other)) return 0;
+                const unsigned candidate = word(other + 48);
+                if (candidate > at && candidate < end) end = candidate;
+            }
+            const unsigned bytes = end - at;
+            if (!bytes || bytes > capacity - used || !read(at, bytes, out + used)) return 0;
+            if (bytes & 31) return 0;
+            put(out + 16 + k * 4, used);
+            memcpy(out + 40 + k * 4, k < 3 ? "BIN" : "TPL", 4);
+            used += bytes;
+            found = true;
+            break;
+        }
+        if (!found) return 0;
     }
     return used;
 }
