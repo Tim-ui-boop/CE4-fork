@@ -171,6 +171,16 @@ class StalkerArchive(unittest.TestCase):
         for marker in ('stalkerTmpRaise', 'stalkerMachineClip(pl, 0x7c)', 'MotionBlendOff(pEm)', 'cutscene body active'):
             self.assertIn(marker, text)
 
+    def test_latest_phone_followup(self):
+        path = ROOT / 'port/whole/patches/0316-stalker-aim-chain-preview.patch'
+        text = path.read_text() if path.exists() else ''
+        for marker in ('stalkerRecovering', 'move < 4', 'EFF_PL00, 9', 'stalkerFirePose',
+                       'stalkerPreview', 'mot3.move(m3r)', 'drawLaserSight(1, stalkerBurst ? 0 : 1)'):
+            self.assertIn(marker, text)
+        self.assertIn('stalkerKnifeChain[(move + 1) % 4]', text)
+        self.assertIn('-            if (cObj12* cap = SetObj12', text)
+        self.assertNotIn('+            if (cObj12* cap = SetObj12', text)
+
     def test_extract(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get('HARNESS_SCRATCH')) as tmp:
             tmp = Path(tmp)
