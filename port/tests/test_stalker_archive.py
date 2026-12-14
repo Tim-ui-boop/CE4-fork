@@ -165,6 +165,12 @@ class StalkerArchive(unittest.TestCase):
         self.assertLessEqual(0x200000 + 0x70000, 0x280000)
         self.assertLessEqual(0x280000 + 0x80000, 0x300000)
 
+    def test_tmp_raise_and_weapon_motion(self):
+        patch = ROOT / 'port/whole/patches/0315-stalker-tmp-raise.patch'
+        text = patch.read_text() if patch.exists() else ''
+        for marker in ('stalkerTmpRaise', 'stalkerMachineClip(pl, 0x7c)', 'MotionBlendOff(pEm)', 'cutscene body active'):
+            self.assertIn(marker, text)
+
     def test_extract(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get('HARNESS_SCRATCH')) as tmp:
             tmp = Path(tmp)
@@ -200,7 +206,7 @@ class StalkerArchive(unittest.TestCase):
                         selected.add(i + 4)
                         self.assertEqual(packed[lo:hi], original.entries[i][1])
                 self.assertEqual(selected, {5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25,
-                                            0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x44, 0x45, 0x6d, 0x6e, 0x6f, 0x70, 0x75, 0x76, 0x7f, 0x80, 0x81, 0x90, 0x92, 0x94, 0x95, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0xa1, 0xa2, 0xae, 0xaf, 0x114, *range(0xba, 0xc2), 0xd6})
+                                            0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x44, 0x45, 0x6d, 0x6e, 0x6f, 0x70, 0x75, 0x76, 0x7c, 0x7d, 0x7e, 0x7f, 0x80, 0x81, 0x90, 0x92, 0x93, 0x94, 0x95, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0xa1, 0xa2, 0xae, 0xaf, 0x114, *range(0xba, 0xc2), 0xd6})
                 if previous is not None:
                     self.assertEqual(previous, packed)
                 previous = packed
@@ -214,13 +220,13 @@ class StalkerArchive(unittest.TestCase):
             src.write_bytes(raw)
             subprocess.run([exe, src, dst], check=True)
             packed = dst.read_bytes()
-            self.assertEqual(int.from_bytes(packed[:4], 'big'), 6)
+            self.assertEqual(int.from_bytes(packed[:4], 'big'), 8)
             count = int.from_bytes(raw[0x48:0x4c], 'big')
             table = int.from_bytes(raw[0x4c:0x50], 'big')
             records = [(raw[p:p+48].split(b'\0')[0].decode(), int.from_bytes(raw[p+48:p+52], 'big'))
                        for p in range(table, table + 64 * count, 64)]
             ends = sorted({at for _, at in records} | {len(raw)})
-            offsets = [int.from_bytes(packed[16+4*i:20+4*i], 'big') for i in range(6)] + [len(packed)]
+            offsets = [int.from_bytes(packed[16+4*i:20+4*i], 'big') for i in range(8)] + [len(packed)]
             from motion.modelbin import parse
             for i, suffix in enumerate(('1.bin', '2.bin', '4.bin', '1.tpl', '2.tpl', '4.tpl')):
                 name, at = next((name, at) for name, at in records if name == 'event/model/ev3900/ev390' + suffix)
@@ -230,9 +236,13 @@ class StalkerArchive(unittest.TestCase):
                     mesh = parse(expected)
                     mesh.check_tree()
                     self.assertTrue(all(part.attach < 127 for part in mesh.parts))
+            for i, name in ((6, 'em/em39/em3900.bin'), (7, 'em/em39/em3900.tpl')):
+                at = next(at for source, at in records if source == name)
+                self.assertEqual(packed[offsets[i]:offsets[i+1]], raw[at:next(end for end in ends if end > at)])
+            self.assertLessEqual(len(packed), 0x80000)
             src.write_bytes(raw[:0x2000])
             subprocess.run([exe, src, '-'], check=True)
-            print(f'Validated first QTE outfit: {len(packed):#x} bytes, six exact assets')
+            print(f'Validated first QTE outfit: {len(packed):#x} bytes, eight exact assets')
 
 
 if __name__ == '__main__':

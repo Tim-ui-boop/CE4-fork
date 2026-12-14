@@ -1,0 +1,133 @@
+# Stalker: boss TMP raise and aim, sprint overlay isolation, cutscene body.
+--- a/src/wep/pl_machine.cpp
++++ b/src/wep/pl_machine.cpp
+@@ -42,6 +42,12 @@
+     }
+ }
+ 
++static void* stalkerTmpRaise(cPlayer* pl)
++{
++    return pG->weapon_no == 0xB && stalkerMachineClip(pl, 0x93)
++               ? stalkerMachineClip(pl, 0x92) : nullptr;
++}
++
+ static void wep11_r2_ready(cPlayer* pl);
+ static void wep11_r3_ready00(cPlayer* pl);
+ static void wep11_r3_ready10(cPlayer* pl);
+@@ -150,9 +156,14 @@
+     if (CfgFlagChk(pSys, CFG_LOCK_ON) && pl->m_pEm) { /* port (patch 0159): the locked enemy's pitch, as the handgun */
+         PlSetLockPitch(pl);
+     }
+-    mot = WEP_ARC_PTR(0x1A);
+-    mot3.set(pl, mot, mot, mot, 0, 3, 0, 4, 0);
+-    mot3.move(m3r);
++    if (void* raise = stalkerTmpRaise(pl)) {
++        MotionBlendOff(pl);
++        MotionSetCore(pl, &pl->Motion, raise, re4_stalker_entry(0x93), 3, 0, 0);
++    } else {
++        mot = WEP_ARC_PTR(0x1A);
++        mot3.set(pl, mot, mot, mot, 0, 3, 0, 4, 0);
++        mot3.move(m3r);
++    }
+     lockCtr = 0;
+     pl->r_no_3 = 1;
+ }
+@@ -177,6 +188,16 @@
+             se = 0x29;
+         }
+         SndCall(1, (u16) se, &pl->getPartsPtr(0)->world, 0, 0, 0);
++    }
++    if (void* raise = stalkerTmpRaise(pl)) {
++        if (pl->Motion.pMot == raise) {
++            if (MotionMove(pl, 0)) {
++                pl->setRno(0, 6, 1, 0);
++                pl->m_Work0 = 0;
++            }
++            pl->Waist->set(0.0f, 0.4f);
++            return;
++        }
+     }
+     if (pl->Motion.Seq_frame >= endFrame) {
+         pl->setRno(0, 6, 1, 4);
+@@ -268,7 +289,11 @@
+         hokan = 3;
+     }
+     arc = pG->pWep;
+-    mot3.set(pl, PL_ARC_PTR(arc, 0x1B), PL_ARC_PTR(arc, 0x1F), PL_ARC_PTR(arc, 0x21), 0, hokan, 0, 4, 0);
++    if (void* aim = pG->weapon_no == 0xB ? stalkerMachineClip(pl, 0x7c) : nullptr) {
++        mot3.set(pl, aim, re4_stalker_entry(0x7d), re4_stalker_entry(0x7e), 0, hokan, 0, 4, 0);
++    } else {
++        mot3.set(pl, PL_ARC_PTR(arc, 0x1B), PL_ARC_PTR(arc, 0x1F), PL_ARC_PTR(arc, 0x21), 0, hokan, 0, 4, 0);
++    }
+     mot3.move(m3r);
+     pl->motionMove();
+     pl->r_no_3 = 1;
+--- a/src/game/player.cpp
++++ b/src/game/player.cpp
+@@ -729,13 +729,19 @@
+             hokan = 8;
+         }
+         void* stalkerRun = re4_stalker_entry(0x40);
+-        if (stalkerRun && !StaFlagChk(pG, STA_EVENT) && !StaFlagChk(pG, STA_EVENT_SYSYTEM)) {
++        const bool useStalkerRun = stalkerRun && !StaFlagChk(pG, STA_EVENT) &&
++                                   !StaFlagChk(pG, STA_EVENT_SYSYTEM);
++        if (useStalkerRun) {
++            pEm->Neck->clear();
++            MotionBlendOff(pEm);
+             // Do not let the normal hurt-motion selector replace the Stalker sprint.
+             MotionSetCore(pEm, &pEm->Motion, stalkerRun, re4_stalker_entry(0x41), hokan, 5, 0);
+         } else {
+             pEm->motionSet(tbl[6], tbl[7], tbl[0x65], tbl[0x66], hokan, (u16) frame);
+         }
+-        if (dmMotCk()) {
++        if (useStalkerRun) {
++            // The stock neck overlay is tied to the stock run cycle.
++        } else if (dmMotCk()) {
+             pEm->Neck->init(pEm->m_MotTbl[0x41], pEm->m_MotTbl[0x42], (u16) frame);
+         } else {
+             pEm->Neck->init(PL_ARC_PTR(pG->pPlayer, 0x44), PL_ARC_PTR(pG->pPlayer, 0x45), (u16) frame);
+--- a/src/pl0a/pl_klauser.cpp
++++ b/src/pl0a/pl_klauser.cpp
+@@ -15,6 +15,7 @@
+ #include "obj12.h"
+ extern "C" void* re4_stalker_entry(unsigned no);
+ extern "C" void* re4_stalker_outfit_entry(unsigned no);
++extern "C" void re4_log(const char*, ...);
+ #include <dolphin/os.h>
+ 
+ 
+@@ -244,20 +245,28 @@
+     cModelInfo* info;
+ 
+     if (void* body = re4_stalker_entry(0x15)) {
+-        if (!modelInit(body, re4_stalker_entry(0x17))) {
++        void* cutsceneBody = re4_stalker_outfit_entry(10);
++        const bool clothed = cutsceneBody && modelInit(cutsceneBody, re4_stalker_outfit_entry(11));
++        if (!clothed && !modelInit(body, re4_stalker_entry(0x17))) {
+             pLog->err(0, 0, "Stalker modelInit failed; using Krauser body");
+         } else {
+             const unsigned models[][2] = {{5, 0x10}, {6, 0x18}, {7, 0x12}};
+-            for (const auto& pair : models) {
+-                info = ModInfoMgr.create(re4_stalker_entry(pair[0]), re4_stalker_entry(pair[1]));
++            for (unsigned i = 0; i < 3; ++i) {
++                // Keep the face and use the cutscene outfit instead of the ruins torso overlay.
++                if (clothed && i == 1) continue;
++                info = ModInfoMgr.create(re4_stalker_entry(models[i][0]), re4_stalker_entry(models[i][1]));
+                 if (info) addModel(info);
+             }
+-            // Same model-info attachments as the opening knife fight, on the original rig.
+-            if (re4_stalker_outfit_entry(4)) {
++            if (clothed) {
++                unsigned attached = 0;
+                 for (unsigned i = 4; i < 7; ++i) {
+                     info = ModInfoMgr.create(re4_stalker_outfit_entry(i), re4_stalker_outfit_entry(i + 3));
+-                    if (info) addModel(info);
++                    if (info) {
++                        addModel(info);
++                        ++attached;
++                    }
+                 }
++                re4_log("Stalker: cutscene body active, %u/3 clothing meshes attached", attached);
+             }
+             // em39 entry 9 is the stowed prop; the player toggles the drawn blade.
+             if (cModelInfo* blade = ModInfoMgr.create(PL_ARC(0xE), PL_ARC(9))) {

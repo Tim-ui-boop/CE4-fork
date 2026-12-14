@@ -1019,8 +1019,6 @@ extern "C" int re4_dvd_read_disc_file(const char*, int, void*, unsigned);
 void loadStalkerOutfit()
 {
     gStalkerOutfitLoaded = false;
-    gAdaGrips = 0;
-    gLuisKnifeArcLoaded = false;
     const unsigned max = 0x180000;
     unsigned char* raw = (unsigned char*) malloc(max);
     if (!raw) return;
@@ -1047,7 +1045,7 @@ void loadStalkerOutfit()
     h.dest = kStalkerOutfitAddr;
     re4_formats_part_loaded("em/stalker-outfit.drs", 0, 0, &h, kStalkerOutfitAddr);
     const u32* offsets = (const u32*) base;
-    for (unsigned i = 4; i < 10; ++i) {
+    for (unsigned i = 4; i < 12; ++i) {
         if (re4fmt::entryStatus(base + offsets[i]) != re4fmt::kEntryConverted) return;
     }
     gStalkerOutfitLoaded = true;
@@ -2311,7 +2309,7 @@ extern "C" void* re4_stalker_entry(unsigned no)
 
 extern "C" void* re4_stalker_outfit_entry(unsigned no)
 {
-    if (!re4_stalker_entry(0x15) || !gStalkerOutfitLoaded || no < 4 || no > 9) return nullptr;
+    if (!re4_stalker_entry(0x15) || !gStalkerOutfitLoaded || no < 4 || no > 11) return nullptr;
     u8* base = (u8*) (unsigned long) (RE4_MEM1_CHEAT_ADDR + 0x280000u);
     return base + ((u32*) base)[no];
 }

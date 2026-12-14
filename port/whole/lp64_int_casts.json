@@ -505,7 +505,7 @@
  },
  {
   "file": "src/pl0a/pl_klauser.cpp",
-  "line": 333,
+  "line": 345,
   "text": "(void*) no",
   "operand": "no",
   "type": "int",
