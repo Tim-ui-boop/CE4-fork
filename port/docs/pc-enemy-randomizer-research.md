@@ -1,5 +1,7 @@
 # What the PC randomizer does with enemies (research, 29 Nov 2026)
 
+> **Build B correction:** The NativeAOT/no-method-bodies conclusion below is historical and incorrect for the embedded April 11 Build B application. Its managed method bodies can be inspected; start with the [Build B reference map](pc-build-b-port-map.md) and its enemy pages for the current evidence and limitations.
+
 > **Current-state note (2026-12-09):** this is PC research, not a description
 > of every option in the current Android fork. For implemented behaviour and
 > known gaps, start with

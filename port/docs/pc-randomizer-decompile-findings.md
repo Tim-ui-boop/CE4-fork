@@ -1,5 +1,7 @@
 # PC randomizer: what could and could not be recovered on the phone
 
+> **Correction for April 11 Build B:** The NativeAOT/no-IL conclusion below is superseded. The old investigation used the outer launcher's address map. The embedded application at `0x943000` contains the actual managed method bodies. See the [verified Build B port map](pc-build-b-port-map.md) for offsets, decoded rules, and reproducible checks. Treat claims below about unrecoverable formulas and source-only limitations as historical.
+
 > **Scope note (2026-12-09):** this remains PC reverse-engineering research.
 > It is not a claim that the Android fork reproduces PC formulas or seeds.
 > Current Android behaviour is summarized in

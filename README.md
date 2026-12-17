@@ -130,6 +130,12 @@ Andiweli's port supports the European, US, and Japanese GameCube releases. The c
 was developed and checked primarily against the **US G4BE08** data and engine layout. Other disc
 regions, extra modes, and every combined-settings configuration are not equally verified.
 
+## Randomizer research
+
+The [PC Build B reference map](port/docs/pc-build-b-port-map.md) organizes the research on enemies,
+items and keys, doors, merchants, weapons, and starting equipment. It is a porting reference—not a
+claim of identical PC seeds or proof that every randomized campaign is playable on Android.
+
 ---
 
 ## Upstream CubeEvil4 documentation
