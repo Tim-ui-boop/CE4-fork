@@ -326,6 +326,134 @@ void pickFromPools(unsigned long long h, bool enemyDrop, unsigned short* out_id,
     *out_num = clampDrop(id, num);
 }
 
+// Build B's ordered ticket ranges, adapted to known GameCube item identities.
+// Unverified PC treasures are excluded rather than assigned guessed IDs.
+const unsigned short kPcConsumables[] = {
+    0x12, 0x06, 0x06, 0x06, 0x19, 0x0E, 0x01, 0x02,
+    0x0E, 0x01, 0x02, 0x08, 0x09, 0x0A,
+};
+const unsigned short kPcTreasureC[] = {0x57, 0x56, 0xA1};
+const unsigned short kPcTreasureB[] = {0x5F, 0x60, 0x61};
+const unsigned short kPcTreasureA[] = {0x77, 0x71};
+const unsigned short kPcAmmoIds[] = {0x04, 0x18, 0x20, 0x07, 0x00, 0x46, 0x1A, 0x6A};
+const int kPcAmmoDefaults[] = {40, 16, 100, 15, 15, 15, 15, 80};
+
+int pcBounded(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+void pickPcWorldLoot(unsigned long long h, unsigned short* out_id, unsigned short* out_num)
+{
+    int ratio = pcBounded(re4_randomizer_config_int("items_pc_ratio", 6), 0, 20);
+    unsigned ticket = (unsigned)(h % (unsigned long long)(75 + 5 * ratio));
+    unsigned long long indexHash = mix64(h ^ 0x50434C4F4F54ULL);
+    unsigned short id = 0x78;
+    int weights[sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0])];
+    int total = 0;
+    for (unsigned i = 0; i < sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0]); ++i) {
+        weights[i] = pcBounded(re4_randomizer_config_int_idx("items_pc_ammo_", kPcAmmoIds[i], 0), 0, 256);
+        total += weights[i];
+    }
+    if (ticket <= 11) {
+        id = kPcConsumables[indexHash % (sizeof(kPcConsumables) / sizeof(kPcConsumables[0]))];
+    } else if (ticket <= 47) {
+        // Method 258 inserts one small-money entry when the weapon-ammo pool is empty.
+        if (total > 0) {
+            int pick = (int)(indexHash % (unsigned)total);
+            for (unsigned i = 0; i < sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0]); ++i) {
+                if (pick < weights[i]) {
+                    id = kPcAmmoIds[i];
+                    break;
+                }
+                pick -= weights[i];
+            }
+        }
+    } else if (ticket <= 54) {
+        id = kPcTreasureC[indexHash % (sizeof(kPcTreasureC) / sizeof(kPcTreasureC[0]))];
+    } else if (ticket >= 55 && ticket <= 70) {
+        id = kPcTreasureB[indexHash % (sizeof(kPcTreasureB) / sizeof(kPcTreasureB[0]))];
+    } else if (ticket >= 71 && ticket <= 74) {
+        id = kPcTreasureA[indexHash % (sizeof(kPcTreasureA) / sizeof(kPcTreasureA[0]))];
+    }
+
+    unsigned long long amountHash = mix64(h ^ 0x5043414D4F554E54ULL);
+    int num = 1;
+    if (isAmmoId(id)) {
+        unsigned i = 0;
+        while (i < sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0]) && kPcAmmoIds[i] != id) ++i;
+        if (i < sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0])) {
+            // Older UI labels associated 0x1A and 0x6A with the opposite special
+            // guns. Interpret those saved maxima by weapon name in PC mode only.
+            int settingId = id == 0x1A ? 0x6A : (id == 0x6A ? 0x1A : id);
+            int maximum = pcBounded(re4_randomizer_config_int_idx("items_max_ammo_", settingId,
+                kPcAmmoDefaults[i]), 1, 999);
+            int minimum = maximum / 3;
+            if (minimum < 1) minimum = 1;
+            num = minimum + (int)(amountHash % (unsigned)(maximum - minimum + 1));
+            int scale = pcBounded(re4_randomizer_config_int("items_ammo_scale", 100), 25, 250);
+            num = pcBounded((num * scale + 50) / 100, 1, maximum);
+        }
+    } else if (id == 0x71 || id == 0x78) {
+        int amount = pcBounded(re4_randomizer_config_int("items_pc_money", 1), 0, 20);
+        if (id == 0x71) {
+            num = amount == 0 ? 1 : 1 + (int)(amountHash % (unsigned)(4 + amount));
+        } else if (amount > 0) {
+            num = 10 * amount + (int)(amountHash % (unsigned)(90 * amount));
+        }
+        int maximum = re4_randomizer_config_int("items_peseta_max", 0);
+        int units = id == 0x71 ? 1000 : 10;
+        if (maximum > 0 && maximum < units) {
+            if (maximum >= 10) {
+                id = 0x78;
+                units = 10;
+                num = 1 + (int)(amountHash % (unsigned)(maximum / units));
+            } else {
+                // No positive money denomination fits a malformed tiny cap.
+                id = 0x06;
+                num = 1;
+            }
+        } else if (maximum > 0) {
+            num = pcBounded(num, 1, maximum / units);
+        }
+    }
+
+    // Yellow-herb frequency remains an explicit Android adaptation.
+    int yellow = pcBounded(re4_randomizer_config_int("items_yellow_herb", 0), 0, 15);
+    if (yellow > 0 && (int)(mix64(h ^ 0x59454C4C4F57ULL) % 100ULL) < yellow) {
+        id = 0x1C;
+        num = 1;
+    }
+    *out_id = id;
+    *out_num = (unsigned short)num;
+}
+
+bool pcFixedTreasure(int room, int area, unsigned short id)
+{
+    // USA-disc item areas inspected in both the room survey and room scripts.
+    // Same-ID treasures in other areas, held items and script-owned boxes stay vanilla.
+    return id == 0xA1 && ((room == 0x301 && area == 0x88)
+        || (room == 0x318 && area == 0x81) || (room == 0x31A && area == 0x83));
+}
+
+bool pcWorldRoom(int room)
+{
+    // These rooms use their chests as scripted item events; keep their ordinary
+    // contents under the legacy roll (and preserve its snake-only replacement).
+    return room != 0x305 && room != 0x306;
+}
+
+void pickWorldLoot(unsigned long long h, int room, int waitingType, unsigned short* id, unsigned short* num)
+{
+    // Enemy-held ITA drops and scripted chests retain their existing roll.
+    if ((waitingType == 0 || waitingType == 2) && pcWorldRoom(room)
+        && re4_randomizer_config_int("items_pc_loot", 0) == 1) {
+        pickPcWorldLoot(h, id, num);
+    } else {
+        pickFromPools(h, false, id, num);
+    }
+}
+
 }  // namespace
 
 extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no,
@@ -360,7 +488,7 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
     if (cur == 0x1000 && re4_randomizer_config_int("items_replace_snakes", 1) != 0) {
         unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
                                    ^ (unsigned long long)area_no ^ 0x51A4EULL);
-        pickFromPools(h, false, item_id, item_num);
+        pickWorldLoot(h, room_id, waiting_type, item_id, item_num);
         if (eff_type) *eff_type = 6;
         return;
     }
@@ -374,10 +502,12 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
 
     // 4. Ordinary world supplies, safe gems, and dynamic crate/barrel drops (0x1001..0x1005).
     //    Never touches key items, files, maps, weapons, weapon parts, or script-checked treasures.
-    if (isRandomizableSupply(cur)) {
+    if (isRandomizableSupply(cur)
+        || (waiting_type == 0 && pcWorldRoom(room_id) && pcFixedTreasure(room_id, area_no, cur)
+            && re4_randomizer_config_int("items_pc_loot", 0) == 1)) {
         unsigned long long h = mix64(seed * 0x9E3779B1ULL ^ ((unsigned long long)room_id << 16)
                                    ^ (unsigned long long)area_no ^ 0x17A01ULL);
-        pickFromPools(h, false, item_id, item_num);
+        pickWorldLoot(h, room_id, waiting_type, item_id, item_num);
         if (eff_type) *eff_type = 6;
     }
 }

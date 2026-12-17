@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Behavior checks for the PC-inspired world-loot rules and existing safety guards."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNTIME = ROOT / "port/whole/runtime"
+HARNESS = ROOT / "port/tests/pc_regular_loot_harness.cpp"
+
+
+class PcRegularLoot(unittest.TestCase):
+    def test_real_item_hook_obeys_pc_ticket_rules_and_preserves_protected_data(self):
+        scratch = os.environ.get("HARNESS_SCRATCH")
+        self.assertTrue(scratch, "HARNESS_SCRATCH must be an executable directory")
+        with tempfile.TemporaryDirectory(prefix="ce4-pc-loot-", dir=scratch) as directory:
+            executable = Path(directory) / "pc-loot-test"
+            flags = []
+            if os.environ.get("PREFIX"):
+                prefix = Path(os.environ["PREFIX"])
+                for include in (prefix / "include/c++/v1", prefix / "include/aarch64-linux-android",
+                                prefix / "include"):
+                    if include.is_dir():
+                        flags += ["-isystem", str(include)]
+                flags += ["-L", str(prefix / "lib")]
+            compile_result = subprocess.run(
+                ["clang++", "-std=c++17", "-Wall", "-Wextra", "-O2", *flags, "-I", str(RUNTIME),
+                 str(HARNESS), str(RUNTIME / "randomizer_items.cpp"), "-o", str(executable)],
+                text=True, capture_output=True)
+            self.assertEqual(compile_result.returncode, 0, compile_result.stderr)
+            result = subprocess.run([str(executable)], text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_deal_snapshot_and_weighted_starting_and_merchant_ammo(self):
+        scratch = os.environ.get("HARNESS_SCRATCH")
+        self.assertTrue(scratch, "HARNESS_SCRATCH must be an executable directory")
+        app = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp"
+        names = ("EnemyShuffle", "EnemyRooms", "EnemySoundPlanner", "BriefcaseShuffle",
+                 "MerchantShuffle", "ItemShuffle", "DoorCatalog", "DoorShuffle", "WeaponStatsShuffle")
+        with tempfile.TemporaryDirectory(prefix="ce4-pc-loot-java-", dir=scratch) as directory:
+            temp = Path(directory)
+            log = temp / "Log.java"
+            log.write_text("package android.util; public class Log { "
+                           "public static int i(String a,String b){return 0;} "
+                           "public static int w(String a,String b){return 0;} "
+                           "public static int e(String a,String b){return 0;} "
+                           "public static int e(String a,String b,Throwable c){return 0;} }\n")
+            cmd = ["javac", "-d", str(temp), str(log), str(ROOT / "port/tests/PcLootSettingsHarness.java")]
+            cmd += [str(app / (name + ".java")) for name in names]
+            compiled = subprocess.run(cmd, text=True, capture_output=True)
+            self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
+            run = subprocess.run(["java", "-cp", str(temp), "com.ast.re4decomp.PcLootSettingsHarness", str(temp)],
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

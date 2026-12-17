@@ -358,6 +358,7 @@ final class EnemyShuffle {
       briefcase.forceHandgun = s.briefcase.forceHandgun;
       briefcase.kindMask = s.briefcase.kindMask;
       briefcase.weaponMask = s.briefcase.weaponMask;
+      briefcase.eggSurprise = s.briefcase.eggSurprise;
 
       merchant.enabled = s.merchant.enabled;
       merchant.priceMinPct = s.merchant.priceMinPct;
@@ -380,6 +381,9 @@ final class EnemyShuffle {
       merchant.bonusStockCount = s.merchant.bonusStockCount;
 
       items.enabled = s.items.enabled;
+      items.pcLoot = s.items.pcLoot;
+      items.pcLootRatio = s.items.pcLootRatio;
+      items.pcLootMoney = s.items.pcLootMoney;
       items.randomizeKeyItems = s.items.randomizeKeyItems;
       items.enemiesDropKeyItems = s.items.enemiesDropKeyItems;
       items.enemyDrops = s.items.enemyDrops;
@@ -459,6 +463,7 @@ final class EnemyShuffle {
       s.merchant.tuneMaxPct = 220;
       s.items.enemyDropPct = 45;
       s.items.pesetaDropPct = 45;
+      s.items.pcLootRatio = 12;
       s.weapons.powerInc = 0;
       s.weapons.capInc = 0;
       s.weapons.leonHpMode = 2; // Low 720
@@ -888,6 +893,7 @@ final class EnemyShuffle {
     File itemSource = new File(enemyLists, "etc/emleon00.esl").isFile() ? enemyLists : discFiles;
     ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, itemSource) : null;
     if (iDeal != null) {
+      ItemShuffle.configurePcLoot(iDeal, bDeal, mDeal);
       ItemShuffle.appendConfig(c, iDeal);
       File itf = ItemShuffle.itemsFile(dataRoot);
       itf.getParentFile().mkdirs();

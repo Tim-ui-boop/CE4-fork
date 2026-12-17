@@ -65,7 +65,12 @@ seed.
   explosives stay vanilla. The switch works without generating a new deal; **Turn Off** disables it
   while retaining the selected fuse. Full phone playtesting is still needed.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
-  and yellow herbs. Key placement uses an offline reachability check, with safe fallback pickups.
+  and yellow herbs. The optional, default-off **PC Loot Rules** use PC-inspired weighted world-loot
+  categories and starting/generated-merchant ammunition. Treasure results are limited to selected
+  gems; only three inspected Island Emerald locations join the eligible fixed pickups. Script-owned
+  items, key overrides and enemy drops keep their existing protections. This is an adaptation, not
+  identical PC seeds, and needs real-phone testing. Key placement uses an offline reachability
+  check, with safe fallback pickups.
 - **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
   an offline reachability check. This is a conservative adaptation, not the PC tool's complete
   scripted main-path generator.

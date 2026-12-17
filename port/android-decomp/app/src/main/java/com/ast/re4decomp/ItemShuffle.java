@@ -28,6 +28,9 @@ import java.util.Set;
 final class ItemShuffle {
   static final class Options {
     boolean enabled = true;
+    boolean pcLoot = false;              // independent, opt-in PC-inspired world-loot rules
+    int pcLootRatio = 6;                 // Build B item/peseta ticket slider
+    int pcLootMoney = 1;                 // Build B money-amount slider
     boolean randomizeKeyItems = true;    // PC randomizeKeyItemsCheckBox
     boolean enemiesDropKeyItems = false; // PC enemiesDropKeyItemsCheckBox
     boolean enemyDrops = true;
@@ -51,6 +54,13 @@ final class ItemShuffle {
   private static final int[] AMMO_DEFAULT = {40, 16, 100, 15, 15, 15, 80, 15};
   private static final int[] AMMO_LOW = {25, 10, 50, 10, 8, 8, 40, 8};
   private static final int[] AMMO_HIGH = {60, 25, 150, 25, 25, 25, 120, 25};
+
+  static String startingAmmoLabel(boolean pcLoot, int chance) {
+    int index = Math.max(0, Math.min(5, chance));
+    if (pcLoot) return "Starting-Gun Ammo Weight: " + index + "/5";
+    int[] percentages = {0, 15, 25, 35, 50, 65};
+    return "Starting-Gun Ammo Chance: " + percentages[index] + "%";
+  }
 
   static int[] defaultAmmoMax() {
     return AMMO_DEFAULT.clone();
@@ -76,6 +86,10 @@ final class ItemShuffle {
   }
 
   static final class Deal {
+    boolean pcLoot;
+    int pcLootRatio;
+    int pcLootMoney;
+    final int[] pcAmmoWeights = new int[AMMO_IDS.length];
     boolean randomizeKeyItems;
     boolean enemiesDropKeyItems;
     boolean enemyDrops;
@@ -243,6 +257,9 @@ final class ItemShuffle {
   static Deal generate(long seed, Options opts, File discFiles) {
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
+    d.pcLoot = o.pcLoot;
+    d.pcLootRatio = Math.max(0, Math.min(20, o.pcLootRatio));
+    d.pcLootMoney = Math.max(0, Math.min(20, o.pcLootMoney));
     d.randomizeKeyItems = o.randomizeKeyItems;
     d.enemiesDropKeyItems = o.enemiesDropKeyItems;
     d.enemyDrops = o.enemyDrops;
@@ -336,8 +353,77 @@ final class ItemShuffle {
     return d;
   }
 
+  /** Build a snapshot of known generated merchant stock and starting-gun ammo. */
+  static void configurePcLoot(Deal d, BriefcaseShuffle.Deal brief, MerchantShuffle.Deal merchant) {
+    for (int i = 0; i < d.pcAmmoWeights.length; i++) d.pcAmmoWeights[i] = 0;
+    if (!d.pcLoot) return;
+    if (d.bonusStartAmmo) {
+      int first = brief == null ? 0x04 : brief.ammo0; // vanilla Leon starts with a handgun
+      int second = brief == null ? -1 : brief.ammo1;
+      addPcAmmo(d, first, d.bonusAmmoChance * (first == 0x00 ? 3 : 1));
+      addPcAmmo(d, second, d.bonusAmmoChance * (second == 0x00 ? 3 : 1));
+    }
+    if (merchant == null) return;
+    Set<Integer> weapons = new HashSet<>();
+    for (Map.Entry<Integer, Integer> entry : merchant.stockMap.entrySet()) {
+      if (merchantAmmo(entry.getKey()) >= 0 && merchantAmmo(entry.getValue()) >= 0) {
+        weapons.add(entry.getValue());
+      }
+    }
+    for (List<MerchantShuffle.StockItem> stock : merchant.roomStock.values()) {
+      for (MerchantShuffle.StockItem item : stock) {
+        if (merchantAmmo(item.id) >= 0) weapons.add(item.id);
+      }
+    }
+    for (MerchantShuffle.StockItem item : merchant.extraStock) {
+      if (merchantAmmo(item.id) >= 0) weapons.add(item.id);
+    }
+    for (int weapon : weapons) addPcAmmo(d, merchantAmmo(weapon), 1);
+  }
+
+  private static int merchantAmmo(int weapon) {
+    switch (weapon) {
+      case 0x03: case 0x21: case 0x23: case 0x25: case 0x27: return 0x04;
+      case 0x2C: case 0x2D: case 0x94: return 0x18;
+      case 0x30: return 0x20;
+      case 0x2E: case 0x2F: return 0x07;
+      case 0x29: case 0x2A: return 0x00;
+      case 0x36: return 0x46;
+      // Merchant stock 0x37 is a Tactical Vest, not a Handcannon.
+      default: return -1;
+    }
+  }
+
+  private static void addPcAmmo(Deal d, int ammo, int copies) {
+    int perWeapon;
+    switch (ammo) {
+      case 0x04: perWeapon = 1; break;
+      case 0x18: case 0x07: perWeapon = 2; break;
+      case 0x20: perWeapon = 5; break;
+      case 0x00: case 0x1A: perWeapon = 3; break;
+      case 0x46: case 0x6A: perWeapon = 4; break;
+      default: return;
+    }
+    for (int i = 0; i < AMMO_IDS.length; i++) {
+      if (AMMO_IDS[i] == ammo) {
+        d.pcAmmoWeights[i] = Math.min(256, d.pcAmmoWeights[i] + perWeapon * copies);
+        return;
+      }
+    }
+  }
+
   static void appendConfig(StringBuilder c, Deal d) {
     c.append("items=1\n");
+    c.append("items_pc_loot=").append(d.pcLoot ? 1 : 0).append('\n');
+    if (d.pcLoot) {
+      c.append("items_pc_ratio=").append(d.pcLootRatio).append('\n');
+      c.append("items_pc_money=").append(d.pcLootMoney).append('\n');
+      for (int i = 0; i < AMMO_IDS.length; i++) {
+        if (d.pcAmmoWeights[i] > 0) {
+          c.append("items_pc_ammo_").append(AMMO_IDS[i]).append('=').append(d.pcAmmoWeights[i]).append('\n');
+        }
+      }
+    }
     c.append("items_key_items=").append(d.randomizeKeyItems ? 1 : 0).append('\n');
     c.append("items_enemy_drops=").append(d.enemyDrops ? 1 : 0).append('\n');
     c.append("items_enemy_drop_pct=").append(d.enemyDropPct).append('\n');
@@ -371,12 +457,21 @@ final class ItemShuffle {
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
     sl.append("=== Item, Key-Item & Enemy-Drop Randomizer ===\n");
+    sl.append("PC Loot Rules: ").append(d.pcLoot ? "ON" : "OFF");
+    if (d.pcLoot) {
+      int total = 0;
+      for (int weight : d.pcAmmoWeights) total += weight;
+      sl.append(" | Ticket ratio: ").append(d.pcLootRatio)
+          .append(" | Money slider: ").append(d.pcLootMoney)
+          .append(" | Starting/generated-shop ammo entries: ").append(total);
+    }
+    sl.append('\n');
     sl.append("World & Crate Supplies: Randomized | Key Items: ")
         .append(d.randomizeKeyItems ? ("Randomized (" + d.keySpoiler.size() + " keys)") : "Vanilla")
         .append(" | Replace Snakes: ").append(d.replaceSnakes ? "ON" : "OFF").append('\n');
     sl.append("PC Enemy Drops: ").append(d.enemyDrops ? ("ON (" + d.enemyDropPct + "%)") : "OFF")
         .append(" | Start-Weapon Ammo Boost: ").append(d.bonusStartAmmo ? "ON" : "OFF")
-        .append(" | Peseta Ratio: ").append(d.pesetaDropPct).append("% | Ammo Scale: ")
+        .append(" | Legacy/Enemy Peseta Ratio: ").append(d.pesetaDropPct).append("% | Ammo Scale: ")
         .append(d.ammoScalePct).append("%\n");
     sl.append("Ammo Max Per Drop: ");
     for (int i = 0; i < AMMO_IDS.length; i++) {

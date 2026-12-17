@@ -41,7 +41,6 @@ final class RandomizerUi {
   private RandomizerUi() {}
 
   private static final String[] INC_LABELS = {"Low", "Normal", "High"};
-  private static final int[] AMMO_BONUS_PCT = {0, 15, 25, 35, 50, 65};
   private static final String[] AMMO_PRESET_NAMES = {"Low", "Normal", "High"};
   private static final int[] PESETA_MAX_STEPS = {500, 1000, 2500, 5000, 10000, 20000};
 
@@ -166,6 +165,9 @@ final class RandomizerUi {
     pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
     pc.enableWeapons = randPrefs.getBoolean("pcEnWeapons", pc.enableWeapons);
     pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
+    pc.items.pcLoot = randPrefs.getBoolean("pcItemPcLoot", false);
+    pc.items.pcLootRatio = clamp(randPrefs.getInt("pcItemPcLootRatio", pc.items.pcLootRatio), 0, 20);
+    pc.items.pcLootMoney = clamp(randPrefs.getInt("pcItemPcLootMoney", pc.items.pcLootMoney), 0, 20);
     pc.items.randomizeKeyItems = randPrefs.getBoolean("pcItemKeys", pc.items.randomizeKeyItems);
     pc.items.enemiesDropKeyItems = randPrefs.getBoolean("pcItemEnemyKeys", pc.items.enemiesDropKeyItems);
     pc.items.enemyDrops = randPrefs.getBoolean("pcItemDrops", pc.items.enemyDrops);
@@ -254,6 +256,9 @@ final class RandomizerUi {
         .putBoolean("pcEnDoors", pc.enableDoors)
         .putBoolean("pcEnWeapons", pc.enableWeapons)
         .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
+        .putBoolean("pcItemPcLoot", pc.items.pcLoot)
+        .putInt("pcItemPcLootRatio", pc.items.pcLootRatio)
+        .putInt("pcItemPcLootMoney", pc.items.pcLootMoney)
         .putBoolean("pcItemKeys", pc.items.randomizeKeyItems)
         .putBoolean("pcItemEnemyKeys", pc.items.enemiesDropKeyItems)
         .putBoolean("pcItemDrops", pc.items.enemyDrops)
@@ -347,9 +352,11 @@ final class RandomizerUi {
     Runnable applyDefault = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
       boolean keepBouncyGrenades = pc.bouncyGrenades;
       int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
       pc.enemySoundExperiment = keepSoundExperiment;
       pc.bouncyGrenades = keepBouncyGrenades;
       pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
@@ -359,9 +366,11 @@ final class RandomizerUi {
     Runnable applyNormal = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
       boolean keepBouncyGrenades = pc.bouncyGrenades;
       int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
       pc.enemySoundExperiment = keepSoundExperiment;
       pc.bouncyGrenades = keepBouncyGrenades;
       pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
@@ -371,9 +380,11 @@ final class RandomizerUi {
     Runnable applyHard = () -> {
       EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
       boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
       boolean keepBouncyGrenades = pc.bouncyGrenades;
       int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
       pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
       pc.enemySoundExperiment = keepSoundExperiment;
       pc.bouncyGrenades = keepBouncyGrenades;
       pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
@@ -1089,6 +1100,39 @@ final class RandomizerUi {
     en.setOnCheckedChangeListener((v, on) -> { pc.enableItems = on; savePc.run(); syncHub.run(); });
     box.addView(en);
 
+    Button startAmmo = new Button(act); startAmmo.setTextSize(12);
+    Runnable updateStartAmmo = () -> startAmmo.setText(
+        ItemShuffle.startingAmmoLabel(pc.items.pcLoot, pc.items.bonusAmmoChance));
+    box.addView(sectionHeader(act, "PC-Inspired World Loot"));
+    CheckBox pcLoot = new CheckBox(act);
+    pcLoot.setText("PC Loot Rules (world supplies & eligible treasures)");
+    pcLoot.setChecked(pc.items.pcLoot);
+    pcLoot.setOnCheckedChangeListener((v, on) -> {
+      pc.items.pcLoot = on; updateStartAmmo.run(); savePc.run();
+    });
+    box.addView(pcLoot);
+    Button pcRatio = new Button(act); pcRatio.setTextSize(12);
+    pcRatio.setText("PC Loot Peseta Ratio: " + pc.items.pcLootRatio + "/20");
+    pcRatio.setOnClickListener(v -> {
+      pc.items.pcLootRatio = (clamp(pc.items.pcLootRatio, 0, 20) + 1) % 21;
+      pcRatio.setText("PC Loot Peseta Ratio: " + pc.items.pcLootRatio + "/20"); savePc.run();
+    });
+    box.addView(pcRatio);
+    Button pcMoney = new Button(act); pcMoney.setTextSize(12);
+    pcMoney.setText("PC Loot Money Amount: " + pc.items.pcLootMoney + "/20");
+    pcMoney.setOnClickListener(v -> {
+      pc.items.pcLootMoney = (clamp(pc.items.pcLootMoney, 0, 20) + 1) % 21;
+      pcMoney.setText("PC Loot Money Amount: " + pc.items.pcLootMoney + "/20"); savePc.run();
+    });
+    box.addView(pcMoney);
+    box.addView(helperNote(act,
+        "PC-inspired weighted supplies, ammo, money and selected gems. Uses the starting guns "
+        + "and generated merchant weapons; existing shop stock is not reconstructed. The treasure "
+        + "pool is limited to Spinel, Velvet Blue, Emerald, Ruby and Catseyes; pocket watches, "
+        + "masks and other PC treasures are not yet included. Three checked island Emerald pickups "
+        + "may change; script-owned items stay protected. Enemy drops keep their separate rules. "
+        + "Turn on, Randomize Now, and start a New Game. PC seeds will not match."));
+
     box.addView(sectionHeader(act, "Key Items (Softlock-Free Pre-Gate Pools)"));
     CheckBox keysBox = new CheckBox(act);
     keysBox.setText("Randomize Key Items (12 Village/Castle/Island keys)");
@@ -1125,13 +1169,11 @@ final class RandomizerUi {
     snakesBox.setOnCheckedChangeListener((v, on) -> { pc.items.replaceSnakes = on; savePc.run(); });
     box.addView(snakesBox);
 
-    Button startAmmo = new Button(act); startAmmo.setTextSize(12);
-    startAmmo.setText("Starting-Gun Ammo Chance: " + AMMO_BONUS_PCT[clamp(pc.items.bonusAmmoChance, 0, 5)] + "%");
+    updateStartAmmo.run();
     startAmmo.setOnClickListener(v -> {
       pc.items.bonusAmmoChance = (clamp(pc.items.bonusAmmoChance, 0, 5) + 1) % 6;
       pc.items.bonusStartAmmo = pc.items.bonusAmmoChance > 0;
-      startAmmo.setText("Starting-Gun Ammo Chance: "
-          + AMMO_BONUS_PCT[pc.items.bonusAmmoChance] + "%");
+      updateStartAmmo.run();
       savePc.run();
     });
     box.addView(startAmmo);
@@ -1175,6 +1217,9 @@ final class RandomizerUi {
       pesetaBtn.setText("Pesetas vs Supplies Ratio: " + pc.items.pesetaDropPct + "% Pesetas"); savePc.run();
     });
     box.addView(pesetaBtn);
+    box.addView(helperNote(act,
+        "In PC Loot mode, the PC ratio above controls world loot. This percentage still controls "
+        + "the existing enemy-drop and legacy loot rolls."));
 
     Button ammoScaleBtn = new Button(act); ammoScaleBtn.setTextSize(12);
     int aIdx = pc.items.ammoScalePct <= 80 ? 0 : (pc.items.ammoScalePct >= 125 ? 2 : 1);

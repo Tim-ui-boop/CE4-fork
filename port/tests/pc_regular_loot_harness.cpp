@@ -1,0 +1,282 @@
+// Exercises the actual item hook with a controlled configuration and independent PC ticket fixtures.
+#include <cstdio>
+#include <cstdarg>
+#include <map>
+#include <string>
+
+#include "re4_runtime.h"
+
+static std::map<std::string, int> config;
+static unsigned long long currentSeed = 1;
+extern "C" const char* re4_data_dir(void) { return nullptr; }
+extern "C" void re4_log(const char*, ...) {}
+extern "C" int re4_randomizer_config_int(const char* key, int fallback)
+{
+    std::map<std::string, int>::const_iterator found = config.find(key);
+    return found == config.end() ? fallback : found->second;
+}
+extern "C" int re4_randomizer_config_int_idx(const char* prefix, int idx, int fallback)
+{
+    std::string key = std::string(prefix) + std::to_string(idx);
+    return re4_randomizer_config_int(key.c_str(), fallback);
+}
+extern "C" unsigned long long re4_randomizer_config_seed(void) { return currentSeed; }
+
+static int failures = 0;
+static void expect(bool condition, const char* message)
+{
+    if (!condition) {
+        if (failures < 20) std::fprintf(stderr, "FAIL: %s\n", message);
+        ++failures;
+    }
+}
+static unsigned long long hash64(unsigned long long value)
+{
+    value ^= value >> 33;
+    value *= 0xFF51AFD7ED558CCDULL;
+    value ^= value >> 33;
+    value *= 0xC4CEB9FE1A85EC53ULL;
+    return value ^ (value >> 33);
+}
+static unsigned long long worldHash(unsigned long long seed)
+{
+    return hash64(seed * 0x9E3779B1ULL ^ (0x103ULL << 16) ^ 0x82ULL ^ 0x17A01ULL);
+}
+static unsigned ticket(unsigned long long seed, unsigned ratio = 6)
+{
+    return (unsigned)(worldHash(seed) % (75ULL + 5ULL * ratio));
+}
+static bool contains(const unsigned short* ids, unsigned count, unsigned short id)
+{
+    for (unsigned i = 0; i < count; ++i) if (ids[i] == id) return true;
+    return false;
+}
+static void world(int room, int area, int wait, int ctrl, int player, int extra,
+    unsigned short* id, unsigned short* count)
+{
+    unsigned char mark = 0, effect = 0;
+    re4_randomizer_item_override(room, player, extra, area, wait, ctrl, &mark, id, count, &effect);
+}
+int main()
+{
+    // Build B method 255: consumables 0-11, ammo 12-47, C 48-54,
+    // B 55-70, A 71-74, then small-money fallback for ratio value 6.
+    const unsigned short supplies[] = {0x12, 0x06, 0x06, 0x06, 0x19, 0x0E, 0x01,
+                                       0x02, 0x0E, 0x01, 0x02, 0x08, 0x09, 0x0A};
+    const unsigned short treasureC[] = {0x57, 0x56, 0xA1};
+    const unsigned short treasureB[] = {0x5F, 0x60, 0x61};
+    const unsigned short treasureA[] = {0x77, 0x71};
+    config["items"] = 1;
+    config["items_pc_loot"] = 1;
+    config["items_pc_ratio"] = 6;
+    config["items_pc_money"] = 1;
+    config["items_pc_ammo_4"] = 3;
+    config["items_max_ammo_4"] = 40;
+    config["items_peseta_max"] = 10000;
+    unsigned seen[5] = {};
+    for (unsigned long long seed = 1; seed <= 12000; ++seed) {
+        currentSeed = seed;
+        unsigned short id = 0x04, count = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+        unsigned t = ticket(seed);
+        if (t <= 11) {
+            ++seen[0];
+            unsigned index = (unsigned)(hash64(worldHash(seed) ^ 0x50434C4F4F54ULL) % 14ULL);
+            expect(id == supplies[index], "consumable ticket lost Build B's duplicated-entry weighting");
+        } else if (t <= 47) {
+            ++seen[1];
+            expect(id == 0x04 && count >= 13 && count <= 40, "ammo ticket or PC amount range is wrong");
+        } else if (t <= 54) {
+            ++seen[2];
+            expect(contains(treasureC, sizeof(treasureC) / sizeof(*treasureC), id), "common treasure ticket chose wrong pool");
+        } else if (t <= 70) {
+            ++seen[3];
+            expect(contains(treasureB, sizeof(treasureB) / sizeof(*treasureB), id), "jewel ticket chose wrong pool");
+        } else if (t <= 74) {
+            ++seen[4];
+            expect(contains(treasureA, sizeof(treasureA) / sizeof(*treasureA), id), "fixed treasure ticket chose wrong pool");
+            if (id == 0x71) expect(count >= 1 && count <= 5, "gold-bar amount is outside PC range");
+        } else {
+            expect(id == 0x78 && count >= 10 && count <= 99, "small-money fallback or amount is wrong");
+        }
+        unsigned short againId = 0x04, againCount = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &againId, &againCount);
+        expect(id == againId && count == againCount, "same seed and setting gave a different item");
+    }
+    for (unsigned i = 0; i < 5; ++i) expect(seen[i] > 0, "a PC category was never tested");
+
+    // Magnum entries are weighted 27:3 against a starting handgun at default bonus.
+    config["items_pc_ammo_0"] = 27;
+    config["items_max_ammo_0"] = 15;
+    unsigned magnumHits = 0, handgunHits = 0;
+    for (unsigned long long seed = 1; seed <= 6000; ++seed) {
+        if (ticket(seed) < 12 || ticket(seed) > 47) continue;
+        currentSeed = seed;
+        unsigned short id = 0x04, count = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+        unsigned roll = (unsigned)(hash64(worldHash(seed) ^ 0x50434C4F4F54ULL) % 30ULL);
+        if (roll < 3) {
+            ++handgunHits;
+            expect(id == 0x04 && count >= 13 && count <= 40, "handgun weight or amount is wrong");
+        } else {
+            ++magnumHits;
+            expect(id == 0x00 && count >= 5 && count <= 15, "magnum weight or amount is wrong");
+        }
+    }
+    expect(magnumHits > handgunHits * 7 && handgunHits > 0, "ammo weighting did not favor magnums");
+    config["items_pc_ammo_0"] = 0;
+
+    // Special ammo maxima follow GameCube weapon identities despite legacy UI labels.
+    config["items_pc_ammo_4"] = 0;
+    config["items_max_ammo_26"] = 80;  // legacy Chicago setting
+    config["items_max_ammo_106"] = 15; // legacy Handcannon setting
+    for (unsigned short ammo : {static_cast<unsigned short>(0x1A), static_cast<unsigned short>(0x6A)}) {
+        config[std::string("items_pc_ammo_") + std::to_string(ammo)] = 1;
+        for (unsigned long long seed = 1; seed <= 500; ++seed) {
+            if (ticket(seed) < 12 || ticket(seed) > 47) continue;
+            currentSeed = seed;
+            unsigned short id = 0x04, count = 1;
+            world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+            expect(id == ammo && (ammo == 0x1A ? (count >= 5 && count <= 15)
+                                               : (count >= 26 && count <= 80)),
+                   "special-weapon ammo uses the wrong maximum");
+        }
+        config[std::string("items_pc_ammo_") + std::to_string(ammo)] = 0;
+    }
+
+    // Build B method 258 inserts one small-money entry if no weapon contributes ammo.
+    // That nonempty fallback wins even the overlapping tickets 45-47.
+    config["items_pc_ammo_4"] = 0;
+    for (unsigned long long seed = 1; seed <= 3000; ++seed) {
+        currentSeed = seed;
+        unsigned short id = 0x04, count = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+        unsigned t = ticket(seed);
+        if (t >= 12 && t <= 47) expect(id == 0x78, "empty weapon-ammo pool did not use PC money entry");
+    }
+
+    // Story keys, script-owned rooms, special-trigger items, Ashley and extra modes remain untouched.
+    const int cases[][7] = {
+        {0x103, 0, 0, 0, 0, 0x3B, 1}, {0x101, 0, 0, 0, 0, 0x04, 1},
+        {0x103, 0, 0x10, 0, 0, 0x04, 1}, {0x103, 0, 0x40, 0, 0, 0x04, 1},
+        {0x103, 0, 0, 1, 0, 0x04, 1}, {0x103, 0, 0, 0, 1, 0x04, 1},
+        {0x103, 0, 0, 0, 0, 0x89, 1}, {0x103, 0, 0, 0, 0, 0x8A, 1},
+        {0x103, 0, 0, 0, 0, 0xA2, 1}, {0x305, 0, 0, 0, 0, 0xA1, 1},
+        {0x306, 0, 0, 0, 0, 0xA1, 1}
+    };
+    currentSeed = 42;
+    for (const auto& c : cases) {
+        unsigned short id = (unsigned short)c[5], count = (unsigned short)c[6];
+        world(c[0], 0x82, c[1], c[2], c[3], c[4], &id, &count);
+        expect(id == c[5] && count == c[6], "protected pickup was modified");
+    }
+
+    // Only actual, individually inspected USA-disc Emerald locations are eligible.
+    const int eligible[][2] = {{0x301, 0x88}, {0x318, 0x81}, {0x31A, 0x83}};
+    config["items_pc_loot"] = 1;
+    for (const auto& spot : eligible) {
+        bool changed = false;
+        for (unsigned long long seed = 1; seed <= 200; ++seed) {
+            currentSeed = seed;
+            unsigned short id = 0xA1, count = 1;
+            world(spot[0], spot[1], 0, 0, 0, 0, &id, &count);
+            if (id != 0xA1) changed = true;
+            id = 0xA1; count = 1;
+            world(spot[0], spot[1] + 1, 0, 0, 0, 0, &id, &count);
+            expect(id == 0xA1, "unreviewed fixed treasure area was modified");
+            id = 0xA1; count = 1;
+            world(spot[0], spot[1], 0, 0x10, 0, 0, &id, &count);
+            expect(id == 0xA1, "special-triggered fixed treasure was modified");
+        }
+        expect(changed, "reviewed fixed treasure never entered PC loot selection");
+        config["items_pc_loot"] = 0;
+        unsigned short id = 0xA1, count = 1;
+        world(spot[0], spot[1], 0, 0, 0, 0, &id, &count);
+        expect(id == 0xA1, "PC-off changed a previously protected fixed treasure");
+        config["items_pc_loot"] = 1;
+    }
+    const int protectedBoxes[][2] = {{0x305, 0x86}, {0x306, 0x80}};
+    for (const auto& spot : protectedBoxes) {
+        unsigned short id = 0xA1, count = 1;
+        world(spot[0], spot[1], 0, 0, 0, 0, &id, &count);
+        expect(id == 0xA1, "script-controlled treasure box was modified");
+    }
+
+    // The smallest supported money limit must also bound the gold-bar outcome.
+    config["items_peseta_max"] = 500;
+    for (unsigned long long seed = 1; seed <= 12000; ++seed) {
+        currentSeed = seed;
+        unsigned short id = 0x04, count = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+        if (id == 0x71) expect(count * 1000 <= 500, "gold-bar money exceeded the configured cap");
+        if (id == 0x78) expect(count * 10 <= 500, "small money exceeded the configured cap");
+    }
+    config["items_peseta_max"] = 10000;
+
+    // Enemy-held ITA items keep the exact legacy roll, including snake replacement.
+    for (unsigned long long seed = 1; seed <= 500; ++seed) {
+        currentSeed = seed;
+        for (unsigned short original : {static_cast<unsigned short>(0x04), static_cast<unsigned short>(0x1000)}) {
+            unsigned short oldId = original, oldCount = 1, newId = original, newCount = 1;
+            config["items_pc_loot"] = 0;
+            world(0x103, 0x82, 1, 0, 0, 0, &oldId, &oldCount);
+            config["items_pc_loot"] = 1;
+            world(0x103, 0x82, 1, 0, 0, 0, &newId, &newCount);
+            expect(oldId == newId && oldCount == newCount, "PC mode changed an enemy-held ITA drop");
+        }
+    }
+
+    // Missing mode key and explicit OFF have identical legacy output.
+    for (unsigned long long seed = 1; seed <= 200; ++seed) {
+        currentSeed = seed;
+        unsigned short oldId = 0x04, oldCount = 1, offId = 0x04, offCount = 1;
+        config.erase("items_pc_loot");
+        world(0x103, 0x82, 0, 0, 0, 0, &oldId, &oldCount);
+        config["items_pc_loot"] = 0;
+        world(0x103, 0x82, 0, 0, 0, 0, &offId, &offCount);
+        expect(oldId == offId && oldCount == offCount, "explicit OFF differs from old sidecars");
+    }
+
+    // The existing crate-snake replacement stays separate from PC regular loot,
+    // including inside the two scripted chest rooms.
+    config["items_pc_ammo_4"] = 3;
+    config["items_replace_snakes"] = 1;
+    for (unsigned long long seed = 1; seed <= 300; ++seed) {
+        currentSeed = seed;
+        for (int room : {0x305, 0x306}) {
+            unsigned short snake = 0x1000, snakeCount = 1;
+            config["items_replace_snakes"] = 1;
+            config["items_pc_loot"] = 1;
+            world(room, 0x82, 2, 0, 0, 0, &snake, &snakeCount);
+            expect(snake != 0x1000 && snakeCount > 0, "crate snakes were not replaced");
+
+            unsigned short offId = 0x1000, offCount = 1, onId = 0x1000, onCount = 1;
+            config["items_replace_snakes"] = 0;
+            config["items_pc_loot"] = 0;
+            world(room, 0x82, 2, 0, 0, 0, &offId, &offCount);
+            config["items_pc_loot"] = 1;
+            world(room, 0x82, 2, 0, 0, 0, &onId, &onCount);
+            expect(offId == 0x1000 && onId == 0x1000 && onCount == 1,
+                   "PC world loot changed a scripted chest with snake replacement off");
+        }
+    }
+
+    // The opt-in setting must not change ordinary enemy drops.
+    config["items_enemy_drops"] = 1;
+    config["items_enemy_drop_pct"] = 100;
+    for (unsigned long long seed = 1; seed <= 200; ++seed) {
+        currentSeed = seed;
+        unsigned short beforeId = 0, beforeCount = 0, afterId = 0, afterCount = 0;
+        config["items_pc_loot"] = 0;
+        int before = re4_randomizer_enemy_drop(0x103, 0x10, 0, 3, &beforeId, &beforeCount);
+        config["items_pc_loot"] = 1;
+        int after = re4_randomizer_enemy_drop(0x103, 0x10, 0, 3, &afterId, &afterCount);
+        expect(before == after && beforeId == afterId && beforeCount == afterCount, "PC loot changed enemy drops");
+    }
+    if (failures) {
+        std::fprintf(stderr, "%d PC loot checks failed\n", failures);
+        return 1;
+    }
+    std::puts("PC regular loot hook: ticket, fallback, protection and enemy-drop checks passed");
+    return 0;
+}
