@@ -440,6 +440,7 @@ final class ItemShuffle {
 
         List<int[]> avail = new ArrayList<>();
         for (int[] sp : ks.safeSpots) {
+          if (ks.itemId == 0x8D && o.pcLoot && sp[0] != 0x220 && sp[0] != 0x223) continue;
           if (!usedIta.contains(sp[0] + ":" + sp[1])) avail.add(sp);
         }
         if (route != null) {
@@ -461,8 +462,11 @@ final class ItemShuffle {
             if (start < 0) throw new IllegalStateException("Missing Castle approach");
             branch = approach.subList(start, approach.size());
             avail.removeIf(spot -> !approach.contains(spot[0]));
-          } else if (ks.itemId == 0x82 || ks.itemId == 0x8D) {
-            List<Integer> mine = route.pathTo(ks.itemId == 0x82 ? 0x225 : 0x223);
+          } else if (ks.itemId == 0x8D) {
+            // Build B 269 restricts Dynamite to its use room with doors on.
+            avail.removeIf(spot -> spot[0] != 0x223);
+          } else if (ks.itemId == 0x82) {
+            List<Integer> mine = route.pathTo(0x225);
             int start = mine.indexOf(0x220);
             if (start < 0) throw new IllegalStateException("Missing mine approach");
             branch = mine.subList(start, mine.size());

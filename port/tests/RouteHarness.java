@@ -464,6 +464,8 @@ public class RouteHarness {
           throw new AssertionError("Storage Key off route");
         if (e.itemId == 0x74 && !d.pathTo(0x327).contains(e.room))
           throw new AssertionError("Emergency Card off route");
+        if (e.itemId == 0x8D && (e.room != 0x223 || e.index < 0x82 || e.index > 0x84))
+          throw new AssertionError("Dynamite outside Build B use-room pool");
         if (e.itemId == 0x8D && !d.pathTo(0x223).contains(e.room))
           throw new AssertionError("Dynamite beyond the mine blockage");
         if (e.itemId == 0x82 && !d.pathTo(0x225).contains(e.room))
@@ -580,6 +582,22 @@ public class RouteHarness {
     System.out.println("Island bridge lengths: " + bridgeLengths);
     if (!bridgeLengths.contains(1) || bridgeLengths.size()<2)
       throw new AssertionError("Fixed r320 to r321 route");
+    Set<Integer> minePool = new TreeSet<>();
+    for (int n=0; n<100; n++) {
+      ItemShuffle.Options pc = new ItemShuffle.Options();
+      pc.pcLoot = true;
+      pc.randomizeKeyItems = true;
+      int found = 0;
+      for (ItemShuffle.OverrideEntry e : ItemShuffle.generate(n,pc,null).itaOverrides) {
+        if (e.itemId != 0x8D) continue;
+        minePool.add(e.room);
+        found++;
+      }
+      if (found != 1) throw new AssertionError("Missing or duplicate mine dynamite");
+    }
+    if (!minePool.equals(new TreeSet<>(Arrays.asList(0x220,0x223))))
+      throw new AssertionError("Unexpected doors-off dynamite rooms " + minePool);
+    System.out.println("Dynamite: doors off r220/r223, doors on r223");
     System.out.println("Waste disposal lengths: " + disposalLengths);
     if (!disposalLengths.contains(1) || disposalLengths.size()<2) throw new AssertionError("Fixed disposal route");
     System.out.println("Mine segment lengths: " + mineLengths);
