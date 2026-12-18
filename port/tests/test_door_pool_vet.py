@@ -179,5 +179,65 @@ class DoorPoolVetting(unittest.TestCase):
             self.assertIn(room, ui, "UI help does not mention %s" % room)
 
 
+
+
+class KeyDoorCoupling(unittest.TestCase):
+    """Doors and key items must stay consistent: a moved key cannot strand a locked door."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = DOOR_SHUFFLE.read_text()
+        cls.keyed = re.findall(
+            r"\{0x([0-9A-Fa-f]{3}),\s*(\d+)\}", cls.text)
+
+    def test_keyed_door_table_present(self):
+        self.assertGreaterEqual(len(self.keyed), 10,
+                                "the keyed-door room table looks empty")
+
+    def test_keyed_door_table_matches_the_disc_data(self):
+        if not SURVEY.exists():
+            self.skipTest("gc_survey.json not present")
+        survey = {}
+        for key, info in json.loads(SURVEY.read_text()).items():
+            if "error" not in info:
+                survey[int(key.split("/r")[1], 16)] = info
+        for room_hex, area in self.keyed:
+            room, area = int(room_hex, 16), int(area)
+            areas = [d["area"] for d in
+                     (survey[room]["event"].get("doors") or [])]
+            self.assertIn(area, areas,
+                          "r%03x has no door area %d" % (room, area))
+
+    def test_every_keyed_room_is_reachable_from_the_start(self):
+        if not SURVEY.exists():
+            self.skipTest("gc_survey.json not present")
+        import collections
+        survey = json.loads(SURVEY.read_text())
+        adj = collections.defaultdict(set)
+        for key, info in survey.items():
+            if "error" in info:
+                continue
+            room = int(key.split("/r")[1], 16)
+            for door in (info["event"].get("doors") or []):
+                target = door["stage"] * 256 + door["room"]
+                adj[room].add(target)
+                adj[target].add(room)
+        seen = {0x100}
+        stack = [0x100]
+        while stack:
+            node = stack.pop()
+            for nxt in adj.get(node, ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        for room_hex, _area in self.keyed:
+            self.assertIn(int(room_hex, 16), seen,
+                          "r%s is not reachable from the start" % room_hex)
+
+    def test_door_shuffle_requires_the_key_check(self):
+        self.assertIn("keysReachableBeforeLockedDoors", self.text,
+                      "the door proof no longer checks key reachability")
+
+
 if __name__ == "__main__":
     unittest.main()

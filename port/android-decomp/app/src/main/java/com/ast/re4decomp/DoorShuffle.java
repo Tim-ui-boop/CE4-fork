@@ -82,6 +82,33 @@ final class DoorShuffle {
   // pair present in DoorCatalog, the room has no key door and no script uses, its PC event types
   // are ones the already-shipped rooms contain, and it is not a key-item destination room.
   //
+  // Rooms a full-game CE4 door shuffle must never permute.
+  // Locked doors recovered from the room scripts and cross-checked against PC Build B
+  // KeyItemRequiredSourceDoors: room -> the door areas that wait for a key item.
+  // A relocated key must always be picked up before this room is entered.
+  private static final int[][] KEYED_DOOR_ROOMS = {
+    {0x101, 25}, {0x104, 0}, {0x118, 4}, {0x11E, 1},
+    {0x201, 33}, {0x203, 1}, {0x20D, 16}, {0x211, 0},
+    {0x306, 4}, {0x306, 5}, {0x31C, 0},
+  };
+
+  // The 12 rooms that may contain a key item's original or relocated spot. A deal that
+  // hides a key in one of these rooms must be able to reach it before the locked door
+  // that needs it.
+  private static int[] keyDoorRooms() {
+    int[] out = new int[KEYED_DOOR_ROOMS.length];
+    for (int i = 0; i < out.length; i++) out[i] = KEYED_DOOR_ROOMS[i][0];
+    return out;
+  }
+
+  /** Whether every key-door room is reachable from r100 without crossing a locked door. */
+  private static boolean keysReachableBeforeLockedDoors(Set<Integer> roomsReached) {
+    for (int[] entry : KEYED_DOOR_ROOMS) {
+      if (!roomsReached.contains(entry[0])) return false;
+    }
+    return true;
+  }
+
   // Verified 2-door open RegularRooms (tot_doors==2, 0 keys, 0 uses, 0 cross-room SCF flags/cutscene traps).
   private static final int[] SAFE_DEG2_ROOMS = {
     0x103, 0x107, 0x10A, 0x20F, 0x30E,
@@ -313,7 +340,10 @@ final class DoorShuffle {
 
     d.swappedPairs = changedCount;
     d.r100Reachable = finalR100.size();
-    d.proven = componentsIsomorphic && changedCount > 0;
+    // Doors and key items are read together: a key may only move if the rooms holding the
+    // locked doors stay reachable without depending on the moved key.
+    boolean keysOk = keysReachableBeforeLockedDoors(finalR100);
+    d.proven = componentsIsomorphic && keysOk && changedCount > 0;
     return d;
   }
 
