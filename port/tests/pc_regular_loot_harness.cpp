@@ -8,7 +8,8 @@
 
 static std::map<std::string, int> config;
 static unsigned long long currentSeed = 1;
-extern "C" const char* re4_data_dir(void) { return nullptr; }
+static const char* fixture = nullptr;
+extern "C" const char* re4_data_dir(void) { return fixture; }
 extern "C" void re4_log(const char*, ...) {}
 extern "C" int re4_randomizer_config_int(const char* key, int fallback)
 {
@@ -57,7 +58,7 @@ static void world(int room, int area, int wait, int ctrl, int player, int extra,
     unsigned char mark = 0, effect = 0;
     re4_randomizer_item_override(room, player, extra, area, wait, ctrl, &mark, id, count, &effect);
 }
-int main()
+int main(int argc, char** argv)
 {
     // Build B method 255: consumables 0-11, ammo 12-47, C 48-54,
     // B 55-70, A 71-74, then small-money fallback for ratio value 6.
@@ -272,6 +273,24 @@ int main()
         config["items_pc_loot"] = 1;
         int after = re4_randomizer_enemy_drop(0x103, 0x10, 0, 3, &afterId, &afterCount);
         expect(before == after && beforeId == afterId && beforeCount == afterCount, "PC loot changed enemy drops");
+    }
+    if (argc == 2) {
+        fixture = argv[1];
+        config["items_enemy_drop_pct"] = 0;
+        unsigned short reward = 0, amount = 0;
+        auto drop = [&](int room, int slot, int type) {
+            return re4_randomizer_enemy_drop(room, 0x1E, type, slot, &reward, &amount);
+        };
+        expect(drop(0x305, 0xBC, 14) == 1 && reward == 0x83 && amount == 1,
+               "Storage Card must override zero random drop chance");
+        expect(drop(0x305, 0xBD, 14) == -1, "wrong enemy received Storage Card");
+        expect(drop(0x306, 0xBC, 14) == -1, "wrong room received Storage Card");
+        expect(drop(0x305, 0xBC, 6) == 0, "protected type accepted override");
+        config["items_enemy_drops"] = 0;
+        expect(drop(0x305, 0xBC, 14) == 0, "disabled enemy drops accepted override");
+        config["items_enemy_drops"] = 1;
+        config["items"] = 0;
+        expect(drop(0x305, 0xBC, 14) == 0, "disabled items accepted override");
     }
     if (failures) {
         std::fprintf(stderr, "%d PC loot checks failed\n", failures);

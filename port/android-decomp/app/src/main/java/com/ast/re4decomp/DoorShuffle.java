@@ -14,39 +14,15 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 
-/**
- * Door & Room Randomizer (True Randomizer Stage 4).
- *
- * <p>Uses a mathematically proven, graph-isomorphic whole-room bijection across verified
- * key-free, use-free, script-free, bidirectional GameCube RegularRooms:
- * <ul>
- *   <li>Degree-2 open RegularRooms (12 rooms across Village/Castle/Island):
- *       r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b, r11a, r325
- *       (plus random entrance/exit orientation).</li>
- *   <li>Degree-3 open RegularRoom hubs (7 rooms across Village/Castle/Island):
- *       r109, r119, r20c, r31d, r11c, r20a, r30d (plus random doorway port permutation).</li>
- * </ul>
- *
- * <p>Rooms were widened from the original nine using the PC Build B door pool rather than
- * by hand: a room qualifies only when the PC category/restriction-dictionary gate would load
- * it, every door is a mutual pair present in {@code DoorCatalog}, it has no key door and no
- * script uses, its event types are ones the original rooms already contain, and it is not a
- * key-item destination room. See {@code .harness/analysis/door_pool_vet.py}. This still does not
- * reproduce the PC tool's main-path generator: the PC tool rewires door destinations, while this
- * permutes whole vetted rooms and proves the resulting graph isomorphic.
- *
- * <p>Excludes r212/r216 (r212 requires Ashley for its shutter switches), r317 (Krauser
- * knife QTE arena), and r321 (sets cross-room SCF_R321_HERI_DOWN helicopter flag).
- *
- * <p>The generator proves isomorphism of the modelled door graph: two-way links, room degree,
- * and key-free/use-free traversal in the selected rooms. This is not a proof of every scripted
- * jump, arrival position, Ashley interaction, or piece of geometry on a real phone. Full-game
- * playtesting is still required.
+/** G4BE08 campaign planner. Build B room roles constrain each entrance and exit.
+ * Graph checks cover the generated connections, not physical geometry or scripted jumps.
  */
 final class DoorShuffle {
   static final class Options {
     boolean enabled = false;
     boolean sameStageOnly = false;
+    int minimumRooms;
+    int straightPaths;
   }
 
   /** One side of a bidirectional door: where it sits and how another door arrives AT it. */
@@ -71,6 +47,135 @@ final class DoorShuffle {
   static final class Deal {
     final List<Link> links = new ArrayList<>();
     final List<String> roomSwaps = new ArrayList<>();
+    // Keep both directions of the locked crossing closed during this search.
+    Set<Integer> beforeGate(int room, int area) {
+      List<Link> open = new ArrayList<>();
+      boolean found = false;
+      for (Link link : links) {
+        if ((link.a.room == room && link.a.area == area)
+            || (link.b.room == room && link.b.area == area)) found = true;
+        else open.add(link);
+      }
+      if (!found) return java.util.Collections.emptySet();
+      Set<Integer> seen = reachableFrom(buildAdj(open), 0x100);
+      return seen.contains(room) ? seen : java.util.Collections.emptySet();
+    }
+
+    // Interior puzzles have no matching exit number. Stop expansion at the puzzle
+    // room; do not infer that its far side is accessible from the entrance.
+    Set<Integer> beforePuzzle(int room) {
+      Map<Integer, Set<Integer>> adj = buildAdj(links);
+      adj.remove(room);
+      Set<Integer> seen = reachableFrom(adj, 0x100);
+      return seen.contains(room) ? seen : java.util.Collections.emptySet();
+    }
+
+    // Check the combined inventory, not each lock with all other keys assumed held.
+    boolean canCollect(Map<Integer, Integer> locations) {
+      Set<Integer> held = new HashSet<>();
+      // Track permanent unlocks separately: the encoder consumes 0x84 and
+      // the waste door consumes 0x92, but both crossings remain open.
+      if (locations.containsKey(0x92)) return false;
+      boolean freezerOpen = false, encoded = false, wasteOpen = false;
+      while (true) {
+        List<Link> open = new ArrayList<>();
+        for (Link link : links) {
+          if (unlocked(link.a, held, freezerOpen, wasteOpen)
+              && unlocked(link.b, held, freezerOpen, wasteOpen)) open.add(link);
+        }
+        Set<Integer> seen = reachableFrom(buildAdj(open), 0x100);
+        seen.add(0x100);
+        int previous = held.size();
+        for (Map.Entry<Integer, Integer> key : locations.entrySet()) {
+          if (seen.contains(key.getValue())) held.add(key.getKey());
+        }
+        if (!freezerOpen && seen.contains(0x306) && held.contains(0x84)) {
+          freezerOpen = true;
+          continue;
+        }
+        if (freezerOpen && !encoded && seen.contains(0x308)) {
+          encoded = true;
+          continue;
+        }
+        if (encoded && !wasteOpen && seen.contains(0x306)) {
+          wasteOpen = true;
+          continue;
+        }
+        if (held.size() == locations.size())
+          return !locations.containsKey(0x84) || (wasteOpen && seen.contains(0x30B));
+        if (previous == held.size()) return false;
+      }
+    }
+
+    private boolean unlocked(Socket end, Set<Integer> held, boolean freezerOpen, boolean wasteOpen) {
+      switch ((end.room << 8) | end.area) {
+        case 0x30604: return freezerOpen;
+        case 0x30605: return wasteOpen;
+        case 0x10119: return held.contains(0x3B);
+        case 0x11804: return held.contains(0x3C);
+        case 0x11E01: return held.contains(0x8B);
+        case 0x20301: return held.contains(0xA7);
+        case 0x21100: return held.contains(0x6E) && held.contains(0x6F);
+        default: return true;
+      }
+    }
+
+    // Build B 183/184: use final connections only, keeping first discovery order.
+    List<Integer> pathTo(int target) {
+      Map<Integer, List<Integer>> exits = new LinkedHashMap<>();
+      for (Link l : links) {
+        exits.computeIfAbsent(l.a.room, k -> new ArrayList<>()).add(l.b.room);
+        exits.computeIfAbsent(l.b.room, k -> new ArrayList<>()).add(l.a.room);
+      }
+      Map<Integer, Integer> previous = new HashMap<>();
+      Queue<Integer> queue = new ArrayDeque<>();
+      previous.put(0x100, null);
+      queue.add(0x100);
+      while (!queue.isEmpty()) {
+        int here = queue.remove();
+        if (here == target) {
+          List<Integer> path = new ArrayList<>();
+          for (Integer r = here; r != null; r = previous.get(r)) path.add(r);
+          java.util.Collections.reverse(path);
+          return path;
+        }
+        if (!exits.containsKey(here)) continue;
+        for (int next : exits.get(here)) {
+          if (next == 0x332 || previous.containsKey(next)) continue;
+          previous.put(next, here);
+          queue.add(next);
+        }
+      }
+      return java.util.Collections.emptyList();
+    }
+
+    boolean hasMandatorySegments() {
+      return visitsInOrder(pathTo(0x11F), 0x100, 0x101, 0x118, 0x112, 0x10F, 0x11F)
+          && visitsInOrder(pathTo(0x203), 0x200, 0x202, 0x207, 0x203);
+    }
+
+    private static boolean visitsInOrder(List<Integer> path, int... stops) {
+      int next = 0;
+      for (int room : path) {
+        if (room == stops[next] && ++next == stops.length) return true;
+      }
+      return false;
+    }
+
+    String failure;
+    int routePoolSize;
+    int pathBudget;
+    final List<Integer> mandatoryRooms = new ArrayList<>();
+    int eligibleRoomCount;
+    int selectedRoomCount;
+    int successfulLinks;
+    int refusedLinks;
+    int mandatorySegmentCount;
+    int secondaryBranchCount;
+    final List<Integer> mainCorridors = new ArrayList<>();
+    final List<Integer> castlePath = new ArrayList<>();
+    final List<Integer> islandPath = new ArrayList<>();
+    final List<Integer> villagePath = new ArrayList<>();
     int swappedPairs;
     int totalRooms;
     int r100Reachable;
@@ -92,16 +197,7 @@ final class DoorShuffle {
     {0x306, 4}, {0x306, 5}, {0x31C, 0},
   };
 
-  // The 12 rooms that may contain a key item's original or relocated spot. A deal that
-  // hides a key in one of these rooms must be able to reach it before the locked door
-  // that needs it.
-  private static int[] keyDoorRooms() {
-    int[] out = new int[KEYED_DOOR_ROOMS.length];
-    for (int i = 0; i < out.length; i++) out[i] = KEYED_DOOR_ROOMS[i][0];
-    return out;
-  }
-
-  /** Whether every key-door room is reachable from r100 without crossing a locked door. */
+  // Connectivity only. ItemShuffle separately closes the relevant crossing for each key.
   private static boolean keysReachableBeforeLockedDoors(Set<Integer> roomsReached) {
     for (int[] entry : KEYED_DOOR_ROOMS) {
       if (!roomsReached.contains(entry[0])) return false;
@@ -185,6 +281,394 @@ final class DoorShuffle {
     return comps;
   }
 
+  /* PC 148/165: a room owns entrances and exits, not interchangeable room IDs.
+   * These are US area numbers. Only mapped, reciprocal ports may enter a deal.
+   * An omitted port (sequence, map transition or ambiguous return) stays on disc. */
+  private enum Role { REGULAR, DIRECTIONAL, SECONDARY, SINGLE, STORY }
+
+  private static final class Room {
+    final int id;
+    final Role role;
+    final int[] in, out;
+    Room(int id, Role role, int[] in, int[] out) {
+      this.id = id;
+      this.role = role;
+      this.in = in;
+      this.out = out;
+    }
+  }
+
+  private enum Phase { MAIN, REQUIRED, BRANCH, RETURN }
+
+  private static final class Segment {
+    final Socket source, destination;
+    final Phase phase;
+    final List<Room> rooms = new ArrayList<>();
+    Segment(Phase phase, Socket source, Socket destination) {
+      this.phase = phase;
+      this.source = source;
+      this.destination = destination;
+    }
+  }
+
+  private static final class InvalidRoute extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+    InvalidRoute(String message) { super(message); }
+  }
+
+  /** Build the route before materializing any door overrides. The catalog provides
+   * landing points and unchanged story pairs, never the starting shuffled graph. */
+  private static final class Campaign {
+    final Deal deal = new Deal();
+    final Map<Integer, Socket> ports = new LinkedHashMap<>();
+    final Map<Socket, Socket> original = new LinkedHashMap<>();
+    final Map<Integer, Room> roles = new LinkedHashMap<>();
+    final Set<Socket> used = new HashSet<>();
+    final Set<Integer> selected = new LinkedHashSet<>();
+    final List<Room> candidates = new ArrayList<>();
+    final List<Segment> segments = new ArrayList<>();
+    final java.util.Random random;
+    final boolean local;
+    final int requestedPaths;
+
+    Campaign(long seed, Options o) {
+      local = o.sameStageOnly;
+      random = new java.util.Random(randBound(seed, 802, 100000000));
+      for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
+        Socket a = new Socket(p.roomA,p.areaA,p.partToA,p.xToA,p.yToA,p.zToA,p.angToA);
+        Socket b = new Socket(p.roomB,p.areaB,p.partToB,p.xToB,p.yToB,p.zToB,p.angToB);
+        register(a,b);
+        register(b,a);
+      }
+      // Build B regular rooms and two-door one-way rooms. Do not infer an
+      // entrance from the order of the two ends in a retail catalog pair.
+      for (int id : new int[]{0x103,0x107,0x10A,0x11A,0x30E,0x325})
+        candidates.add(regular(id,0,1));
+      candidates.add(regular(0x20F,0,2));
+      for (int id : new int[]{0x213,0x218,0x301})
+        candidates.add(forward(id,0,1));
+      // Keep r311 in its original component until the scripted crossing is modeled.
+      forward(0x311,8,0);
+      deal.routePoolSize = candidates.size();
+      regular(0x109,0,1,3);
+      regular(0x119,0,1,6);
+      regular(0x20C,0,1,2);
+      regular(0x207,0,1);
+      regular(0x219,0,1);
+      regular(0x303,0,1);
+      regular(0x304,0,1);
+      regular(0x309,0,1);
+      forward(0x101,0,2,25);
+      forward(0x105,0,1);
+      forward(0x10B,0,6);
+      forward(0x118,3,1,4);
+      forward(0x11C,0,1,2);
+      forward(0x11D,0,1);
+      forward(0x11E,0,1);
+      forward(0x202,0,1);
+      forward(0x203,0,1);
+      forward(0x204,3,0,4,24);
+      forward(0x209,1,0);
+      forward(0x20A,1,0,6); // PC event 4 is US area 6.
+      forward(0x20B,1,0);
+      forward(0x211,1,0,2,3,11);
+      forward(0x223,0,15);
+      forward(0x224,0,1);
+      forward(0x306,0,1,3,4,5); // locked story room: only safe side exits are eligible.
+      forward(0x31A,1);
+      forward(0x31B,1);
+      forward(0x31C,0,1); // keypad room return points; keep the scripted uses inside.
+      forward(0x320,1);
+      forward(0x225,0,12);
+      forward(0x21D,11,12);
+      forward(0x305,1);
+
+      forward(0x31D,4,5,8);
+      forward(0x329,0,1);
+      secondary(0x214,0,1);
+      secondary(0x327,0,1);
+      for (int id : new int[]{0x100,0x104,0x106,0x10D,0x11F}) single(id,0);
+      single(0x112,1);
+      single(0x215,0);
+      single(0x229,2);
+      // Count unique campaign roles before adding fixed US-only seams.
+      deal.eligibleRoomCount = roles.size();
+      // US-only seam endpoints. These aren't PC candidates. No script is
+      // replaced: the adapter supplies exactly the reviewed door at each seam.
+      story(0x102,1);
+      story(0x108,1,3);
+      story(0x11B,0,2);
+      story(0x206,5);
+      story(0x221,0);
+      story(0x300,0);
+      story(0x30B,1);
+      story(0x30C,0,1);
+      story(0x321,1);
+      story(0x326,0,1); // PC 7 has no corresponding US socket.
+      int rolled = 3 + randBound(seed,801,deal.eligibleRoomCount / 2 - 3);
+      deal.pathBudget = o.minimumRooms > 0 ? Math.min(o.minimumRooms,deal.eligibleRoomCount) : rolled;
+      requestedPaths = Math.min(deal.pathBudget, o.straightPaths > 0 ? o.straightPaths : deal.pathBudget / 3 + 1);
+    }
+
+    private static int key(int room, int area) { return room << 8 | area; }
+
+    void register(Socket a, Socket b) {
+      if (a.room == b.room || ports.put(key(a.room,a.area),a) != null)
+        throw new InvalidRoute("Duplicate or self-linked return " + a.key());
+      original.put(a,b);
+    }
+
+    Room define(int id, Role role, int[] in, int[] out) {
+      Room r = new Room(id,role,in,out);
+      if (roles.put(id,r) != null) throw new InvalidRoute("Conflicting room category r" + Integer.toHexString(id));
+      return r;
+    }
+    Room regular(int id,int... areas) { return define(id,Role.REGULAR,areas,areas); }
+    Room forward(int id,int in,int... out) { return define(id,Role.DIRECTIONAL,new int[]{in},out); }
+    void secondary(int id,int in,int... out) { define(id,Role.SECONDARY,new int[]{in},out); }
+    void single(int id,int area) { define(id,Role.SINGLE,new int[]{area},new int[]{area}); }
+    void story(int id,int... areas) { define(id,Role.STORY,areas,areas); }
+
+    Socket claim(Socket s) {
+      if (s == null || !used.add(s)) throw new InvalidRoute("Missing or reused endpoint");
+      selected.add(s.room);
+      return s;
+    }
+
+    // Locked crossings can be explicitly reserved for required branches. They
+    // never enter random exit selection. Empty lists never mean unrestricted.
+    Socket fixed(int id, int area) {
+      Room r = roles.get(id);
+      if (r != null) {
+        for (int n : r.in) if (area==n) return claim(ports.get(key(id,n)));
+        for (int n : r.out) if (area==n) return claim(ports.get(key(id,n)));
+      }
+      throw new InvalidRoute("Unmapped event " + id + ":" + area);
+    }
+
+    Socket pick(Room r, boolean incoming, Socket exclude) {
+      List<Socket> allowed = new ArrayList<>();
+      for (int area : incoming ? r.in : r.out) {
+        Socket s = ports.get(key(r.id,area));
+        if (s != null && s != exclude && !used.contains(s)) allowed.add(s);
+      }
+      if (allowed.isEmpty()) throw new InvalidRoute("No eligible door for " + r.id);
+      return claim(allowed.get(random.nextInt(allowed.size())));
+    }
+
+    Segment plan(Phase phase, Socket a, Socket b) {
+      Segment leg = new Segment(phase,a,b);
+      segments.add(leg);
+      return leg;
+    }
+    Segment plan(Phase phase, int a, int ax, int b, int bx) {
+      return plan(phase,fixed(a,ax),fixed(b,bx));
+    }
+
+    // Draw from the remaining category-compatible pool without replacement.
+    boolean add(Segment leg, boolean reversibleOnly) {
+      List<Room> choices = new ArrayList<>();
+      for (Room r : candidates) {
+        if (local && (r.id >> 8) != (leg.source.room >> 8)) continue;
+        if (reversibleOnly && r.role != Role.REGULAR) continue;
+        choices.add(r);
+      }
+      if (choices.isEmpty()) return false;
+      Room r = choices.get(random.nextInt(choices.size()));
+      leg.rooms.add(r);
+      candidates.remove(r);
+      return true;
+    }
+
+    void link(Socket a, Socket b) {
+      boolean changed = original.get(a) != b;
+      if (a.room == b.room || (changed && local && (a.room >> 8) != (b.room >> 8)))
+        throw new InvalidRoute("Illegal crossing: " + a.key() + " to " + b.key());
+      deal.links.add(new Link(a,b,changed));
+      if (changed) deal.swappedPairs++;
+      deal.successfulLinks++;
+    }
+
+    void emit(Segment leg) {
+      Socket last = leg.source;
+      for (Room r : leg.rooms) {
+        Socket entry = pick(r,true,null);
+        Socket exit = pick(r,false,entry);
+        link(last,entry);
+        last = exit;
+      }
+      link(last,leg.destination);
+      if (leg.phase == Phase.REQUIRED) deal.mandatorySegmentCount++;
+    }
+
+    void build() {
+      // 174. The first house and both sides of the insignia crossing are
+      // anchors. Choose rooms along the spine instead of editing existing links.
+      Segment opening = plan(Phase.MAIN,0x100,0,0x101,0);
+      Segment village = plan(Phase.BRANCH,0x101,2,0x106,0);
+      Segment approach = plan(Phase.MAIN,0x102,1,0x108,3);
+      boolean reverse = random.nextBoolean();
+      int near = reverse ? 0x119 : 0x109, far = reverse ? 0x109 : 0x119;
+      plan(Phase.MAIN,0x108,1,near,0);
+      plan(Phase.MAIN,far,0,0x118,1);
+      // Keep both central lake connections; changing them would redirect
+      // the boat or change the part selected by the arrival at r10e.
+      Segment church = plan(Phase.REQUIRED,0x118,3,0x112,1);
+      boolean fork = random.nextBoolean();
+      plan(Phase.REQUIRED,0x11C,1,fork ? 0x11E : 0x11D,0);
+      plan(Phase.REQUIRED,0x11C,2,fork ? 0x11D : 0x11E,0);
+      // 175. Keep locked sources and Ashley's chapter transitions distinct
+      // from regular doors. Empty segments connect directly, never to a wildcard.
+      Segment valley = plan(Phase.REQUIRED,0x105,0,0x104,0);
+      Segment gate = plan(Phase.REQUIRED,0x202,1,0x207,0);
+      Segment grails = plan(Phase.REQUIRED,0x219,1,0x211,2);
+      Segment mine = plan(Phase.REQUIRED,0x223,15,0x224,0);
+      Segment card = plan(Phase.REQUIRED,0x326,1,0x327,0);
+      Segment coast = plan(Phase.REQUIRED,0x300,0,0x303,0);
+
+      Segment passage = plan(Phase.REQUIRED,0x211,0,0x214,0);
+      Segment lower = plan(Phase.REQUIRED,0x214,1,0x215,0);
+      // Preserve the locked r306:5 crossing. Only extend the far side of waste disposal.
+      Segment disposal = plan(Phase.REQUIRED,0x30B,1,0x30C,0);
+      Segment storage = plan(Phase.REQUIRED,0x30C,1,0x309,0);
+      Segment approachCard = plan(Phase.REQUIRED,0x321,1,0x326,0);
+      // 176. Claim side entrances before allocating corridors. Do not enqueue
+      // the r205 pendulum returns: r204 uses the previous room and arrival part.
+      Segment gallery = plan(Phase.BRANCH,0x204,4,0x209,1);
+      Segment laboratory = plan(Phase.BRANCH,0x303,1,0x304,0);
+      int first = random.nextBoolean() ? near : far;
+      Segment trail = plan(Phase.RETURN,first,1,0x10B,0);
+      Segment dock = plan(Phase.RETURN,first == near ? far : near,1,0x11B,0);
+      Room junction = roles.get(0x20C);
+      plan(Phase.RETURN,pick(junction,false,null),fixed(0x20A,1));
+      plan(Phase.RETURN,fixed(0x20B,0),pick(junction,true,null));
+      Segment loop = plan(Phase.RETURN,pick(junction,false,null),fixed(0x206,5));
+      boolean exchange = !local && random.nextBoolean();
+      plan(Phase.RETURN,0x11B,2,exchange ? 0x229 : 0x10D,exchange ? 2 : 0);
+      plan(Phase.RETURN,0x221,0,exchange ? 0x10D : 0x229,exchange ? 0 : 2);
+
+      // A mandatory side walk to r106 needs a floor supply before the valley.
+      if (!add(village,true)) throw new InvalidRoute("Missing village branch");
+      // Reserve a reversible corridor before the main path consumes the pool.
+      if (random.nextBoolean()) add(trail,true);
+      int limit = Math.min(requestedPaths-1,3);
+      List<Segment> sides = new ArrayList<>(java.util.Arrays.asList(village,gallery,laboratory));
+      java.util.Collections.shuffle(sides,random);
+      List<Segment> required = new ArrayList<>(java.util.Arrays.asList(church,gate,grails,mine,card,coast,disposal));
+      java.util.Collections.shuffle(required,random);
+      // Allow the PC length to govern the draw, while reserving at least
+      // one mandatory choice and keeping secondary sources usable.
+      int main = Math.min(Math.max(0,deal.pathBudget-3),candidates.size()-limit-1);
+      for (int i=0;i<main;i++) {
+        Segment leg = random.nextBoolean() ? opening : approach;
+        if (!add(leg,false)) break;
+      }
+      int count = 1 + random.nextInt(Math.max(1,candidates.size()-limit));
+      for (int i=0;i<count;i++) {
+        List<Segment> choices = new ArrayList<>(required);
+        while (!choices.isEmpty()) {
+          Segment leg = choices.remove(random.nextInt(choices.size()));
+          if (leg==grails && !leg.rooms.isEmpty()) continue;
+          if (add(leg,false)) break;
+        }
+      }
+      for (Segment leg : sides) {
+        if (deal.secondaryBranchCount >= limit) break;
+        if (add(leg,true)) deal.secondaryBranchCount++;
+      }
+      // Sometimes all remaining bodies are directional. Use a forward branch
+      // for those rather than entering one backwards on a return loop.
+      if (limit > 0 && deal.secondaryBranchCount == 0) {
+        if (!add(village,false) && !add(laboratory,false) && !add(gallery,false))
+          throw new InvalidRoute("No secondary destination");
+        deal.secondaryBranchCount++;
+      }
+      while (!candidates.isEmpty()) {
+        List<Segment> cleanup = new ArrayList<>(java.util.Arrays.asList(trail,dock,valley,passage,
+            lower,storage,approachCard,loop,coast,church,gate,mine,card));
+        boolean added = false;
+        while (!cleanup.isEmpty() && !added) {
+          Segment leg = cleanup.remove(random.nextInt(cleanup.size()));
+          boolean twoWay = leg.phase == Phase.RETURN || leg==valley || leg==storage;
+          added = add(leg,twoWay);
+        }
+        if (!added) throw new InvalidRoute("Unpaired campaign room");
+      }
+      for (Phase phase : Phase.values()) {
+        for (Segment leg : segments) if (leg.phase == phase) emit(leg);
+      }
+      for (Room r : opening.rooms) deal.mainCorridors.add(r.id);
+      for (Room r : approach.rooms) deal.mainCorridors.add(r.id);
+      for (Room r : village.rooms) deal.villagePath.add(r.id);
+      for (Room r : gallery.rooms) deal.castlePath.add(r.id);
+      for (Room r : laboratory.rooms) deal.islandPath.add(r.id);
+      deal.mandatoryRooms.addAll(java.util.Arrays.asList(0x101,0x118,0x112,0x10F,0x11F));
+      for (Room r : church.rooms) deal.mandatoryRooms.add(r.id);
+      deal.selectedRoomCount = selected.size();
+      // No orphan reverse links: either both ends were consumed, or the
+      // entire original pair stays intact. Reject half-owned story transitions.
+      List<Link> base = new ArrayList<>();
+      Set<Socket> seen = new HashSet<>();
+      Set<Integer> rooms = new HashSet<>();
+      for (Socket a : ports.values()) {
+        rooms.add(a.room);
+        if (!seen.add(a)) continue;
+        Socket b = original.get(a);
+        seen.add(b);
+        if (used.contains(a) != used.contains(b)) throw new InvalidRoute("Orphan return " + a.key());
+        Link pair = new Link(a,b,false);
+        base.add(pair);
+        if (!used.contains(a)) deal.links.add(pair);
+      }
+      Set<Socket> ends = new HashSet<>();
+      for (Link l : deal.links) {
+        if (!ends.add(l.a) || !ends.add(l.b)) throw new InvalidRoute("Duplicate destination");
+      }
+      if (ends.size()!=ports.size() || deal.swappedPairs==0 || deal.swappedPairs*2>256)
+        throw new InvalidRoute("Door table size");
+      Map<Integer, Set<Integer>> old = buildAdj(base), actual = buildAdj(deal.links);
+      Set<Integer> checked = new HashSet<>();
+      for (int room : rooms) {
+        if (checked.contains(room)) continue;
+        Set<Integer> component = reachableFrom(old,room);
+        if (!component.equals(reachableFrom(actual,room))) throw new InvalidRoute("Lost room");
+        checked.addAll(component);
+      }
+      Set<Integer> fromStart = reachableFrom(actual,0x100);
+      deal.totalRooms = rooms.size();
+      deal.r100Reachable = fromStart.size();
+      if (!keysReachableBeforeLockedDoors(fromStart) || !deal.hasMandatorySegments()
+          || !deal.pathTo(0x209).contains(0x204) || !deal.pathTo(0x211).contains(0x219)
+          || !deal.pathTo(0x30C).contains(0x30B)
+          || !deal.pathTo(0x327).contains(0x326) || !deal.pathTo(0x306).contains(0x305)
+          || !deal.pathTo(0x118).containsAll(deal.mainCorridors)
+          || !deal.pathTo(0x11F).containsAll(deal.mandatoryRooms))
+        throw new InvalidRoute("Required story segment bypassed");
+      deal.proven = true;
+    }
+  }
+
+  static Deal generate(long seed, Options opts) {
+    Options o = opts == null ? new Options() : opts;
+    for (int attempt=0; attempt<32; attempt++) {
+      try {
+        Campaign plan = new Campaign(seed + attempt*0x9E3779B1L,o);
+        plan.build();
+        plan.deal.refusedLinks = attempt;
+        return plan.deal;
+      } catch (InvalidRoute ex) {
+        // Discard the whole attempt, including all reserved ports and key paths.
+        if (attempt==31) {
+          Deal failed = new Deal();
+          failed.refusedLinks = attempt+1;
+          failed.failure = ex.getMessage();
+          return failed;
+        }
+      }
+    }
+    throw new AssertionError();
+  }
+
   private static void permuteGroup(int[] groupRooms, boolean sameStageOnly, long seed, int saltBase,
       Map<Integer, List<Socket>> socketsByRoom, Map<String, Socket> socketMap,
       Map<Integer, Integer> roomBijection, List<String> roomSwapLog) {
@@ -243,6 +727,31 @@ final class DoorShuffle {
           permDst.set(k, permDst.get(m));
           permDst.set(m, t);
         }
+        // Build B directional rooms must receive the incoming path at their entrance.
+        // The other sockets can still be shuffled among outgoing branches.
+        int entrance = -1;
+        switch (rDst) {
+          case 0x213: case 0x301: case 0x31B: case 0x11C: case 0x30D: entrance = 0; break;
+          case 0x311: entrance = 8; break;
+          case 0x20A: entrance = 1; break;
+        }
+        if (entrance >= 0) {
+          int incoming = 0;
+          switch (rSrc) {
+            case 0x311: incoming = 8; break;
+            case 0x20A: case 0x30E: case 0x107: incoming = 1; break;
+            case 0x20F: incoming = 2; break;
+            case 0x119: incoming = 6; break;
+            case 0x31D: incoming = 4; break;
+          }
+          int from = -1, to = -1;
+          for (int k = 0; k < deg; k++) {
+            if (sSrc.get(k).area == incoming) from = k;
+            if (permDst.get(k).area == entrance) to = k;
+          }
+          if (from < 0 || to < 0) throw new IllegalStateException("Missing route entrance");
+          java.util.Collections.swap(permDst, from, to);
+        }
         roomBijection.put(rSrc, rDst);
         for (int k = 0; k < deg; k++) {
           socketMap.put(sSrc.get(k).key(), permDst.get(k));
@@ -254,7 +763,7 @@ final class DoorShuffle {
     }
   }
 
-  static Deal generate(long seed, Options opts) {
+  private static Deal obsoleteGenerator(long seed, Options opts) {
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
 
@@ -287,11 +796,8 @@ final class DoorShuffle {
     int baseComps = componentCount(baseAdj, allRooms);
     Set<Integer> baseR100 = reachableFrom(baseAdj, 0x100);
 
-    // Apply verified degree-preserving whole-room bijections.
-    permuteGroup(SAFE_DEG2_ROOMS, o.sameStageOnly, seed, 400,
-        socketsByRoom, socketMap, roomBijection, d.roomSwaps);
-    permuteGroup(SAFE_DEG3_ROOMS, o.sameStageOnly, seed, 600,
-        socketsByRoom, socketMap, roomBijection, d.roomSwaps);
+    // Start from disc links. Only the path builder below may change destinations;
+    // keep scripted hubs and their directional entrances at their original sites.
 
     Set<String> usedSockets = new HashSet<>();
     boolean bijectionValid = true;
@@ -338,14 +844,169 @@ final class DoorShuffle {
       }
     }
 
-    d.swappedPairs = changedCount;
-    d.r100Reachable = finalR100.size();
-    // Doors and key items are read together: a key may only move if the rooms holding the
-    // locked doors stay reachable without depending on the moved key.
-    boolean keysOk = keysReachableBeforeLockedDoors(finalR100);
-    d.proven = componentsIsomorphic && keysOk && changedCount > 0;
+    // Transfer a corridor between branches without moving either branch endpoint.
+    // Only unrestricted Build B rooms may be removed from their original path.
+    d.villagePath.add(roomBijection.get(0x103));
+    // Keep the first Village corridor in place and reserve the scripted
+    // jump from r30b. Select the other regular rooms by identity, not slot.
+    // Build B 360: Next(3, N/2), then a separate door seed. N counts only
+    // supported campaign rooms. Mandatory story links remain outside this draw.
+    int eligible = SAFE_DEG2_ROOMS.length + SAFE_DEG3_ROOMS.length + 1;
+    d.pathBudget = 3 + randBound(seed, 801, eligible / 2 - 3);
+    java.util.Random rng = new java.util.Random(randBound(seed, 802, 100000000));
+    int straight = Math.min(d.pathBudget, d.pathBudget / 3 + 1);
+    List<Integer> available = new ArrayList<>();
+    for (int candidate : SAFE_DEG2_ROOMS) {
+      boolean directional = candidate == 0x213 || candidate == 0x301;
+      if ((regular(candidate) || directional) && candidate != 0x30B && !d.villagePath.contains(candidate))
+        available.add(candidate);
+    }
+    available.add(0x218); // Directional, with possible Mine Key drops; never a free room swap.
+    d.routePoolSize = available.size();
+    java.util.Collections.shuffle(available, rng);
+    // The start, village square and terminus are fixed. Allocate the main
+    // corridors first, then reserve distinct side destinations (176).
+    List<Integer> branches = new ArrayList<>();
+    for (int candidate : available) {
+      int region = candidate >> 8;
+      if (!branches.contains(region)) branches.add(region);
+    }
+    if (!o.sameStageOnly) branches = new ArrayList<>(java.util.Arrays.asList(1, 2, 3));
+    java.util.Collections.shuffle(branches, rng);
+    int branchCount = Math.min(straight - 1, Math.min(available.size(), branches.size()));
+    int mainCount = Math.min(d.pathBudget - 3, Math.max(0, available.size() - branchCount));
+    int mandatoryCount = mainCount == 0 ? 0 : rng.nextInt(mainCount + 1);
+    int allocated = 0;
+    // Pick the Castle loop entrance once per deal so all rooms form one branch.
+    int castleEntrance = rng.nextInt(2);
+    int nextBranch = 0;
+    for (int room : available) {
+      // A disconnected story segment cannot donate a room to the starting component.
+      if (!finalR100.contains(room)) continue;
+      boolean main = allocated < mainCount && (!o.sameStageOnly || room >> 8 == 1);
+      boolean mandatory = main && allocated >= mainCount - mandatoryCount;
+      // Build B directional rooms enter at event 0 and leave at event 1.
+      // Keep them out of secondary loops where either end can be approached first.
+      boolean directional = room == 0x213 || room == 0x301 || room == 0x218;
+      if (directional && !main) continue;
+      if (!main && branchCount == 0) continue;
+      int stage = main ? 1 : o.sameStageOnly ? room >> 8 : branches.get(nextBranch % branchCount);
+      if (!main && !branches.subList(0, branchCount).contains(stage)) continue;
+      // Preserve the church door and the onward exit of r112. An empty
+      // mandatory segment retains the direct r118:3 to r112:1 link.
+      int segment = mandatory && !o.sameStageOnly ? rng.nextInt(6) : 0;
+      int target = segment == 5 ? 0x211 : segment == 4 ? 0x209 : segment == 3 ? 0x327 : segment == 2 ? 0x224 : segment == 1 ? 0x207 : mandatory ? 0x112
+          : main ? 0x108 : stage == 1 ? 0x106 : stage == 2 ? 0x205 : 0x304;
+      int area = segment == 5 ? 2 : segment == 4 ? 1 : segment != 0 ? 0 : mandatory ? 1 : main ? 3 : stage == 2 ? castleEntrance : 0;
+      Socket exit = null;
+      for (Socket end : socketsByRoom.get(target)) if (end.area == area) exit = end;
+      if (exit == null) return d;
+      List<Socket> ends = socketsByRoom.get(room);
+      Socket x = ends.get(0), y = ends.get(1);
+      if (directional && x.area != 0) {
+        Socket swap = x;
+        x = y;
+        y = swap;
+      }
+      if (directional && (x.area != 0 || y.area != 1)) return d;
+      Link left = find(d.links, x), right = find(d.links, y);
+      Socket a = other(left, x), b = other(right, y);
+      Link tail = find(d.links, exit);
+      Socket prev = other(tail, exit);
+      if (a.room == b.room || left == tail || right == tail
+          || buildAdj(d.links).get(a.room).contains(b.room)) continue;
+      d.links.remove(left);
+      d.links.remove(right);
+      d.links.remove(tail);
+      d.links.add(new Link(a, b, true));
+      d.links.add(new Link(prev, x, true));
+      d.links.add(new Link(y, exit, true));
+      // The other Gallery entrance can become the shortest route via r20c.
+      // Roll back only the proposed segment if it bypasses the intended approach.
+      if (!d.pathTo(0x209).contains(0x204) || !d.pathTo(0x211).contains(0x219)) {
+        for (int n = 0; n < 3; n++) d.links.remove(d.links.size() - 1);
+        d.links.add(left);
+        d.links.add(right);
+        d.links.add(tail);
+        continue;
+      }
+      if (main) allocated++;
+      else nextBranch++;
+      if (mandatory) continue;
+      if (main) d.mainCorridors.add(room);
+      else if (stage == 1) d.villagePath.add(room);
+      else if (stage == 2) d.castlePath.add(room);
+      else d.islandPath.add(room);
+    }
+    // Choose the first junction independently of the two side paths. Both
+    // junctions keep their connection to the central passage through r10e.
+    if (rng.nextBoolean()) {
+      Socket early = null, late = null;
+      for (Socket s : socketsByRoom.get(0x109)) if (s.area == 0) early = s;
+      for (Socket s : socketsByRoom.get(0x119)) if (s.area == 0) late = s;
+      if (early == null || late == null) return d;
+      Link entry = find(d.links, early), onward = find(d.links, late);
+      Socket approach = other(entry, early), church = other(onward, late);
+      if (approach.room != 0x108 || church.room != 0x118) return d;
+      d.links.remove(entry);
+      d.links.remove(onward);
+      d.links.add(new Link(approach, late, true));
+      d.links.add(new Link(early, church, true));
+    }
+    // The cabin lever selects a source, not a destination. Keep both key
+    // encounters facing forward and leave their locked exits untouched.
+    if (rng.nextBoolean()) {
+      Socket camp = null, giant = null;
+      for (Socket s : socketsByRoom.get(0x11D)) if (s.area == 0) camp = s;
+      for (Socket s : socketsByRoom.get(0x11E)) if (s.area == 0) giant = s;
+      if (camp == null || giant == null) return d;
+      Link left = find(d.links, camp), right = find(d.links, giant);
+      Socket a = other(left, camp), b = other(right, giant);
+      if (a.room != 0x11C || a.area != 1 || b.room != 0x11C || b.area != 2) return d;
+      d.links.remove(left);
+      d.links.remove(right);
+      d.links.add(new Link(a, giant, true));
+      d.links.add(new Link(b, camp, true));
+    }
+    // Build B single-door termini. Keep both return points and never move a
+    // story gate or the final boss entrance when pairing secondary paths.
+    if (!o.sameStageOnly && rng.nextBoolean()) {
+      Socket village = socketsByRoom.get(0x10D).get(0);
+      Socket castle = socketsByRoom.get(0x229).get(0);
+      if (village.area != 0 || castle.area != 2) return d;
+      Link first = find(d.links, village), second = find(d.links, castle);
+      Socket a = other(first, village), b = other(second, castle);
+      if (a.room != 0x11B || b.room != 0x221) return d;
+      d.links.remove(first);
+      d.links.remove(second);
+      d.links.add(new Link(a, castle, true));
+      d.links.add(new Link(b, village, true));
+    }
+    Map<Integer, Set<Integer>> routed = buildAdj(d.links);
+    Set<String> checked = new HashSet<>();
+    for (Link l : d.links) {
+      if (l.a.room == l.b.room || !checked.add(l.a.key()) || !checked.add(l.b.key())) return d;
+      if (l.changed) d.swappedPairs++;
+    }
+    d.r100Reachable = reachableFrom(routed, 0x100).size();
+    d.proven = componentsIsomorphic && checked.equals(usedSockets) && d.swappedPairs > 0
+        && componentCount(routed, allRooms) == baseComps
+        && reachableFrom(routed, 0x100).equals(finalR100)
+        && keysReachableBeforeLockedDoors(finalR100) && d.hasMandatorySegments();
     return d;
   }
+
+  private static boolean regular(int r) {
+    return r == 0x103 || r == 0x107 || r == 0x10A || r == 0x11A || r == 0x20F
+        || r == 0x30B || r == 0x30E || r == 0x325;
+  }
+
+  private static Link find(List<Link> links, Socket socket) {
+    for (Link l : links) if (l.a == socket || l.b == socket) return l;
+    throw new IllegalStateException("Missing return door");
+  }
+
+  private static Socket other(Link l, Socket s) { return l.a == s ? l.b : l.a; }
 
   static void appendConfig(StringBuilder c, Deal d) {
     c.append("doors=").append(d.proven ? 1 : 0).append('\n');
@@ -353,7 +1014,7 @@ final class DoorShuffle {
 
   static byte[] formatDoorsFile(Deal d) {
     StringBuilder b = new StringBuilder();
-    b.append("# True Randomizer Stage 4 door overrides (isomorphism-proven 2-way pairs)\n");
+    b.append("# True Randomizer Stage 4 door overrides (route-checked 2-way pairs)\n");
     b.append("# Format: src_room area dst_stage dst_room part x y z ang_y\n");
     for (Link l : d.links) {
       if (!l.changed) continue;
@@ -373,15 +1034,15 @@ final class DoorShuffle {
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
     sl.append("=== Door & Room Randomizer ===\n");
-    sl.append("Proof: ").append(d.proven ? "PROVEN (Graph-Isomorphic)" : "REFUSED")
+    sl.append("Proof: ").append(d.proven ? "Two-way route checked" : "REFUSED")
         .append(" | Rewired 2-way pairs: ").append(d.swappedPairs)
         .append(" / ").append(d.links.size())
-        .append(" (0 one-way links / 0 stranded keys in the door graph)\n");
+        .append(" (story events not simulated)\n");
     sl.append("Vetted room pool: ").append(SAFE_DEG2_ROOMS.length)
         .append(" degree-2 + ").append(SAFE_DEG3_ROOMS.length)
         .append(" degree-3 rooms (PC Build B door pool)\n");
     if (!d.roomSwaps.isEmpty()) {
-      sl.append("Permuted Room Slots:\n");
+      sl.append("Initial room swaps before route changes:\n");
       for (String rs : d.roomSwaps) {
         sl.append("  * ").append(rs).append('\n');
       }

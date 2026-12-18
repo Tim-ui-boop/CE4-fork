@@ -165,6 +165,8 @@ final class RandomizerUi {
     pc.enableDoors = randPrefs.getBoolean("pcEnDoors", pc.enableDoors);
     pc.enableWeapons = randPrefs.getBoolean("pcEnWeapons", pc.enableWeapons);
     pc.doors.sameStageOnly = randPrefs.getBoolean("pcDoorsSameStage", pc.doors.sameStageOnly);
+    pc.doors.minimumRooms = clamp(randPrefs.getInt("pcDoorsMinimumRooms", 0), 0, 25);
+    pc.doors.straightPaths = clamp(randPrefs.getInt("pcDoorsStraightPaths", 0), 0, 10);
     pc.items.pcLoot = randPrefs.getBoolean("pcItemPcLoot", false);
     pc.items.pcLootRatio = clamp(randPrefs.getInt("pcItemPcLootRatio", pc.items.pcLootRatio), 0, 20);
     pc.items.pcLootMoney = clamp(randPrefs.getInt("pcItemPcLootMoney", pc.items.pcLootMoney), 0, 20);
@@ -256,6 +258,8 @@ final class RandomizerUi {
         .putBoolean("pcEnDoors", pc.enableDoors)
         .putBoolean("pcEnWeapons", pc.enableWeapons)
         .putBoolean("pcDoorsSameStage", pc.doors.sameStageOnly)
+        .putInt("pcDoorsMinimumRooms", pc.doors.minimumRooms)
+        .putInt("pcDoorsStraightPaths", pc.doors.straightPaths)
         .putBoolean("pcItemPcLoot", pc.items.pcLoot)
         .putInt("pcItemPcLootRatio", pc.items.pcLootRatio)
         .putInt("pcItemPcLootMoney", pc.items.pcLootMoney)
@@ -1135,7 +1139,7 @@ final class RandomizerUi {
 
     box.addView(sectionHeader(act, "Key Items (Softlock-Free Pre-Gate Pools)"));
     CheckBox keysBox = new CheckBox(act);
-    keysBox.setText("Randomize Key Items (12 Village/Castle/Island keys)");
+    keysBox.setText("Randomize Key Items (always on with Doors and Items together)");
     keysBox.setChecked(pc.items.randomizeKeyItems);
     keysBox.setOnCheckedChangeListener((v, on) -> { pc.items.randomizeKeyItems = on; savePc.run(); });
     box.addView(keysBox);
@@ -1200,10 +1204,10 @@ final class RandomizerUi {
     box.addView(pesetaMaxBtn);
 
     Button herbBtn = new Button(act); herbBtn.setTextSize(12);
-    herbBtn.setText("Yellow Herb Drops: " + pc.items.yellowHerbPct + "% of supply picks");
+    herbBtn.setText("Yellow Herbs: " + pc.items.yellowHerbPct + " (count with PC Loot + keys, % otherwise)");
     herbBtn.setOnClickListener(v -> {
       pc.items.yellowHerbPct = (pc.items.yellowHerbPct + 5) % 20;
-      herbBtn.setText("Yellow Herb Drops: " + pc.items.yellowHerbPct + "% of supply picks");
+      herbBtn.setText("Yellow Herbs: " + pc.items.yellowHerbPct + " (count with PC Loot + keys, % otherwise)");
       savePc.run();
     });
     box.addView(herbBtn);
@@ -1253,13 +1257,33 @@ final class RandomizerUi {
     sameSt.setOnCheckedChangeListener((v, on) -> { pc.doors.sameStageOnly = on; savePc.run(); });
     box.addView(sameSt);
 
+    Button rooms = new Button(act);
+    Button paths = new Button(act);
+    Runnable refreshRoutes = () -> {
+      rooms.setText("Room target: " + (pc.doors.minimumRooms == 0 ? "Auto" : String.valueOf(pc.doors.minimumRooms)));
+      paths.setText("Path limit: " + (pc.doors.straightPaths == 0 ? "Auto" : String.valueOf(pc.doors.straightPaths)));
+    };
+    rooms.setOnClickListener(v -> {
+      pc.doors.minimumRooms = pc.doors.minimumRooms == 0 ? 3 : (pc.doors.minimumRooms + 1) % 26;
+      refreshRoutes.run();
+      savePc.run();
+    });
+    paths.setOnClickListener(v -> {
+      pc.doors.straightPaths = (pc.doors.straightPaths + 1) % 11;
+      refreshRoutes.run();
+      savePc.run();
+    });
+    refreshRoutes.run();
+    box.addView(rooms);
+    box.addView(paths);
+    box.addView(helperNote(act, "Tap to cycle back to Auto. The room target guides route length, not an exact count. "
+        + "One path is mandatory. Up to three optional branches can use the remaining allowance, depending on available rooms."));
+
     box.addView(helperNote(act,
         "How the door graph is checked:\n"
-        + "• Swaps whole verified open two-way rooms across Village, Castle, and Island "
-        + "(12 two-door rooms: r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b, r11a, r325 "
-        + "+ 7 three-door hubs r109, r119, r20c, r31d, r11c, r20a, r30d) with randomized doorway directions.\n"
-        + "• These rooms come from the PC randomizer's own door room pool, keeping only rooms "
-        + "with no key door, no script, and no key-item destination.\n"
+        + "• Connects compatible doors in both directions and keeps required story stops in order on the checked routes.\n"
+        + "• Village, Castle and Island paths can vary in length. With key items on, look for the Insignia Key "
+        + "on the opening route or as an enabled enemy drop.\n"
         + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
         + "• You can walk through doors without Ashley waiting right beside you.\n"
         + "• Key Item Randomizer uses the same progression model. Full-game phone testing is still needed for scripts, arrivals, and geometry."));
@@ -1306,7 +1330,7 @@ final class RandomizerUi {
         + "• Enemy Drops / Drop Chance: Controls ordinary eligible enemy drops. A declined roll now drops nothing; scripted key-item overrides are preserved. Turning the randomizer off keeps vanilla drop behavior.\n"
         + "• Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Additional loot controls adapted to this port, not a seed-for-seed PC implementation.\n\n"
         + "6. DOORS & ROOMS SETTINGS\n"
-        + "• Swaps 9 verified open, two-way Village/Castle/Island rooms. The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
+        + "• Shuffles 19 rooms and varies the opening Village route. The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
     box.addView(tv);
     showPage(act, "True Randomizer Guide", box);
   }

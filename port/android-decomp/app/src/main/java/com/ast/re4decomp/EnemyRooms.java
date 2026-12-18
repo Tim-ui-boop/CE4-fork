@@ -941,6 +941,18 @@ final class EnemyRooms {
   }
 
   static boolean keep(int room, int entry) {
+    // US campaign ITA waiting_no: keep the original actor for story drops,
+    // including both Gallery and Storage Room key assignments.
+    switch (room) {
+      case 0x11D: if (entry == 0xE6) return true; break;
+      // Both phases use the same scripted boss; the final pickup starts the escape.
+      case 0x11F: if (entry == 0xF8 || entry == 0xF9) return true; break;
+      case 0x206: if (entry == 0x67) return true; break;
+      case 0x209: if (entry == 0x7D) return true; break;
+      case 0x309: if (entry == 0x34 || entry == 0x66) return true; break;
+      case 0x31C: if (entry == 0x13) return true; break;
+      case 0x327: if (entry == 0x96) return true; break;
+    }
     for (int i = 0; i < ROOM.length; i++) {
       if (ROOM[i] != room) continue;
       for (int n : KEEPROWS[i]) if (n == entry) return true;

@@ -1,0 +1,603 @@
+package com.ast.re4decomp;
+import java.util.*;
+public class RouteHarness {
+  // Exercise actual entrance choices, including exact arrival payloads in doors.txt.
+  private static void checkEnd(Map<String,String[]> rows, DoorShuffle.Socket src,
+      DoorShuffle.Socket dst, boolean changed) {
+    String[] p = rows.remove(src.key());
+    if (!changed) {
+      if (p != null) throw new AssertionError("Unexpected override at " + src.key());
+      return;
+    }
+    if (p == null || p.length != 9 || (Integer.parseInt(p[2],16)*256+Integer.parseInt(p[3],16))!=dst.room
+        || Integer.parseInt(p[4]) != dst.arrPart) throw new AssertionError("Missing/wrong destination: " + src.key());
+    float[] values = {dst.arrX,dst.arrY,dst.arrZ,dst.arrAng};
+    for (int i=0;i<values.length;i++) {
+      double actual = Double.parseDouble(p[5+i]);
+      if (!Double.isFinite(actual) || Math.abs(actual-values[i]) > (i==3 ? 0.000006 : 0.006))
+        throw new AssertionError("Wrong return point: " + src.key());
+    }
+  }
+
+  private static void checkSavedDoors(DoorShuffle.Deal deal, boolean local) {
+    Map<String,String[]> rows = new HashMap<>();
+    for (String line : new String(DoorShuffle.formatDoorsFile(deal), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+      if (line.isEmpty() || line.startsWith("#")) continue;
+      String[] p = line.split(" +");
+      String k = Integer.parseInt(p[0],16) + ":" + Integer.parseInt(p[1],16);
+      if (rows.put(k,p)!=null) throw new AssertionError("Duplicate door row " + k);
+    }
+    if (rows.size()!=deal.swappedPairs*2 || rows.size()>256) throw new AssertionError("Door file capacity");
+    for (DoorShuffle.Link l : deal.links) {
+      if (local && l.changed && l.a.room>>8 != l.b.room>>8) throw new AssertionError("Unexpected disc crossing");
+      checkEnd(rows,l.a,l.b,l.changed);
+      checkEnd(rows,l.b,l.a,l.changed);
+    }
+    if (!rows.isEmpty()) throw new AssertionError("Stale doors");
+  }
+
+  private static void testCampaignVariety() {
+    Set<Integer> starts = new TreeSet<>();
+    Set<Integer> sideOwners = new TreeSet<>();
+    Set<Integer> galleryOrigins = new TreeSet<>();
+    Set<Integer> islandOrigins = new TreeSet<>();
+    for (int n=0;n<160;n++) {
+      DoorShuffle.Deal deal = DoorShuffle.generate(n,new DoorShuffle.Options());
+      if (!deal.proven) throw new AssertionError("Invalid campaign " + n);
+      int islandEnds = 0;
+      for (DoorShuffle.Link link : deal.links) {
+        if (link.a.room != 0x311 && link.b.room != 0x311) continue;
+        DoorShuffle.Socket here = link.a.room == 0x311 ? link.a : link.b;
+        DoorShuffle.Socket peer = here == link.a ? link.b : link.a;
+        if (link.changed) throw new AssertionError("Unexpected r311 override seed=" + n);
+        if (here.area == 8 && peer.room == 0x310 && peer.area == 4) islandEnds |= 1;
+        else if (here.area == 0 && peer.room == 0x30D && peer.area == 0) islandEnds |= 2;
+        else throw new AssertionError("Wrong Island crossing seed=" + n);
+      }
+      if (islandEnds != 3) throw new AssertionError("Missing r311 return seed=" + n);
+      checkSavedDoors(deal,false);
+      for (DoorShuffle.Link l : deal.links) {
+        for (DoorShuffle.Socket s : Arrays.asList(l.a,l.b)) {
+          DoorShuffle.Socket other = s==l.a ? l.b : l.a;
+          if (s.room==0x100) starts.add(other.room);
+          if (s.room==0x10B && s.area==0) sideOwners.add(other.room);
+          if (s.room==0x20C && s.area==2) galleryOrigins.add(other.room);
+          if (s.room==0x303 && s.area==0) islandOrigins.add(other.room);
+        }
+      }
+    }
+    System.out.println("Campaign choices: first rooms=" + starts.size() + ", side exits=" + sideOwners.size()
+        + ", Castle junctions=" + galleryOrigins.size() + ", Island entries=" + islandOrigins.size());
+    if (starts.size()<4 || sideOwners.size()<4 || galleryOrigins.size()<3 || islandOrigins.size()<3)
+      throw new AssertionError("Routes still depend on fixed entrance pairs");
+  }
+
+  public static void main(String[] args) {
+    if (args.length > 0) for (int i=0; i<8; i++) {
+      java.io.File list = new java.io.File(args[0], "etc/emleon0" + i + ".esl");
+      if (!list.isFile() || list.length()==0 || list.length()%32!=0)
+        throw new AssertionError("Missing or truncated campaign enemy list: " + list);
+    }
+    for (boolean local : new boolean[]{false,true}) {
+      for (int[] target : new int[][]{{7,3},{25,10},{3,1},{12,2}}) {
+        DoorShuffle.Options manual = new DoorShuffle.Options();
+        manual.sameStageOnly = local;
+        manual.minimumRooms = target[0];
+        manual.straightPaths = target[1];
+        for (int seed=0;seed<10;seed++) {
+          DoorShuffle.Deal result = DoorShuffle.generate(seed,manual);
+          if (!result.proven || result.pathBudget != target[0] || result.secondaryBranchCount >= target[1])
+            throw new AssertionError("Manual route " + Arrays.toString(target) + " seed=" + seed + " " + result.failure);
+          checkSavedDoors(result,local);
+        }
+      }
+    }
+    for (boolean local : new boolean[]{false,true}) {
+      DoorShuffle.Options options = new DoorShuffle.Options();
+      options.sameStageOnly = local;
+      options.straightPaths = 1;
+      for (int seed=0;seed<20;seed++) {
+        DoorShuffle.Deal route = DoorShuffle.generate(seed,options);
+        if (!route.proven || route.secondaryBranchCount != 0 || route.villagePath.size()!=1
+            || !route.castlePath.isEmpty() || !route.islandPath.isEmpty())
+          throw new AssertionError("Mandatory path consumed budget but extra branch added: " + seed
+              + " local=" + local + " branches=" + route.secondaryBranchCount + " failure=" + route.failure);
+        checkSavedDoors(route,local);
+      }
+    }
+    testCampaignVariety();
+    if (!EnemyRooms.keep(0x11D, 0xE6) || !EnemyRooms.keep(0x11F, 0xF9)
+        || !EnemyRooms.keep(0x206, 0x67) || !EnemyRooms.keep(0x209, 0x7D)
+        || !EnemyRooms.keep(0x309, 0x34) || !EnemyRooms.keep(0x309, 0x66)
+        || !EnemyRooms.keep(0x31C, 0x13) || !EnemyRooms.keep(0x327, 0x96))
+      throw new AssertionError("Unprotected US campaign key carrier");
+    if (!EnemyRooms.keep(0x11F, 0xF8)) throw new AssertionError("Mendez first phase not reserved");
+    DoorShuffle.Deal blocked = new DoorShuffle.Deal();
+    DoorShuffle.Socket square = new DoorShuffle.Socket(0x101,25,0,0,0,0,0);
+    DoorShuffle.Socket beyond = new DoorShuffle.Socket(0x102,0,0,0,0,0,0);
+    blocked.links.add(new DoorShuffle.Link(square,beyond,true));
+    if (blocked.beforeGate(0x101,25).contains(0x102)) throw new AssertionError("walked through lock");
+    DoorShuffle.Socket start = new DoorShuffle.Socket(0x100,0,0,0,0,0,0);
+    blocked.links.add(new DoorShuffle.Link(start,new DoorShuffle.Socket(0x101,0,0,0,0,0,0),true));
+    if (!blocked.beforeGate(0x101,25).contains(0x101)
+        || blocked.beforeGate(0x101,25).contains(0x102)) throw new AssertionError("Lock bypass");
+    Set<Integer> prefix = blocked.beforePuzzle(0x101);
+    if (!prefix.contains(0x101) || prefix.contains(0x102)) throw new AssertionError("Puzzle bypass");
+    Map<Integer,Integer> cycle = new HashMap<>();
+    cycle.put(0x3B,0x102);
+    if (blocked.canCollect(cycle)) throw new AssertionError("Key behind its own door");
+    cycle.put(0x3B,0x100);
+    if (!blocked.canCollect(cycle)) throw new AssertionError("Start pickup rejected");
+    Set<Integer> freezerSlots = new TreeSet<>();
+    Set<String> storageRooms = new TreeSet<>();
+    Set<String> roundRooms = new TreeSet<>();
+    Set<String> castleKeyRooms = new TreeSet<>();
+    if (blocked.hasMandatorySegments()) throw new AssertionError("Incomplete route accepted");
+    Set<Integer> castle = new HashSet<>(), island = new HashSet<>();
+    Set<Integer> cardLengths = new TreeSet<>();
+    boolean cardMoved=false;
+    Set<String> carriers = new TreeSet<>();
+    Set<String> mineRooms = new TreeSet<>();
+    Set<String> prisonSlots = new TreeSet<>();
+    Set<Integer> galleryOrnaments = new TreeSet<>();
+    Set<Integer> firstMoonstone = new TreeSet<>();
+    Set<Integer> firstBox = new TreeSet<>();
+    boolean roundMoved=false;
+    boolean galleryMoved=false, storageMoved=false;
+    if (ItemShuffle.freePickupCount(0x103) != 12 || ItemShuffle.freePickupCount(0x325) != 1)
+      throw new AssertionError("Floor counts include non-supply items");
+    Set<Integer> actualSpots = new TreeSet<>();
+    Set<Integer> grailLengths = new TreeSet<>();
+    Set<Integer> grailRooms = new TreeSet<>();
+    Set<Integer> villageTermini = new TreeSet<>();
+    Set<Integer> castleGateDistances = new TreeSet<>();
+    Set<Integer> mandatoryLengths = new TreeSet<>();
+    Set<Integer> directional = new HashSet<>();
+    Set<Integer> disposalLengths = new TreeSet<>();
+    Set<Integer> mineLengths = new TreeSet<>();
+    Set<Integer> galleryLengths = new TreeSet<>();
+    Set<Integer> castleEntries = new TreeSet<>();
+    Set<Integer> firstHubs = new TreeSet<>();
+    Set<Integer> cabinChoices = new TreeSet<>();
+    Set<Integer> mainLengths = new TreeSet<>();
+    Set<Integer> lengths = new HashSet<>();
+    for (int mode=0; mode<4; mode++) for (int seed=0; seed<250; seed++) {
+      DoorShuffle.Options options = new DoorShuffle.Options();
+      options.sameStageOnly = (mode & 1) != 0;
+      DoorShuffle.Deal d = DoorShuffle.generate(seed,options);
+      if (d.eligibleRoomCount < 20 || d.selectedRoomCount < 8 || d.successfulLinks < 3
+          || d.refusedLinks < 0 || d.mandatorySegmentCount < 1 || d.secondaryBranchCount < 1)
+        throw new AssertionError("PC campaign stages not populated");
+      if (!d.pathTo(0x327).contains(0x326)) throw new AssertionError("Missing card reader approach");
+      if (d.routePoolSize < 6 || d.successfulLinks < d.swappedPairs || d.selectedRoomCount > d.totalRooms)
+        throw new AssertionError("Invalid campaign accounting");
+      if (!d.roomSwaps.isEmpty()) throw new AssertionError("Still using whole-room swaps");
+      Set<Integer> allRouteRooms = new HashSet<>();
+      allRouteRooms.addAll(d.mainCorridors);
+      allRouteRooms.addAll(d.villagePath);
+      allRouteRooms.addAll(d.castlePath);
+      allRouteRooms.addAll(d.islandPath);
+      for (int room : allRouteRooms) if (ItemShuffle.freePickupCount(room) < 1)
+        throw new AssertionError("No pickup on generated route: " + Integer.toHexString(room));
+      if (!d.proven) throw new AssertionError(seed);
+      if (seed<15) checkSavedDoors(d,options.sameStageOnly);
+      Map<Integer,List<Integer>> adj = new HashMap<>();
+      for (DoorShuffle.Link l:d.links) {
+        adj.computeIfAbsent(l.a.room,k->new ArrayList<>()).add(l.b.room);
+        adj.computeIfAbsent(l.b.room,k->new ArrayList<>()).add(l.a.room);
+      }
+      int prev=0x101, room=0x101, n=0;
+      for (DoorShuffle.Link l:d.links) {
+        if(l.a.room==prev && l.a.area==2) room=l.b.room;
+        if(l.b.room==prev && l.b.area==2) room=l.a.room;
+      }
+      while(room!=0x106) {
+        List<Integer> next=adj.get(room);
+        if(next.size()!=2 || ++n>20) throw new AssertionError(seed);
+        int last=room;
+        room=next.get(0)==prev ? next.get(1):next.get(0);
+        prev=last;
+      }
+      for (DoorShuffle.Link link : d.links) {
+        for (DoorShuffle.Socket door : new DoorShuffle.Socket[] {link.a, link.b}) {
+          if (door.room == 0x101 && door.area == 2) {
+            DoorShuffle.Socket first = door == link.a ? link.b : link.a;
+            int required = first.room == 0x311 ? 8 : 0;
+            if ((first.room == 0x213 || first.room == 0x301 || first.room == 0x311 || first.room == 0x31B)
+                && first.area != required) throw new AssertionError("Backwards Village entrance seed=" + seed);
+          }
+        }
+      }
+      Map<Integer,Integer> distance = new HashMap<>();
+      Queue<Integer> q = new ArrayDeque<>();
+      q.add(0x100); distance.put(0x100,0);
+      while (!q.isEmpty()) {
+        int u=q.remove();
+        for (int v:adj.get(u)) if (!distance.containsKey(v)) {
+          distance.put(v,distance.get(u)+1); q.add(v);
+        }
+      }
+      List<Integer> path = d.pathTo(0x11F);
+      if (path.size()!=distance.get(0x11F)+1 || path.get(0)!=0x100 || path.get(path.size()-1)!=0x11F)
+        throw new AssertionError("Wrong main path");
+      for (int i=1;i<path.size();i++) if (!adj.get(path.get(i-1)).contains(path.get(i)))
+        throw new AssertionError("Missing main-path link");
+      if (!path.containsAll(d.mainCorridors) || !path.containsAll(d.mandatoryRooms)
+          || !d.pathTo(0x332).isEmpty())
+        throw new AssertionError("Route restriction failed");
+      int branches = (d.villagePath.size()>1 ? 1:0) + (d.castlePath.isEmpty()?0:1) + (d.islandPath.isEmpty()?0:1);
+      int expectedBranches = Math.max(0, options.straightPaths > 0 ? options.straightPaths - 1 : d.pathBudget / 3);
+      if (d.pathBudget < 3 || d.pathBudget >= d.eligibleRoomCount / 2
+          || branches > d.secondaryBranchCount || d.secondaryBranchCount > expectedBranches)
+        throw new AssertionError("Branch budget exceeded seed="+seed);
+      int end = adj.get(0x11B).contains(0x10D) ? 0x10D : 0x229;
+      if (!adj.get(0x11B).contains(end) || !adj.get(0x221).contains(end == 0x10D ? 0x229 : 0x10D)
+          || (options.sameStageOnly && end != 0x10D)) throw new AssertionError("Invalid secondary terminus");
+      villageTermini.add(end);
+      List<Integer> gatePath = d.pathTo(0x203);
+      if (!gatePath.contains(0x202) || !gatePath.contains(0x207)) throw new AssertionError("Castle approach skipped");
+      castleGateDistances.add(gatePath.size()-1-gatePath.indexOf(0x202));
+      List<Integer> required = d.pathTo(0x112);
+      if (!required.contains(0x118)) throw new AssertionError("Missing church approach");
+      mandatoryLengths.add(required.size()-1-required.indexOf(0x118));
+      if (!options.sameStageOnly && d.routePoolSize < 6) throw new AssertionError("Still limited to five corridors");
+      if (!d.pathTo(0x11F).containsAll(Arrays.asList(0x101, 0x118, 0x112, 0x10F)))
+        throw new AssertionError("Missing mandatory Village stop seed="+seed);
+      if (!d.pathTo(0x203).containsAll(Arrays.asList(0x200, 0x202, 0x207)))
+        throw new AssertionError("Missing Castle entrance seed="+seed);
+      for (int r : new int[]{0x213,0x301,0x218}) {
+        if (!path.contains(r)) continue;
+        directional.add(r);
+        int previous = path.get(path.indexOf(r)-1);
+        for (DoorShuffle.Link link : d.links) {
+          if ((link.a.room==r && link.b.room==previous && link.a.area!=0)
+              || (link.b.room==r && link.a.room==previous && link.b.area!=0))
+            throw new AssertionError("Reversed directional room");
+        }
+      }
+      List<Integer> disposalRoute = d.pathTo(0x30C);
+      int wasteExit = disposalRoute.indexOf(0x30B);
+      if (wasteExit < 1 || disposalRoute.get(wasteExit-1) != 0x306
+          || d.beforeGate(0x306,5).contains(0x30C)) throw new AssertionError("Waste lock bypass");
+      disposalLengths.add(disposalRoute.size()-1-wasteExit);
+      List<Integer> mine = d.pathTo(0x225);
+      if (!mine.contains(0x223) || !mine.contains(0x224)) throw new AssertionError("Mine skipped");
+      mineLengths.add(mine.indexOf(0x224)-mine.indexOf(0x223));
+      firstHubs.add(path.get(path.indexOf(0x108)+1));
+      // r204 triggers Ashley's split and the end of the chase from different
+      // r205 returns. Verify both directions and the actual destination parts.
+      Set<Integer> chandelierReturns = new HashSet<>();
+      for (DoorShuffle.Link link : d.links) {
+        DoorShuffle.Socket from = link.a.room==0x205 ? link.a : link.b;
+        DoorShuffle.Socket dest = from==link.a ? link.b : link.a;
+        if (from.room==0x205) {
+          if (link.changed || dest.room!=0x204 || dest.area!=(from.area==0 ? 3 : 1)
+              || dest.arrPart!=(from.area==0 ? 1 : 0)) throw new AssertionError("Broken Ashley return");
+          chandelierReturns.add(from.area);
+        }
+        if (link.a.room==0x20C && link.b.room==0x20A) castleEntries.add(link.a.area);
+        if (link.b.room==0x20C && link.a.room==0x20A) castleEntries.add(link.b.area);
+      }
+      if (!chandelierReturns.equals(new HashSet<>(Arrays.asList(0,1))))
+        throw new AssertionError("Missing chandelier floor");
+      for (DoorShuffle.Link link : d.links) {
+        DoorShuffle.Socket from = link.a.room == 0x11C ? link.a : link.b;
+        if (from.room != 0x11C || from.area == 0) continue;
+        DoorShuffle.Socket to = from == link.a ? link.b : link.a;
+        if ((to.room != 0x11D && to.room != 0x11E) || to.area != 0)
+          throw new AssertionError("Broken cabin fork");
+        if (from.area == 1) cabinChoices.add(to.room);
+      }
+      List<Integer> gallery = d.pathTo(0x209);
+      if (!gallery.contains(0x204)) throw new AssertionError("Missing Gallery approach");
+      galleryLengths.add(gallery.size()-1-gallery.indexOf(0x204));
+      List<Integer> grailRoute = d.pathTo(0x211);
+      if (grailRoute.contains(0x219)) grailLengths.add(grailRoute.size()-1-grailRoute.indexOf(0x219));
+      mainLengths.add(distance.get(0x11F));
+      lengths.add(n);
+      castle.add(gallery.size()-1-gallery.indexOf(0x204));
+      island.add(adj.get(0x304).contains(0x303) ? 1 : 0);
+      Set<String> unique = new HashSet<>();
+      for (DoorShuffle.Link l : d.links) {
+        if (!unique.add(l.a.key()) || !unique.add(l.b.key())) throw new AssertionError("Duplicate exit");
+      }
+      if (unique.size()!=DoorCatalog.PAIRS.length*2) throw new AssertionError("Missing return");
+      ItemShuffle.Options io = new ItemShuffle.Options();
+      if(seed==0) {
+        io.randomizeKeyItems = false;
+        ItemShuffle.Deal doorAndItems = ItemShuffle.generate(seed,io,null,d);
+        if (!doorAndItems.randomizeKeyItems || doorAndItems.keySpoiler.size()!=12)
+          throw new AssertionError("PC rule: Doors+Items must place keys");
+        ItemShuffle.Deal itemsOnly = ItemShuffle.generate(seed,io,null);
+        if (itemsOnly.randomizeKeyItems || !itemsOnly.keySpoiler.isEmpty())
+          throw new AssertionError("Items-only must honor saved key preference");
+      }
+      io.enemiesDropKeyItems = mode >= 2;
+      java.io.File lists = args.length == 0 ? null : new java.io.File(args[0]);
+      if (seed < 5) {
+        ItemShuffle.Options herbs = new ItemShuffle.Options();
+        herbs.pcLoot = true;
+        herbs.yellowHerbPct = 15;
+        ItemShuffle.Deal herbDeal = ItemShuffle.generate(seed, herbs, lists, d);
+        Set<String> occupied = new HashSet<>();
+        int count = 0;
+        for (ItemShuffle.OverrideEntry e : herbDeal.itaOverrides) {
+          if (!occupied.add(e.room + ":" + e.index)) throw new AssertionError("Pickup collision");
+          if (e.itemId == 0x1C) count++;
+        }
+        if (count != 15) throw new AssertionError("Yellow Herb count: " + count);
+      }
+      ItemShuffle.Deal items = ItemShuffle.generate(seed,io,lists,d);
+      int freezerCount = 0, labCount = 0;
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.room == 0x308 && e.index == 0x83) throw new AssertionError("Encoder overwritten");
+        if (e.room == 0x307 && e.index == 0x80) {
+          labCount++;
+          if (e.itemId != 0x84 && e.itemId != 0x56) throw new AssertionError("Wrong lab reward");
+        }
+        if (e.itemId != 0x84) continue;
+        if (!d.beforeGate(0x306,4).contains(e.room)) throw new AssertionError("Freezer key locked");
+        freezerCount++;
+        freezerSlots.add((e.room << 8) | e.index);
+      }
+      if (freezerCount != 1 || labCount != 1) throw new AssertionError("Missing Freezer key or lab reward");
+      if (seed==249 && mode==3 && freezerSlots.size()!=3) throw new AssertionError("Freezer pool incomplete");
+      int prisonCount = 0, pictureCount = 0;
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.room == 0x201 && e.index == 0x80) {
+          pictureCount++;
+          if (e.itemId != 0xC3 && e.itemId != 0x56)
+            throw new AssertionError("Unexpected picture reward");
+        }
+        if (e.itemId != 0xC3) continue;
+        prisonCount++;
+        if (!d.beforePuzzle(0x201).contains(e.room) || !d.pathTo(0x201).contains(e.room))
+          throw new AssertionError("Prison Key off approach");
+        prisonSlots.add(Integer.toHexString(e.room) + ":" + Integer.toHexString(e.index));
+      }
+      if (prisonCount != 1 || pictureCount != 1) throw new AssertionError("Missing Prison Key or picture");
+      Set<Integer> ornaments = new HashSet<>();
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.room == 0x20E && e.index == 0x85) throw new AssertionError("Ashley reward changed");
+        if (e.itemId != 0x1E && e.itemId != 0x1F) continue;
+        if (e.room == 0x209 && e.index == 0x82) galleryOrnaments.add(e.itemId);
+        else if (e.room != 0x222 || e.index != 0x80) throw new AssertionError("Wrong ornament slot");
+        if (!ornaments.add(e.itemId)) throw new AssertionError("Duplicate ornament");
+      }
+      if (ornaments.size()!=2) throw new AssertionError("Missing Leon ornaments");
+      Set<Integer> moonstones = new HashSet<>();
+      Set<String> writes = new HashSet<>();
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (!writes.add(e.room + ":" + e.index)) throw new AssertionError("Duplicate item location");
+        if (e.room == 0x20B && e.index == 0x8C) throw new AssertionError("Moonstone display overwritten");
+        if (e.room == 0x201 && e.index >= 0x94 && e.index <= 0x96)
+          throw new AssertionError("Ornament display overwritten");
+        if (e.itemId == 0x69 || e.itemId == 0x3A) {
+          if (e.room != 0x20B || (e.index != 0x80 && e.index != 0x81)
+              || !moonstones.add(e.itemId) || !d.beforePuzzle(0x20B).contains(e.room))
+            throw new AssertionError("Invalid moonstone reward");
+          if (e.index == 0x80) firstMoonstone.add(e.itemId);
+        }
+      }
+      if (moonstones.size()!=2) throw new AssertionError("Missing moonstone pair");
+      for (ItemShuffle.OverrideEntry pickup : items.itaOverrides) {
+        if ((pickup.room == 0x11D || pickup.room == 0x11F) && pickup.index == 0x80)
+          throw new AssertionError("Camp Key glow or False Eye escape pickup overwritten");
+      }
+      for (ItemShuffle.OverrideEntry drop : items.enemyOverrides) {
+        if (drop.itemId == 0x3C || drop.itemId == 0xA7) {
+          boolean church = drop.itemId == 0x3C;
+          int gate = church ? 0x118 : 0x203;
+          List<Integer> carrierApproach = d.pathTo(gate);
+          if (!io.enemiesDropKeyItems || !io.enemyDrops || !carrierApproach.contains(drop.room)
+              || !d.beforeGate(gate,church ? 4 : 1).contains(drop.room)
+              || (!church && (!carrierApproach.contains(0x200)
+                  || carrierApproach.indexOf(drop.room) < carrierApproach.indexOf(0x200)))
+              || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
+            throw new AssertionError("Invalid gate carrier seed=" + seed);
+          (church ? roundRooms : castleKeyRooms).add(Integer.toHexString(drop.room));
+        }
+        if (drop.itemId == 0x3B) {
+          if (!io.enemiesDropKeyItems || !d.pathTo(0x101).contains(drop.room)
+              || !d.beforeGate(0x101,25).contains(drop.room)
+              || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
+            throw new AssertionError("Invalid Insignia carrier seed=" + seed);
+          carriers.add(Integer.toHexString(drop.room));
+        }
+        if (drop.room == 0x107 && (drop.index == 0xE6 || drop.index == 0xE9))
+          throw new AssertionError("Existing r107 enemy item overwritten");
+        if (drop.room == 0x207 && drop.index == 0xD3) throw new AssertionError("Occupied Castle carrier");
+        if (drop.itemId == 0x7B) {
+          if (!d.beforePuzzle(0x21A).contains(drop.room) || !d.pathTo(0x21A).contains(drop.room))
+            throw new AssertionError("Invalid Mine Key carrier seed=" + seed);
+          mineRooms.add(Integer.toHexString(drop.room));
+        }
+        if ((drop.room == 0x11D && drop.index == 0xE6)
+            || (drop.room == 0x11F && (drop.index == 0xF8 || drop.index == 0xF9)))
+          throw new AssertionError("Story carrier assigned a second drop");
+        if (drop.itemId == 0x8B && !d.beforeGate(0x11E,1).contains(drop.room))
+          throw new AssertionError("Old Key carrier behind lock");
+        if (drop.itemId == 0x7B && !d.pathTo(0x21A).contains(drop.room))
+          throw new AssertionError("Mine key carrier off route seed=" + seed);
+        if (drop.itemId == 0x7B && !d.beforePuzzle(0x21A).contains(drop.room))
+          throw new AssertionError("Mine Key carrier behind lock");
+        if (drop.itemId == 0x83) {
+          List<Integer> approach = d.pathTo(0x30C);
+          if (!io.enemiesDropKeyItems || !io.enemyDrops || !approach.contains(0x305)
+              || approach.indexOf(drop.room) < approach.indexOf(0x305)
+              || (drop.room != 0x305 && drop.room != 0x30B)
+              || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
+            throw new AssertionError("Invalid Storage carrier seed=" + seed);
+          storageRooms.add(Integer.toHexString(drop.room));
+          if (!d.beforePuzzle(0x30C).contains(drop.room)) throw new AssertionError("Storage carrier behind puzzle");
+        }
+        if (drop.itemId == 0x83 && !d.pathTo(0x30C).contains(drop.room))
+          throw new AssertionError("Off-route Storage carrier seed=" + seed);
+      }
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId == 0x3C && !d.pathTo(0x118).contains(e.room))
+          throw new AssertionError("Round Insignia off route");
+        if (e.itemId == 0x8B && e.room != 0x11E)
+          throw new AssertionError("Old Key outside its Build B use room, seed=" + seed);
+        if (e.itemId == 0x8B && !d.beforeGate(0x11E,1).contains(e.room))
+          throw new AssertionError("Old Key behind door");
+        if (e.itemId == 0xA7 && !d.beforeGate(0x203,1).contains(e.room))
+          throw new AssertionError("Castle Key behind door");
+        if (e.itemId == 0xA3 && !d.beforePuzzle(0x209).contains(e.room))
+          throw new AssertionError("Gallery Key behind room puzzle");
+        if (e.itemId == 0x6E && !d.beforeGate(0x211,0).contains(e.room))
+          throw new AssertionError("King Grail behind lock");
+        if (e.itemId == 0x6F && !d.beforeGate(0x211,0).contains(e.room))
+          throw new AssertionError("Queen Grail behind lock");
+        if (e.itemId == 0x7B && !d.pathTo(0x21A).contains(e.room))
+          throw new AssertionError("Mine Key off route");
+        if (e.itemId == 0x83 && !d.pathTo(0x30C).contains(e.room))
+          throw new AssertionError("Storage Key off route");
+        if (e.itemId == 0x74 && !d.pathTo(0x327).contains(e.room))
+          throw new AssertionError("Emergency Card off route");
+        if (e.itemId == 0x8D && !d.pathTo(0x223).contains(e.room))
+          throw new AssertionError("Dynamite beyond the mine blockage");
+        if (e.itemId == 0x82 && !d.pathTo(0x225).contains(e.room))
+          throw new AssertionError("Stone beyond the sacrifice door");
+      }
+      if (!d.pathTo(0x306).contains(0x305)) throw new AssertionError("Missing Island approach");
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId == 0x83 && !d.pathTo(0x30C).contains(e.room) && !d.islandPath.contains(e.room))
+          throw new AssertionError("Storage key outside Island approach: " + e.room);
+      }
+      List<Integer> cardRoute = d.pathTo(0x327);
+      cardLengths.add(cardRoute.size()-1-cardRoute.indexOf(0x326));
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId != 0x74) continue;
+        if (!cardRoute.contains(e.room)) throw new AssertionError("Emergency card off route");
+        if (e.room != 0x326 && e.room != 0x327) cardMoved=true;
+      }
+      // Compare real pickups and carriers, never inject inventory into the start room.
+      Map<Integer,Integer> inventory = new LinkedHashMap<>();
+      List<ItemShuffle.OverrideEntry> rewards = new ArrayList<>(items.itaOverrides);
+      rewards.addAll(items.enemyOverrides);
+      List<Integer> requiredIds = Arrays.asList(0x3B,0x3C,0x8B,0xA7,0xA3,0x6F,0x6E,0x7B,
+          0x82,0x8D,0x83,0x74,0xA4,0xA5,0x69,0x3A,0x84,0xC3,0x1E,0x1F);
+      for (ItemShuffle.OverrideEntry e : rewards) {
+        if (requiredIds.contains(e.itemId) && (e.itemNum != 1 || inventory.put(e.itemId,e.room) != null))
+          throw new AssertionError("Duplicate progression item " + e.itemId + " seed=" + seed);
+      }
+      if (!inventory.keySet().containsAll(requiredIds) || !d.canCollect(inventory))
+        throw new AssertionError("Incomplete progression inventory seed=" + seed);
+      if (seed == 0) {
+        for (int trappedRoom : new int[]{0x308,0x30B}) {
+          Map<Integer,Integer> trapped = new HashMap<>(inventory);
+          trapped.put(0x84, trappedRoom);
+          if (d.canCollect(trapped)) throw new AssertionError("Freezer card behind Island lock " + trappedRoom);
+        }
+        DoorShuffle.Deal noEncoder = new DoorShuffle.Deal();
+        for (DoorShuffle.Link l : d.links)
+          if (l.a.room != 0x308 && l.b.room != 0x308) noEncoder.links.add(l);
+        if (noEncoder.canCollect(inventory)) throw new AssertionError("Missing encoder accepted");
+      }
+      List<Integer> approach = d.pathTo(0x211);
+      Set<Integer> preGrail = d.beforeGate(0x211,0);
+      for (int grail : new int[]{0x6E,0x6F}) {
+        int at = inventory.get(grail);
+        if (!approach.contains(at) || !preGrail.contains(at))
+          throw new AssertionError("Grail off the unlocked approach seed=" + seed);
+        grailRooms.add(at);
+        Map<Integer,Integer> bad = new HashMap<>(inventory);
+        bad.put(grail,0x214);
+        if (d.canCollect(bad)) throw new AssertionError("One grail opened the pair lock seed=" + seed);
+      }
+      Set<Integer> halves = new HashSet<>();
+      Set<Integer> slots = new HashSet<>();
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId == 0xA6 || (e.room == 0x104 && e.index == 0x97))
+          throw new AssertionError("Completed emblem display overwritten");
+        if (e.itemId == 0xA4 || e.itemId == 0xA5) {
+          if (e.room != 0x104 || (e.index != 0x8F && e.index != 0x90))
+            throw new AssertionError("Emblem moved out of story boxes");
+          if (e.index == 0x8F) firstBox.add(e.itemId);
+          if (!d.pathTo(0x104).contains(e.room) || !halves.add(e.itemId) || !slots.add(e.index))
+            throw new AssertionError("Invalid emblem placement");
+        }
+      }
+      if (halves.size()!=2) throw new AssertionError("Missing emblem pair");
+      if (items.keySpoiler.size()!=12) throw new AssertionError(seed);
+      Set<String> replaced = new HashSet<>();
+      for (ItemShuffle.OverrideEntry e:items.itaOverrides) {
+        if (e.room==0x209 && e.index==0x8F) throw new AssertionError("Scripted Gallery model changed");
+        if (e.itemId!=0xA3 && e.itemId!=0x83) replaced.add(e.room+":"+e.index);
+      }
+      if (!replaced.contains(0x209+":"+0x8B) || !replaced.contains(0x309+":"+0x83))
+        throw new AssertionError("Original alternate carrier still has a relocated key");
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId == 0x3C && !d.pathTo(0x118).contains(e.room))
+          throw new AssertionError("Round Insignia off route");
+        if (e.itemId == 0x6E && !d.beforeGate(0x211,0).contains(e.room))
+          throw new AssertionError("King Grail behind the paired lock");
+        if (e.itemId == 0x6F && !d.beforeGate(0x211,0).contains(e.room))
+          throw new AssertionError("Queen Grail behind the paired lock");
+        if (e.itemId == 0x3C && d.mainCorridors.contains(e.room)) roundMoved=true;
+        if (e.itemId==0xA3 && d.castlePath.contains(e.room)) galleryMoved=true;
+        if (e.itemId==0x83 && d.pathTo(0x30C).contains(e.room)) storageMoved=true;
+        if (e.itemId==0x3B && e.room==0x103) actualSpots.add(e.index);
+        if (e.itemId==0x3B && e.room!=0x100 && !d.villagePath.contains(e.room))
+          throw new AssertionError("Insignia Key beyond the Village route");
+      }
+    }
+    if (villageTermini.size()!=2) throw new AssertionError("Fixed secondary termini");
+    System.out.println("Secondary termini: " + villageTermini);
+    System.out.println("Church approach to required stop: " + mandatoryLengths);
+    if (mandatoryLengths.size()<2) throw new AssertionError("Fixed mandatory segment");
+    System.out.println("Castle gate approach: " + castleGateDistances);
+    if (castleGateDistances.size()<2) throw new AssertionError("Fixed Castle gate path");
+    System.out.println("Mine carriers=" + mineRooms);
+    if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
+    if (directional.size()!=3) throw new AssertionError("Directional rooms absent from main path");
+    System.out.println("Directional main-path rooms: " + directional);
+    System.out.println("Waste disposal lengths: " + disposalLengths);
+    if (!disposalLengths.contains(1) || disposalLengths.size()<2) throw new AssertionError("Fixed disposal route");
+    System.out.println("Mine segment lengths: " + mineLengths);
+    if (mineLengths.size()<2) throw new AssertionError("Fixed mine segment");
+    System.out.println("Emergency card approach: " + cardLengths);
+    if (cardLengths.size()<2 || !cardMoved) throw new AssertionError("Fixed emergency card segment");
+    System.out.println("First Village hubs: " + firstHubs);
+    if (!firstHubs.equals(new TreeSet<>(Arrays.asList(0x109,0x119)))) throw new AssertionError("Fixed Village hub");
+    System.out.println("Grail rooms: " + grailRooms);
+    if (grailRooms.size()<2) throw new AssertionError("No grail room variety");
+    System.out.println("Castle branch entrances: " + castleEntries);
+    if (!castleEntries.equals(new TreeSet<>(Arrays.asList(0,1,2)))) throw new AssertionError("Missing Castle junction choice");
+    System.out.println("Cabin fork choices: " + cabinChoices);
+    if (cabinChoices.size()!=2) throw new AssertionError("Fixed cabin fork");
+    System.out.println("Gallery approach: " + galleryLengths);
+    if (galleryLengths.size()<2) throw new AssertionError("Fixed Gallery approach");
+    System.out.println("Distinct Insignia Key pickups in r103: " + actualSpots.size());
+    if (actualSpots.size()<2) throw new AssertionError("Fixed pickup despite multiple floor supplies");
+    System.out.println("Grail approach lengths: " + grailLengths);
+    if (grailLengths.size()<2 || grailRooms.size()<3) throw new AssertionError("Fixed grail approach");
+    System.out.println("Insignia carrier rooms: " + carriers);
+    if (args.length > 0 && carriers.size() < 2)
+      throw new AssertionError("Insignia carriers did not expand beyond the square");
+    if (firstMoonstone.size()!=2) throw new AssertionError("Moonstone order never changes");
+    System.out.println("First Moonstone rewards: " + firstMoonstone);
+    if (firstBox.size()!=2) throw new AssertionError("Fixed emblem order");
+    System.out.println("Prison Key slots=" + prisonSlots);
+    if (!prisonSlots.equals(new TreeSet<>(Arrays.asList("201:80","203:84","203:86"))))
+      throw new AssertionError("Unexpected Prison Key pool");
+    System.out.println("Gallery ornaments=" + galleryOrnaments);
+    if (galleryOrnaments.size()!=2) throw new AssertionError("Fixed ornament order");
+    System.out.println("Round Insignia=" + roundRooms + " Castle Gate=" + castleKeyRooms);
+    if (args.length > 0 && (roundRooms.isEmpty() || castleKeyRooms.isEmpty()))
+      throw new AssertionError("Missing church or castle carriers");
+    System.out.println("Storage carriers=" + storageRooms);
+    if (args.length > 0 && storageRooms.isEmpty()) throw new AssertionError("No Storage carriers");
+    System.out.println("Valley first box halves: " + firstBox);
+    if (!roundMoved) throw new AssertionError("Round Insignia never on main route");
+    if (!galleryMoved || !storageMoved) throw new AssertionError("New paths never hide keys");
+    System.out.println("Start to village terminus: " + mainLengths);
+    System.out.println("Insignia carriers=" + carriers + " Mine carriers=" + mineRooms);
+    if (!carriers.isEmpty() && carriers.size()<2 || !mineRooms.isEmpty() && mineRooms.size()<2) throw new AssertionError("Carrier variety collapsed");
+    if (mainLengths.size()<3) throw new AssertionError("Main path still fixed");
+    if(lengths.size()<2) throw new AssertionError("Fixed village path: "+lengths);
+    if (castle.size()<2 || island.size()<2) throw new AssertionError("Fixed branches: "+castle+island);
+    System.out.println("Village lengths="+lengths+" Castle="+castle+" Island="+island);
+  }
+}

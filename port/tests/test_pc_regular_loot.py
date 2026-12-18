@@ -31,7 +31,30 @@ class PcRegularLoot(unittest.TestCase):
                  str(HARNESS), str(RUNTIME / "randomizer_items.cpp"), "-o", str(executable)],
                 text=True, capture_output=True)
             self.assertEqual(compile_result.returncode, 0, compile_result.stderr)
-            result = subprocess.run([str(executable)], text=True, capture_output=True)
+            randomizer = Path(directory) / 'randomizer'
+            randomizer.mkdir()
+            (randomizer / 'items.txt').write_text('DROP 305 BC 83 1\n', encoding='ascii')
+            # Compile the prepared death handler and pickup creator against engine test doubles.
+            tree = os.environ.get('RE4_WHOLE_TREE')
+            if tree:
+                def body(unit, signature):
+                    source = (Path(tree) / 'src/game' / unit).read_text()
+                    start = source.index(signature)
+                    return source[start:source.index('\n}', start)+2]
+                death_executable = Path(directory) / 'death-test'
+                driver = Path(directory) / 'death.cpp'
+                driver.write_text('#define main loot_main\n#include "pc_regular_loot_harness.cpp"\n#undef main\n'
+                                  + (ROOT / 'port/tests/death_fixture.inc').read_text() + '\n'
+                                  + body('sce_at.cpp', 'int SceAtCreateItemAt(Vec* pos,') + '\n'
+                                  + body('em_sub.cpp', 'void EmSetDropItem(cEm* pEm)') + '\n')
+                build = subprocess.run(['clang++', '-std=c++17', *flags, '-I', str(RUNTIME),
+                                        '-I', str(HARNESS.parent), str(driver), str(RUNTIME / 'randomizer_items.cpp'),
+                                        '-o', str(death_executable)], text=True, capture_output=True)
+                self.assertEqual(build.returncode, 0, build.stderr)
+                death = subprocess.run([str(death_executable), str(directory)], text=True, capture_output=True)
+                self.assertEqual(death.returncode, 0, death.stderr)
+                print(death.stdout)
+            result = subprocess.run([str(executable), str(directory)], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_deal_snapshot_and_weighted_starting_and_merchant_ammo(self):

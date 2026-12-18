@@ -400,6 +400,8 @@ final class EnemyShuffle {
 
       doors.enabled = s.doors.enabled;
       doors.sameStageOnly = s.doors.sameStageOnly;
+      doors.minimumRooms = s.doors.minimumRooms;
+      doors.straightPaths = s.doors.straightPaths;
 
       weapons.enabled = s.weapons.enabled;
       weapons.randPower = s.weapons.randPower;
@@ -749,6 +751,22 @@ final class EnemyShuffle {
           return r;
         }
       }
+      DoorShuffle.Deal dDeal = cfg.enableDoors ? DoorShuffle.generate(seed, cfg.doors) : null;
+      if (dDeal != null && !dDeal.proven) {
+        r.message = "Door route refused. Previous seed unchanged.";
+        deleteTree(stage);
+        return r;
+      }
+      // Inspect the actual staged enemies before replacing any active files.
+      File itemSource = new File(stage, "etc/emleon00.esl").isFile() ? stage : discFiles;
+      ItemShuffle.Deal iDeal;
+      try {
+        iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, itemSource, dDeal) : null;
+      } catch (IllegalStateException ex) {
+        deleteTree(stage);
+        r.message = "Key placement refused: " + ex.getMessage() + ". Previous seed unchanged.";
+        return r;
+      }
       marker(dataRoot).delete();
       File targetSoundPlan = new File(dir, "sound-plan.txt");
       if ((!cfg.enemySoundExperiment || p.soundPlan == null) && targetSoundPlan.exists()
@@ -787,7 +805,7 @@ final class EnemyShuffle {
       deleteTree(stage);
       writeAll(logFile(dataRoot), p.report.getBytes(StandardCharsets.UTF_8));
       writeAll(debugFile(dataRoot), p.detail.toString().getBytes(StandardCharsets.UTF_8));
-      writeConfigAndSeedLog(dataRoot, discFiles, seed, options, options2, cfg, p.report);
+      writeConfigAndSeedLog(dataRoot, seed, options, options2, cfg, p.report, dDeal, iDeal);
       logSetting(dataRoot, "DEAL seed=" + seed + " preset=" + cfg.preset
           + " options=0x" + Integer.toHexString(options)
           + " options2=0x" + Integer.toHexString(options2)
@@ -858,8 +876,8 @@ final class EnemyShuffle {
    * A row the script owns keeps its id, hp, set, position and room. Only the look and non-weapon
    * extras may change. A TYPE outside the pool's variants is story-specific and is kept too.
    */
-  private static void writeConfigAndSeedLog(File dataRoot, File discFiles, long seed, int options,
-      int options2, PcSettings cfg, String report) throws IOException {
+  private static void writeConfigAndSeedLog(File dataRoot, long seed, int options,
+      int options2, PcSettings cfg, String report, DoorShuffle.Deal dDeal, ItemShuffle.Deal iDeal) throws IOException {
     StringBuilder c = new StringBuilder();
     c.append("# True Randomizer shared config (Stages 1-4)\n");
     c.append("seed=").append(seed).append('\n');
@@ -886,12 +904,6 @@ final class EnemyShuffle {
       c.append("briefcase=0\n");
       c.append("egg_surprise=0\n");
     }
-    // Keys that ride on an enemy must ride on the enemy that is actually spawned, not the
-    // imported disc's row: dealing can change an id/type into one the runtime drop rules
-    // reject, which would lose the key. Read the dealt lists when they exist.
-    File enemyLists = outDir(dataRoot);
-    File itemSource = new File(enemyLists, "etc/emleon00.esl").isFile() ? enemyLists : discFiles;
-    ItemShuffle.Deal iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, itemSource) : null;
     if (iDeal != null) {
       ItemShuffle.configurePcLoot(iDeal, bDeal, mDeal);
       ItemShuffle.appendConfig(c, iDeal);
@@ -902,7 +914,6 @@ final class EnemyShuffle {
       c.append("items=0\n");
       ItemShuffle.itemsFile(dataRoot).delete();
     }
-    DoorShuffle.Deal dDeal = cfg.enableDoors ? DoorShuffle.generate(seed, cfg.doors) : null;
     if (dDeal != null && dDeal.proven) {
       DoorShuffle.appendConfig(c, dDeal);
       File df = DoorShuffle.doorsFile(dataRoot);

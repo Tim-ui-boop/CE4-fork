@@ -50,7 +50,7 @@ class EggSurpriseSources(unittest.TestCase):
                 capture_output=True, text=True)
             if proc.returncode != 0:
                 raise AssertionError(f"whole_prepare failed:\n{proc.stdout}\n{proc.stderr}")
-            cls.tree = out
+            cls.tree = out / "tree"
         cls.obj = (cls.tree / "src/game/objSubWep.cpp").read_text()
         cls.patch = PATCH.read_text(encoding="utf-8")
         cls.runtime = RUNTIME.read_text()

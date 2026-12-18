@@ -18,12 +18,8 @@ import java.util.Set;
  * <p>Coordinates with runtime/randomizer_items.cpp (patch 0286) via randomizer/config.txt
  * and randomizer/items.txt.
  *
- * <p>Key Item Randomization moves 12 verified progression key items across Village, Castle,
- * and Island into safe pre-gate pickups/crates (or verified live enemies when
- * enemiesDropKeyItems is ON), replacing each key's vanilla slot with a supply/treasure so
- * no duplicates spawn and every key is mathematically reachable before its ItemMgr.check() gate
- * (compatible with DoorShuffle because none of the 9 permuted DoorShuffle rooms are used as
- * cross-chapter key destinations).
+ * Door-enabled deals select the Insignia Key from the opening route. Other keys
+ * retain reviewed candidate pools; room connectivity does not prove story progression.
  */
 final class ItemShuffle {
   static final class Options {
@@ -105,6 +101,9 @@ final class ItemShuffle {
     final List<OverrideEntry> itaOverrides = new ArrayList<>();
     final List<OverrideEntry> enemyOverrides = new ArrayList<>();
     final List<String> keySpoiler = new ArrayList<>();
+    private static final int[] KEY_ITEMS = {0x3B,0x3C,0x8B,0xA7,0xA3,0x6F,0x6E,0x7B,0x82,0x8D,0x83,0x74};
+    private static final int[] LINKED_ITEMS = {0xA4,0xA5,0x69,0x3A};
+    final List<OverrideEntry> pairedRewards = new ArrayList<>();
   }
 
   private static final class KeySpec {
@@ -121,7 +120,7 @@ final class ItemShuffle {
   }
 
   // 12 verified GC progression key items with pre-gate safe slots (all cross-checked against
-  // gc_survey.json, non-SceAtItemModelPtr, and disjoint from DoorShuffle's 9 permuted rooms).
+  // gc_survey.json, non-SceAtItemModelPtr, for legacy deals).
   private static final KeySpec[] KEY_SPECS = {
     new KeySpec(0x3B, "Insignia Key", 0x105, 0x8E,
         new int[][] {{0x100, 0x8C}, {0x100, 0x8E}, {0x100, 0x8F}, {0x102, 0x80}, {0x102, 0x81}, {0x102, 0x83}, {0x105, 0x80}, {0x105, 0x82}, {0x106, 0x81}, {0x106, 0x82}},
@@ -138,22 +137,22 @@ final class ItemShuffle {
     new KeySpec(0xA3, "Gallery Key", 0x206, 0x82,
         new int[][] {{0x204, 0x81}, {0x204, 0x82}, {0x204, 0x83}, {0x205, 0x80}, {0x205, 0x81}, {0x205, 0x82}, {0x206, 0x80}, {0x206, 0x81}, {0x206, 0x83}},
         new int[] {}),
-    new KeySpec(0x6F, "Lion Ornament", 0x212, 0x81,
+    new KeySpec(0x6F, "Queen's Grail", 0x212, 0x81,
         new int[][] {{0x210, 0x80}, {0x210, 0x81}, {0x210, 0x82}, {0x211, 0x80}, {0x211, 0x83}, {0x211, 0x84}, {0x212, 0x82}, {0x212, 0x83}, {0x216, 0x82}, {0x216, 0x83}},
         new int[] {}),
-    new KeySpec(0x6E, "Goat Ornament", 0x216, 0x80,
+    new KeySpec(0x6E, "King's Grail", 0x216, 0x80,
         new int[][] {{0x210, 0x80}, {0x210, 0x81}, {0x210, 0x82}, {0x211, 0x80}, {0x211, 0x83}, {0x211, 0x84}, {0x212, 0x82}, {0x212, 0x83}, {0x216, 0x82}, {0x216, 0x83}},
         new int[] {}),
-    new KeySpec(0x7B, "Queen's Grail", 0x21A, 0x80,
+    new KeySpec(0x7B, "Key to the Mine", 0x21A, 0x80,
         new int[][] {{0x217, 0x80}, {0x217, 0x83}, {0x217, 0x84}, {0x218, 0x80}, {0x218, 0x81}, {0x218, 0x82}, {0x219, 0x80}, {0x219, 0x81}, {0x21A, 0x81}, {0x21A, 0x82}},
         new int[] {0x218}),
-    new KeySpec(0x82, "Dynamite", 0x21B, 0x80,
+    new KeySpec(0x82, "Stone of Sacrifice", 0x21B, 0x80,
         new int[][] {{0x21B, 0x81}, {0x21B, 0x82}, {0x21B, 0x85}, {0x21D, 0x81}, {0x21D, 0x82}, {0x21D, 0x83}, {0x220, 0x80}, {0x220, 0x81}, {0x224, 0x80}, {0x224, 0x81}},
         new int[] {}),
-    new KeySpec(0x8D, "Key to the Mine", 0x223, 0x80,
+    new KeySpec(0x8D, "Dynamite", 0x223, 0x80,
         new int[][] {{0x220, 0x82}, {0x220, 0x83}, {0x223, 0x82}, {0x223, 0x83}, {0x223, 0x84}, {0x224, 0x82}, {0x224, 0x83}},
         new int[] {}),
-    new KeySpec(0x83, "Freezer Card Key", 0x309, 0x80,
+    new KeySpec(0x83, "Storage Room Card Key", 0x309, 0x80,
         new int[][] {{0x303, 0x80}, {0x303, 0x81}, {0x303, 0x82}, {0x304, 0x80}, {0x304, 0x82}, {0x304, 0x83}, {0x305, 0x80}, {0x305, 0x81}, {0x309, 0x81}, {0x309, 0x82}},
         new int[] {0x303}),
     new KeySpec(0x74, "Emergency Lock Card Key", 0x327, 0x8E,
@@ -209,8 +208,23 @@ final class ItemShuffle {
     return x;
   }
 
+  private static void replaceOriginal(Deal d, KeySpec ks, int[] repl) {
+    d.itaOverrides.add(new OverrideEntry("ITA", ks.origRoom, ks.origArea, repl[0], repl[1], "Replaced " + ks.name));
+    // US campaign alternate enemy assignments only. Leave the Gallery display untouched.
+    if (ks.itemId == 0xA3 || ks.itemId == 0x83) {
+      int room = ks.itemId == 0xA3 ? 0x209 : 0x309;
+      int area = ks.itemId == 0xA3 ? 0x8B : 0x83;
+      d.itaOverrides.add(new OverrideEntry("ITA", room, area, repl[0], repl[1], "Alternate " + ks.name));
+    }
+  }
+
   private static boolean dropEligibleEnemy(int room, int no, int beFlag, int id, int type) {
     if ((beFlag & 1) == 0) return false;
+    // An existing carried pickup takes priority over synthesized drops on death.
+    if ((room == 0x101 && (no == 0x1C || no == 0x3C || (no >= 0x48 && no <= 0x4A)))
+        || (room == 0x107 && (no == 0xE6 || no == 0xE9))
+        || (room == 0x207 && no == 0xD3)
+        || (room == 0x218 && (no == 0 || no == 1 || no == 2))) return false;
     if (EnemyRooms.keep(room, no) || EnemyRooms.driven(room, no)) return false;
     if (id == 0x18 || (type == 0x06 && (id == 0x13 || id == 0x14 || id == 0x1E))) return false;
     return (id >= 0x10 && id <= 0x17) || (id >= 0x1B && id <= 0x1F);
@@ -220,6 +234,9 @@ final class ItemShuffle {
     Map<Integer, List<Integer>> byRoom = new LinkedHashMap<>();
     if (discFiles == null) return byRoom;
     for (int r : CANDIDATE_ROOMS) byRoom.put(r, new ArrayList<Integer>());
+    // Disc 2: neither room has an ITA-bound enemy reward.
+    byRoom.put(0x305, new ArrayList<Integer>());
+    byRoom.put(0x30B, new ArrayList<Integer>());
     for (String rel : ESL_NAMES) {
       File f = new File(discFiles, rel);
       if (!f.isFile()) continue;
@@ -250,17 +267,71 @@ final class ItemShuffle {
     return byRoom;
   }
 
+  // G4BE08 floor supplies only: no holder, no control flags, no treasures or files.
+  private static int[] floorSupplies(int room) {
+    switch (room) {
+      case 0x103: return new int[] {0x81, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C};
+      case 0x107: return new int[] {0x8E, 0x8F, 0x90, 0x92, 0x94, 0x95, 0x96, 0x97, 0x98, 0x9A, 0x9B, 0x9C, 0x9E};
+      case 0x10A: return new int[] {0x80, 0x81, 0x83, 0x84, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
+      case 0x11A: return new int[] {0x86, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
+      case 0x20F: return new int[] {0x83};
+      case 0x30E: return new int[] {0x80, 0x81, 0x84, 0x85};
+      case 0x325: return new int[] {0x81};
+      case 0x213: return new int[] {0x83, 0x84, 0x90};
+      case 0x301: return new int[] {0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x89};
+      case 0x218: return new int[] {0x80};
+      case 0x109: return new int[] {0x82, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91};
+      case 0x119: return new int[] {0x85, 0x86, 0x89, 0x8A, 0x8B, 0x8D, 0x8E, 0x8F, 0x91, 0x92, 0x93, 0x94, 0x97, 0x98, 0x9C};
+      case 0x20C: return new int[] {0x80, 0x86, 0x87};
+      case 0x31D: return new int[] {0x85, 0x86, 0x87, 0x89};
+      case 0x11C: return new int[] {0x80, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x8C, 0x8D, 0x8F, 0x91, 0x92, 0x94};
+      case 0x20A: return new int[] {0x8F, 0x90};
+      case 0x30D: return new int[] {0x80, 0x81, 0x82, 0x84, 0x87};
+      default: return new int[0];
+    }
+  }
+
+  // Both pieces must fit as one transaction. Only exchange the two real
+  // rewards: the combined item is produced by the inventory, not a third drop.
+  private static void placePair(Deal deal, DoorShuffle.Deal route, Set<String> occupied,
+      long roll, int room, int firstSlot, int firstId, int secondId, String name) {
+    if (route != null && !route.beforePuzzle(room).contains(room))
+      throw new IllegalStateException("Missing approach to " + name);
+    String a = room + ":" + firstSlot, b = room + ":" + (firstSlot + 1);
+    if (occupied.contains(a) || occupied.contains(b))
+      throw new IllegalStateException("Occupied pickup for " + name);
+    occupied.add(a);
+    occupied.add(b);
+    boolean flip = (mix(roll) & 1L) != 0;
+    for (int n = 0; n < 2; n++) {
+      int id = ((n == 0) != flip) ? firstId : secondId;
+      OverrideEntry reward = new OverrideEntry("ITA", room, firstSlot + n, id, 1,
+          (id == firstId ? "Left " : "Right ") + name + " half");
+      deal.itaOverrides.add(reward);
+      deal.pairedRewards.add(reward);
+    }
+  }
+
+  static int freePickupCount(int room) {
+    return floorSupplies(room).length;
+  }
+
   static Deal generate(long seed, Options opts) {
     return generate(seed, opts, null);
   }
 
   static Deal generate(long seed, Options opts, File discFiles) {
+    return generate(seed, opts, discFiles, null);
+  }
+
+  static Deal generate(long seed, Options opts, File discFiles, DoorShuffle.Deal route) {
+    if (route != null && !route.proven) throw new IllegalArgumentException("Invalid door route");
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
     d.pcLoot = o.pcLoot;
     d.pcLootRatio = Math.max(0, Math.min(20, o.pcLootRatio));
     d.pcLootMoney = Math.max(0, Math.min(20, o.pcLootMoney));
-    d.randomizeKeyItems = o.randomizeKeyItems;
+    d.randomizeKeyItems = o.randomizeKeyItems || route != null;
     d.enemiesDropKeyItems = o.enemiesDropKeyItems;
     d.enemyDrops = o.enemyDrops;
     d.enemyDropPct = Math.max(0, Math.min(100, o.enemyDropPct));
@@ -282,27 +353,86 @@ final class ItemShuffle {
     Set<String> usedDrop = new HashSet<>();
 
     // 1. Key Item Randomization: relocate each of the 12 progression keys within its pre-gate pool.
-    if (o.randomizeKeyItems) {
+    if (d.randomizeKeyItems) {
       for (int k = 0; k < KEY_SPECS.length; k++) {
         KeySpec ks = KEY_SPECS[k];
         String origKey = ks.origRoom + ":" + ks.origArea;
         usedIta.add(origKey);
 
+        Set<Integer> accessible = null;
+        if (route != null) {
+          switch (ks.itemId) {
+            case 0x3B: accessible = route.beforeGate(0x101, 25); break;
+            case 0x3C: accessible = route.beforeGate(0x118, 4); break;
+            case 0x8B:
+              accessible = new HashSet<>(route.beforeGate(0x11E, 1));
+              // Build B 269: the Old Key's use room overrides its general pool.
+              accessible.retainAll(java.util.Collections.singleton(0x11E));
+              break;
+            case 0xA7: accessible = route.beforeGate(0x203, 1); break;
+            case 0xA3: accessible = route.beforePuzzle(0x209); break;
+            case 0x7B:
+              accessible = route.beforePuzzle(0x21A);
+              accessible = new HashSet<>(accessible);
+              accessible.retainAll(route.pathTo(0x21A));
+              break;
+            case 0x82: accessible = route.beforePuzzle(0x225); break;
+            case 0x8D: accessible = route.beforePuzzle(0x223); break;
+            case 0x83:
+              accessible = route.beforePuzzle(0x30C);
+              accessible = new HashSet<>(accessible);
+              accessible.retainAll(route.pathTo(0x30C));
+              break;
+            case 0x74: accessible = route.beforePuzzle(0x327); break;
+            case 0x6E: case 0x6F: accessible = route.beforeGate(0x211, 0); break;
+          }
+        }
         boolean placedOnEnemy = false;
-        if (o.enemiesDropKeyItems && o.enemyDrops && ks.enemyRooms.length > 0
+        int[] gateCarriers = ks.enemyRooms;
+        if (route != null && ks.itemId == 0x3C) gateCarriers = new int[]{0x101,0x103,0x107,0x10A};
+        if (route != null && ks.itemId == 0xA7) gateCarriers = new int[]{0x207,0x20F,0x218,0x103,0x107,0x10A};
+        if (o.enemiesDropKeyItems && o.enemyDrops && gateCarriers.length > 0
             && Math.floorMod(mix(seed * 0x9E3779B1L + (k + 700) * 0x85EBCA6BL), 3) == 0) {
-          int erm = ks.enemyRooms[0];
-          List<Integer> cands = liveByRoom.get(erm);
-          if (cands != null && !cands.isEmpty()) {
+          // Mine and Storage already intersect the route with the pre-puzzle rooms above.
+          int[] rooms = gateCarriers;
+          if (route != null) {
+            if (ks.itemId == 0x3B) rooms = new int[]{0x101,0x103,0x107,0x10A};
+            if (ks.itemId == 0x7B) rooms = new int[]{0x218,0x207,0x20F};
+            if (ks.itemId == 0x83) rooms = new int[]{0x305,0x30B};
+          }
+          int start = Math.floorMod(mix(seed + k * 97L + 701), rooms.length);
+          for (int offset=0; offset<rooms.length; offset++) {
+            int erm = rooms[(start + offset) % rooms.length];
+            if (accessible != null && !accessible.contains(erm)) continue;
+            if (route != null && ks.itemId == 0x3B && !route.pathTo(0x101).contains(erm)) continue;
+            if (route != null && ks.itemId == 0x3C && !route.pathTo(0x118).contains(erm)) continue;
+            if (route != null && ks.itemId == 0xA7) {
+              List<Integer> castle = route.pathTo(0x203);
+              int entrance = castle.indexOf(0x200);
+              if (entrance < 0 || castle.indexOf(erm) < entrance) continue;
+            }
+            if (route != null && ks.itemId == 0x83) {
+              List<Integer> path = route.pathTo(0x30C);
+              int entrance = path.indexOf(0x305); // Catalog crossing from r22c, not the coastal spur.
+              if (entrance < 0 || path.indexOf(erm) < entrance) continue;
+            }
+            List<Integer> live = liveByRoom.get(erm);
+            if (live == null) continue;
+            List<Integer> cands = new ArrayList<>();
+            for (int slot : live) {
+              if (!usedDrop.contains(erm + ":" + slot)) cands.add(slot);
+            }
+            if (cands.isEmpty()) continue;
             int eslNo = cands.get((int) Math.floorMod(mix(seed * 0x9E3779B1L + (k + 750) * 0x85EBCA6BL), cands.size()));
             String dk = erm + ":" + eslNo;
             if (usedDrop.add(dk)) {
               int[] repl = KEY_REPLACEMENT_SUPPLIES[(int) Math.floorMod(mix(seed + k * 97L), KEY_REPLACEMENT_SUPPLIES.length)];
-              d.itaOverrides.add(new OverrideEntry("ITA", ks.origRoom, ks.origArea, repl[0], repl[1], "Replaced " + ks.name));
+              replaceOriginal(d, ks, repl);
               d.enemyOverrides.add(new OverrideEntry("DROP", erm, eslNo, ks.itemId, 1, ks.name));
               d.keySpoiler.add(String.format(Locale.ROOT, "  - %s (0x%02X): moved from r%03x[0x%02x] -> r%03x enemy 0x%02x",
                   ks.name, ks.itemId, ks.origRoom, ks.origArea, erm, eslNo));
               placedOnEnemy = true;
+              break;
             }
           }
         }
@@ -312,21 +442,173 @@ final class ItemShuffle {
         for (int[] sp : ks.safeSpots) {
           if (!usedIta.contains(sp[0] + ":" + sp[1])) avail.add(sp);
         }
+        if (route != null) {
+          List<Integer> branch = null;
+          if (ks.itemId == 0x3B) {
+            avail.removeIf(spot -> spot[0] != 0x100);
+            branch = route.villagePath;
+          } else if (ks.itemId == 0x3C) {
+            // The merchant cave beyond the church is not a guaranteed pre-rescue pickup.
+            List<Integer> church = route.pathTo(0x118);
+            avail.removeIf(spot -> !church.contains(spot[0]));
+            if (church.contains(0x100) && !usedIta.contains(0x100 + ":" + 0x81))
+              avail.add(new int[] {0x100, 0x81});
+            branch = church;
+            if (branch.isEmpty()) throw new IllegalStateException("No route to the church");
+          } else if (ks.itemId == 0xA7) {
+            List<Integer> approach = route.pathTo(0x203);
+            int start = approach.indexOf(0x200);
+            if (start < 0) throw new IllegalStateException("Missing Castle approach");
+            branch = approach.subList(start, approach.size());
+            avail.removeIf(spot -> !approach.contains(spot[0]));
+          } else if (ks.itemId == 0x82 || ks.itemId == 0x8D) {
+            List<Integer> mine = route.pathTo(ks.itemId == 0x82 ? 0x225 : 0x223);
+            int start = mine.indexOf(0x220);
+            if (start < 0) throw new IllegalStateException("Missing mine approach");
+            branch = mine.subList(start, mine.size());
+            avail.removeIf(spot -> !mine.contains(spot[0]));
+          } else if (ks.itemId == 0x74) {
+            List<Integer> approach = route.pathTo(0x327);
+            int start = approach.indexOf(0x326);
+            if (start < 0) throw new IllegalStateException("Missing Emergency Lock approach");
+            branch = approach.subList(start, approach.size());
+            avail.removeIf(spot -> !approach.contains(spot[0]) || spot[0] == 0x326);
+          } else if (ks.itemId == 0xA3) {
+            List<Integer> gallery = route.pathTo(0x209);
+            int start = gallery.indexOf(0x204);
+            if (start < 0) throw new IllegalStateException("Missing Gallery approach");
+            branch = new ArrayList<>(route.castlePath);
+            branch.addAll(gallery.subList(start, gallery.size()));
+          } else if (ks.itemId == 0x83) {
+            List<Integer> routeToCard = route.pathTo(0x30C);
+            if (routeToCard.isEmpty()) throw new IllegalStateException("No route to Storage Room");
+            branch = routeToCard;
+            avail.removeIf(spot -> !routeToCard.contains(spot[0]));
+          }
+          if (ks.itemId == 0x6E || ks.itemId == 0x6F) {
+            List<Integer> path = route.pathTo(0x211);
+            int entry = path.indexOf(0x219);
+            if (entry < 0) throw new IllegalStateException("Missing paired grail approach");
+            branch = path.subList(entry, path.size());
+          }
+          if (branch != null) {
+            Set<String> candidates = new HashSet<>(usedIta);
+            for (int[] spot : avail) candidates.add(spot[0] + ":" + spot[1]);
+            for (int room : branch) {
+              for (int index : floorSupplies(room)) {
+                if (candidates.add(room + ":" + index)) avail.add(new int[] {room, index});
+              }
+            }
+          }
+          if (ks.itemId == 0x6E || ks.itemId == 0x6F) {
+            // Both grails share the approach and the same occupied pickup set.
+            List<Integer> grailPath = route.pathTo(0x211);
+            avail.removeIf(spot -> !grailPath.contains(spot[0]));
+            if (grailPath.contains(0x219) && !usedIta.contains(0x219 + ":" + 0x84))
+              avail.add(new int[] {0x219, 0x84});
+          }
+          final Set<Integer> before = accessible;
+          if (before != null) avail.removeIf(spot -> !before.contains(spot[0]));
+          // Build B method 270 chooses a room before choosing a pickup.
+          List<Integer> rooms = new ArrayList<>();
+          for (int[] spot : avail) if (!rooms.contains(spot[0])) rooms.add(spot[0]);
+          if (rooms.isEmpty()) throw new IllegalStateException("No pickup for " + ks.name);
+          int target = rooms.get((int) Math.floorMod(mix(seed + 1301L * k), rooms.size()));
+          avail.removeIf(spot -> spot[0] != target);
+        }
         if (avail.isEmpty()) continue;
         int[] chosen = avail.get((int) Math.floorMod(mix(seed * 0x9E3779B1L + (k + 500) * 0x85EBCA6BL), avail.size()));
         usedIta.add(chosen[0] + ":" + chosen[1]);
         int[] repl = KEY_REPLACEMENT_SUPPLIES[(int) Math.floorMod(mix(seed + k * 97L), KEY_REPLACEMENT_SUPPLIES.length)];
-        d.itaOverrides.add(new OverrideEntry("ITA", ks.origRoom, ks.origArea, repl[0], repl[1], "Replaced " + ks.name));
+        replaceOriginal(d, ks, repl);
         d.itaOverrides.add(new OverrideEntry("ITA", chosen[0], chosen[1], ks.itemId, 1, ks.name));
         d.keySpoiler.add(String.format(Locale.ROOT, "  - %s (0x%02X): moved from r%03x[0x%02x] -> r%03x[0x%02x]",
             ks.name, ks.itemId, ks.origRoom, ks.origArea, chosen[0], chosen[1]));
       }
     }
 
+    if (d.randomizeKeyItems && (route != null || d.pcLoot)) {
+      // Build B 260/269: both members share the use room. The Valley box
+      // callbacks, hedge-maze ambush flag (0x81) and displays (0x97/0x8C)
+      // belong to the locations, so don't move the events or change their flags.
+      placePair(d, route, usedIta, seed ^ 0x104A4L, 0x104, 0x8F, 0xA4, 0xA5, "emblem");
+      placePair(d, route, usedIta, seed ^ 0x20B69L, 0x20B, 0x80, 0x69, 0x3A, "moonstone");
+      // The picture callback waits for area 0x80. Leave an inventory-independent
+      // reward there when moving the key; never substitute case ammunition.
+      List<Integer> prison = new ArrayList<>();
+      prison.add(0x80);
+      if (route != null && !route.beforePuzzle(0x201).contains(0x201))
+        throw new IllegalStateException("Missing prison approach");
+      if (route == null || (route.pathTo(0x201).contains(0x203) && route.beforePuzzle(0x201).contains(0x203))) {
+        for (int slot : new int[]{0x84, 0x86})
+          if (!usedIta.contains(0x203 + ":" + slot)) prison.add(slot);
+      }
+      int prisonSlot = prison.get(Math.floorMod(mix(seed ^ 0x201C3L), prison.size()));
+      int prisonRoom = prisonSlot == 0x80 ? 0x201 : 0x203;
+      if (!usedIta.add(prisonRoom + ":" + prisonSlot)) throw new IllegalStateException("Occupied Prison Key slot");
+      if (prisonRoom != 0x201) {
+        if (!usedIta.add(0x201 + ":" + 0x80)) throw new IllegalStateException("Occupied picture");
+        d.itaOverrides.add(new OverrideEntry("ITA", 0x201, 0x80, 0x56, 1, "Picture Spinel"));
+      }
+      OverrideEntry prisonKey = new OverrideEntry("ITA", prisonRoom, prisonSlot, 0xC3, 1, "Prison Key");
+      d.itaOverrides.add(prisonKey);
+      d.pairedRewards.add(prisonKey);
+      // r308 consumes the Freezer card and issues the Waste Disposal card itself.
+      // Leave a collectible on the lab terminal so its pickup flag still starts the encounter.
+      List<Integer> freezer = new ArrayList<>();
+      freezer.add(0x80);
+      Set<Integer> approach = route == null ? null : route.beforeGate(0x306, 4);
+      if (approach != null && !approach.contains(0x307))
+        throw new IllegalStateException("Missing lab approach");
+      if (approach == null || approach.contains(0x305)) {
+        for (int slot : new int[]{0x84, 0x85})
+          if (!usedIta.contains(0x305 + ":" + slot)) freezer.add(slot);
+      }
+      int cardSlot = freezer.get(Math.floorMod(mix(seed ^ 0x30784L), freezer.size()));
+      int cardRoom = cardSlot == 0x80 ? 0x307 : 0x305;
+      if (!usedIta.add(0x307 + ":" + 0x80)) throw new IllegalStateException("Occupied terminal");
+      if (cardRoom == 0x305) {
+        usedIta.add(cardRoom + ":" + cardSlot);
+        d.itaOverrides.add(new OverrideEntry("ITA", 0x307, 0x80, 0x56, 1, "Terminal Spinel"));
+      }
+      OverrideEntry card = new OverrideEntry("ITA", cardRoom, cardSlot, 0x84, 1, "Freezer Card Key");
+      d.itaOverrides.add(card); d.pairedRewards.add(card);
+      // Leave Ashley's Serpent and the altar models alone.
+      boolean swap = (mix(seed ^ 0x209222L) & 1L) != 0;
+      for (int room : new int[]{0x209, 0x222}) {
+        int slot = room == 0x209 ? 0x82 : 0x80;
+        if (!usedIta.add(room + ":" + slot))
+          throw new IllegalStateException("Occupied ornament chest");
+        int id = ((room == 0x209) == swap) ? 0x1E : 0x1F;
+        OverrideEntry reward = new OverrideEntry("ITA", room, slot, id, 1,
+            id == 0x1E ? "Lion ornament" : "Goat ornament");
+        d.itaOverrides.add(reward);
+        d.pairedRewards.add(reward);
+      }
+    }
+    if (route != null && d.randomizeKeyItems) {
+      Map<Integer, Integer> locations = new LinkedHashMap<>();
+      List<OverrideEntry> placements = new ArrayList<>(d.itaOverrides);
+      placements.addAll(d.enemyOverrides);
+      for (KeySpec key : KEY_SPECS) {
+        for (OverrideEntry e : placements) {
+          if (e.itemId == key.itemId && locations.put(e.itemId, e.room) != null)
+            throw new IllegalStateException("Duplicate " + key.name);
+        }
+      }
+      for (OverrideEntry piece : d.pairedRewards) {
+        if (locations.put(piece.itemId, piece.room) != null)
+          throw new IllegalStateException("Duplicate " + piece.label);
+      }
+      if (locations.size() != KEY_SPECS.length + 8 || !route.canCollect(locations))
+        throw new IllegalStateException("A required key is blocked by another lock");
+    }
+
     // 2. Bonus enemy weapon/treasure drops on verified live ESL slots.
     if (o.bonusEnemyWeapons && o.enemyDrops) {
       List<int[]> slots = new ArrayList<>();
       for (Map.Entry<Integer, List<Integer>> e : liveByRoom.entrySet()) {
+        if (e.getKey() == 0x305 || e.getKey() == 0x30B) continue; // Storage candidates only.
         List<Integer> cands = e.getValue();
         if (cands.isEmpty()) continue;
         int which = (int) Math.floorMod(mix(seed * 0x9E3779B1L ^ (e.getKey() * 0x85EBCA6BL)), cands.size());
@@ -348,6 +630,27 @@ final class ItemShuffle {
         int[] slot = slots.get(s);
         d.enemyOverrides.add(new OverrideEntry(
             "DROP", slot[0], slot[1], BONUS_REWARDS[ri][0], BONUS_REWARDS[ri][1], REWARD_NAMES[ri]));
+      }
+    }
+    if (d.pcLoot && d.randomizeKeyItems && d.yellowHerbPct > 0) {
+      // Build B 260: reserve a count after progression items, never an enemy drop.
+      int[][] floor = {
+        {0x100,0x82}, {0x103,0x94}, {0x105,0x80}, {0x107,0x92}, {0x109,0x82},
+        {0x10A,0x84}, {0x11A,0x8A}, {0x200,0x8B}, {0x203,0x86}, {0x204,0x89},
+        {0x205,0x8B}, {0x208,0x86}, {0x20C,0x87}, {0x210,0x83}, {0x211,0x84},
+        {0x212,0x82}, {0x216,0x83}, {0x303,0x81}, {0x305,0x83}, {0x306,0x89},
+        {0x309,0x82}, {0x30B,0x84}, {0x30E,0x81}, {0x325,0x81}, {0x327,0x82}
+      };
+      List<int[]> free = new ArrayList<>();
+      for (int[] spot : floor) {
+        if (usedIta.contains(spot[0] + ":" + spot[1])) continue;
+        if (route != null && route.pathTo(spot[0]).isEmpty()) continue;
+        free.add(spot);
+      }
+      java.util.Collections.shuffle(free, new java.util.Random(mix(seed ^ 0x59454C4CL)));
+      for (int n = 0; n < Math.min(free.size(), d.yellowHerbPct); n++) {
+        int[] spot = free.get(n);
+        d.itaOverrides.add(new OverrideEntry("ITA", spot[0], spot[1], 0x1C, 1, "Yellow Herb"));
       }
     }
     return d;
@@ -432,7 +735,7 @@ final class ItemShuffle {
     c.append("items_peseta_pct=").append(d.pesetaDropPct).append('\n');
     c.append("items_ammo_scale=").append(d.ammoScalePct).append('\n');
     c.append("items_bonus_ammo_chance=").append(d.bonusAmmoChance).append('\n');
-    c.append("items_yellow_herb=").append(d.yellowHerbPct).append('\n');
+    c.append("items_yellow_herb=").append(d.pcLoot && d.randomizeKeyItems ? 0 : d.yellowHerbPct).append('\n');
     c.append("items_peseta_max=").append(d.pesetaMax).append('\n');
     for (int i = 0; i < AMMO_IDS.length; i++) {
       c.append("items_max_ammo_").append(AMMO_IDS[i]).append('=').append(d.ammoMax[i]).append('\n');
@@ -478,8 +781,11 @@ final class ItemShuffle {
       sl.append(AMMO_NAMES[i]).append(' ').append(d.ammoMax[i]).append(i + 1 == AMMO_IDS.length ? "" : ", ");
     }
     sl.append(" | Max Pesetas: ").append(d.pesetaMax)
-        .append(" | Yellow Herb: ").append(d.yellowHerbPct).append("%")
+        .append(" | Yellow Herb: ").append(d.yellowHerbPct).append(d.pcLoot && d.randomizeKeyItems ? " requested" : "%")
         .append(" | Bonus Ammo Chance: ").append(d.bonusAmmoChance).append("/5\n");
+    for (OverrideEntry piece : d.pairedRewards) {
+      sl.append(String.format(Locale.ROOT, "  - %s: r%03x[0x%02x]\n", piece.label, piece.room, piece.index));
+    }
     if (!d.keySpoiler.isEmpty()) {
       sl.append("Key Item Locations (Spoiler):\n");
       for (String k : d.keySpoiler) sl.append(k).append('\n');

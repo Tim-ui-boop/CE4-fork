@@ -1,0 +1,28 @@
+# Keep the local chest model for the room script, not the exchanged inventory reward.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -4109,3 +4109,14 @@
+     if (it->pModel == 0) {
+-        ok2 = ItemGetBinTplAddr(it->item_id, &bin, &tpl) ? 1 : 0;
++        unsigned short modelId = it->item_id;
++        if (pG->room_id == 0x307 && w->no == 0x80 && modelId == 0x56)
++            modelId = 0x84;
++        if (pG->room_id == 0x305 && w->no == 0x85 && modelId == 0x84)
++            modelId = 0x18;
++        if (pG->room_id == 0x201 && w->no == 0x80 && modelId == 0x56)
++            modelId = 0xC3;
++        if (pG->room_id == 0x209 && w->no == 0x82 && modelId == 0x1E)
++            modelId = 0x1F;
++        if (pG->room_id == 0x222 && w->no == 0x80 && modelId == 0x1F)
++            modelId = 0x1E;
++        ok2 = ItemGetBinTplAddr(modelId, &bin, &tpl) ? 1 : 0;
+         if (ok2 == 0) {
+--- a/src/st2/r201.cpp
++++ b/src/st2/r201.cpp
+@@ -122,3 +122,6 @@
+     it = &((SCE_AT_ITEM*) w)->item;
++    // A collected replacement treasure is not a missing prison key.
++    if (it->item_id != 0xC3)
++        return;
+     if (it->item_flg != 0) {
+         flags = pG->Item_flg;

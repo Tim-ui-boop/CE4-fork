@@ -93,7 +93,8 @@ public final class PcLootSettingsHarness {
     File root = new File(args[0], "game");
     check(root.mkdirs(), "could not create test data root");
     Method writer = EnemyShuffle.class.getDeclaredMethod("writeConfigAndSeedLog", File.class,
-        File.class, long.class, int.class, int.class, EnemyShuffle.PcSettings.class, String.class);
+        long.class, int.class, int.class, EnemyShuffle.PcSettings.class, String.class,
+        DoorShuffle.Deal.class, ItemShuffle.Deal.class);
     writer.setAccessible(true);
     EnemyShuffle.PcSettings settings = new EnemyShuffle.PcSettings();
     settings.items.pcLoot = true;
@@ -102,9 +103,17 @@ public final class PcLootSettingsHarness {
     settings.merchant.newStockChance = 5;
     settings.eggSurprise = true;
     settings.enableDoors = true;
+    settings.doors.minimumRooms = 12;
+    settings.doors.straightPaths = 1;
+    EnemyShuffle.PcSettings frozen = settings.snapshot();
+    settings.doors.minimumRooms = 0;
+    settings.doors.straightPaths = 0;
+    check(frozen.doors.minimumRooms == 12 && frozen.doors.straightPaths == 1,
+        "door route settings lost during snapshot");
     int largest = 0;
     for (long seed = 1; seed <= 80; seed++) {
-      writer.invoke(null, root, root, seed, 0, 0, settings.snapshot(), "test");
+      writer.invoke(null, root, seed, 0, 0, settings.snapshot(), "test",
+          DoorShuffle.generate(seed, settings.doors), ItemShuffle.generate(seed, settings.items, root, DoorShuffle.generate(seed, settings.doors)));
       Path path = EnemyShuffle.configFile(root).toPath();
       byte[] bytes = Files.readAllBytes(path);
       String written = new String(bytes, StandardCharsets.UTF_8);
@@ -117,7 +126,8 @@ public final class PcLootSettingsHarness {
       check(written.contains("items_pc_loot=1\n") && written.contains("items_pc_ratio=6\n"),
           "actual deal omitted PC loot settings");
       if (seed == 1) {
-        writer.invoke(null, root, root, seed, 0, 0, settings.snapshot(), "test");
+        writer.invoke(null, root, seed, 0, 0, settings.snapshot(), "test",
+          DoorShuffle.generate(seed, settings.doors), ItemShuffle.generate(seed, settings.items, root, DoorShuffle.generate(seed, settings.doors)));
         check(java.util.Arrays.equals(bytes, Files.readAllBytes(path)), "same deal changed its config");
       }
     }
