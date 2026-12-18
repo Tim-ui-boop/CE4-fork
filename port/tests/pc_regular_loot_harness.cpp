@@ -65,8 +65,12 @@ int main(int argc, char** argv)
     const unsigned short supplies[] = {0x12, 0x06, 0x06, 0x06, 0x19, 0x0E, 0x01,
                                        0x02, 0x0E, 0x01, 0x02, 0x08, 0x09, 0x0A};
     const unsigned short treasureC[] = {0x57, 0x56, 0xA1};
-    const unsigned short treasureB[] = {0x5F, 0x60, 0x61};
-    const unsigned short treasureA[] = {0x77, 0x71};
+    const unsigned short treasureB[] = {0x5F,0x60,0x61,0xB9,0xBA,0xBB,0xC7,0xC8,0xC9,0xD2,0xD3,0xD4};
+    const unsigned short treasureA[] = {
+        0x58,0x59,0x5A,0x5B,0x5C,0x5D,0x5E,0x70,0x71,0x77,
+        0x90,0x93,0x96,0x98,0x9A,0x9B,0x9C,0xB8,0xC6,0xD1};
+    std::map<unsigned short,int> treasureHits;
+
     config["items"] = 1;
     config["items_pc_loot"] = 1;
     config["items_pc_ratio"] = 6;
@@ -105,6 +109,17 @@ int main(int argc, char** argv)
         expect(id == againId && count == againCount, "same seed and setting gave a different item");
     }
     for (unsigned i = 0; i < 5; ++i) expect(seen[i] > 0, "a PC category was never tested");
+    for (currentSeed = 1; currentSeed <= 16000; ++currentSeed) {
+        unsigned short id = 4, count = 1;
+        world(0x103, 0x82, 0, 0, 0, 0, &id, &count);
+        ++treasureHits[id];
+    }
+    for (auto id : treasureA) expect(treasureHits[id] > 0, "missing rare treasure");
+    for (auto id : treasureB) expect(treasureHits[id] > 0, "missing jewel");
+    for (auto id : treasureC) expect(treasureHits[id] > 0, "missing common treasure");
+    if (!failures) std::puts("Build B treasure coverage: 20 rare, 12 jewels, 3 common");
+
+
 
     // Magnum entries are weighted 27:3 against a starting handgun at default bonus.
     config["items_pc_ammo_0"] = 27;
