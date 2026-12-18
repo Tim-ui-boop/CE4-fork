@@ -20,11 +20,11 @@ import java.util.Set;
  * <p>Uses a mathematically proven, graph-isomorphic whole-room bijection across verified
  * key-free, use-free, script-free, bidirectional GameCube RegularRooms:
  * <ul>
- *   <li>Degree-2 open RegularRooms (10 rooms across Village/Castle/Island):
- *       r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b (plus random
- *       entrance/exit orientation).</li>
- *   <li>Degree-3 open RegularRoom hubs (5 rooms across Village/Castle/Island):
- *       r109, r119, r20c, r31d, r11c (plus random doorway port permutation).</li>
+ *   <li>Degree-2 open RegularRooms (12 rooms across Village/Castle/Island):
+ *       r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b, r11a, r325
+ *       (plus random entrance/exit orientation).</li>
+ *   <li>Degree-3 open RegularRoom hubs (7 rooms across Village/Castle/Island):
+ *       r109, r119, r20c, r31d, r11c, r20a, r30d (plus random doorway port permutation).</li>
  * </ul>
  *
  * <p>Rooms were widened from the original nine using the PC Build B door pool rather than
@@ -87,6 +87,8 @@ final class DoorShuffle {
     0x103, 0x107, 0x10A, 0x20F, 0x30E,
     // PC pool RegularRooms / TwoDoorOneWayRooms, vetted 2026-12-18.
     0x213, 0x301, 0x30B, 0x311, 0x31B,
+    // Unlocked once DoorCatalog gained its missing sockets from the PC templates.
+    0x11A, 0x325,
   };
 
   // Verified 3-door open RegularRoom hubs (tot_doors==3, 0 keys, 0 uses, 0 script jumps/door-funcs/room_id_prev).
@@ -94,6 +96,8 @@ final class DoorShuffle {
     0x109, 0x119, 0x20C, 0x31D,
     // PC pool TwoDoorOneWayRooms (r11c), vetted 2026-12-18.
     0x11C,
+    // Unlocked once DoorCatalog gained its missing sockets from the PC templates.
+    0x20A, 0x30D,
   };
 
   static File doorsFile(File dataRoot) {

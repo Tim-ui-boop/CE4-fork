@@ -74,8 +74,10 @@ seed.
 - **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
   an offline reachability check. The permuted rooms are taken from the PC randomizer's own door
   room pool and kept only when they pass the GameCube checks: mutual two-way doors, no key door,
-  no script uses, no key-item destination room. This widens the set from 9 to 15 rooms, but it is
-  still a conservative adaptation, not the PC tool's complete scripted main-path generator.
+  no script uses, no key-item destination room. This now covers 19 rooms (12 two-door, 7 three-door).
+  The door position table was extended from the PC templates so those rooms have complete
+  arrival data. It is still a conservative adaptation, not the PC tool's complete scripted
+  main-path generator.
 - **Weapons and gameplay.** New randomized deals use seeded base stats and tune-ups for firepower,
   capacity, fire rate, and reload speed. Newly acquired guns start untuned. Striker and Matilda's
   capacity exclusives can roll up to 999 rounds. Existing generated deals retain their legacy rules.

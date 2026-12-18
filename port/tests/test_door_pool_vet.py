@@ -91,6 +91,17 @@ class DoorPoolVetting(unittest.TestCase):
         rooms = self.degree2 + self.degree3
         self.assertEqual(len(rooms), len(set(rooms)), "duplicate room in the door pool")
 
+    def test_catalog_has_no_duplicate_socket(self):
+        text = DOOR_CATALOG.read_text()
+        sockets = collections.Counter()
+        for row in re.findall(r"new Pair\((.*?)\),\n", text):
+            field = [x.strip() for x in row.split(",")]
+            sockets[(int(field[0], 16), int(field[1], 16))] += 1
+            sockets[(int(field[7], 16), int(field[8], 16))] += 1
+        repeated = {k: v for k, v in sockets.items() if v > 1}
+        self.assertFalse(repeated, "duplicate DoorCatalog socket: %s"
+                         % sorted(("r%03x:%d" % k) for k in repeated))
+
     def test_degrees_match_the_door_catalog(self):
         for room in self.degree2:
             self.assertEqual(len(self.sockets[room]), 2,
@@ -155,8 +166,8 @@ class DoorPoolVetting(unittest.TestCase):
                 self.fail("r%03x is not in the PC door pool" % room)
 
     def test_pool_size_meets_the_widened_target(self):
-        self.assertGreaterEqual(len(self.degree2), 10)
-        self.assertGreaterEqual(len(self.degree3), 5)
+        self.assertGreaterEqual(len(self.degree2), 12)
+        self.assertGreaterEqual(len(self.degree3), 7)
 
     def test_ui_help_matches_the_pool(self):
         ui = (APP / "RandomizerUi.java").read_text()
@@ -164,7 +175,7 @@ class DoorPoolVetting(unittest.TestCase):
                       "UI help states the wrong two-door room count")
         self.assertIn("%d three-door hubs" % len(self.degree3), ui,
                       "UI help states the wrong three-door hub count")
-        for room in ("r213", "r301", "r30b", "r311", "r31b", "r11c"):
+        for room in ("r213", "r301", "r30b", "r311", "r31b", "r11c", "r11a", "r325", "r20a", "r30d"):
             self.assertIn(room, ui, "UI help does not mention %s" % room)
 
 

@@ -1256,8 +1256,8 @@ final class RandomizerUi {
     box.addView(helperNote(act,
         "How the door graph is checked:\n"
         + "• Swaps whole verified open two-way rooms across Village, Castle, and Island "
-        + "(10 two-door rooms: r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b "
-        + "+ 5 three-door hubs r109, r119, r20c, r31d, r11c) with randomized doorway directions.\n"
+        + "(12 two-door rooms: r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b, r11a, r325 "
+        + "+ 7 three-door hubs r109, r119, r20c, r31d, r11c, r20a, r30d) with randomized doorway directions.\n"
         + "• These rooms come from the PC randomizer's own door room pool, keeping only rooms "
         + "with no key door, no script, and no key-item destination.\n"
         + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
