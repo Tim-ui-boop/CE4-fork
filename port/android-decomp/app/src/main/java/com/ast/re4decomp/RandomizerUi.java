@@ -1256,7 +1256,10 @@ final class RandomizerUi {
     box.addView(helperNote(act,
         "How the door graph is checked:\n"
         + "• Swaps whole verified open two-way rooms across Village, Castle, and Island "
-        + "(r103, r107, r10a, r20f, r30e + 3-door hubs r109, r119, r20c, r31d) with randomized doorway directions.\n"
+        + "(10 two-door rooms: r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b "
+        + "+ 5 three-door hubs r109, r119, r20c, r31d, r11c) with randomized doorway directions.\n"
+        + "• These rooms come from the PC randomizer's own door room pool, keeping only rooms "
+        + "with no key door, no script, and no key-item destination.\n"
         + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
         + "• You can walk through doors without Ashley waiting right beside you.\n"
         + "• Key Item Randomizer uses the same progression model. Full-game phone testing is still needed for scripts, arrivals, and geometry."));

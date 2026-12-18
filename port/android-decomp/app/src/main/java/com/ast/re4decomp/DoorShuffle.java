@@ -20,11 +20,20 @@ import java.util.Set;
  * <p>Uses a mathematically proven, graph-isomorphic whole-room bijection across verified
  * key-free, use-free, script-free, bidirectional GameCube RegularRooms:
  * <ul>
- *   <li>Degree-2 open RegularRooms (5 rooms across Village/Castle/Island):
- *       r103, r107, r10a, r20f, r30e (plus random entrance/exit orientation).</li>
- *   <li>Degree-3 open RegularRoom hubs (4 rooms across Village/Castle/Island):
- *       r109, r119, r20c, r31d (plus random doorway port permutation).</li>
+ *   <li>Degree-2 open RegularRooms (10 rooms across Village/Castle/Island):
+ *       r103, r107, r10a, r20f, r30e, r213, r301, r30b, r311, r31b (plus random
+ *       entrance/exit orientation).</li>
+ *   <li>Degree-3 open RegularRoom hubs (5 rooms across Village/Castle/Island):
+ *       r109, r119, r20c, r31d, r11c (plus random doorway port permutation).</li>
  * </ul>
+ *
+ * <p>Rooms were widened from the original nine using the PC Build B door pool rather than
+ * by hand: a room qualifies only when the PC category/restriction-dictionary gate would load
+ * it, every door is a mutual pair present in {@code DoorCatalog}, it has no key door and no
+ * script uses, its event types are ones the original rooms already contain, and it is not a
+ * key-item destination room. See {@code .harness/analysis/door_pool_vet.py}. This still does not
+ * reproduce the PC tool's main-path generator: the PC tool rewires door destinations, while this
+ * permutes whole vetted rooms and proves the resulting graph isomorphic.
  *
  * <p>Excludes r212/r216 (r212 requires Ashley for its shutter switches), r317 (Krauser
  * knife QTE arena), and r321 (sets cross-room SCF_R321_HERI_DOWN helicopter flag).
@@ -68,14 +77,23 @@ final class DoorShuffle {
     boolean proven;
   }
 
+  // Vetted against the PC Build B door pool (.harness/analysis/door_pool_vet.py): a room is
+  // eligible only when the PC category/restriction gate would load it, every door is a mutual
+  // pair present in DoorCatalog, the room has no key door and no script uses, its PC event types
+  // are ones the already-shipped rooms contain, and it is not a key-item destination room.
+  //
   // Verified 2-door open RegularRooms (tot_doors==2, 0 keys, 0 uses, 0 cross-room SCF flags/cutscene traps).
   private static final int[] SAFE_DEG2_ROOMS = {
     0x103, 0x107, 0x10A, 0x20F, 0x30E,
+    // PC pool RegularRooms / TwoDoorOneWayRooms, vetted 2026-12-18.
+    0x213, 0x301, 0x30B, 0x311, 0x31B,
   };
 
   // Verified 3-door open RegularRoom hubs (tot_doors==3, 0 keys, 0 uses, 0 script jumps/door-funcs/room_id_prev).
   private static final int[] SAFE_DEG3_ROOMS = {
     0x109, 0x119, 0x20C, 0x31D,
+    // PC pool TwoDoorOneWayRooms (r11c), vetted 2026-12-18.
+    0x11C,
   };
 
   static File doorsFile(File dataRoot) {
@@ -325,6 +343,9 @@ final class DoorShuffle {
         .append(" | Rewired 2-way pairs: ").append(d.swappedPairs)
         .append(" / ").append(d.links.size())
         .append(" (0 one-way links / 0 stranded keys in the door graph)\n");
+    sl.append("Vetted room pool: ").append(SAFE_DEG2_ROOMS.length)
+        .append(" degree-2 + ").append(SAFE_DEG3_ROOMS.length)
+        .append(" degree-3 rooms (PC Build B door pool)\n");
     if (!d.roomSwaps.isEmpty()) {
       sl.append("Permuted Room Slots:\n");
       for (String rs : d.roomSwaps) {
