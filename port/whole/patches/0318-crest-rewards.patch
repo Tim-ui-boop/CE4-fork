@@ -1,0 +1,20 @@
+# Preserve both local models while awarding the randomized pedestal items.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -4154,3 +4154,7 @@
+         unsigned short modelId = it->item_id;
++        if (pG->room_id == 0x31C && w->no == 0x80 && modelId == 0x87)
++            modelId = 0x85;
++        if (pG->room_id == 0x31C && w->no == 0x81 && modelId == 0x85)
++            modelId = 0x87;
+         if (pG->room_id == 0x307 && w->no == 0x80 && modelId == 0x56)
+             modelId = 0x84;
+--- a/src/st3/r31c.cpp
++++ b/src/st3/r31c.cpp
+@@ -1570,3 +1570,5 @@
+-        ItemMgr.get(0x85, 1);
++        SCE_AT_DATA* crest = SceAtPtr(0x80);
++        bool eagle = crest && crest->id == SCEAT_ID_ITEM && ((SCE_AT_ITEM*) crest)->item.item_id == 0x87;
++        ItemMgr.get(eagle ? 0x87 : 0x85, 1);
+         ItfFlagOn(pG, ITF_R31C_CREST_A);
+         SceAtSetEnable(0x80, 0);

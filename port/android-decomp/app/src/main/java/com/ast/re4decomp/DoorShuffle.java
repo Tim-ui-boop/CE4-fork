@@ -111,6 +111,7 @@ final class DoorShuffle {
       switch ((end.room << 8) | end.area) {
         case 0x30604: return freezerOpen;
         case 0x30605: return wasteOpen;
+        case 0x31C00: return held.contains(0x85) && held.contains(0x86) && held.contains(0x87);
         case 0x10119: return held.contains(0x3B);
         case 0x11804: return held.contains(0x3C);
         case 0x11E01: return held.contains(0x8B);
@@ -403,7 +404,7 @@ final class DoorShuffle {
       story(0x300,0);
       story(0x30B,1);
       story(0x30C,0,1);
-      story(0x321,1);
+      regular(0x321,0,1);
       story(0x326,0,1); // PC 7 has no corresponding US socket.
       int rolled = 3 + randBound(seed,801,deal.eligibleRoomCount / 2 - 3);
       deal.pathBudget = o.minimumRooms > 0 ? Math.min(o.minimumRooms,deal.eligibleRoomCount) : rolled;
@@ -531,6 +532,8 @@ final class DoorShuffle {
       // Preserve the locked r306:5 crossing. Only extend the far side of waste disposal.
       Segment disposal = plan(Phase.REQUIRED,0x30B,1,0x30C,0);
       Segment storage = plan(Phase.REQUIRED,0x30C,1,0x309,0);
+      // Leave the crest-controlled r31c:0 to r320:0 crossing intact.
+      Segment bridge = plan(Phase.REQUIRED,0x320,1,0x321,0);
       Segment approachCard = plan(Phase.REQUIRED,0x321,1,0x326,0);
       // 176. Claim side entrances before allocating corridors. Do not enqueue
       // the r205 pendulum returns: r204 uses the previous room and arrival part.
@@ -554,7 +557,8 @@ final class DoorShuffle {
       int limit = Math.min(requestedPaths-1,3);
       List<Segment> sides = new ArrayList<>(java.util.Arrays.asList(village,gallery,laboratory));
       java.util.Collections.shuffle(sides,random);
-      List<Segment> required = new ArrayList<>(java.util.Arrays.asList(church,gate,grails,mine,card,coast,disposal));
+      List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
+          church,gate,grails,mine,card,coast,disposal,bridge));
       java.util.Collections.shuffle(required,random);
       // Allow the PC length to govern the draw, while reserving at least
       // one mandatory choice and keeping secondary sources usable.
@@ -639,6 +643,7 @@ final class DoorShuffle {
       deal.r100Reachable = fromStart.size();
       if (!keysReachableBeforeLockedDoors(fromStart) || !deal.hasMandatorySegments()
           || !deal.pathTo(0x209).contains(0x204) || !deal.pathTo(0x211).contains(0x219)
+          || !deal.pathTo(0x321).contains(0x320) || deal.beforeGate(0x31C,0).contains(0x321)
           || !deal.pathTo(0x30C).contains(0x30B)
           || !deal.pathTo(0x327).contains(0x326) || !deal.pathTo(0x306).contains(0x305)
           || !deal.pathTo(0x118).containsAll(deal.mainCorridors)

@@ -153,6 +153,7 @@ public class RouteHarness {
     Set<Integer> castleGateDistances = new TreeSet<>();
     Set<Integer> mandatoryLengths = new TreeSet<>();
     Set<Integer> directional = new HashSet<>();
+    Set<Integer> bridgeLengths = new TreeSet<>();
     Set<Integer> disposalLengths = new TreeSet<>();
     Set<Integer> mineLengths = new TreeSet<>();
     Set<Integer> galleryLengths = new TreeSet<>();
@@ -255,6 +256,14 @@ public class RouteHarness {
             throw new AssertionError("Reversed directional room");
         }
       }
+      List<Integer> bridge = d.pathTo(0x321);
+      int bridgeStart = bridge.indexOf(0x320);
+      if (bridgeStart < 1 || bridge.get(bridgeStart-1) != 0x31C
+          || d.beforeGate(0x31C,0).contains(0x321)) throw new AssertionError("Holy Beast bypass");
+      if (d.links.stream().noneMatch(l -> !l.changed && l.a.room==0x31C && l.a.area==0
+          && l.b.room==0x320 && l.b.area==0)) throw new AssertionError("Holy Beast crossing changed");
+      bridgeLengths.add(bridge.size()-1-bridgeStart);
+
       List<Integer> disposalRoute = d.pathTo(0x30C);
       int wasteExit = disposalRoute.indexOf(0x30B);
       if (wasteExit < 1 || disposalRoute.get(wasteExit-1) != 0x306
@@ -477,10 +486,25 @@ public class RouteHarness {
       List<ItemShuffle.OverrideEntry> rewards = new ArrayList<>(items.itaOverrides);
       rewards.addAll(items.enemyOverrides);
       List<Integer> requiredIds = Arrays.asList(0x3B,0x3C,0x8B,0xA7,0xA3,0x6F,0x6E,0x7B,
-          0x82,0x8D,0x83,0x74,0xA4,0xA5,0x69,0x3A,0x84,0xC3,0x1E,0x1F);
+          0x82,0x8D,0x83,0x74,0xA4,0xA5,0x69,0x3A,0x84,0xC3,0x1E,0x1F,0x85,0x87);
       for (ItemShuffle.OverrideEntry e : rewards) {
         if (requiredIds.contains(e.itemId) && (e.itemNum != 1 || inventory.put(e.itemId,e.room) != null))
           throw new AssertionError("Duplicate progression item " + e.itemId + " seed=" + seed);
+      }
+      for (ItemShuffle.OverrideEntry e : rewards) {
+        if (e.itemId == 0x86 || (e.room == 0x31C && (e.index == 0x82 || e.index == 0x13)))
+          throw new AssertionError("Serpent reward overridden");
+      }
+      inventory.put(0x86, 0x31C);
+      if (seed == 0) {
+        for (int crestId : new int[]{0x85,0x86,0x87}) {
+          Map<Integer,Integer> incomplete = new HashMap<>(inventory);
+          incomplete.remove(crestId);
+          if (d.canCollect(incomplete)) throw new AssertionError("Missing crest accepted: " + crestId);
+          incomplete.put(crestId,0x320);
+          if (d.canCollect(incomplete)) throw new AssertionError("Crest behind gate: " + crestId);
+        }
+        System.out.println("Three missing and three trapped crest cases rejected, mode=" + mode);
       }
       if (!inventory.keySet().containsAll(requiredIds) || !d.canCollect(inventory))
         throw new AssertionError("Incomplete progression inventory seed=" + seed);
@@ -553,6 +577,9 @@ public class RouteHarness {
     if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
     if (directional.size()!=3) throw new AssertionError("Directional rooms absent from main path");
     System.out.println("Directional main-path rooms: " + directional);
+    System.out.println("Island bridge lengths: " + bridgeLengths);
+    if (!bridgeLengths.contains(1) || bridgeLengths.size()<2)
+      throw new AssertionError("Fixed r320 to r321 route");
     System.out.println("Waste disposal lengths: " + disposalLengths);
     if (!disposalLengths.contains(1) || disposalLengths.size()<2) throw new AssertionError("Fixed disposal route");
     System.out.println("Mine segment lengths: " + mineLengths);

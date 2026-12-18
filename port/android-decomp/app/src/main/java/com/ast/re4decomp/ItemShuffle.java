@@ -573,6 +573,17 @@ final class ItemShuffle {
       }
       OverrideEntry card = new OverrideEntry("ITA", cardRoom, cardSlot, 0x84, 1, "Freezer Card Key");
       d.itaOverrides.add(card); d.pairedRewards.add(card);
+      // The third crest is tied to Krauser's corpse and the timer event.
+      boolean swapCrests = (mix(seed ^ 0x31C85L) & 1L) != 0;
+      for (int n = 0; n < 2; n++) {
+        int slot = 0x80 + n;
+        if (!usedIta.add(0x31C + ":" + slot)) throw new IllegalStateException("Occupied crest pedestal");
+        int crestId = ((n == 0) != swapCrests) ? 0x85 : 0x87;
+        OverrideEntry crest = new OverrideEntry("ITA", 0x31C, slot, crestId, 1,
+            crestId == 0x85 ? "Panther crest" : "Eagle crest");
+        d.itaOverrides.add(crest);
+        d.pairedRewards.add(crest);
+      }
       // Leave Ashley's Serpent and the altar models alone.
       boolean swap = (mix(seed ^ 0x209222L) & 1L) != 0;
       for (int room : new int[]{0x209, 0x222}) {
@@ -600,7 +611,10 @@ final class ItemShuffle {
         if (locations.put(piece.itemId, piece.room) != null)
           throw new IllegalStateException("Duplicate " + piece.label);
       }
-      if (locations.size() != KEY_SPECS.length + 8 || !route.canCollect(locations))
+      // Count the original corpse reward without emitting a second drop.
+      if (locations.put(0x86, 0x31C) != null || !EnemyRooms.keep(0x31C, 0x13))
+        throw new IllegalStateException("Serpent crest carrier not reserved");
+      if (locations.size() != KEY_SPECS.length + 11 || !route.canCollect(locations))
         throw new IllegalStateException("A required key is blocked by another lock");
     }
 
