@@ -101,8 +101,12 @@ final class DoorShuffle {
           wasteOpen = true;
           continue;
         }
-        if (held.size() == locations.size())
-          return !locations.containsKey(0x84) || (wasteOpen && seen.contains(0x30B));
+        if (held.size() == locations.size()) {
+          if (locations.containsKey(0x84) && (!wasteOpen || !seen.contains(0x30B))) return false;
+          // Walk again with the final pickup. Never bypass other locks.
+          if (previous < held.size()) continue;
+          return !locations.containsKey(0x74) || (seen.contains(0x327) && seen.contains(0x329));
+        }
         if (previous == held.size()) return false;
       }
     }
@@ -111,6 +115,7 @@ final class DoorShuffle {
       switch ((end.room << 8) | end.area) {
         case 0x30604: return freezerOpen;
         case 0x30605: return wasteOpen;
+        case 0x32701: return held.contains(0x74);
         case 0x31C00: return held.contains(0x85) && held.contains(0x86) && held.contains(0x87);
         case 0x10119: return held.contains(0x3B);
         case 0x11804: return held.contains(0x3C);
@@ -534,6 +539,9 @@ final class DoorShuffle {
       plan(Phase.RETURN,0x211,3,swapTrials ? 0x212 : 0x216,0);
       Segment mine = plan(Phase.REQUIRED,0x223,15,0x224,0);
       Segment card = plan(Phase.REQUIRED,0x326,1,0x327,0);
+      // Extend only the exit beyond the emergency lock. Preserve the paired
+      // doors to r330 and the scripted mine-cart and escape jumps.
+      Segment recovery = plan(Phase.REQUIRED,0x327,1,0x329,0);
       Segment coast = plan(Phase.REQUIRED,0x300,0,0x303,0);
 
       Segment passage = plan(Phase.REQUIRED,0x211,0,0x214,0);
@@ -572,7 +580,7 @@ final class DoorShuffle {
       int limit = Math.min(requestedPaths-1,sides.size());
       java.util.Collections.shuffle(sides,random);
       List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
-          church,farm,gate,grails,mine,card,coast,disposal,bridge));
+          church,farm,gate,grails,mine,card,coast,disposal,bridge,recovery));
       java.util.Collections.shuffle(required,random);
       // Allow the PC length to govern the draw, while reserving at least
       // one mandatory choice and keeping secondary sources usable.
@@ -659,6 +667,7 @@ final class DoorShuffle {
           || !deal.pathTo(0x209).contains(0x204) || !deal.pathTo(0x211).contains(0x219)
           || !deal.pathTo(0x321).contains(0x320) || deal.beforeGate(0x31C,0).contains(0x321)
           || !deal.pathTo(0x30C).contains(0x30B)
+          || !deal.pathTo(0x329).contains(0x327) || deal.beforeGate(0x327,1).contains(0x329)
           || !deal.pathTo(0x327).contains(0x326) || !deal.pathTo(0x306).contains(0x305)
           || !deal.pathTo(0x118).containsAll(deal.mainCorridors)
           || !deal.pathTo(0x11F).containsAll(deal.mandatoryRooms))

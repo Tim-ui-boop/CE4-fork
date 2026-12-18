@@ -156,6 +156,7 @@ public class RouteHarness {
     Set<Integer> mandatoryLengths = new TreeSet<>();
     Set<Integer> directional = new HashSet<>();
     int maxBranches = 0;
+    Set<Integer> recoveryLengths = new TreeSet<>();
     Set<Integer> bridgeLengths = new TreeSet<>();
     Set<Integer> disposalLengths = new TreeSet<>();
     Set<Integer> mineLengths = new TreeSet<>();
@@ -497,6 +498,14 @@ public class RouteHarness {
         if (e.itemId == 0x83 && !d.pathTo(0x30C).contains(e.room) && !d.islandPath.contains(e.room))
           throw new AssertionError("Storage key outside Island approach: " + e.room);
       }
+      List<Integer> recoveryPath = d.pathTo(0x329);
+      int lockIndex = recoveryPath.indexOf(0x327);
+      if (seed == 0) {
+
+      }
+      if (lockIndex < 0 || d.beforeGate(0x327,1).contains(0x329))
+        throw new AssertionError("Emergency lock bypass");
+      recoveryLengths.add(recoveryPath.size()-1-lockIndex);
       List<Integer> cardRoute = d.pathTo(0x327);
       cardLengths.add(cardRoute.size()-1-cardRoute.indexOf(0x326));
       for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
@@ -528,6 +537,13 @@ public class RouteHarness {
           if (d.canCollect(incomplete)) throw new AssertionError("Crest behind gate: " + crestId);
         }
         System.out.println("Three missing and three trapped crest cases rejected, mode=" + mode);
+      }
+      if (seed == 0) {
+        Map<Integer,Integer> emergency = new HashMap<>(inventory);
+        emergency.put(0x74, 0x329);
+        if (d.canCollect(emergency)) throw new AssertionError("Emergency card behind reader");
+        emergency.put(0x74, 0x327);
+        if (!d.canCollect(emergency)) throw new AssertionError("Reader room card rejected");
       }
       if (!inventory.keySet().containsAll(requiredIds) || !d.canCollect(inventory))
         throw new AssertionError("Incomplete progression inventory seed=" + seed);
@@ -610,6 +626,9 @@ public class RouteHarness {
     System.out.println("Directional main-path rooms: " + directional);
     System.out.println("Largest optional branch count: " + maxBranches);
     if (maxBranches <= 3) throw new AssertionError("Still limited to three optional paths");
+    System.out.println("Emergency lock exit lengths: " + recoveryLengths);
+    if (!recoveryLengths.contains(1) || recoveryLengths.size()<2)
+      throw new AssertionError("Fixed emergency exit route");
     System.out.println("Island bridge lengths: " + bridgeLengths);
     if (!bridgeLengths.contains(1) || bridgeLengths.size()<2)
       throw new AssertionError("Fixed r320 to r321 route");
