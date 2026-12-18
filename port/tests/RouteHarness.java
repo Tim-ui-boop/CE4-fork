@@ -150,6 +150,7 @@ public class RouteHarness {
     Set<Integer> grailLengths = new TreeSet<>();
     Set<Integer> stormNeighbors = new TreeSet<>();
     Set<Integer> trialRooms = new TreeSet<>();
+    Set<Integer> trialLengths = new TreeSet<>();
     Set<Integer> grailRooms = new TreeSet<>();
     Set<Integer> villageTermini = new TreeSet<>();
     Set<Integer> castleGateDistances = new TreeSet<>();
@@ -562,8 +563,17 @@ public class RouteHarness {
       int trials = 0;
       for (DoorShuffle.Link link : d.links) {
         if (link.a.room != 0x211 || (link.a.area != 1 && link.a.area != 3)) continue;
-        if (link.b.area != 0 || (link.b.room != 0x212 && link.b.room != 0x216)) throw new AssertionError("Wrong trial");
-        if (link.a.area == 1) trialRooms.add(link.b.room);
+        DoorShuffle.Socket trial = link.b;
+        int steps = 1;
+        while (trial.room != 0x212 && trial.room != 0x216) {
+          DoorShuffle.Socket nextTrial = null;
+          for (DoorShuffle.Link hop : d.links) if (hop.a.room == trial.room && hop.a.area != trial.area) nextTrial = hop.b;
+          if (nextTrial == null || ++steps > 2) throw new AssertionError("Broken trial path");
+          trial = nextTrial;
+        }
+        if (trial.area != 0 || !d.beforeGate(0x211,0).contains(trial.room)) throw new AssertionError("Wrong trial");
+        trialLengths.add(steps);
+        if (link.a.area == 1) trialRooms.add(trial.room);
         trials++;
       }
       if (trials != 2) throw new AssertionError("Missing trial");
@@ -658,6 +668,8 @@ public class RouteHarness {
     if (!firstHubs.equals(new TreeSet<>(Arrays.asList(0x109,0x119)))) throw new AssertionError("Fixed Village hub");
     System.out.println("Storm village neighbors: " + stormNeighbors.size());
     if (stormNeighbors.size() <= 2) throw new AssertionError("Fixed storm village");
+    System.out.println("Grail trial lengths: " + trialLengths);
+    if (trialLengths.size()!=2) throw new AssertionError("Fixed trial lengths");
     System.out.println("Grail trials: " + trialRooms);
     if (trialRooms.size()!=2) throw new AssertionError("Fixed trials");
     System.out.println("Grail rooms: " + grailRooms);

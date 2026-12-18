@@ -1277,7 +1277,7 @@ final class RandomizerUi {
     box.addView(rooms);
     box.addView(paths);
     box.addView(helperNote(act, "Tap to cycle back to Auto. The room target guides route length, not an exact count. "
-        + "One path is mandatory. Up to six optional routes can be extended, depending on available rooms."));
+        + "One path is mandatory. The remaining allowance can extend side routes, including the King’s and Queen’s Grail trials, when compatible rooms are available."));
 
     box.addView(helperNote(act,
         "How the door graph is checked:\n"

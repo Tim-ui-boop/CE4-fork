@@ -535,8 +535,8 @@ final class DoorShuffle {
       Segment gate = plan(Phase.REQUIRED,0x202,1,0x207,0);
       Segment grails = plan(Phase.REQUIRED,0x219,1,0x211,2);
       boolean swapTrials = random.nextBoolean();
-      plan(Phase.RETURN,0x211,1,swapTrials ? 0x216 : 0x212,0);
-      plan(Phase.RETURN,0x211,3,swapTrials ? 0x212 : 0x216,0);
+      Segment leftTrial = plan(Phase.RETURN,0x211,1,swapTrials ? 0x216 : 0x212,0);
+      Segment rightTrial = plan(Phase.RETURN,0x211,3,swapTrials ? 0x212 : 0x216,0);
       Segment mine = plan(Phase.REQUIRED,0x223,15,0x224,0);
       Segment card = plan(Phase.REQUIRED,0x326,1,0x327,0);
       // Extend only the exit beyond the emergency lock. Preserve the paired
@@ -577,6 +577,8 @@ final class DoorShuffle {
       if (trail.rooms.isEmpty()) sides.add(trail);
       sides.add(dock);
       sides.add(loop);
+      sides.add(leftTrial);
+      sides.add(rightTrial);
       int limit = Math.min(requestedPaths-1,sides.size());
       java.util.Collections.shuffle(sides,random);
       List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
