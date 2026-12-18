@@ -274,8 +274,29 @@ int main(int argc, char** argv)
         int after = re4_randomizer_enemy_drop(0x103, 0x10, 0, 3, &afterId, &afterCount);
         expect(before == after && beforeId == afterId && beforeCount == afterCount, "PC loot changed enemy drops");
     }
-    if (argc == 2) {
+    if (argc >= 2) {
+        const bool exchanged = argc == 3 && std::string(argv[2]) == "swap";
         fixture = argv[1];
+        config["items_key_items"] = 1;
+        auto ashley = [](int room, int slot, unsigned short id, int ctrl, int player=1, int extra=0) {
+            unsigned short count = 1;
+            unsigned char mark = 0, effect = 0;
+            re4_randomizer_item_override(room, player, extra, slot, 0, ctrl, &mark, &id, &count, &effect);
+            return id;
+        };
+        expect(ashley(0x20D,0x82,0x57,0)==0x1D, "Ashley tablet destination");
+        expect(ashley(0x20E,0x89,0x1D,0)==0x57, "Ashley tablet source");
+        expect(ashley(0x20D,0x85,15,2)==15, "crest display");
+        expect(ashley(0x20E,0x80,15,2)==(exchanged ? 0x39 : 15), "crest event");
+        expect(ashley(0x20E,0x85,0x39,4)==(exchanged ? 15 : 0x39), "Serpent chest");
+        expect(ashley(0x20E,0x80,15,4)==15, "incorrect statue flags");
+        expect(ashley(0x20E,0x85,0x39,4,0)==0x39, "Leon statue exclusion");
+        expect(ashley(0x20E,0x80,15,2,1,1)==15, "extra statue exclusion");
+        expect(ashley(0x20E,0x85,15,4)==15, "repeated statue setup");
+        expect(ashley(0x20D,0x82,0x57,0,0)==0x57, "Leon tablet exclusion");
+        expect(ashley(0x20D,0x82,0x57,0,1,1)==0x57, "extra mode exclusion");
+        config["items_key_items"] = 0;
+        expect(ashley(0x20D,0x82,0x57,0)==0x57, "disabled tablet");
         config["items_enemy_drop_pct"] = 0;
         unsigned short reward = 0, amount = 0;
         auto drop = [&](int room, int slot, int type) {

@@ -33,7 +33,9 @@ class PcRegularLoot(unittest.TestCase):
             self.assertEqual(compile_result.returncode, 0, compile_result.stderr)
             randomizer = Path(directory) / 'randomizer'
             randomizer.mkdir()
-            (randomizer / 'items.txt').write_text('DROP 305 BC 83 1\n', encoding='ascii')
+            (randomizer / 'items.txt').write_text(
+                'DROP 305 BC 83 1\nITA 20D 82 1D 1\nITA 20E 89 57 1\n'
+                'ITA 20D 85 57 1\nITA 20E 85 57 1\nITA 20E 80 57 1\n', encoding='ascii')
             # Compile the prepared death handler and pickup creator against engine test doubles.
             tree = os.environ.get('RE4_WHOLE_TREE')
             if tree:
@@ -54,8 +56,19 @@ class PcRegularLoot(unittest.TestCase):
                 death = subprocess.run([str(death_executable), str(directory)], text=True, capture_output=True)
                 self.assertEqual(death.returncode, 0, death.stderr)
                 print(death.stdout)
-            result = subprocess.run([str(executable), str(directory)], text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            path = randomizer / 'items.txt'
+            base = path.read_text().split('ITA 20E 85')[0]
+            for mode, rows in {
+                'original': 'ITA 20E 80 0F 1\nITA 20E 85 39 1\n',
+                'swap': 'ITA 20E 80 39 1\nITA 20E 85 0F 1\n',
+                'partial': 'ITA 20E 80 39 1\n',
+                'duplicate': 'ITA 20E 80 39 1\nITA 20E 85 0F 1\nITA 20E 80 39 1\n',
+            }.items():
+                with self.subTest(mode=mode):
+                    path.write_text(base + rows, encoding='ascii')
+                    result = subprocess.run([str(executable), str(directory), mode], text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    print('Ashley statue reader:', mode, 'OK')
 
     def test_deal_snapshot_and_weighted_starting_and_merchant_ammo(self):
         scratch = os.environ.get("HARNESS_SCRATCH")

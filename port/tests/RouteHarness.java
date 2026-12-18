@@ -148,11 +148,14 @@ public class RouteHarness {
       throw new AssertionError("Floor counts include non-supply items");
     Set<Integer> actualSpots = new TreeSet<>();
     Set<Integer> grailLengths = new TreeSet<>();
+    Set<Integer> stormNeighbors = new TreeSet<>();
+    Set<Integer> trialRooms = new TreeSet<>();
     Set<Integer> grailRooms = new TreeSet<>();
     Set<Integer> villageTermini = new TreeSet<>();
     Set<Integer> castleGateDistances = new TreeSet<>();
     Set<Integer> mandatoryLengths = new TreeSet<>();
     Set<Integer> directional = new HashSet<>();
+    int maxBranches = 0;
     Set<Integer> bridgeLengths = new TreeSet<>();
     Set<Integer> disposalLengths = new TreeSet<>();
     Set<Integer> mineLengths = new TreeSet<>();
@@ -218,6 +221,12 @@ public class RouteHarness {
           distance.put(v,distance.get(u)+1); q.add(v);
         }
       }
+      stormNeighbors.addAll(adj.get(0x111));
+      if (adj.get(0x111).size()!=2 || !adj.get(0x113).contains(0x11C))
+        throw new AssertionError("Storm corridor or Ashley farm gate broken");
+      List<Integer> farmPath = d.pathTo(0x113);
+      if (!farmPath.contains(0x112) || d.routePoolSize < 11)
+        throw new AssertionError("Missing storm village approach");
       List<Integer> path = d.pathTo(0x11F);
       if (path.size()!=distance.get(0x11F)+1 || path.get(0)!=0x100 || path.get(path.size()-1)!=0x11F)
         throw new AssertionError("Wrong main path");
@@ -227,6 +236,7 @@ public class RouteHarness {
           || !d.pathTo(0x332).isEmpty())
         throw new AssertionError("Route restriction failed");
       int branches = (d.villagePath.size()>1 ? 1:0) + (d.castlePath.isEmpty()?0:1) + (d.islandPath.isEmpty()?0:1);
+      maxBranches = Math.max(maxBranches, d.secondaryBranchCount);
       int expectedBranches = Math.max(0, options.straightPaths > 0 ? options.straightPaths - 1 : d.pathBudget / 3);
       if (d.pathBudget < 3 || d.pathBudget >= d.eligibleRoomCount / 2
           || branches > d.secondaryBranchCount || d.secondaryBranchCount > expectedBranches)
@@ -367,7 +377,10 @@ public class RouteHarness {
       if (prisonCount != 1 || pictureCount != 1) throw new AssertionError("Missing Prison Key or picture");
       Set<Integer> ornaments = new HashSet<>();
       for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
-        if (e.room == 0x20E && e.index == 0x85) throw new AssertionError("Ashley reward changed");
+        if (e.room == 0x20D && e.index == 0x85) throw new AssertionError("Switch display changed");
+        if ((e.itemId == 0x39 || e.itemId == 0x0F) && (e.room != 0x20E
+            || (e.index != 0x80 && e.index != 0x85) || e.itemNum != 1))
+          throw new AssertionError("Ashley reward outside statue pair");
         if (e.itemId != 0x1E && e.itemId != 0x1F) continue;
         if (e.room == 0x209 && e.index == 0x82) galleryOrnaments.add(e.itemId);
         else if (e.room != 0x222 || e.index != 0x80) throw new AssertionError("Wrong ornament slot");
@@ -389,10 +402,18 @@ public class RouteHarness {
         }
       }
       if (moonstones.size()!=2) throw new AssertionError("Missing moonstone pair");
+      Set<Integer> villageEvents = new HashSet<>();
       for (ItemShuffle.OverrideEntry pickup : items.itaOverrides) {
-        if ((pickup.room == 0x11D || pickup.room == 0x11F) && pickup.index == 0x80)
-          throw new AssertionError("Camp Key glow or False Eye escape pickup overwritten");
+        if ((pickup.room == 0x11D || pickup.room == 0x11F) && pickup.index == 0x80) {
+          if (pickup.itemId != 0x56 || pickup.itemNum != 1 || !villageEvents.add(pickup.room))
+            throw new AssertionError("Invalid Village event replacement");
+        }
+        if (pickup.itemId == 0x8C && (pickup.room != 0x11D || !Arrays.asList(0x89,0x94,0x95).contains(pickup.index)))
+          throw new AssertionError("Camp Key off route");
+        if (pickup.itemId == 0x3D && (pickup.room != 0x10F || !Arrays.asList(0x81,0x84,0x89).contains(pickup.index)))
+          throw new AssertionError("False Eye off route");
       }
+      if (villageEvents.size()!=2) throw new AssertionError("Missing scripted pickup");
       for (ItemShuffle.OverrideEntry drop : items.enemyOverrides) {
         if (drop.itemId == 0x3C || drop.itemId == 0xA7) {
           boolean church = drop.itemId == 0x3C;
@@ -488,7 +509,7 @@ public class RouteHarness {
       List<ItemShuffle.OverrideEntry> rewards = new ArrayList<>(items.itaOverrides);
       rewards.addAll(items.enemyOverrides);
       List<Integer> requiredIds = Arrays.asList(0x3B,0x3C,0x8B,0xA7,0xA3,0x6F,0x6E,0x7B,
-          0x82,0x8D,0x83,0x74,0xA4,0xA5,0x69,0x3A,0x84,0xC3,0x1E,0x1F,0x85,0x87);
+          0x82,0x8D,0x83,0x74,0xA4,0xA5,0x69,0x3A,0x84,0xC3,0x1E,0x1F,0x85,0x87,0x8C,0x3D);
       for (ItemShuffle.OverrideEntry e : rewards) {
         if (requiredIds.contains(e.itemId) && (e.itemNum != 1 || inventory.put(e.itemId,e.room) != null))
           throw new AssertionError("Duplicate progression item " + e.itemId + " seed=" + seed);
@@ -522,6 +543,14 @@ public class RouteHarness {
         if (noEncoder.canCollect(inventory)) throw new AssertionError("Missing encoder accepted");
       }
       List<Integer> approach = d.pathTo(0x211);
+      int trials = 0;
+      for (DoorShuffle.Link link : d.links) {
+        if (link.a.room != 0x211 || (link.a.area != 1 && link.a.area != 3)) continue;
+        if (link.b.area != 0 || (link.b.room != 0x212 && link.b.room != 0x216)) throw new AssertionError("Wrong trial");
+        if (link.a.area == 1) trialRooms.add(link.b.room);
+        trials++;
+      }
+      if (trials != 2) throw new AssertionError("Missing trial");
       Set<Integer> preGrail = d.beforeGate(0x211,0);
       for (int grail : new int[]{0x6E,0x6F}) {
         int at = inventory.get(grail);
@@ -579,6 +608,8 @@ public class RouteHarness {
     if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
     if (directional.size()!=3) throw new AssertionError("Directional rooms absent from main path");
     System.out.println("Directional main-path rooms: " + directional);
+    System.out.println("Largest optional branch count: " + maxBranches);
+    if (maxBranches <= 3) throw new AssertionError("Still limited to three optional paths");
     System.out.println("Island bridge lengths: " + bridgeLengths);
     if (!bridgeLengths.contains(1) || bridgeLengths.size()<2)
       throw new AssertionError("Fixed r320 to r321 route");
@@ -606,6 +637,10 @@ public class RouteHarness {
     if (cardLengths.size()<2 || !cardMoved) throw new AssertionError("Fixed emergency card segment");
     System.out.println("First Village hubs: " + firstHubs);
     if (!firstHubs.equals(new TreeSet<>(Arrays.asList(0x109,0x119)))) throw new AssertionError("Fixed Village hub");
+    System.out.println("Storm village neighbors: " + stormNeighbors.size());
+    if (stormNeighbors.size() <= 2) throw new AssertionError("Fixed storm village");
+    System.out.println("Grail trials: " + trialRooms);
+    if (trialRooms.size()!=2) throw new AssertionError("Fixed trials");
     System.out.println("Grail rooms: " + grailRooms);
     if (grailRooms.size()<2) throw new AssertionError("No grail room variety");
     System.out.println("Castle branch entrances: " + castleEntries);

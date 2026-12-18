@@ -1,0 +1,14 @@
+# Ashley's puzzle script dereferences the original tablet model even after a swap.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -4154,2 +4154,10 @@
+         unsigned short modelId = it->item_id;
++        if (pG->pl_type == 1 && pG->room_id == 0x20E && w->no == 0x80 && modelId == 0x39)
++            modelId = 0x0F;
++        if (pG->pl_type == 1 && pG->room_id == 0x20E && w->no == 0x85 && modelId == 0x0F)
++            modelId = 0x39;
++        if (pG->pl_type == 1 && pG->room_id == 0x20E && w->no == 0x89 && modelId == 0x57)
++            modelId = 0x1D;
++        if (pG->pl_type == 1 && pG->room_id == 0x20D && (w->no == 0x82 || w->no == 0x8B) && modelId == 0x1D)
++            modelId = 0x57;
+         if (pG->room_id == 0x31C && w->no == 0x80 && modelId == 0x87)

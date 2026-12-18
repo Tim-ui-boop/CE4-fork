@@ -461,7 +461,42 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
     unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type)
 {
     if (!item_id || !item_num) return;
-    if (pl_type == 1 || omake != 0) return; // never touch Ashley's segment or Mercenaries/Ada
+    if (omake != 0) return;
+    if (room_id == 0x20D || room_id == 0x20E) {
+        if (pl_type != 1 || waiting_type != 0) return;
+        if (!re4_randomizer_config_int("items", 0) || !re4_randomizer_config_int("items_key_items", 0)) return;
+        ensureLoaded();
+        if (room_id == 0x20E && (area_no == 0x80 || area_no == 0x85)) {
+            int first = 0, second = 0, rows = 0;
+            for (int i = 0; i < g_ovr_count; ++i) {
+                const auto& row = g_ovr[i];
+                if (row.kind || row.room != 0x20E || (row.index != 0x80 && row.index != 0x85)) continue;
+                if (row.item_num != 1) return;
+                ++rows;
+                (row.index == 0x80 ? first : second) = row.item_id;
+            }
+            if (rows != 2 || first != 0x39 || second != 0x0F) return;
+            if (area_no == 0x80 && ctrl_flag == 2 && *item_id == 0x0F) *item_id = 0x39;
+            if (area_no == 0x85 && ctrl_flag == 4 && *item_id == 0x39) *item_id = 0x0F;
+            return;
+        }
+        if (ctrl_flag != 0) return;
+        int targets = 0, sources = 0, target = -1;
+        for (int i = 0; i < g_ovr_count; ++i) {
+            const auto& row = g_ovr[i];
+            if (row.kind != 0 || row.item_num != 1) continue;
+            if (row.room == 0x20D && (row.index == 0x82 || row.index == 0x8B) && row.item_id == 0x1D) {
+                ++targets;
+                target = row.index;
+            }
+            if (row.room == 0x20E && row.index == 0x89 && row.item_id == 0x57) ++sources;
+        }
+        if (targets != 1 || sources != 1) return;
+        if (room_id == 0x20D && area_no == target && *item_id == 0x57) { *item_id = 0x1D; *item_num = 1; }
+        if (room_id == 0x20E && area_no == 0x89 && *item_id == 0x1D) { *item_id = 0x57; *item_num = 1; }
+        return;
+    }
+    if (pl_type == 1) return;
     if (re4_randomizer_config_int("items", 0) == 0) return;
     // Mark each ITA record once per room load (bit 0x40; cheats.cpp uses 0xA5 which has 0x40 clear).
     if (mark_byte) {

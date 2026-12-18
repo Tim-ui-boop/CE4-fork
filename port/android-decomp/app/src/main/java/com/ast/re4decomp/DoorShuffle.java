@@ -346,6 +346,8 @@ final class DoorShuffle {
       for (int id : new int[]{0x103,0x107,0x10A,0x11A,0x30E,0x325})
         candidates.add(regular(id,0,1));
       candidates.add(regular(0x20F,0,2));
+      // Storm village: the US church-side return is area 25, not PC event 20.
+      candidates.add(regular(0x111,2,25));
       for (int id : new int[]{0x213,0x218,0x301})
         candidates.add(forward(id,0,1));
       // Keep r311 in its original component until the scripted crossing is modeled.
@@ -389,7 +391,10 @@ final class DoorShuffle {
       secondary(0x214,0,1);
       secondary(0x327,0,1);
       for (int id : new int[]{0x100,0x104,0x106,0x10D,0x11F}) single(id,0);
-      single(0x112,1);
+      story(0x112,0,1);
+      story(0x113,0);
+      single(0x212,0);
+      single(0x216,0);
       single(0x215,0);
       single(0x229,2);
       // Count unique campaign roles before adding fixed US-only seams.
@@ -515,6 +520,7 @@ final class DoorShuffle {
       // Keep both central lake connections; changing them would redirect
       // the boat or change the part selected by the arrival at r10e.
       Segment church = plan(Phase.REQUIRED,0x118,3,0x112,1);
+      Segment farm = plan(Phase.REQUIRED,0x112,0,0x113,0);
       boolean fork = random.nextBoolean();
       plan(Phase.REQUIRED,0x11C,1,fork ? 0x11E : 0x11D,0);
       plan(Phase.REQUIRED,0x11C,2,fork ? 0x11D : 0x11E,0);
@@ -523,6 +529,9 @@ final class DoorShuffle {
       Segment valley = plan(Phase.REQUIRED,0x105,0,0x104,0);
       Segment gate = plan(Phase.REQUIRED,0x202,1,0x207,0);
       Segment grails = plan(Phase.REQUIRED,0x219,1,0x211,2);
+      boolean swapTrials = random.nextBoolean();
+      plan(Phase.RETURN,0x211,1,swapTrials ? 0x216 : 0x212,0);
+      plan(Phase.RETURN,0x211,3,swapTrials ? 0x212 : 0x216,0);
       Segment mine = plan(Phase.REQUIRED,0x223,15,0x224,0);
       Segment card = plan(Phase.REQUIRED,0x326,1,0x327,0);
       Segment coast = plan(Phase.REQUIRED,0x300,0,0x303,0);
@@ -554,11 +563,16 @@ final class DoorShuffle {
       if (!add(village,true)) throw new InvalidRoute("Missing village branch");
       // Reserve a reversible corridor before the main path consumes the pool.
       if (random.nextBoolean()) add(trail,true);
-      int limit = Math.min(requestedPaths-1,3);
+      // Keep regular return corridors available for optional side trips. A branch
+      // cannot claim a second body for a source already extended by the early draw.
       List<Segment> sides = new ArrayList<>(java.util.Arrays.asList(village,gallery,laboratory));
+      if (trail.rooms.isEmpty()) sides.add(trail);
+      sides.add(dock);
+      sides.add(loop);
+      int limit = Math.min(requestedPaths-1,sides.size());
       java.util.Collections.shuffle(sides,random);
       List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
-          church,gate,grails,mine,card,coast,disposal,bridge));
+          church,farm,gate,grails,mine,card,coast,disposal,bridge));
       java.util.Collections.shuffle(required,random);
       // Allow the PC length to govern the draw, while reserving at least
       // one mandatory choice and keeping secondary sources usable.

@@ -273,6 +273,7 @@ final class ItemShuffle {
       case 0x103: return new int[] {0x81, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C};
       case 0x107: return new int[] {0x8E, 0x8F, 0x90, 0x92, 0x94, 0x95, 0x96, 0x97, 0x98, 0x9A, 0x9B, 0x9C, 0x9E};
       case 0x10A: return new int[] {0x80, 0x81, 0x83, 0x84, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
+      case 0x111: return new int[] {0x8B, 0x91, 0x92, 0x94, 0x95, 0x96, 0x97, 0x98};
       case 0x11A: return new int[] {0x86, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
       case 0x20F: return new int[] {0x83};
       case 0x30E: return new int[] {0x80, 0x81, 0x84, 0x85};
@@ -537,6 +538,23 @@ final class ItemShuffle {
       // belong to the locations, so don't move the events or change their flags.
       placePair(d, route, usedIta, seed ^ 0x104A4L, 0x104, 0x8F, 0xA4, 0xA5, "emblem");
       placePair(d, route, usedIta, seed ^ 0x20B69L, 0x20B, 0x80, 0x69, 0x3A, "moonstone");
+      // Ashley needs the tablet before the sliding puzzle. Never select the crest display.
+      int tabletSlot = (mix(seed ^ 0x20D1DL) & 1L) == 0 ? 0x82 : 0x8B;
+      if (!usedIta.add(0x20D + ":" + tabletSlot) || !usedIta.add(0x20E + ":" + 0x89))
+        throw new IllegalStateException("Occupied tablet pickup");
+      d.itaOverrides.add(new OverrideEntry("ITA", 0x20D, tabletSlot, 0x1D, 1, "Ashley's Stone Tablet"));
+      d.itaOverrides.add(new OverrideEntry("ITA", 0x20E, 0x89, 0x57, 1, "Velvet Blue"));
+      d.pairedRewards.add(d.itaOverrides.get(d.itaOverrides.size()-2));
+      // Keep both statue events in order. Only the inventory rewards trade places.
+      boolean swapAshley = (mix(seed ^ 0x20E39L) & 1L) != 0;
+      for (int slot : new int[]{0x80,0x85}) {
+        if (!usedIta.add(0x20E + ":" + slot)) throw new IllegalStateException("Occupied statue reward");
+        int rewardId = ((slot == 0x80) != swapAshley) ? 0x0F : 0x39;
+        OverrideEntry statue = new OverrideEntry("ITA", 0x20E, slot, rewardId, 1,
+            rewardId == 0x0F ? "Salazar Family Insignia" : "Serpent Ornament");
+        d.itaOverrides.add(statue);
+        d.pairedRewards.add(statue);
+      }
       // The picture callback waits for area 0x80. Leave an inventory-independent
       // reward there when moving the key; never substitute case ammunition.
       List<Integer> prison = new ArrayList<>();
@@ -588,6 +606,26 @@ final class ItemShuffle {
         d.itaOverrides.add(crest);
         d.pairedRewards.add(crest);
       }
+      // Keep both event-owned ITA records and their waiting numbers. Replace
+      // only their reward, never the actor, event callback or location flag.
+      for (int id : new int[]{0x8C, 0x3D}) {
+        boolean camp = id == 0x8C;
+        int source = camp ? 0x11D : 0x11F;
+        int target = camp ? 0x11D : 0x10F;
+        int[] slots = camp ? new int[]{0x89,0x94,0x95} : new int[]{0x81,0x84,0x89};
+        if (route != null && !route.pathTo(source).contains(target))
+          throw new IllegalStateException("Missing Village key approach");
+        List<Integer> free = new ArrayList<>();
+        for (int slot : slots) if (!usedIta.contains(target + ":" + slot)) free.add(slot);
+        if (free.isEmpty() || !usedIta.add(source + ":" + 0x80))
+          throw new IllegalStateException("Occupied Village event pickup");
+        int slot = free.get(Math.floorMod(mix(seed ^ (id * 7919L)), free.size()));
+        usedIta.add(target + ":" + slot);
+        d.itaOverrides.add(new OverrideEntry("ITA", source, 0x80, 0x56, 1, "Village event Spinel"));
+        OverrideEntry reward = new OverrideEntry("ITA", target, slot, id, 1, camp ? "Camp Key" : "False Eye");
+        d.itaOverrides.add(reward);
+        d.pairedRewards.add(reward);
+      }
       // Leave Ashley's Serpent and the altar models alone.
       boolean swap = (mix(seed ^ 0x209222L) & 1L) != 0;
       for (int room : new int[]{0x209, 0x222}) {
@@ -618,7 +656,7 @@ final class ItemShuffle {
       // Count the original corpse reward without emitting a second drop.
       if (locations.put(0x86, 0x31C) != null || !EnemyRooms.keep(0x31C, 0x13))
         throw new IllegalStateException("Serpent crest carrier not reserved");
-      if (locations.size() != KEY_SPECS.length + 11 || !route.canCollect(locations))
+      if (locations.size() != KEY_SPECS.length + 16 || !route.canCollect(locations))
         throw new IllegalStateException("A required key is blocked by another lock");
     }
 
@@ -659,15 +697,25 @@ final class ItemShuffle {
         {0x212,0x82}, {0x216,0x83}, {0x303,0x81}, {0x305,0x83}, {0x306,0x89},
         {0x309,0x82}, {0x30B,0x84}, {0x30E,0x81}, {0x325,0x81}, {0x327,0x82}
       };
-      List<int[]> free = new ArrayList<>();
+      Map<Integer,List<Integer>> available = new LinkedHashMap<>();
       for (int[] spot : floor) {
-        if (usedIta.contains(spot[0] + ":" + spot[1])) continue;
         if (route != null && route.pathTo(spot[0]).isEmpty()) continue;
-        free.add(spot);
+        List<Integer> slots = new ArrayList<>();
+        for (int slot : floorSupplies(spot[0])) {
+          if (!usedIta.contains(spot[0] + ":" + slot)) slots.add(slot);
+        }
+        if (!slots.contains(spot[1]) && !usedIta.contains(spot[0] + ":" + spot[1])) slots.add(spot[1]);
+        if (!slots.isEmpty()) available.put(spot[0],slots);
       }
-      java.util.Collections.shuffle(free, new java.util.Random(mix(seed ^ 0x59454C4CL)));
-      for (int n = 0; n < Math.min(free.size(), d.yellowHerbPct); n++) {
-        int[] spot = free.get(n);
+      // Build B 270 draws a room first, then a free pickup, without reusing slots.
+      java.util.Random herbRoll = new java.util.Random(mix(seed ^ 0x59454C4CL));
+      List<Integer> rooms = new ArrayList<>(available.keySet());
+      for (int n = 0; n < d.yellowHerbPct && !rooms.isEmpty(); n++) {
+        int roomIndex = herbRoll.nextInt(rooms.size());
+        int room = rooms.get(roomIndex);
+        List<Integer> slots = available.get(room);
+        int[] spot = {room, slots.remove(herbRoll.nextInt(slots.size()))};
+        if (slots.isEmpty()) rooms.remove(roomIndex);
         d.itaOverrides.add(new OverrideEntry("ITA", spot[0], spot[1], 0x1C, 1, "Yellow Herb"));
       }
     }
