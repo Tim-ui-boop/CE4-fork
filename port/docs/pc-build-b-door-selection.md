@@ -1,5 +1,7 @@
 # Build B: door selection and post-main-path cleanup
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Read with the [Build B port map](pc-build-b-port-map.md). Evidence: static instructions from the fingerprinted release. Reproduce from workspace root: `python3 .harness/analysis/build_b_reference.py 164 165 595 597 599`. Numbers below are hexadecimal IL offsets inside each method. The examples are predictions, not observed seed logs.
 
 ## Picking a door (165, SelectEligibleDoor)

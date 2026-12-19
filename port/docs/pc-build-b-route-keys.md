@@ -1,5 +1,7 @@
 # Build B: from a failed branch to a key-placement candidate
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Source: the fingerprinted PC executable in the [port map](pc-build-b-port-map.md). Reproduce with `python3 .harness/analysis/build_b_reference.py 175 182 183 184 260 266 272 282` from the workspace root. Offsets below are hexadecimal IL offsets, not GameCube addresses.
 
 **Failure is not synonymous with a full reroll.** In `CreateMandatoryStraightPaths` (175:0AC4–0B4C), the auxiliary destination must exclude the already designated final link door. A null result logs “Path compromised”, increments a local counter and branches forward past `CreateTwoWayLink` and the associated used-door bookkeeping. The word “FATAL” in this message is not a throw, an abort of the seed, or a rollback of earlier links. Do not fill this gap with an unrestricted door. Conversely, that behavior is evidence for this call site, not a universal PC error policy.

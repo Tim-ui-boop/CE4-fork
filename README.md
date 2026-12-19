@@ -66,18 +66,14 @@ seed.
   while retaining the selected fuse. Full phone playtesting is still needed.
 - **Items, drops, and key items.** Change world supplies, enemy drops, snakes, ammunition, pesetas,
   and yellow herbs. The optional, default-off **PC Loot Rules** use PC-inspired weighted world-loot
-  categories and starting/generated-merchant ammunition. Treasure results are limited to selected
-  gems; only three inspected Island Emerald locations join the eligible fixed pickups. Script-owned
-  items, key overrides and enemy drops keep their existing protections. This is an adaptation, not
-  identical PC seeds, and needs real-phone testing. Key placement uses an offline reachability
-  check, with safe fallback pickups.
-- **Doors and rooms.** Swap verified two-way door pairs, with optional same-stage restrictions and
-  an offline reachability check. The permuted rooms are taken from the PC randomizer's own door
-  room pool and kept only when they pass the GameCube checks: mutual two-way doors, no key door,
-  no script uses, no key-item destination room. This now covers 19 rooms (12 two-door, 7 three-door).
-  The door position table was extended from the PC templates so those rooms have complete
-  arrival data. It is still a conservative adaptation, not the PC tool's complete scripted
-  main-path generator.
+  categories and starting/generated-merchant ammunition. PC Loot uses three treasure pools and
+  excludes Magnum ammo from eligible enemy-held pickups, not ordinary death rolls.
+  Some progression keys can move to eligible enemies. Room reachability alone cannot
+  guarantee that a particular encounter spawns and drops its reward.
+- **Doors and rooms.** The generator rewires two-way destinations with optional stage
+  restrictions, mandatory approaches and side routes. Some story connections remain fixed.
+  See [Unified Campaign Generation](port/docs/unified-campaign.md) for tested builds,
+  local changes and the remaining door, item and enemy integration work.
 - **Weapons and gameplay.** New randomized deals use seeded base stats and tune-ups for firepower,
   capacity, fire rate, and reload speed. Newly acquired guns start untuned. Striker and Matilda's
   capacity exclusives can roll up to 999 rounds. Existing generated deals retain their legacy rules.

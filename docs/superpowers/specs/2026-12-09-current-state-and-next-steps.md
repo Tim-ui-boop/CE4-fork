@@ -1,5 +1,7 @@
 # CE4 True Randomizer — state and next steps
 
+> Historical snapshot. Current door, item and carrier handoff: `port/docs/unified-campaign.md` in this repository.
+
 Last verified: 2026-12-10
 Current code commit: `f8e3314b` on `true-randomizer` and `ci/true-randomizer`
 Current green CI: [run 48628714099](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/48628714099)

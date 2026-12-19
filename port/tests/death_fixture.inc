@@ -24,7 +24,7 @@ using SCE_AT_ITEM = SCE_AT_DATA;
 struct Game { int room_id=0x305; struct { int pos[3]; } item_save[1]; } game{}, *pG=&game;
 struct Scene { int ot[16]; } scene{}, *pS=&scene;
 struct Log { void err(...) { ++failures; } } logger, *pLog=&logger;
-int saved[8], created, vanilla;
+int saved[9], created, vanilla;
 #define SAVE_ITEM_ROOM(i) saved[0]
 #define SAVE_ITEM_TYPE(i) saved[1]
 #define SAVE_ITEM_ATNO(i) saved[2]
@@ -56,9 +56,18 @@ void RandomItemSet(cEm*) { ++vanilla; }
 void EmSetDropItem(cEm*);
 int main(int argc, char** argv)
 {
-    if (argc!=2) return 2;
+    if (argc!=2 && argc!=8) return 2;
     fixture=argv[1]; config["items"]=1; config["items_enemy_drops"]=1; config["items_enemy_drop_pct"]=0;
-    cEm enemy; EmSetDropItem(&enemy); EmSetDropItem(&enemy);
+    cEm enemy;
+    if (argc == 8) {
+        enemy.id = std::stoi(argv[2]);
+        enemy.type = std::stoi(argv[3]);
+        config["items"] = std::stoi(argv[4]);
+        config["items_key_items"] = std::stoi(argv[5]);
+        config["items_enemy_keys"] = std::stoi(argv[6]);
+        config["items_enemy_drops"] = std::stoi(argv[7]);
+    }
+    EmSetDropItem(&enemy); EmSetDropItem(&enemy);
     expect(created==1 && pickup.item.item_id==0x83 && pickup.item.item_num==1, "single card pickup");
     expect(pickup.item.item_pos.y==330 && saved[3]==0x83 && saved[0]==0x305, "position and save output");
     cEm bound; bound.Item_id=4; EmSetDropItem(&bound);

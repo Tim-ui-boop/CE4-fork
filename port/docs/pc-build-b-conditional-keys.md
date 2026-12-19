@@ -1,5 +1,7 @@
 # Build B: conditional key-group placement
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 `RunKeyItemRandomization` (MethodDef 260) builds an ordered list of key-group descriptors and calls `ConditionallyPlaceKeyItems` (269) for each one. This is **not** a generic loop over every key in the constructor table. Method 269 can skip a group, prune its target rooms, apply a first-item `KeyUsedAtRoom` condition or mark the entire group excluded. The source itself states that unlisted keys stay in their original location and that some entries are skipped by door-randomizer logic.
 
 ## Caller inputs and Method 269 conditions

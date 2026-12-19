@@ -569,7 +569,9 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
 {
     if (!out_id || !out_num) return 0;
     if (re4_randomizer_config_int("items", 0) == 0) return 0;
-    if (re4_randomizer_config_int("items_enemy_drops", 1) == 0) return 0;
+    const bool ordinary = re4_randomizer_config_int("items_enemy_drops", 1) != 0;
+    if (!ordinary && (!re4_randomizer_config_int("items_enemy_keys", 0)
+                      || !re4_randomizer_config_int("items_key_items", 0))) return 0;
     if (!enemyDropAllowed(em_id, em_type)) return 0;
     ensureLoaded();
 
@@ -583,6 +585,7 @@ extern "C" int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, in
         }
     }
 
+    if (!ordinary) return 0;
     // 2. Deterministic PC-style enemy drop chance (configurable %, default 65%).
     int pct = re4_randomizer_config_int("items_enemy_drop_pct", 65);
     if (pct <= 0) return -1;

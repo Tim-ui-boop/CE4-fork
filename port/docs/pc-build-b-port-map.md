@@ -1,5 +1,7 @@
 # April 11 Build B PC randomizer → CE4 port map
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Research only; no game files modified. [Settings and executable index](pc-build-b-settings-index.md) gives all 169 serialized control keys, the literal Default/Normal/Hard values and 310 named entry points. A saved control, an English tooltip, a method name, a decoded method and an observed seed are five different levels of evidence. In particular, stock profiles include cosmetic and settings-management keys; there are not 169 independent gameplay features.
 
 ## Find the right reference

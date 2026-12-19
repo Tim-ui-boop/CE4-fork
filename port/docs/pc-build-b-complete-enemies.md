@@ -1,5 +1,7 @@
 # Build B campaign enemy randomizer: complete static setting and branch inventory
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Research only. This page is a static instruction-level inventory of the normal-campaign enemy path in the fingerprinted April 11 Build B executable (SHA-256 `87a938468ea701c0c4c30cbccc4f57c1429fdd01c40ff2c11204c08d2d4f64dc`). It uses the embedded managed IL, shipped profile values and PC templates. It does not run the PC binary, does not compare a PC seed, and does not map any PC ESL byte to G4BE08 disc data. Existing topic pages remain the detailed evidence for their own slices:
 [port map](pc-build-b-port-map.md), [settings index](pc-build-b-settings-index.md), [control atlas](pc-build-b-control-sites.md), [call atlas](pc-build-b-call-sites.md), [constructor data](pc-build-b-constructor-data.md), [enemy controls](pc-build-b-enemy-controls.md), [enemy generation](pc-build-b-enemy-generation.md), [campaign layout 328](pc-build-b-campaign-enemies.md), [extra enemy writers](pc-build-b-extra-enemies.md), [enemy HP](pc-build-b-enemy-hp.md).
 

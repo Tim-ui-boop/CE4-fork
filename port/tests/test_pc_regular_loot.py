@@ -56,6 +56,28 @@ class PcRegularLoot(unittest.TestCase):
                 death = subprocess.run([str(death_executable), str(directory)], text=True, capture_output=True)
                 self.assertEqual(death.returncode, 0, death.stderr)
                 print(death.stdout)
+                # Optional seed-1 dealRooms output, not the synthetic sidecar above.
+                if os.environ.get('RE4_CARRIER_ROOT'):
+                    root = Path(os.environ['RE4_CARRIER_ROOT'])
+                    data = root / 'randomizer'
+                    cfg = (data / 'config.txt').read_text().splitlines()
+                    keys = ('items', 'items_key_items', 'items_enemy_keys', 'items_enemy_drops')
+                    values = [next(line.split('=', 1)[1] for line in cfg if line.startswith(k + '='))
+                              for k in keys]
+                    self.assertEqual(values, ['1', '1', '1', '0'])
+                    self.assertIn('DROP 305 bc 83 1', (data / 'items.txt').read_text().splitlines())
+                    esl = (data / 'enemies/etc/emleon06.esl').read_bytes()
+                    row = esl[0xbc * 32:0xbd * 32]
+                    self.assertEqual(int.from_bytes(row[24:26], 'big'), 0x305)
+                    self.assertTrue(row[0] & 1)
+                    self.assertNotEqual(row[1:3], bytes([0x1e, 14]))
+                    reward = next(line for line in (data / 'items.txt').read_text().splitlines()
+                                  if line == 'DROP 305 bc 83 1')
+                    self.assertEqual(reward.split()[3:], ['83', '1'])
+                    result = subprocess.run([str(death_executable), str(root), str(row[1]), str(row[2]),
+                                             *values], text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    print('Generated carrier %02x/%02x:' % (row[1], row[2]), result.stdout)
             path = randomizer / 'items.txt'
             base = path.read_text().split('ITA 20E 85')[0]
             for mode, rows in {

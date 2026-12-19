@@ -344,6 +344,11 @@ int main(int argc, char** argv)
         expect(drop(0x305, 0xBC, 6) == 0, "protected type accepted override");
         config["items_enemy_drops"] = 0;
         expect(drop(0x305, 0xBC, 14) == 0, "disabled enemy drops accepted override");
+        config["items_enemy_keys"] = 1;
+        config["items_key_items"] = 1;
+        expect(drop(0x305, 0xBC, 14) == 1 && reward == 0x83 && amount == 1,
+               "explicit key lost when ordinary rolls disabled");
+        expect(drop(0x305, 0xBD, 14) == 0, "ordinary rolls unexpectedly enabled");
         config["items_enemy_drops"] = 1;
         config["items"] = 0;
         expect(drop(0x305, 0xBC, 14) == 0, "disabled items accepted override");

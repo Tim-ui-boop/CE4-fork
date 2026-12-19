@@ -1,5 +1,7 @@
 # True Randomizer — all-modes deep audit and fixes
 
+> Historical snapshot. Current door, item and carrier handoff: `port/docs/unified-campaign.md` in this repository.
+
 Date: 2026-12-03
 Baseline: `0e05a637` on `true-randomizer`
 Scope: enemies, merchant, starting briefcase, items/key items/enemy drops, doors, weapons/gameplay,

@@ -1,5 +1,7 @@
 # Build B: complete campaign items, keys and enemy drops — authoritative navigation and evidence reference
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Scope: normal campaign item, key and enemy-drop behavior of the April 11 Build B PC randomizer (`Rnd_April_11_B/RE4_PC_Randomizer/RE4RND_v2.exe`, SHA-256 `87a938468ea701c0c4c30cbccc4f57c1429fdd01c40ff2c11204c08d2d4f64dc`). VR and PC/Windows execution setup are outside this page. No PC seed run, phone run, disc write, APK build, install, commit or push was performed for this page.
 
 This page is the index and reconciliation layer for the item/key/drop slice. It does not replace the detailed pages it links; it records exact static IL evidence, adds findings missing or ambiguous in existing pages, and marks every remaining gap. All statements are **instruction-predicted** from the fingerprinted executable plus shipped profiles/templates/data. No PC runtime output was observed (`Seedlogs/` has no captured baseline); bundled `Tools/ItemRandomizerData` files illustrate formats only. PC ITA line numbers, PC ESL byte offsets and PC executable offsets are **not** GameCube item slots, save flags, room offsets or G4BE08 data.

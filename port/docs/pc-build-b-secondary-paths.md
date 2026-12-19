@@ -1,5 +1,7 @@
 # Build B: secondary branches, loop closure and cleanup links
 
+> Current CE4 status: [Unified Campaign Generation](unified-campaign.md). Build B findings below are reference evidence.
+
 Evidence: `CreateSecondaryPaths`, MethodDef 176, embedded executable from the fingerprinted package. Reproduce with `python3 .harness/analysis/build_b_reference.py 176` from workspace root. Coordinates below are hex IL offsets in that method. Random bounds are C#/.NET `Next` bounds: inclusive lower, exclusive upper. These are static rules, not observed seed paths. Read after [main-path construction](pc-build-b-door-selection.md) and [mandatory paths](pc-build-b-route-keys.md).
 
 ## The branch budget is not the requested straight-path count

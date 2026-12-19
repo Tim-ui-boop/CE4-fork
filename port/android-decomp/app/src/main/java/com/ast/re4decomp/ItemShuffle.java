@@ -394,7 +394,7 @@ final class ItemShuffle {
         int[] gateCarriers = ks.enemyRooms;
         if (route != null && ks.itemId == 0x3C) gateCarriers = new int[]{0x101,0x103,0x107,0x10A,0x111,0x11A};
         if (route != null && ks.itemId == 0xA7) gateCarriers = new int[]{0x207,0x20F,0x218,0x103,0x107,0x10A};
-        if (o.enemiesDropKeyItems && o.enemyDrops && gateCarriers.length > 0
+        if (o.enemiesDropKeyItems && gateCarriers.length > 0
             && Math.floorMod(mix(seed * 0x9E3779B1L + (k + 700) * 0x85EBCA6BL), 3) == 0) {
           // Mine and Storage already intersect the route with the pre-puzzle rooms above.
           int[] rooms = gateCarriers;
@@ -450,7 +450,12 @@ final class ItemShuffle {
           List<Integer> branch = null;
           if (ks.itemId == 0x3B) {
             avail.removeIf(spot -> spot[0] != 0x100);
-            branch = route.villagePath;
+            // Keep the starting pickup and side trip, plus only the opening
+            // corridors on the actual approach to the locked Village square.
+            branch = new ArrayList<>(route.villagePath);
+            for (int room : route.pathTo(0x101)) {
+              if (route.mainCorridors.contains(room)) branch.add(room);
+            }
           } else if (ks.itemId == 0x3C) {
             // The merchant cave beyond the church is not a guaranteed pre-rescue pickup.
             List<Integer> church = route.pathTo(0x118);
@@ -799,6 +804,9 @@ final class ItemShuffle {
       }
     }
     c.append("items_key_items=").append(d.randomizeKeyItems ? 1 : 0).append('\n');
+    // With ordinary rolls off, only progression assignments can produce DROP rows.
+    c.append("items_enemy_keys=").append(!d.enemyDrops && d.randomizeKeyItems
+        && !d.enemyOverrides.isEmpty() ? 1 : 0).append('\n');
     c.append("items_enemy_drops=").append(d.enemyDrops ? 1 : 0).append('\n');
     c.append("items_enemy_drop_pct=").append(d.enemyDropPct).append('\n');
     c.append("items_replace_snakes=").append(d.replaceSnakes ? 1 : 0).append('\n');
