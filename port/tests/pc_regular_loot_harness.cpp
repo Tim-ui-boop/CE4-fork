@@ -229,16 +229,33 @@ int main(int argc, char** argv)
     }
     config["items_peseta_max"] = 10000;
 
-    // Enemy-held ITA items keep the exact legacy roll, including snake replacement.
+    // Build B 258 filters Magnum after constructing the ammo pool. With only
+    // Magnum left, tickets 45-47 fall through to common treasure (method 255).
+    config["items_pc_ammo_0"] = 27;
+    for (int handgun : {0, 3}) {
+        config["items_pc_ammo_4"] = handgun;
+        for (currentSeed = 1; currentSeed <= 2000; ++currentSeed) {
+            unsigned t = ticket(currentSeed);
+            if (t < 12 || t > 47) continue;
+            unsigned short id = 4, count = 1;
+            world(0x103, 0x82, 1, 0, 0, 0, &id, &count);
+            if (handgun) expect(id == 4, "held ammo did not exclude Magnum");
+            else if (t >= 45) expect(contains(treasureC, 3, id), "empty held pool overlap");
+            else expect(id == 0x78, "empty held pool money");
+        }
+    }
+    config["items_pc_ammo_0"] = 0;
+    config["items_pc_ammo_4"] = 0;
+    // Snake replacement remains separate from regular held supplies.
     for (unsigned long long seed = 1; seed <= 500; ++seed) {
         currentSeed = seed;
-        for (unsigned short original : {static_cast<unsigned short>(0x04), static_cast<unsigned short>(0x1000)}) {
+        for (unsigned short original : {static_cast<unsigned short>(0x1000)}) {
             unsigned short oldId = original, oldCount = 1, newId = original, newCount = 1;
             config["items_pc_loot"] = 0;
             world(0x103, 0x82, 1, 0, 0, 0, &oldId, &oldCount);
             config["items_pc_loot"] = 1;
             world(0x103, 0x82, 1, 0, 0, 0, &newId, &newCount);
-            expect(oldId == newId && oldCount == newCount, "PC mode changed an enemy-held ITA drop");
+            expect(oldId == newId && oldCount == newCount, "PC mode changed legacy snake replacement");
         }
     }
 

@@ -346,7 +346,7 @@ int pcBounded(int value, int low, int high)
     return value < low ? low : (value > high ? high : value);
 }
 
-void pickPcWorldLoot(unsigned long long h, unsigned short* out_id, unsigned short* out_num)
+void pickPcWorldLoot(unsigned long long h, bool enemyHeld, unsigned short* out_id, unsigned short* out_num)
 {
     int ratio = pcBounded(re4_randomizer_config_int("items_pc_ratio", 6), 0, 20);
     unsigned ticket = (unsigned)(h % (unsigned long long)(75 + 5 * ratio));
@@ -358,9 +358,20 @@ void pickPcWorldLoot(unsigned long long h, unsigned short* out_id, unsigned shor
         weights[i] = pcBounded(re4_randomizer_config_int_idx("items_pc_ammo_", kPcAmmoIds[i], 0), 0, 256);
         total += weights[i];
     }
+    // Build B 258 filters the enemy list after the empty-pool money fallback.
+    // Removing the last ammo type therefore exposes the 45-47 treasure overlap.
+    bool filteredEmpty = false;
+    if (enemyHeld && total > 0) {
+        for (unsigned i = 0; i < sizeof(kPcAmmoIds) / sizeof(kPcAmmoIds[0]); ++i) {
+            if (kPcAmmoIds[i] != 0x00) continue;
+            total -= weights[i];
+            weights[i] = 0;
+        }
+        filteredEmpty = total == 0;
+    }
     if (ticket <= 11) {
         id = kPcConsumables[indexHash % (sizeof(kPcConsumables) / sizeof(kPcConsumables[0]))];
-    } else if (ticket <= 47) {
+    } else if (ticket <= 47 && !(filteredEmpty && ticket >= 45)) {
         // Method 258 inserts one small-money entry when the weapon-ammo pool is empty.
         if (total > 0) {
             int pick = (int)(indexHash % (unsigned)total);
@@ -448,10 +459,11 @@ bool pcWorldRoom(int room)
 
 void pickWorldLoot(unsigned long long h, int room, int waitingType, unsigned short* id, unsigned short* num)
 {
-    // Enemy-held ITA drops and scripted chests retain their existing roll.
-    if ((waitingType == 0 || waitingType == 2) && pcWorldRoom(room)
+    // US waiting type 1 denotes an enemy-bound ITA pickup, not a death roll.
+    const bool enemyHeld = waitingType == 1 && *id != 0x1000;
+    if ((waitingType == 0 || waitingType == 2 || enemyHeld) && pcWorldRoom(room)
         && re4_randomizer_config_int("items_pc_loot", 0) == 1) {
-        pickPcWorldLoot(h, id, num);
+        pickPcWorldLoot(h, enemyHeld, id, num);
     } else {
         pickFromPools(h, false, id, num);
     }
