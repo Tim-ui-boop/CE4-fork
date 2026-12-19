@@ -409,7 +409,9 @@ final class DoorShuffle {
       story(0x102,1);
       story(0x108,1,3);
       story(0x11B,0,2);
-      story(0x206,5);
+      story(0x206,5,7);
+      single(0x210,1);
+      forward(0x201,6,7,33);
       story(0x221,0);
       story(0x300,0);
       story(0x30B,1);
@@ -418,7 +420,10 @@ final class DoorShuffle {
       story(0x326,0,1); // PC 7 has no corresponding US socket.
       int rolled = 3 + randBound(seed,801,deal.eligibleRoomCount / 2 - 3);
       deal.pathBudget = o.minimumRooms > 0 ? Math.min(o.minimumRooms,deal.eligibleRoomCount) : rolled;
-      requestedPaths = Math.min(deal.pathBudget, o.straightPaths > 0 ? o.straightPaths : deal.pathBudget / 3 + 1);
+      // The UI limit counts the main route; Build B's configured path count also reserves
+      // one path for the main route before its endpoint cap is applied.
+      requestedPaths = Math.min(deal.pathBudget,
+          o.straightPaths > 0 ? o.straightPaths : deal.pathBudget / 3 + 1);
     }
 
     private static int key(int room, int area) { return room << 8 | area; }
@@ -555,6 +560,9 @@ final class DoorShuffle {
       // 176. Claim side entrances before allocating corridors. Do not enqueue
       // the r205 pendulum returns: r204 uses the previous room and arrival part.
       Segment gallery = plan(Phase.BRANCH,0x204,4,0x209,1);
+      // Preserve the Castle Gate Key check at r203:1 and the locked r201:25 shortcut.
+      Segment hall = plan(Phase.RETURN,0x203,1,0x201,6);
+      Segment shortcut = plan(Phase.RETURN,0x206,7,0x210,1);
       Segment laboratory = plan(Phase.BRANCH,0x303,1,0x304,0);
       int first = random.nextBoolean() ? near : far;
       Segment trail = plan(Phase.RETURN,first,1,0x10B,0);
@@ -564,8 +572,9 @@ final class DoorShuffle {
       plan(Phase.RETURN,fixed(0x20B,0),pick(junction,true,null));
       Segment loop = plan(Phase.RETURN,pick(junction,false,null),fixed(0x206,5));
       boolean exchange = !local && random.nextBoolean();
-      plan(Phase.RETURN,0x11B,2,exchange ? 0x229 : 0x10D,exchange ? 2 : 0);
-      plan(Phase.RETURN,0x221,0,exchange ? 0x10D : 0x229,exchange ? 0 : 2);
+      Segment dockExit = plan(Phase.RETURN,0x11B,2,exchange ? 0x229 : 0x10D,exchange ? 2 : 0);
+      // PC event 27 leads to r229 like US area 0; US area 15 leads to r220.
+      Segment annex = plan(Phase.RETURN,0x221,0,exchange ? 0x10D : 0x229,exchange ? 0 : 2);
 
       // A mandatory side walk to r106 needs a floor supply before the valley.
       if (!add(village,true)) throw new InvalidRoute("Missing village branch");
@@ -581,17 +590,23 @@ final class DoorShuffle {
       sides.add(rightTrial);
       int limit = Math.min(requestedPaths-1,sides.size());
       java.util.Collections.shuffle(sides,random);
+      // Method 176 draws one priority terminus. Emit direct pairs when no
+      // path budget or compatible reversible room remains.
+      Segment priority = java.util.Arrays.asList(hall,shortcut,annex).get(random.nextInt(3));
+      if (limit > 0 && add(priority,true)) deal.secondaryBranchCount++;
       List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
           church,farm,gate,grails,mine,card,coast,disposal,bridge,recovery));
       java.util.Collections.shuffle(required,random);
       // Allow the PC length to govern the draw, while reserving at least
       // one mandatory choice and keeping secondary sources usable.
-      int main = Math.min(Math.max(0,deal.pathBudget-3),candidates.size()-limit-1);
+      // A successful priority draw already removed its corridor from candidates.
+      int pendingBranches = limit - deal.secondaryBranchCount;
+      int main = Math.min(Math.max(0,deal.pathBudget-3),candidates.size()-pendingBranches-1);
       for (int i=0;i<main;i++) {
         Segment leg = random.nextBoolean() ? opening : approach;
         if (!add(leg,false)) break;
       }
-      int count = 1 + random.nextInt(Math.max(1,candidates.size()-limit));
+      int count = 1 + random.nextInt(Math.max(1,candidates.size()-pendingBranches));
       for (int i=0;i<count;i++) {
         List<Segment> choices = new ArrayList<>(required);
         while (!choices.isEmpty()) {
@@ -614,6 +629,9 @@ final class DoorShuffle {
       while (!candidates.isEmpty()) {
         List<Segment> cleanup = new ArrayList<>(java.util.Arrays.asList(trail,dock,valley,passage,
             lower,storage,approachCard,loop,coast,church,gate,mine,card));
+        // Pair a spare regular corridor with the dock side exit at most once.
+        // Keep its assigned terminal and never consume the adjacent r10c crossing.
+        if (dockExit.rooms.isEmpty()) cleanup.add(dockExit);
         boolean added = false;
         while (!cleanup.isEmpty() && !added) {
           Segment leg = cleanup.remove(random.nextInt(cleanup.size()));

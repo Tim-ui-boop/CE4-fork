@@ -234,6 +234,8 @@ final class ItemShuffle {
     Map<Integer, List<Integer>> byRoom = new LinkedHashMap<>();
     if (discFiles == null) return byRoom;
     for (int r : CANDIDATE_ROOMS) byRoom.put(r, new ArrayList<Integer>());
+    // US r11a has no enemy-bound pickup. Scan live slots for the Church approach.
+    byRoom.put(0x11A, new ArrayList<Integer>());
     // Disc 2: neither room has an ITA-bound enemy reward.
     byRoom.put(0x305, new ArrayList<Integer>());
     byRoom.put(0x30B, new ArrayList<Integer>());
@@ -390,7 +392,7 @@ final class ItemShuffle {
         }
         boolean placedOnEnemy = false;
         int[] gateCarriers = ks.enemyRooms;
-        if (route != null && ks.itemId == 0x3C) gateCarriers = new int[]{0x101,0x103,0x107,0x10A};
+        if (route != null && ks.itemId == 0x3C) gateCarriers = new int[]{0x101,0x103,0x107,0x10A,0x111,0x11A};
         if (route != null && ks.itemId == 0xA7) gateCarriers = new int[]{0x207,0x20F,0x218,0x103,0x107,0x10A};
         if (o.enemiesDropKeyItems && o.enemyDrops && gateCarriers.length > 0
             && Math.floorMod(mix(seed * 0x9E3779B1L + (k + 700) * 0x85EBCA6BL), 3) == 0) {
@@ -539,7 +541,10 @@ final class ItemShuffle {
       placePair(d, route, usedIta, seed ^ 0x104A4L, 0x104, 0x8F, 0xA4, 0xA5, "emblem");
       placePair(d, route, usedIta, seed ^ 0x20B69L, 0x20B, 0x80, 0x69, 0x3A, "moonstone");
       // Ashley needs the tablet before the sliding puzzle. Never select the crest display.
-      int tabletSlot = (mix(seed ^ 0x20D1DL) & 1L) == 0 ? 0x82 : 0x8B;
+      // US r20d drawer event 0x15 moves the model by area, not item ID.
+      // All three slots displace one Velvet Blue, restored at the original tablet.
+      int[] tabletSlots = {0x80,0x82,0x8B};
+      int tabletSlot = tabletSlots[Math.floorMod(mix(seed ^ 0x20D1DL),tabletSlots.length)];
       if (!usedIta.add(0x20D + ":" + tabletSlot) || !usedIta.add(0x20E + ":" + 0x89))
         throw new IllegalStateException("Occupied tablet pickup");
       d.itaOverrides.add(new OverrideEntry("ITA", 0x20D, tabletSlot, 0x1D, 1, "Ashley's Stone Tablet"));
@@ -664,7 +669,7 @@ final class ItemShuffle {
     if (o.bonusEnemyWeapons && o.enemyDrops) {
       List<int[]> slots = new ArrayList<>();
       for (Map.Entry<Integer, List<Integer>> e : liveByRoom.entrySet()) {
-        if (e.getKey() == 0x305 || e.getKey() == 0x30B) continue; // Storage candidates only.
+        if (e.getKey() == 0x11A || e.getKey() == 0x305 || e.getKey() == 0x30B) continue; // Keys only.
         List<Integer> cands = e.getValue();
         if (cands.isEmpty()) continue;
         int which = (int) Math.floorMod(mix(seed * 0x9E3779B1L ^ (e.getKey() * 0x85EBCA6BL)), cands.size());

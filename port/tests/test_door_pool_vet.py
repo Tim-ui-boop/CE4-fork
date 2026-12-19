@@ -169,16 +169,20 @@ class DoorPoolVetting(unittest.TestCase):
         self.assertGreaterEqual(len(self.degree2), 12)
         self.assertGreaterEqual(len(self.degree3), 7)
 
-    def test_ui_help_matches_the_pool(self):
+    def test_all_herb_counts_selectable(self):
         ui = (APP / "RandomizerUi.java").read_text()
-        self.assertIn("%d two-door rooms" % len(self.degree2), ui,
-                      "UI help states the wrong two-door room count")
-        self.assertIn("%d three-door hubs" % len(self.degree3), ui,
-                      "UI help states the wrong three-door hub count")
-        for room in ("r213", "r301", "r30b", "r311", "r31b", "r11c", "r11a", "r325", "r20a", "r30d"):
-            self.assertIn(room, ui, "UI help does not mention %s" % room)
+        step, modulus = map(int, re.search(r"yellowHerbPct = \(pc.items.yellowHerbPct \+ (\d+)\) % (\d+)", ui).groups())
+        self.assertEqual([(i*step) % modulus for i in range(17)], list(range(16)) + [0])
 
-
+    def test_guide_describes_active_route_controls(self):
+        ui = (APP / "RandomizerUi.java").read_text()
+        guide = ui.split("6. DOORS & ROOMS SETTINGS", 1)[1].split("showPage(", 1)[0]
+        # SAFE_DEG arrays describe the legacy permutation, not Campaign.build().
+        self.assertNotRegex(guide, r"Shuffles [0-9]+ rooms")
+        for label in ("Room target", "Path limit", "Same-Stage Doors Only"):
+            self.assertIn(label, guide)
+        self.assertIn("two-way", guide)
+        self.assertIn("phone testing", guide)
 
 
 class KeyDoorCoupling(unittest.TestCase):

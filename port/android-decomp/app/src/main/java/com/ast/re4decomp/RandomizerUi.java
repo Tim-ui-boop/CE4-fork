@@ -1206,7 +1206,7 @@ final class RandomizerUi {
     Button herbBtn = new Button(act); herbBtn.setTextSize(12);
     herbBtn.setText("Yellow Herbs: " + pc.items.yellowHerbPct + " (count with PC Loot + keys, % otherwise)");
     herbBtn.setOnClickListener(v -> {
-      pc.items.yellowHerbPct = (pc.items.yellowHerbPct + 5) % 20;
+      pc.items.yellowHerbPct = (pc.items.yellowHerbPct + 1) % 16;
       herbBtn.setText("Yellow Herbs: " + pc.items.yellowHerbPct + " (count with PC Loot + keys, % otherwise)");
       savePc.run();
     });
@@ -1330,7 +1330,9 @@ final class RandomizerUi {
         + "• Enemy Drops / Drop Chance: Controls ordinary eligible enemy drops. A declined roll now drops nothing; scripted key-item overrides are preserved. Turning the randomizer off keeps vanilla drop behavior.\n"
         + "• Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Additional loot controls adapted to this port, not a seed-for-seed PC implementation.\n\n"
         + "6. DOORS & ROOMS SETTINGS\n"
-        + "• Shuffles 19 rooms and varies the opening Village route. The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
+        + "• Room target guides route length. Path limit includes the main path, so choose 1 to skip optional extensions.\n"
+        + "• Same-Stage Doors Only keeps shuffled connections within the Village, Castle or Island. Turn it off to mix areas.\n"
+        + "• The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
     box.addView(tv);
     showPage(act, "True Randomizer Guide", box);
   }

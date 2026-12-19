@@ -59,13 +59,16 @@ class PcRegularLoot(unittest.TestCase):
             path = randomizer / 'items.txt'
             base = path.read_text().split('ITA 20E 85')[0]
             for mode, rows in {
+                'drawer': '',
+                'far': '',
                 'original': 'ITA 20E 80 0F 1\nITA 20E 85 39 1\n',
                 'swap': 'ITA 20E 80 39 1\nITA 20E 85 0F 1\n',
                 'partial': 'ITA 20E 80 39 1\n',
                 'duplicate': 'ITA 20E 80 39 1\nITA 20E 85 0F 1\nITA 20E 80 39 1\n',
             }.items():
                 with self.subTest(mode=mode):
-                    path.write_text(base + rows, encoding='ascii')
+                    slot = {'drawer': '80', 'far': '8B'}.get(mode, '82')
+                    path.write_text(base.replace('20D 82', '20D ' + slot) + rows, encoding='ascii')
                     result = subprocess.run([str(executable), str(directory), mode], text=True, capture_output=True)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     print('Ashley statue reader:', mode, 'OK')

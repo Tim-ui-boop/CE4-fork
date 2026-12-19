@@ -73,12 +73,105 @@ public class RouteHarness {
   }
 
   public static void main(String[] args) {
+    for (boolean shuffled : new boolean[]{false,true}) {
+      for (int amount=0;amount<=15;amount++) {
+        ItemShuffle.Options settings = new ItemShuffle.Options();
+        settings.pcLoot = true;
+        settings.randomizeKeyItems = true;
+        settings.yellowHerbPct = amount;
+        DoorShuffle.Deal doors = shuffled ? DoorShuffle.generate(amount,new DoorShuffle.Options()) : null;
+        ItemShuffle.Deal plan = ItemShuffle.generate(amount,settings,null,doors);
+        Set<String> spots = new HashSet<>();
+        int total = 0;
+        for (ItemShuffle.OverrideEntry entry : plan.itaOverrides) {
+          if (!spots.add(entry.room + ":" + entry.index)) throw new AssertionError("Occupied pickup");
+          if (entry.itemId==0x1C) total++;
+        }
+        if (total!=amount) throw new AssertionError("Yellow Herb amount " + amount + " got " + total);
+      }
+      System.out.println("Yellow Herb counts 0-15 OK; doors=" + shuffled);
+    }
     if (args.length > 0) for (int i=0; i<8; i++) {
       java.io.File list = new java.io.File(args[0], "etc/emleon0" + i + ".esl");
       if (!list.isFile() || list.length()==0 || list.length()%32!=0)
         throw new AssertionError("Missing or truncated campaign enemy list: " + list);
     }
     for (boolean local : new boolean[]{false,true}) {
+      if (!local) {
+        DoorShuffle.Options longRoute = new DoorShuffle.Options();
+        longRoute.sameStageOnly = false;
+        longRoute.minimumRooms = 25;
+        longRoute.straightPaths = 2;
+        int spare = Integer.MAX_VALUE;
+        for (int seed=0;seed<64;seed++) {
+          DoorShuffle.Deal route = DoorShuffle.generate(seed,longRoute);
+          if (!route.proven || route.secondaryBranchCount!=1)
+            throw new AssertionError("Missing priority extension: " + seed);
+          checkSavedDoors(route,false);
+          spare = Math.min(spare,route.routePoolSize-route.mainCorridors.size());
+        }
+        // With no early trail draw, only Village, priority and required legs need a room each.
+        System.out.println("Fewest rooms outside long main route: " + spare);
+        if (spare!=3) throw new AssertionError("Priority branch reserved twice: " + spare);
+      }
+      Set<Integer> cleanupExits = new TreeSet<>();
+      for (int seed=0; seed<128; seed++) {
+        DoorShuffle.Options single = new DoorShuffle.Options();
+        single.sameStageOnly=local;
+        single.straightPaths=1;
+        single.minimumRooms=3;
+        DoorShuffle.Deal plan=DoorShuffle.generate(seed,single);
+        if (!plan.proven || plan.secondaryBranchCount!=0) throw new AssertionError("Cleanup spent branch budget");
+        checkSavedDoors(plan,local);
+        for (DoorShuffle.Link edge : plan.links) {
+          if (edge.a.room==0x11B && edge.a.area==2) cleanupExits.add(edge.b.room);
+          if (edge.b.room==0x11B && edge.b.area==2) cleanupExits.add(edge.a.room);
+        }
+      }
+      System.out.println("Dock cleanup exits local=" + local + ": " + cleanupExits);
+      if (!cleanupExits.contains(0x10D) || cleanupExits.size() <= (local ? 1 : 2))
+        throw new AssertionError("No reversible cleanup connection");
+      Set<Integer> extended = new TreeSet<>();
+      Set<Integer> approaches = new TreeSet<>();
+      DoorShuffle.Options capped = new DoorShuffle.Options();
+      capped.sameStageOnly = local;
+      capped.minimumRooms = 3;
+      capped.straightPaths = 5;
+      for (int seed=0;seed<128;seed++) {
+        DoorShuffle.Deal route = DoorShuffle.generate(seed,capped);
+        if (!route.proven || route.secondaryBranchCount > 2) throw new AssertionError("Build B path cap");
+        checkSavedDoors(route,local);
+        int extensions=0;
+        for (DoorShuffle.Link link : route.links) {
+          for (DoorShuffle.Socket socket : Arrays.asList(link.a,link.b)) {
+            DoorShuffle.Socket peer=socket==link.a ? link.b : link.a;
+            if ((socket.room==0x201 && socket.area==6 && peer.room!=0x203)
+                || (socket.room==0x210 && socket.area==1 && peer.room!=0x206)
+                || (socket.room==0x221 && socket.area==0 && peer.room!=0x229 && peer.room!=0x10D)) {
+              extended.add(socket.room);
+              extensions++;
+            }
+          }
+        }
+        if (extensions>1) throw new AssertionError("Multiple exclusive Castle termini");
+        boolean locked=false, found=false;
+        for (DoorShuffle.Link link : route.links) {
+          DoorShuffle.Socket end = link.a.room==0x210 ? link.a : link.b;
+          if (end.room!=0x210) continue;
+          DoorShuffle.Socket other = end==link.a ? link.b : link.a;
+          if (end.area==2) locked=!link.changed && other.room==0x201 && other.area==25;
+          if (end.area==1) {
+            approaches.add(other.room);
+            found=true;
+          }
+        }
+        if (!locked || !found) throw new AssertionError("Missing Castle lock or terminus");
+      }
+      System.out.println("Extended priority rooms local="+local+": "+extended);
+      if (!extended.equals(new TreeSet<>(Arrays.asList(0x201,0x210,0x221))))
+        throw new AssertionError("Missing priority route");
+      System.out.println("r210 approaches local="+local+": "+approaches);
+      if (!approaches.contains(0x206) || approaches.size()<2) throw new AssertionError("Fixed r210 approach");
       for (int[] target : new int[][]{{7,3},{25,10},{3,1},{12,2}}) {
         DoorShuffle.Options manual = new DoorShuffle.Options();
         manual.sameStageOnly = local;
@@ -139,6 +232,7 @@ public class RouteHarness {
     Set<String> carriers = new TreeSet<>();
     Set<String> mineRooms = new TreeSet<>();
     Set<String> prisonSlots = new TreeSet<>();
+    Set<Integer> tabletSlots = new TreeSet<>();
     Set<Integer> galleryOrnaments = new TreeSet<>();
     Set<Integer> firstMoonstone = new TreeSet<>();
     Set<Integer> firstBox = new TreeSet<>();
@@ -243,8 +337,20 @@ public class RouteHarness {
       if (d.pathBudget < 3 || d.pathBudget >= d.eligibleRoomCount / 2
           || branches > d.secondaryBranchCount || d.secondaryBranchCount > expectedBranches)
         throw new AssertionError("Branch budget exceeded seed="+seed);
-      int end = adj.get(0x11B).contains(0x10D) ? 0x10D : 0x229;
-      if (!adj.get(0x11B).contains(end) || !adj.get(0x221).contains(end == 0x10D ? 0x229 : 0x10D)
+      int end = 0;
+      for (DoorShuffle.Link edge : d.links) {
+        if (edge.a.room==0x11B && edge.a.area==2) end=edge.b.room;
+        if (edge.b.room==0x11B && edge.b.area==2) end=edge.a.room;
+      }
+      if (end!=0x10D && end!=0x229) {
+        List<Integer> corridor = adj.get(end);
+        if (corridor==null || corridor.size()!=2 || !corridor.contains(0x11B))
+          throw new AssertionError("Broken dock return");
+        end = corridor.get(0)==0x11B ? corridor.get(1) : corridor.get(0);
+      }
+      int otherEnd = end == 0x10D ? 0x229 : 0x10D;
+      int owner = adj.get(otherEnd).get(0);
+      if ((end!=0x10D && end!=0x229) || (owner!=0x221 && (adj.get(owner).size()!=2 || !adj.get(owner).contains(0x221)))
           || (options.sameStageOnly && end != 0x10D)) throw new AssertionError("Invalid secondary terminus");
       villageTermini.add(end);
       List<Integer> gatePath = d.pathTo(0x203);
@@ -377,6 +483,16 @@ public class RouteHarness {
         prisonSlots.add(Integer.toHexString(e.room) + ":" + Integer.toHexString(e.index));
       }
       if (prisonCount != 1 || pictureCount != 1) throw new AssertionError("Missing Prison Key or picture");
+      int tablets=0, replacements=0;
+      for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
+        if (e.itemId==0x1D) {
+          if (e.room!=0x20D || e.itemNum!=1) throw new AssertionError("Tablet outside Ashley approach");
+          tabletSlots.add(e.index);
+          tablets++;
+        }
+        if (e.room==0x20E && e.index==0x89 && e.itemId==0x57 && e.itemNum==1) replacements++;
+      }
+      if (tablets!=1 || replacements!=1) throw new AssertionError("Incomplete tablet exchange");
       Set<Integer> ornaments = new HashSet<>();
       for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
         if (e.room == 0x20D && e.index == 0x85) throw new AssertionError("Switch display changed");
@@ -630,10 +746,16 @@ public class RouteHarness {
     if (mandatoryLengths.size()<2) throw new AssertionError("Fixed mandatory segment");
     System.out.println("Castle gate approach: " + castleGateDistances);
     if (castleGateDistances.size()<2) throw new AssertionError("Fixed Castle gate path");
+    System.out.println("Church approach carriers: " + roundRooms);
+    if (args.length>0 && !roundRooms.containsAll(Arrays.asList("111","11a")))
+      throw new AssertionError("Missing Build B Village carriers");
     System.out.println("Mine carriers=" + mineRooms);
     if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
     if (directional.size()!=3) throw new AssertionError("Directional rooms absent from main path");
     System.out.println("Directional main-path rooms: " + directional);
+    System.out.println("Ashley tablet slots: " + tabletSlots);
+    if (!tabletSlots.equals(new TreeSet<>(Arrays.asList(0x80,0x82,0x8B))))
+      throw new AssertionError("Missing Ashley drawer");
     System.out.println("Largest optional branch count: " + maxBranches);
     if (maxBranches <= 3) throw new AssertionError("Still limited to three optional paths");
     System.out.println("Emergency lock exit lengths: " + recoveryLengths);

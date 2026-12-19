@@ -488,7 +488,7 @@ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake
         for (int i = 0; i < g_ovr_count; ++i) {
             const auto& row = g_ovr[i];
             if (row.kind != 0 || row.item_num != 1) continue;
-            if (row.room == 0x20D && (row.index == 0x82 || row.index == 0x8B) && row.item_id == 0x1D) {
+            if (row.room == 0x20D && (row.index == 0x80 || row.index == 0x82 || row.index == 0x8B) && row.item_id == 0x1D) {
                 ++targets;
                 target = row.index;
             }

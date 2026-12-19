@@ -299,7 +299,10 @@ int main(int argc, char** argv)
             re4_randomizer_item_override(room, player, extra, slot, 0, ctrl, &mark, &id, &count, &effect);
             return id;
         };
-        expect(ashley(0x20D,0x82,0x57,0)==0x1D, "Ashley tablet destination");
+        const std::string mode = argc == 3 ? argv[2] : "";
+        int target = mode == "drawer" ? 0x80 : mode == "far" ? 0x8B : 0x82;
+        expect(ashley(0x20D,target,0x56,0)==0x56, "occupied tablet destination");
+        expect(ashley(0x20D,target,0x57,0)==0x1D, "Ashley tablet destination");
         expect(ashley(0x20E,0x89,0x1D,0)==0x57, "Ashley tablet source");
         expect(ashley(0x20D,0x85,15,2)==15, "crest display");
         expect(ashley(0x20E,0x80,15,2)==(exchanged ? 0x39 : 15), "crest event");
@@ -308,10 +311,10 @@ int main(int argc, char** argv)
         expect(ashley(0x20E,0x85,0x39,4,0)==0x39, "Leon statue exclusion");
         expect(ashley(0x20E,0x80,15,2,1,1)==15, "extra statue exclusion");
         expect(ashley(0x20E,0x85,15,4)==15, "repeated statue setup");
-        expect(ashley(0x20D,0x82,0x57,0,0)==0x57, "Leon tablet exclusion");
-        expect(ashley(0x20D,0x82,0x57,0,1,1)==0x57, "extra mode exclusion");
+        expect(ashley(0x20D,target,0x57,0,0)==0x57, "Leon tablet exclusion");
+        expect(ashley(0x20D,target,0x57,0,1,1)==0x57, "extra mode exclusion");
         config["items_key_items"] = 0;
-        expect(ashley(0x20D,0x82,0x57,0)==0x57, "disabled tablet");
+        expect(ashley(0x20D,target,0x57,0)==0x57, "disabled tablet");
         config["items_enemy_drop_pct"] = 0;
         unsigned short reward = 0, amount = 0;
         auto drop = [&](int room, int slot, int type) {
