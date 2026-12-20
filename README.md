@@ -72,8 +72,10 @@ seed.
   guarantee that a particular encounter spawns and drops its reward.
 - **Doors and rooms.** The generator rewires two-way destinations with optional stage
   restrictions, mandatory approaches and side routes. Some story connections remain fixed.
-  See [Unified Campaign Generation](port/docs/unified-campaign.md) for tested builds,
-  local changes and the remaining door, item and enemy integration work.
+  The first loading door out of the starting house now chooses a compatible corridor instead
+  of keeping the vanilla Village Square whenever one is available. See
+  [Unified Campaign Generation](port/docs/unified-campaign.md) for the latest verified build
+  and remaining door, item and enemy integration work.
 - **Weapons and gameplay.** New randomized deals use seeded base stats and tune-ups for firepower,
   capacity, fire rate, and reload speed. Newly acquired guns start untuned. Striker and Matilda's
   capacity exclusives can roll up to 999 rounds. Existing generated deals retain their legacy rules.

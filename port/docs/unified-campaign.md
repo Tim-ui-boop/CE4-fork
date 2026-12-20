@@ -1,37 +1,56 @@
-# Unified Campaign Generation — next chat handoff
+# Unified Campaign Generation — current handoff
 
-Owner decision: tackle doors, items and actual randomized enemies together. Randomize enemy-held progression keys as well as floor pickups. Work directly without subagents, in English, on the US normal campaign. Batch changes into one substantial milestone, not room-by-room updates. Resume coding when asked.
+Owner decision: tackle doors, items and actual randomized enemies together. Randomize enemy-held progression keys as well as floor pickups. Work directly without subagents, in English, on the US normal campaign. Batch changes into one substantial milestone, not room-by-room updates. Explain results with in-game terms for the owner.
 
-## Integrated campaign milestone
+## Current verified state
 
-The three reviewed single-door destinations now draw from remaining compatible sources. Grail and Gallery branches compete for reversible corridors. Garden cleanup can reuse multiple corridors across stages. The planner retains story anchors and does not implement unrestricted PC loops or self-links.
+Git checkout is clean and both `true-randomizer` and `ci/true-randomizer` point to **`4fedfd7a5`** (`Randomize the starting-house loading door with an opening corridor`). The latest verified build is [GitHub Actions run 50659693214](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/50659693214) with artifact **`CubeEvil4-core-debug-apk`** id `17380400716`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
-The combined validation requires 28 modeled rewards and checks room restrictions for Valley halves, Moonstones and Ashley. Enemy-held keys work independently of ordinary random drops. In 1,000 deals per mode, cross-stage and local runs yielded 1,259 and 1,362 explicit drops respectively with no refusals. The seed-1 prepared pickup fixture exercised the randomized Storage Card carrier. These tests do not establish physical access, save/revisit behavior across the full campaign, or identical Build B seeds.
+### What is implemented now
 
-## Historical baseline before integration
+- **Starting-house loading door.** The opening route is fixed `r100 -> r101`. Previously that opening segment could have no corridor rooms, leaving the first loading door on the vanilla Village Square. The planner now reserves one compatible room for the opening before other segments consume it and randomly selects among eligible rooms. The door therefore changes on every tested standard seed instead of staying vanilla. This changes the first **loading transition**, not non-loading doors inside the house. Commit `4fedfd7a5`.
+- **Launcher organization.** `4d8aaa2df` moved **Randomize Now**, the seed and **Turn Off** to the top, added a **Next New Game** summary and a **settings changed / match active randomization** notice, grouped sections as Enemies, Items & Keys, Doors & Rooms, Starting Case, Merchant and Weapons, and moved **Extra Rules** (Bouncy Grenades, Egg Surprise) and **Tools & Help** (Room Capture, Guide, Seed Log) out of the main grid. PC presets remain at the bottom. Duplicate **Enable … Randomizer** switches inside detail pages were replaced with one section status button using the same setting as the launcher. This is compile/check verified but still needs phone layout testing.
+- **Integrated campaign milestone** (`d0273ac62`):
+  - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
+  - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
+  - Garden cleanup can reuse multiple corridors across stages;
+  - mandatory campaign validation requires all 28 modeled progression rewards and checks the script/room restrictions for Valley halves, Moonstones and Ashley;
+  - enemy-held key items can be assigned independently of ordinary randomized enemy drops;
+  - the seed-1 prepared native death/pickup fixture exercised the randomized Storage Card carrier (`1C/07`) with ordinary drops off.
 
-Check `git -C CE4-fork status -sb` and the diff. At handoff true-randomizer HEAD was `7bd22ec6f`. [Verified build](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/50477127161) and [APK](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/50477127161/artifacts/17305103752). Native preparation and 13/13 checks passed for that commit (`.harness/heldloot.0ZWX37/results`), not the newer work. That build includes Ashley’s three tablet slots and PC Loot Magnum filtering for eligible enemy-bound pickups, separate from death rolls.
+## Checks actually observed
 
-Preserve uncommitted DoorShuffle.java and ItemShuffle.java under `port/android-decomp/app/src/main/java/com/ast/re4decomp/` and `port/tests/RouteHarness.java`. Do not reset or clean. The duplicate-role failure and 19-room permutation notes are historical. The last important1 message was only partially retrievable. Use current source and owner direction.
+At **`4fedfd7a5`** (latest):
 
-Local Campaign uses canJoin/extend for live corridor eligibility, variable lake approaches, Castle and Island entrances, shared Village/dock/annex and separate Grail pools, Garden and farm returns, longer branches and opening Insignia Key placements. Last local harness `.harness/shared-eligible.log` passed with eight enemy lists. Six cross-stage and two local assignments concern only the three-terminal pool. The 54/52 figures count changed endpoints, not cleanup-only rooms. No full integration or APK yet for these local edits.
+- `python3 .harness/analysis/check_ui_java.py` — launcher and 8 deal classes compile cleanly.
+- `RouteHarness` against `.harness/alllists/disc/files` — passed, including the new starting-house loading-door regression: 160 seeds in each of cross-stage and local mode must leave the vanilla `r100 -> r101` destination, with variety; the full existing campaign route, key placement, Grail and puzzle checks also passed.
+- `CampaignStress` — 1,000 combined deals in each mode (doors, items, enemy-held keys on, ordinary enemy drops off) with zero refusals; committed active files remained intact on a deliberately refused deal. Latest counts: cross-stage 1,264 `DROP` rows / 641 distinct carrier assignments, local 1,347 / 705. These are offline generation counts, not proof of gameplay.
+- `check_reliability_ui.py`, `check_deal_and_show.py`, `check_true_fixes.py`, `check_path_case.py`, `git diff --check` — passed.
+- GitHub Actions run `50659693214` — case-path check, ARM32/ARM64 native builds, core APK assembly and `CubeEvil4-core-debug-apk` upload all succeeded.
 
-## Original targets and remaining verification
+The full 13-check set was last run green at `d0273ac62` before the launcher reorganization and opening-door change; the focused checks above were rerun after those changes. Run the complete 13-check set again before the next major milestone and after touching shared generation/native behavior.
 
-1. **Campaign graph.** Use [port map](pc-build-b-port-map.md), [restrictions](pc-build-b-door-restriction-data.md), [secondary rules](pc-build-b-secondary-paths.md) and [route keys](pc-build-b-route-keys.md). Compare Build B methods 164–176 and 360 with active Campaign, not obsoleteGenerator. Vary actual room order, not just corridors between fixed anchors. Draw main, mandatory and secondary paths from live eligible doors. Respect reserved events, directions, stage, arrival parts, boat, Ashley and chapter transitions. Generate loops and reciprocal leftover pairs. Account for every socket once; keep unsupported pairs intact or reject. PC self-links remain unverified on US discs.
-2. **Shared key and carrier pool.** Compare [items](pc-build-b-complete-items.md), [conditional keys](pc-build-b-conditional-keys.md) and [US crosswalk](pc-build-b-gc-item-crosswalk.md). Match EnemyKeyItemEntries to US ITA, ESL and scripts. Check EnemyShuffle’s staged randomized encounters, not just original lists. Randomize both key and carrier where enabled. Reserve occupied floor, container, scripted and held slots together. Require accessible spawn, defeat and collectible reward before the gate. Exclude despawns, protected actors and conflicting drops. Test explicit key priority with ordinary drops suppressed, revisits and retries. Use reachable alternatives or refuse safely.
-3. **Progression.** From actual starting inventory iterate accessible rooms, obtainable pickups, enemy rewards, puzzle combinations, transformed keys and story transitions until no further progress. Require modeled finish and all mandatory rewards. Reject cycles, missing carriers, lock bypasses and stranded branches. Bound retries and preserve previous valid activation. Graph tests cannot prove physical playability.
-4. **Delivery.** Batch focused checks then stress thousands of combined seeds in both modes. Measure unique route sequences, actual cleanup links, key/carrier diversity and refusals. Test determinism and serialized reciprocal coordinates. Run the 13 checks in `docs/superpowers/specs/2026-12-03-randomizer-modes-deep-audit.md`, path case, native loot and door tests. Freshly prepare native edits; RE4_AUDIT_TREE must point to OUT/tree containing src/game/merchant.cpp. Review one integrated commit and mirror it to ci/true-randomizer. Verify ARM32/64, assembly and upload. GitHub Actions only; owner installs and tests. No PC seed equivalence claimed.
+## Remaining gaps and next priorities
 
-## Focused reproduction from workspace root
+The generator is still more constrained than the April 11 Build B PC randomizer. Do not present the current build as complete PC parity or as proving a full phone campaign.
+
+1. **Wider adventure randomization.** The active Campaign still keeps many story anchors and fixed connections; it does not yet reproduce Build B's full dynamic main-route selection, wider room selection or unrestricted leftover-door pairing/loop handling. A user complaint that the door/key randomizer feels boring is therefore valid: the recent work expanded routes and added protections, but did not yet enlarge the selectable room pool or free the main route order like the PC randomizer.
+2. **More key placement and carrier freedom.** The current build models 28 mandatory rewards and moves selected keys to verified pickups or eligible enemies. Compare Build B methods 164–176 and 360 and the conditional-key methods directly with the active generator; expand only where US disc data supports it.
+3. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
+4. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports.
+
+## References and reproduction
+
+Read `AGENTS.md`, `CE4-fork/README.md`, `CE4-fork/CLAUDE.md`, then the PC Build B pages under `port/docs/` (`pc-build-b-port-map.md`, `pc-build-b-door-selection.md`, `pc-build-b-secondary-paths.md`, `pc-build-b-route-keys.md`, `pc-build-b-complete-items.md`, `pc-build-b-conditional-keys.md`). PC references and both US discs are read-only. Keep game data, APKs, generated native libraries and prepared copies out of commits.
+
+From the workspace root, the focused launcher/route reproducer is:
 
 ```sh
 set -e
 python3 .harness/analysis/check_ui_java.py
 c=.harness/uijavac/classes
-d=CE4-fork/port/android-decomp/app/src/main/java/com/ast/re4decomp
-javac -cp "$c" -d "$c" "$d/DoorShuffle.java" "$d/ItemShuffle.java" CE4-fork/port/tests/RouteHarness.java
+javac -cp "$c" -d "$c" CE4-fork/port/tests/RouteHarness.java CE4-fork/port/tests/CampaignStress.java
 java -Xmx384m -cp "$c" com.ast.re4decomp.RouteHarness .harness/alllists/disc/files
 ```
 
-This fixture does not prove randomized encounter viability. Keep both USA discs and Rnd_April_11_B read-only.
+Use a fresh isolated `etc/emleon0*.esl` copy for `CampaignStress`; do not let checks share mutable fixtures. `check_true_fixes.py` includes a legacy 106-room walk, not proof of the latest full campaign. Keep both USA discs and `Rnd_April_11_B/` read-only. For APK work mirror the exact clean commit to `ci/true-randomizer`, verify the run/artifact, and leave installation/playtesting to the owner.
