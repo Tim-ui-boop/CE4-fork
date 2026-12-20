@@ -4,7 +4,7 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 ## Current verified state
 
-Git checkout is clean and both `true-randomizer` and `ci/true-randomizer` point to **`4fedfd7a5`** (`Randomize the starting-house loading door with an opening corridor`). The latest verified build is [GitHub Actions run 50659693214](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/50659693214) with artifact **`CubeEvil4-core-debug-apk`** id `17380400716`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
+The latest verified code/build commit is **`4fedfd7a5`** (`Randomize the starting-house loading door with an opening corridor`); documentation-only commits may be ahead on both branches. The latest verified build is [GitHub Actions run 50659693214](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/50659693214) with artifact **`CubeEvil4-core-debug-apk`** id `17380400716`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
 ### What is implemented now
 
