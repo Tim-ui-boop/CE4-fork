@@ -699,13 +699,29 @@ final class DoorShuffle {
         }
       }
       int main = Math.min(Math.max(0,deal.pathBudget-3),candidates.size()-pendingBranches-1);
+      // The opening segment is fixed r100 -> r101. If it remains empty, the
+      // starting-house loading door keeps the vanilla Village Square. Reserve
+      // one compatible room for the spine before the other segments can take it.
+      int openingPreReserved = 0;
+      if (opening.rooms.isEmpty()) {
+        List<Room> eligible = new ArrayList<>();
+        for (Room r : candidates) {
+          if (canJoin(opening,r,false)) eligible.add(r);
+        }
+        if (!eligible.isEmpty()) {
+          Room r = eligible.get(entranceRoll.nextInt(eligible.size()));
+          opening.rooms.add(r);
+          candidates.remove(r);
+          openingPreReserved = 1;
+        }
+      }
       Set<Segment> reversible = new HashSet<>(java.util.Arrays.asList(preLake,lakeExit,valley,storage));
       List<Segment> spine = new ArrayList<>();
       for (Segment leg : segments) {
         if (leg.phase == Phase.MAIN) spine.add(leg);
         if (leg.phase == Phase.RETURN) reversible.add(leg);
       }
-      for (int i=0;i<main;i++) if (!extend(spine,reversible)) break;
+      for (int i=openingPreReserved;i<main;i++) if (!extend(spine,reversible)) break;
       int count = 1 + random.nextInt(Math.max(1,candidates.size()-pendingBranches));
       for (int i=0;i<count;i++) {
         if (!grails.rooms.isEmpty()) required.remove(grails);

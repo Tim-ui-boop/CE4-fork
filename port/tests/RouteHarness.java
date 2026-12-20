@@ -36,6 +36,33 @@ public class RouteHarness {
     if (!rows.isEmpty()) throw new AssertionError("Stale doors");
   }
 
+  private static void testOpeningDoor() {
+    for (boolean local : new boolean[]{false, true}) {
+      Set<Integer> firstRooms = new TreeSet<>();
+      for (int n = 0; n < 160; n++) {
+        DoorShuffle.Options options = new DoorShuffle.Options();
+        options.sameStageOnly = local;
+        DoorShuffle.Deal deal = DoorShuffle.generate(n, options);
+        if (!deal.proven) throw new AssertionError("Invalid opening route seed=" + n);
+        DoorShuffle.Socket first = null;
+        int matches = 0;
+        for (DoorShuffle.Link link : deal.links) {
+          if (link.a.room == 0x100) { first = link.b; matches++; }
+          if (link.b.room == 0x100) { first = link.a; matches++; }
+        }
+        if (matches != 1 || first == null)
+          throw new AssertionError("Starting-house loading door missing seed=" + n);
+        if (first.room == 0x101)
+          throw new AssertionError("Starting-house loading door stayed vanilla seed=" + n
+              + " local=" + local);
+        firstRooms.add(first.room);
+      }
+      if (firstRooms.size() < 2)
+        throw new AssertionError("Starting-house loading door lacks variety local=" + local);
+    }
+    System.out.println("Starting-house loading door changes for every tested seed");
+  }
+
   private static void testCampaignVariety() {
     Set<Integer> starts = new TreeSet<>();
     Set<Integer> sideOwners = new TreeSet<>();
@@ -441,6 +468,7 @@ public class RouteHarness {
         checkSavedDoors(route,local);
       }
     }
+    testOpeningDoor();
     testCampaignVariety();
     if (!EnemyRooms.keep(0x11D, 0xE6) || !EnemyRooms.keep(0x11F, 0xF9)
         || !EnemyRooms.keep(0x206, 0x67) || !EnemyRooms.keep(0x209, 0x7D)
