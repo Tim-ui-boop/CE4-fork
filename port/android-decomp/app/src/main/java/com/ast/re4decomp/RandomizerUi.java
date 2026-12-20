@@ -137,6 +137,215 @@ final class RandomizerUi {
         .show();
   }
 
+  /** One status switch per section, placed at the top of its own page. */
+  private static boolean sectionEnabled(EnemyShuffle.PcSettings pc, int which) {
+    switch (which) {
+      case 0: return pc.enableMerchant;
+      case 1: return pc.enableWeapons;
+      case 2: return pc.enableBriefcase;
+      case 3: return pc.enableItems;
+      default: return pc.enableDoors;
+    }
+  }
+
+  private static void setSectionEnabled(EnemyShuffle.PcSettings pc, int which, boolean on) {
+    switch (which) {
+      case 0: pc.enableMerchant = on; break;
+      case 1: pc.enableWeapons = on; break;
+      case 2: pc.enableBriefcase = on; break;
+      case 3: pc.enableItems = on; break;
+      default: pc.enableDoors = on; break;
+    }
+  }
+
+  private static Button sectionToggle(Activity act, LinearLayout box, String name,
+      EnemyShuffle.PcSettings pc, int which, Runnable savePc, Runnable syncHub) {
+    Button button = new Button(act);
+    button.setTypeface(Typeface.DEFAULT_BOLD);
+    button.setTextSize(13);
+    Runnable refresh = () -> button.setText(name + " Randomizer: "
+        + (sectionEnabled(pc, which) ? "ON — tap to turn off" : "OFF — tap to turn on"));
+    refresh.run();
+    button.setOnClickListener(v -> {
+      setSectionEnabled(pc, which, !sectionEnabled(pc, which));
+      savePc.run();
+      syncHub.run();
+      refresh.run();
+    });
+    box.addView(button);
+    return button;
+  }
+
+  /** Stable local fingerprint of every setting that affects a deal. */
+  private static String settingsSignature(EnemyShuffle.PcSettings pc,
+      int[] options, int[] options2, int[] ratios, String seed) {
+    StringBuilder b = new StringBuilder();
+    b.append("seed=").append(seed).append('|');
+    b.append(options[0]).append(',').append(options2[0]).append(',');
+    for (int ratio : ratios) b.append(ratio).append(',');
+    b.append('|');
+    try {
+      appendSignature(b, pc.snapshot());
+    } catch (IllegalAccessException ex) {
+      return "unavailable:" + b.toString();
+    }
+    return b.toString();
+  }
+
+  private static void appendSignature(StringBuilder b, Object value) throws IllegalAccessException {
+    if (value == null) {
+      b.append("null;");
+      return;
+    }
+    Class<?> type = value.getClass();
+    if (type.isArray()) {
+      int n = java.lang.reflect.Array.getLength(value);
+      b.append('[');
+      for (int i = 0; i < n; i++) appendSignature(b, java.lang.reflect.Array.get(value, i));
+      b.append("];");
+      return;
+    }
+    if (value instanceof Number || value instanceof Boolean || value instanceof String
+        || value instanceof Character || type.isEnum()) {
+      b.append(String.valueOf(value)).append(';');
+      return;
+    }
+    if (!type.getName().startsWith("com.ast.re4decomp.")) {
+      b.append(String.valueOf(value)).append(';');
+      return;
+    }
+    java.lang.reflect.Field[] fields = type.getDeclaredFields();
+    java.util.Arrays.sort(fields, (a, c) -> a.getName().compareTo(c.getName()));
+    for (java.lang.reflect.Field field : fields) {
+      if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+      field.setAccessible(true);
+      b.append(field.getName()).append('=');
+      appendSignature(b, field.get(value));
+    }
+  }
+
+  private static void openToolsPage(Activity act, ImportManager imports, SharedPreferences randPrefs) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+
+    box.addView(sectionHeader(act, "Playthrough Recording"));
+    final CheckBox captureBox = new CheckBox(act);
+    captureBox.setText("Room Capture (test): record this playthrough");
+    captureBox.setChecked(randPrefs.getBoolean("capture", false));
+    captureBox.setOnCheckedChangeListener((v, on) -> {
+      randPrefs.edit().putBoolean("capture", on).apply();
+      EnemyShuffle.setCapture(imports.root, on);
+      EnemyShuffle.logSetting(imports.root, "CAPTURE " + (on ? "ON" : "OFF"));
+    });
+    box.addView(captureBox);
+    box.addView(helperNote(act, "Records every room, enemy, item, door and merchant event while "
+        + "you play. Send the error report afterwards. This does not change the game."));
+
+    box.addView(sectionHeader(act, "Help & Logs"));
+    Button guideBtn = new Button(act);
+    guideBtn.setText("Guide — What Each Setting Does");
+    guideBtn.setTextSize(12);
+    guideBtn.setOnClickListener(v -> openGuidePage(act));
+    box.addView(guideBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    Button seedLogBtn = new Button(act);
+    seedLogBtn.setText("View Seed Log");
+    seedLogBtn.setTextSize(12);
+    seedLogBtn.setOnClickListener(v -> showSeedLog(act, imports.root));
+    box.addView(seedLogBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    showPage(act, "Tools & Help", box);
+  }
+
+  private static void openExtraRulesPage(Activity act, ImportManager imports,
+      EnemyShuffle.PcSettings pc, Runnable savePc, Runnable syncHub) {
+    LinearLayout box = new LinearLayout(act);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.addView(helperNote(act, "Extra rules are optional. Bouncy Grenades applies immediately; "
+        + "Egg Surprise needs Randomize Now."));
+
+    final CheckBox bouncyBox = new CheckBox(act);
+    bouncyBox.setText("Bouncy Grenades (ricochet + contact hits)");
+    bouncyBox.setTextSize(13);
+    bouncyBox.setChecked(pc.bouncyGrenades);
+    final TextView bouncyFuseLabel = new TextView(act);
+    bouncyFuseLabel.setTextSize(12);
+    bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+    final Runnable saveBouncy = () -> {
+      savePc.run();
+      EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
+    };
+    bouncyBox.setOnCheckedChangeListener((v, on) -> {
+      pc.bouncyGrenades = on;
+      saveBouncy.run();
+      EnemyShuffle.logSetting(imports.root, "BOUNCY_GRENADES " + (on ? "ON" : "OFF")
+          + " fuse=" + pc.bouncyGrenadeFuseSeconds);
+    });
+    box.addView(bouncyBox);
+
+    LinearLayout fuseRow = new LinearLayout(act);
+    fuseRow.setOrientation(LinearLayout.HORIZONTAL);
+    fuseRow.setGravity(Gravity.CENTER_VERTICAL);
+    Button fuseDown = new Button(act);
+    fuseDown.setText("-");
+    fuseDown.setOnClickListener(v -> {
+      if (pc.bouncyGrenadeFuseSeconds > 1) {
+        pc.bouncyGrenadeFuseSeconds--;
+        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+        saveBouncy.run();
+      }
+    });
+    fuseRow.addView(fuseDown, new LinearLayout.LayoutParams(dp(act, 56),
+        ViewGroup.LayoutParams.WRAP_CONTENT));
+    fuseRow.addView(bouncyFuseLabel, new LinearLayout.LayoutParams(0,
+        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    Button fuseUp = new Button(act);
+    fuseUp.setText("+");
+    fuseUp.setOnClickListener(v -> {
+      if (pc.bouncyGrenadeFuseSeconds < 10) {
+        pc.bouncyGrenadeFuseSeconds++;
+        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
+        saveBouncy.run();
+      }
+    });
+    fuseRow.addView(fuseUp, new LinearLayout.LayoutParams(dp(act, 56),
+        ViewGroup.LayoutParams.WRAP_CONTENT));
+    box.addView(fuseRow);
+    box.addView(helperNote(act, "Hand grenades ricochet and nick enemies while keeping their "
+        + "normal fuse. Flash and incendiary effects trigger on every ricochet, then detonate "
+        + "when this timer expires. Works without Randomize Now; switching it off keeps the timer."));
+    EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
+
+    box.addView(sectionHeader(act, "Egg Surprise"));
+    CheckBox eggSurprise = new CheckBox(act);
+    eggSurprise.setText("Egg Surprise (thrown white eggs: 40% enemies / 40% loot / 20% lit dynamite)");
+    eggSurprise.setChecked(pc.eggSurprise);
+    eggSurprise.setOnCheckedChangeListener((v, on) -> {
+      pc.eggSurprise = on;
+      pc.briefcase.eggSurprise = on;
+      pc.preset = "custom";
+      savePc.run();
+      syncHub.run();
+    });
+    box.addView(eggSurprise);
+    box.addView(helperNote(act, "White eggs only. Starts every new game with 10 white eggs. "
+        + "Loaded room enemies hatch first (Krauser human/mutated and Verdugo included); any "
+        + "hatch failure falls back to standard loot, never nothing. Throws also play twice as "
+        + "fast while this is on. Randomize Now again after changing this."));
+    showPage(act, "Extra Rules", box);
+  }
+
+  private static void appendOmitted(StringBuilder out, String name) {
+    if (out.length() > 0) out.append(", ");
+    out.append(name);
+  }
+
+  private static void sectionBreak(Activity act, LinearLayout body, String title) {
+    body.addView(sectionHeader(act, title));
+  }
+
   static void attach(Activity act, LinearLayout body, ImportManager imports,
       String randPrefsName, String ratioPrefsName, String seedKey,
       String optsKey, String opts2Key) {
@@ -236,7 +445,9 @@ final class RandomizerUi {
     final int[] ratios = EnemyShuffle.DEFAULT_RATIOS.clone();
     for (int i = 0; i < ratios.length; i++) ratios[i] = ratioPrefs.getInt("r" + i, ratios[i]);
 
-    final Runnable savePc = () -> randPrefs.edit()
+    final Runnable[] refreshUi = new Runnable[1];
+    final Runnable savePc = () -> {
+      randPrefs.edit()
         .putString("pcPreset", pc.preset)
         .putBoolean("pcRandomHp", pc.randomHp)
         .putInt("pcHpRange", pc.hpRangeMode)
@@ -320,223 +531,90 @@ final class RandomizerUi {
         .putInt("pcLeonHp", pc.weapons.leonHpMode)
         .putInt("pcAshleyHp", pc.weapons.ashleyHpMode)
         .apply();
-
-    body.addView(helperNote(act,
-        "Pick a preset or open any randomizer below to customize its settings, then tap Randomize Now."));
-
-    // 1. Presets row
-    LinearLayout presetRow = new LinearLayout(act);
-    presetRow.setOrientation(LinearLayout.HORIZONTAL);
-    Button pDef = new Button(act); pDef.setText("PC Default"); pDef.setTextSize(12);
-    Button pNorm = new Button(act); pNorm.setText("PC Normal"); pNorm.setTextSize(12);
-    Button pHard = new Button(act); pHard.setText("PC Hard"); pHard.setTextSize(12);
-    presetRow.addView(pDef, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    presetRow.addView(pNorm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    presetRow.addView(pHard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    body.addView(presetRow);
-
-    // 2. Per-randomizer Settings Buttons (clean 2-column grid with live ON/OFF status)
-    final Button btnEnemies = new Button(act); btnEnemies.setTextSize(12);
-    final Button btnMerchant = new Button(act); btnMerchant.setTextSize(12);
-    final Button btnWeapons = new Button(act); btnWeapons.setTextSize(12);
-    final Button btnBriefcase = new Button(act); btnBriefcase.setTextSize(12);
-    final Button btnItems = new Button(act); btnItems.setTextSize(12);
-    final Button btnDoors = new Button(act); btnDoors.setTextSize(12);
-
-    final Runnable syncHubButtons = () -> {
-      btnEnemies.setText("Enemies [ON]");
-      btnMerchant.setText("Merchant [" + (pc.enableMerchant ? "ON" : "OFF") + "]");
-      btnWeapons.setText("Weapons [" + (pc.enableWeapons ? "ON" : "OFF") + "]");
-      btnBriefcase.setText("Briefcase [" + (pc.enableBriefcase ? "ON" : "OFF") + "]");
-      btnItems.setText("Items & Keys [" + (pc.enableItems ? "ON" : "OFF") + "]");
-      btnDoors.setText("Doors [" + (pc.enableDoors ? "ON" : "OFF") + "]");
+      if (refreshUi[0] != null) refreshUi[0].run();
     };
-    syncHubButtons.run();
 
-    Runnable applyDefault = () -> {
-      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
-      boolean keepSoundExperiment = pc.enemySoundExperiment;
-      boolean keepPcLoot = pc.items.pcLoot;
-      boolean keepBouncyGrenades = pc.bouncyGrenades;
-      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
-      pc.copyFrom(s);
-      pc.items.pcLoot = keepPcLoot;
-      pc.enemySoundExperiment = keepSoundExperiment;
-      pc.bouncyGrenades = keepBouncyGrenades;
-      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
-      savePc.run(); syncHubButtons.run();
-      EnemyShuffle.logSetting(imports.root, "PRESET default");
-    };
-    Runnable applyNormal = () -> {
-      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
-      boolean keepSoundExperiment = pc.enemySoundExperiment;
-      boolean keepPcLoot = pc.items.pcLoot;
-      boolean keepBouncyGrenades = pc.bouncyGrenades;
-      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
-      pc.copyFrom(s);
-      pc.items.pcLoot = keepPcLoot;
-      pc.enemySoundExperiment = keepSoundExperiment;
-      pc.bouncyGrenades = keepBouncyGrenades;
-      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
-      savePc.run(); syncHubButtons.run();
-      EnemyShuffle.logSetting(imports.root, "PRESET normal");
-    };
-    Runnable applyHard = () -> {
-      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
-      boolean keepSoundExperiment = pc.enemySoundExperiment;
-      boolean keepPcLoot = pc.items.pcLoot;
-      boolean keepBouncyGrenades = pc.bouncyGrenades;
-      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
-      pc.copyFrom(s);
-      pc.items.pcLoot = keepPcLoot;
-      pc.enemySoundExperiment = keepSoundExperiment;
-      pc.bouncyGrenades = keepBouncyGrenades;
-      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
-      savePc.run(); syncHubButtons.run();
-      EnemyShuffle.logSetting(imports.root, "PRESET hard");
-    };
-    pDef.setOnClickListener(v -> applyDefault.run());
-    pNorm.setOnClickListener(v -> applyNormal.run());
-    pHard.setOnClickListener(v -> applyHard.run());
-
-    LinearLayout rowA = new LinearLayout(act); rowA.setOrientation(LinearLayout.HORIZONTAL);
-    rowA.addView(btnEnemies, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    rowA.addView(btnMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    body.addView(rowA);
-
-    LinearLayout rowB = new LinearLayout(act); rowB.setOrientation(LinearLayout.HORIZONTAL);
-    rowB.addView(btnWeapons, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    rowB.addView(btnBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    body.addView(rowB);
-
-    LinearLayout rowC = new LinearLayout(act); rowC.setOrientation(LinearLayout.HORIZONTAL);
-    rowC.addView(btnItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    rowC.addView(btnDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    body.addView(rowC);
-
-    // Room Capture (patch 0292): observes only; records rooms/enemies/items/doors/merchant
-    // into randomizer-capture.txt for later analysis. Off by default; never changes the game.
-    final CheckBox captureBox = new CheckBox(act);
-    captureBox.setText("Room Capture (test): record this playthrough");
-    captureBox.setTextSize(13);
-    captureBox.setChecked(randPrefs.getBoolean("capture", false));
-    captureBox.setOnCheckedChangeListener((v, on) -> {
-      randPrefs.edit().putBoolean("capture", on).apply();
-      EnemyShuffle.setCapture(imports.root, on);
-      EnemyShuffle.logSetting(imports.root, "CAPTURE " + (on ? "ON" : "OFF"));
-    });
-    body.addView(captureBox);
-    TextView captureNote = new TextView(act);
-    captureNote.setText("Records every room, enemy, item, door and merchant event while you play. "
-        + "Send the error report afterwards. Doesn't change the game.");
-    captureNote.setTextSize(11);
-    captureNote.setPadding(0, dp(act, 2), 0, dp(act, 6));
-    body.addView(captureNote);
-
-    // Bouncy Grenades (patch 0293): independent of the dealt lists, so changes mirror into
-    // config.txt immediately. Turn Off can update this same checkbox on the main hub.
-    final CheckBox bouncyBox = new CheckBox(act);
-    bouncyBox.setText("Bouncy Grenades (ricochet + contact hits)");
-    bouncyBox.setTextSize(13);
-    bouncyBox.setChecked(pc.bouncyGrenades);
-    final TextView bouncyFuseLabel = new TextView(act);
-    bouncyFuseLabel.setTextSize(12);
-    bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
-    final Runnable saveBouncy = () -> {
-      savePc.run();
-      EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
-    };
-    bouncyBox.setOnCheckedChangeListener((v, on) -> {
-      pc.bouncyGrenades = on;
-      saveBouncy.run();
-      EnemyShuffle.logSetting(imports.root, "BOUNCY_GRENADES " + (on ? "ON" : "OFF")
-          + " fuse=" + pc.bouncyGrenadeFuseSeconds);
-    });
-    body.addView(bouncyBox);
-
-    LinearLayout bouncyFuseRow = new LinearLayout(act);
-    bouncyFuseRow.setOrientation(LinearLayout.HORIZONTAL);
-    bouncyFuseRow.setGravity(Gravity.CENTER_VERTICAL);
-    Button bouncyFuseDown = new Button(act);
-    bouncyFuseDown.setText("-");
-    bouncyFuseDown.setOnClickListener(v -> {
-      if (pc.bouncyGrenadeFuseSeconds > 1) {
-        pc.bouncyGrenadeFuseSeconds--;
-        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
-        saveBouncy.run();
-      }
-    });
-    bouncyFuseRow.addView(bouncyFuseDown, new LinearLayout.LayoutParams(dp(act, 56),
-        ViewGroup.LayoutParams.WRAP_CONTENT));
-    bouncyFuseRow.addView(bouncyFuseLabel, new LinearLayout.LayoutParams(0,
-        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    Button bouncyFuseUp = new Button(act);
-    bouncyFuseUp.setText("+");
-    bouncyFuseUp.setOnClickListener(v -> {
-      if (pc.bouncyGrenadeFuseSeconds < 10) {
-        pc.bouncyGrenadeFuseSeconds++;
-        bouncyFuseLabel.setText("Flash/Incendiary fuse: " + pc.bouncyGrenadeFuseSeconds + " s");
-        saveBouncy.run();
-      }
-    });
-    bouncyFuseRow.addView(bouncyFuseUp, new LinearLayout.LayoutParams(dp(act, 56),
-        ViewGroup.LayoutParams.WRAP_CONTENT));
-    body.addView(bouncyFuseRow);
-    body.addView(helperNote(act,
-        "Hand grenades ricochet and nick enemies while keeping their normal fuse. Flash and "
-        + "incendiary effects trigger on every ricochet, then detonate when this timer expires. "
-        + "Works without Randomize Now; Turn Off disables it but keeps the timer."));
-    EnemyShuffle.setBouncyGrenades(imports.root, pc.bouncyGrenades, pc.bouncyGrenadeFuseSeconds);
-
-    btnEnemies.setOnClickListener(v -> openEnemiesPage(act, imports, randPrefs, ratioPrefs, optsKey, opts2Key, pc, options, options2, ratios, savePc));
-    btnMerchant.setOnClickListener(v -> openMerchantPage(act, pc, savePc, syncHubButtons));
-    btnWeapons.setOnClickListener(v -> openWeaponsPage(act, pc, savePc, syncHubButtons));
-    btnBriefcase.setOnClickListener(v -> openBriefcasePage(act, pc, savePc, syncHubButtons));
-    btnItems.setOnClickListener(v -> openItemsPage(act, pc, savePc, syncHubButtons));
-    btnDoors.setOnClickListener(v -> openDoorsPage(act, pc, savePc, syncHubButtons));
-
-    // 3. Guide button
-    Button guideBtn = new Button(act);
-    guideBtn.setText("Guide — What Each Setting Does");
-    guideBtn.setTextSize(12);
-    guideBtn.setOnClickListener(v -> openGuidePage(act));
-    body.addView(guideBtn, new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-    Button seedLogBtn = new Button(act);
-    seedLogBtn.setText("View Seed Log");
-    seedLogBtn.setTextSize(12);
-    seedLogBtn.setOnClickListener(v -> showSeedLog(act, imports.root));
-    body.addView(seedLogBtn, new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-    // 4. Primary "Randomize Now" button
     final TextView randStatus = new TextView(act);
     randStatus.setTextSize(12);
     randStatus.setPadding(0, dp(act, 4), 0, dp(act, 4));
+
+    final TextView nextSummary = new TextView(act);
+    nextSummary.setTextSize(12);
+    nextSummary.setPadding(0, dp(act, 4), 0, dp(act, 2));
+
+    final TextView changedNotice = new TextView(act);
+    changedNotice.setTextSize(12);
+    changedNotice.setPadding(0, 0, 0, dp(act, 4));
 
     final EditText seedField = new EditText(act);
     seedField.setInputType(InputType.TYPE_CLASS_NUMBER);
     seedField.setSingleLine(true);
     seedField.setText(String.valueOf(randPrefs.getLong(seedKey, 1L)));
-    seedField.addTextChangedListener(new TextWatcher() {
-      public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-      public void onTextChanged(CharSequence s, int a, int b, int c) {}
-      public void afterTextChanged(Editable s) {
-        EnemyShuffle.logSetting(imports.root, "SEED text=" + s);
+
+    final Button btnEnemies = new Button(act);
+    final Button btnMerchant = new Button(act);
+    final Button btnWeapons = new Button(act);
+    final Button btnBriefcase = new Button(act);
+    final Button btnItems = new Button(act);
+    final Button btnDoors = new Button(act);
+    final Button btnExtra = new Button(act);
+    final Button btnTools = new Button(act);
+    for (Button b : new Button[]{btnEnemies, btnMerchant, btnWeapons, btnBriefcase,
+        btnItems, btnDoors, btnExtra, btnTools}) b.setTextSize(12);
+    btnEnemies.setText("Enemies");
+    btnMerchant.setText("Merchant");
+    btnWeapons.setText("Weapons");
+    btnBriefcase.setText("Starting Case");
+    btnItems.setText("Items & Keys");
+    btnDoors.setText("Doors & Rooms");
+    btnExtra.setText("Extra Rules");
+    btnTools.setText("Tools & Help");
+
+    final Runnable updateNextSummary = () -> {
+      StringBuilder included = new StringBuilder("Enemies");
+      StringBuilder omitted = new StringBuilder();
+      if (pc.enableItems) included.append(", Items & Keys");
+      else omitted.append("Items & Keys");
+      if (pc.enableDoors) included.append(", Doors & Rooms");
+      else appendOmitted(omitted, "Doors & Rooms");
+      if (pc.enableMerchant) included.append(", Merchant");
+      else appendOmitted(omitted, "Merchant");
+      if (pc.enableWeapons) included.append(", Weapons");
+      else appendOmitted(omitted, "Weapons");
+      if (pc.enableBriefcase) included.append(", Starting Case");
+      else appendOmitted(omitted, "Starting Case");
+      if (pc.eggSurprise) included.append(", Egg Surprise");
+      if (pc.bouncyGrenades) included.append(", Bouncy Grenades");
+      String seed = seedField.getText() == null ? "" : seedField.getText().toString().trim();
+      nextSummary.setText("Next New Game (seed " + (seed.isEmpty() ? "?" : seed) + "): "
+          + included + "." + (omitted.length() == 0 ? "" : "\nNot included: " + omitted + "."));
+      boolean active = imports.root != null && EnemyShuffle.active(imports.root);
+      String applied = randPrefs.getString("pcAppliedSig", "");
+      String current = settingsSignature(pc, options, options2, ratios, seed);
+      if (active && !applied.isEmpty() && !applied.equals(current)) {
+        changedNotice.setText("Settings changed. Tap Randomize Now to include them in the next New Game.");
+      } else if (active) {
+        changedNotice.setText("These settings match the active randomization.");
+      } else if (applied.isEmpty()) {
+        changedNotice.setText("Tap Randomize Now to deal the next New Game.");
+      } else {
+        changedNotice.setText("No active randomization. These settings are ready for Randomize Now.");
       }
-    });
+    };
 
-    Button randNowBtn = new Button(act);
-    randNowBtn.setText("Randomize Now");
-    randNowBtn.setTypeface(Typeface.DEFAULT_BOLD);
-    randNowBtn.setTextSize(15);
-    LinearLayout.LayoutParams nowLp = new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    nowLp.topMargin = dp(act, 6);
-    body.addView(randNowBtn, nowLp);
+    final Runnable syncHubButtons = () -> {
+      if (refreshUi[0] != null) refreshUi[0].run();
+    };
+    refreshUi[0] = () -> {
+      updateNextSummary.run();
+    };
 
-    // 5. Seed + Roll row RIGHT BELOW "Randomize Now"
+    // Primary action and the complete picture of what the next New Game will contain.
+    body.addView(sectionHeader(act, "Randomize Now"));
+    body.addView(randStatus);
+    body.addView(nextSummary);
+    body.addView(changedNotice);
+
     LinearLayout seedRow = new LinearLayout(act);
     seedRow.setOrientation(LinearLayout.HORIZONTAL);
     seedRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -558,10 +636,15 @@ final class RandomizerUi {
     seedRow.addView(rollSeed, new LinearLayout.LayoutParams(dp(act, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
     body.addView(seedRow);
 
-    // 6. Turn Off + status row
-    LinearLayout footerRow = new LinearLayout(act);
-    footerRow.setOrientation(LinearLayout.HORIZONTAL);
-    footerRow.setGravity(Gravity.CENTER_VERTICAL);
+    Button randNowBtn = new Button(act);
+    randNowBtn.setText("Randomize Now");
+    randNowBtn.setTypeface(Typeface.DEFAULT_BOLD);
+    randNowBtn.setTextSize(15);
+    LinearLayout.LayoutParams nowLp = new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    nowLp.topMargin = dp(act, 6);
+    body.addView(randNowBtn, nowLp);
+
     Button turnOffBtn = new Button(act);
     turnOffBtn.setText(R.string.launch_rand_off);
     turnOffBtn.setTextSize(12);
@@ -569,25 +652,122 @@ final class RandomizerUi {
       EnemyShuffle.logSetting(imports.root, "TURN_OFF");
       pc.bouncyGrenades = false;
       savePc.run();
-      bouncyBox.setChecked(false);
       EnemyShuffle.setBouncyGrenades(imports.root, false, pc.bouncyGrenadeFuseSeconds);
+      randPrefs.edit().putString("pcAppliedSig", "").apply();
       randStatus.setText(EnemyShuffle.clear(imports.root));
+      updateNextSummary.run();
     });
-    footerRow.addView(turnOffBtn, new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
-        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-    stLp.leftMargin = dp(act, 10);
-    footerRow.addView(randStatus, stLp);
-    body.addView(footerRow);
+    body.addView(turnOffBtn, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    sectionBreak(act, body, "Randomization Sections");
+    LinearLayout rowA = new LinearLayout(act); rowA.setOrientation(LinearLayout.HORIZONTAL);
+    rowA.addView(btnEnemies, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowA.addView(btnItems, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowA);
+    LinearLayout rowB = new LinearLayout(act); rowB.setOrientation(LinearLayout.HORIZONTAL);
+    rowB.addView(btnDoors, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowB.addView(btnBriefcase, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowB);
+    LinearLayout rowC = new LinearLayout(act); rowC.setOrientation(LinearLayout.HORIZONTAL);
+    rowC.addView(btnMerchant, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowC.addView(btnWeapons, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowC);
+    LinearLayout rowD = new LinearLayout(act); rowD.setOrientation(LinearLayout.HORIZONTAL);
+    rowD.addView(btnExtra, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    rowD.addView(btnTools, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(rowD);
+
+    body.addView(helperNote(act,
+        "Open a section to change its settings. Settings are saved as you change them, but the "
+        + "game changes only after Randomize Now. Egg Surprise and Bouncy Grenades live in Extra "
+        + "Rules; recording, the guide and logs live in Tools & Help."));
+
+    sectionBreak(act, body, "PC Presets");
+    LinearLayout presetRow = new LinearLayout(act);
+    presetRow.setOrientation(LinearLayout.HORIZONTAL);
+    Button pDef = new Button(act); pDef.setText("PC Default"); pDef.setTextSize(12);
+    Button pNorm = new Button(act); pNorm.setText("PC Normal"); pNorm.setTextSize(12);
+    Button pHard = new Button(act); pHard.setText("PC Hard"); pHard.setTextSize(12);
+    presetRow.addView(pDef, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pNorm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    presetRow.addView(pHard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    body.addView(presetRow);
+    body.addView(helperNote(act,
+        "PC presets replace the randomization options shown in the sections; tap Randomize Now "
+        + "afterward. Your enemy pool choices, PC Loot, enemy sounds, Egg Surprise and Bouncy "
+        + "Grenades stay as you set them."));
+
+    Runnable applyDefault = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetDefault();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
+      pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
+      pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
+      savePc.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET default");
+    };
+    Runnable applyNormal = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetNormal();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
+      pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
+      pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
+      savePc.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET normal");
+    };
+    Runnable applyHard = () -> {
+      EnemyShuffle.PcSettings s = EnemyShuffle.PcSettings.presetHard();
+      boolean keepSoundExperiment = pc.enemySoundExperiment;
+      boolean keepPcLoot = pc.items.pcLoot;
+      boolean keepBouncyGrenades = pc.bouncyGrenades;
+      int keepBouncyFuseSeconds = pc.bouncyGrenadeFuseSeconds;
+      pc.copyFrom(s);
+      pc.items.pcLoot = keepPcLoot;
+      pc.enemySoundExperiment = keepSoundExperiment;
+      pc.bouncyGrenades = keepBouncyGrenades;
+      pc.bouncyGrenadeFuseSeconds = keepBouncyFuseSeconds;
+      savePc.run();
+      EnemyShuffle.logSetting(imports.root, "PRESET hard");
+    };
+    pDef.setOnClickListener(v -> applyDefault.run());
+    pNorm.setOnClickListener(v -> applyNormal.run());
+    pHard.setOnClickListener(v -> applyHard.run());
+
+    btnEnemies.setOnClickListener(v -> openEnemiesPage(act, imports, randPrefs, ratioPrefs, optsKey, opts2Key, pc, options, options2, ratios, savePc));
+    btnMerchant.setOnClickListener(v -> openMerchantPage(act, pc, savePc, syncHubButtons));
+    btnWeapons.setOnClickListener(v -> openWeaponsPage(act, pc, savePc, syncHubButtons));
+    btnBriefcase.setOnClickListener(v -> openBriefcasePage(act, pc, savePc, syncHubButtons));
+    btnItems.setOnClickListener(v -> openItemsPage(act, pc, savePc, syncHubButtons));
+    btnDoors.setOnClickListener(v -> openDoorsPage(act, pc, savePc, syncHubButtons));
+    btnExtra.setOnClickListener(v -> openExtraRulesPage(act, imports, pc, savePc, syncHubButtons));
+    btnTools.setOnClickListener(v -> openToolsPage(act, imports, randPrefs));
 
     randStatus.setText(imports.root != null && EnemyShuffle.active(imports.root)
         ? act.getString(R.string.launch_rand_active) : act.getString(R.string.launch_rand_inactive));
+    seedField.addTextChangedListener(new TextWatcher() {
+      public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+      public void onTextChanged(CharSequence s, int a, int b, int c) {}
+      public void afterTextChanged(Editable s) {
+        EnemyShuffle.logSetting(imports.root, "SEED text=" + s);
+        updateNextSummary.run();
+      }
+    });
 
     final boolean[] generationRunning = {false};
     final View[] generationControls = {
         pDef, pNorm, pHard, btnEnemies, btnMerchant, btnWeapons, btnBriefcase, btnItems, btnDoors,
-        guideBtn, seedLogBtn, randNowBtn, seedField, rollSeed, turnOffBtn
+        randNowBtn, seedField, rollSeed, turnOffBtn, btnExtra, btnTools
     };
 
     randNowBtn.setOnClickListener(v -> {
@@ -620,6 +800,7 @@ final class RandomizerUi {
       final int opts2 = options2[0];
       final int[] dealRatios = ratios.clone();
       final EnemyShuffle.PcSettings dealSettings = pc.snapshot();
+      final String dealSignature = settingsSignature(pc, options, options2, ratios, String.valueOf(seed));
       generationRunning[0] = true;
       for (View control : generationControls) control.setEnabled(false);
       randStatus.setText(R.string.launch_rand_working);
@@ -637,9 +818,11 @@ final class RandomizerUi {
         act.runOnUiThread(() -> {
           generationRunning[0] = false;
           for (View control : generationControls) control.setEnabled(true);
+          if (r.ok) randPrefs.edit().putString("pcAppliedSig", dealSignature).apply();
           randStatus.setText(r.ok
               ? ("Randomized! Seed " + s + " ready — start a New Game.")
               : r.message);
+          updateNextSummary.run();
           new AlertDialog.Builder(act)
               .setTitle(r.ok ? ("Seed " + s + " Ready") : "Randomizer Not Ready")
               .setMessage(r.message)
@@ -854,12 +1037,9 @@ final class RandomizerUi {
     LinearLayout box = new LinearLayout(act);
     box.setOrientation(LinearLayout.VERTICAL);
 
-    CheckBox en = new CheckBox(act);
-    en.setText("Enable Merchant Randomizer");
-    en.setTypeface(Typeface.DEFAULT_BOLD);
-    en.setChecked(pc.enableMerchant);
-    en.setOnCheckedChangeListener((v, on) -> { pc.enableMerchant = on; savePc.run(); syncHub.run(); });
-    box.addView(en);
+    sectionToggle(act, box, "Merchant", pc, 0, savePc, syncHub);
+    box.addView(helperNote(act, "This switch is the same one shown on the launcher. "
+        + "Close this page and tap Randomize Now to deal the new Merchant settings."));
 
     box.addView(sectionHeader(act, "Category Price Ranges (PC Style)"));
     final String[] weaponPrices = {"1,000-40,000", "1,000-75,000", "1,000-160,000"};
@@ -928,13 +1108,7 @@ final class RandomizerUi {
     LinearLayout box = new LinearLayout(act);
     box.setOrientation(LinearLayout.VERTICAL);
 
-    CheckBox en = new CheckBox(act);
-    en.setText("Enable Weapon Stats Randomizer");
-    en.setTypeface(Typeface.DEFAULT_BOLD);
-    en.setChecked(pc.enableWeapons);
-    en.setOnCheckedChangeListener((v, on) -> { pc.enableWeapons = on; savePc.run(); syncHub.run(); });
-    box.addView(en);
-
+    sectionToggle(act, box, "Weapons", pc, 1, savePc, syncHub);
     box.addView(sectionHeader(act, "Weapon Upgrade Stats"));
     CheckBox powBox = new CheckBox(act); powBox.setText("Randomize Firepower (base + tune-ups, max 99.9)");
     powBox.setChecked(pc.weapons.randPower);
@@ -1019,12 +1193,7 @@ final class RandomizerUi {
     LinearLayout box = new LinearLayout(act);
     box.setOrientation(LinearLayout.VERTICAL);
 
-    CheckBox en = new CheckBox(act);
-    en.setText("Enable Starting Briefcase Randomizer");
-    en.setTypeface(Typeface.DEFAULT_BOLD);
-    en.setChecked(pc.enableBriefcase);
-    en.setOnCheckedChangeListener((v, on) -> { pc.enableBriefcase = on; savePc.run(); syncHub.run(); });
-    box.addView(en);
+    sectionToggle(act, box, "Starting Case", pc, 2, savePc, syncHub);
 
     Button caseBtn = new Button(act); caseBtn.setTextSize(12);
     caseBtn.setText(CASE_LABELS[Math.max(0, Math.min(4, pc.briefcase.caseMode))]);
@@ -1097,12 +1266,7 @@ final class RandomizerUi {
     LinearLayout box = new LinearLayout(act);
     box.setOrientation(LinearLayout.VERTICAL);
 
-    CheckBox en = new CheckBox(act);
-    en.setText("Enable Items & Key Items Randomizer");
-    en.setTypeface(Typeface.DEFAULT_BOLD);
-    en.setChecked(pc.enableItems);
-    en.setOnCheckedChangeListener((v, on) -> { pc.enableItems = on; savePc.run(); syncHub.run(); });
-    box.addView(en);
+    sectionToggle(act, box, "Items & Keys", pc, 3, savePc, syncHub);
 
     Button startAmmo = new Button(act); startAmmo.setTextSize(12);
     Runnable updateStartAmmo = () -> startAmmo.setText(
@@ -1244,12 +1408,7 @@ final class RandomizerUi {
     LinearLayout box = new LinearLayout(act);
     box.setOrientation(LinearLayout.VERTICAL);
 
-    CheckBox en = new CheckBox(act);
-    en.setText("Enable Door & Room Randomizer");
-    en.setTypeface(Typeface.DEFAULT_BOLD);
-    en.setChecked(pc.enableDoors);
-    en.setOnCheckedChangeListener((v, on) -> { pc.enableDoors = on; savePc.run(); syncHub.run(); });
-    box.addView(en);
+    sectionToggle(act, box, "Doors & Rooms", pc, 4, savePc, syncHub);
 
     CheckBox sameSt = new CheckBox(act);
     sameSt.setText("Same-Stage Doors Only (keep Village/Castle/Island separate)");
