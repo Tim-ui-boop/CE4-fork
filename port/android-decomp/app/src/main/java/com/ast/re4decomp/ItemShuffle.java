@@ -294,6 +294,74 @@ final class ItemShuffle {
     }
   }
 
+  // Breakable containers (waiting_type 2, ctrl outside 0xD0) generated from the USA
+  // disc survey by .harness/analysis/gen_crate_supplies.py. Room scripts that read
+  // SceAtItemModelPtr directly are excluded, as in randomizer_items.cpp.
+  private static int[] crateSupplies(int room) {
+    switch (room) {
+      case 0x100: return new int[] {0x8C, 0x8E, 0x93, 0x94, 0x95};
+      case 0x102: return new int[] {0x84, 0x87};
+      case 0x103: return new int[] {0x88, 0x89, 0x8C, 0x8F, 0x90, 0x91};
+      case 0x105: return new int[] {0x97};
+      case 0x106: return new int[] {0x89, 0x8E};
+      case 0x107: return new int[] {0x85, 0x86, 0x88, 0x89, 0x8B, 0x8C, 0x8D};
+      case 0x109: return new int[] {0x83, 0x84, 0x85};
+      case 0x10a: return new int[] {0x8A};
+      case 0x10b: return new int[] {0x85};
+      case 0x10c: return new int[] {0x82, 0x88};
+      case 0x10d: return new int[] {0x81, 0x83, 0x84, 0x86, 0x87, 0x88};
+      case 0x10e: return new int[] {0x81, 0x82, 0x83};
+      case 0x10f: return new int[] {0x8C};
+      case 0x111: return new int[] {0x80, 0x82, 0x83, 0x85, 0x87, 0x88, 0x89, 0x8C, 0x8F};
+      case 0x112: return new int[] {0x83, 0x84};
+      case 0x113: return new int[] {0x84, 0x86, 0x87, 0x88, 0x8A, 0x8D};
+      case 0x117: return new int[] {0x81, 0x83, 0x85, 0x87, 0x89};
+      case 0x119: return new int[] {0x81, 0x82};
+      case 0x11a: return new int[] {0x82, 0x84, 0x85};
+      case 0x11b: return new int[] {0x82, 0x86, 0x87};
+      case 0x11d: return new int[] {0x86, 0x8B, 0x8F, 0x91, 0x99};
+      case 0x11e: return new int[] {0x8C};
+      case 0x200: return new int[] {0x89};
+      case 0x202: return new int[] {0x87};
+      case 0x204: return new int[] {0x83};
+      case 0x205: return new int[] {0x82, 0x84, 0x87};
+      case 0x206: return new int[] {0x85, 0x87};
+      case 0x208: return new int[] {0x82, 0x89, 0x8A};
+      case 0x20a: return new int[] {0x82, 0x89, 0x8B};
+      case 0x20c: return new int[] {0x81};
+      case 0x20f: return new int[] {0x88};
+      case 0x211: return new int[] {0x83};
+      case 0x212: return new int[] {0x85};
+      case 0x213: return new int[] {0x85};
+      case 0x214: return new int[] {0x86};
+      case 0x217: return new int[] {0x80, 0x83};
+      case 0x218: return new int[] {0x83};
+      case 0x21a: return new int[] {0x81, 0x8F, 0x90};
+      case 0x21b: return new int[] {0x85};
+      case 0x223: return new int[] {0x86};
+      case 0x225: return new int[] {0x82, 0x86};
+      case 0x226: return new int[] {0x80, 0x81, 0x84, 0x87};
+      case 0x227: return new int[] {0x83, 0x8A};
+      case 0x22a: return new int[] {0x82, 0x84, 0x86, 0x88};
+      case 0x300: return new int[] {0x85};
+      case 0x304: return new int[] {0x83};
+      case 0x31d: return new int[] {0x8E};
+      case 0x320: return new int[] {0x86, 0x90};
+      case 0x327: return new int[] {0x81, 0x86, 0x8D};
+      case 0x400: return new int[] {0x84, 0x86, 0x8A, 0x8C, 0x8D, 0x8F, 0x90, 0x91};
+      case 0x402: return new int[] {0x84, 0x86, 0x87, 0x8F, 0x93, 0x97};
+      case 0x403: return new int[] {0x86, 0x87, 0x89, 0x8A, 0x90, 0x94};
+      case 0x404: return new int[] {0x83, 0x84, 0x85};
+      default: return new int[0];
+    }
+  }
+
+  /** True when the area is a dynamic breakable-container record (see crateSupplies). */
+  static boolean isCrateSlot(int room, int area) {
+    for (int v : crateSupplies(room)) if (v == area) return true;
+    return false;
+  }
+
   // Both pieces must fit as one transaction. Only exchange the two real
   // rewards: the combined item is produced by the inventory, not a third drop.
   private static void placePair(Deal deal, DoorShuffle.Deal route, Set<String> occupied,
@@ -508,6 +576,10 @@ final class ItemShuffle {
             for (int[] spot : avail) candidates.add(spot[0] + ":" + spot[1]);
             for (int room : branch) {
               for (int index : floorSupplies(room)) {
+                if (candidates.add(room + ":" + index)) avail.add(new int[] {room, index});
+              }
+              // Breakable crates and barrels on the route are valid key carriers too.
+              for (int index : crateSupplies(room)) {
                 if (candidates.add(room + ":" + index)) avail.add(new int[] {room, index});
               }
             }
