@@ -44,27 +44,42 @@ final class DoorShuffle {
     }
   }
 
+  /** One direction of a vanilla door pair whose other end the planner rewired.
+   * PC Build B marks that partner end blocked: it stays on disc, keeps its vanilla
+   * destination, and is never written to doors.txt. */
+  static final class VanillaEdge {
+    final Socket from, to;
+    VanillaEdge(Socket from, Socket to) { this.from = from; this.to = to; }
+  }
+
   static final class Deal {
     final List<Link> links = new ArrayList<>();
+    final List<VanillaEdge> vanillaEdges = new ArrayList<>();
     final List<String> roomSwaps = new ArrayList<>();
     // Keep both directions of the locked crossing closed during this search.
     Set<Integer> beforeGate(int room, int area) {
       List<Link> open = new ArrayList<>();
+      List<VanillaEdge> edges = new ArrayList<>();
       boolean found = false;
       for (Link link : links) {
         if ((link.a.room == room && link.a.area == area)
             || (link.b.room == room && link.b.area == area)) found = true;
         else open.add(link);
       }
+      for (VanillaEdge e : vanillaEdges) {
+        if ((e.from.room == room && e.from.area == area)
+            || (e.to.room == room && e.to.area == area)) found = true;
+        else edges.add(e);
+      }
       if (!found) return java.util.Collections.emptySet();
-      Set<Integer> seen = reachableFrom(buildAdj(open), 0x100);
+      Set<Integer> seen = reachableFrom(buildDirected(open, edges), 0x100);
       return seen.contains(room) ? seen : java.util.Collections.emptySet();
     }
 
     // Interior puzzles have no matching exit number. Stop expansion at the puzzle
     // room; do not infer that its far side is accessible from the entrance.
     Set<Integer> beforePuzzle(int room) {
-      Map<Integer, Set<Integer>> adj = buildAdj(links);
+      Map<Integer, Set<Integer>> adj = buildDirected(links, vanillaEdges);
       adj.remove(room);
       Set<Integer> seen = reachableFrom(adj, 0x100);
       return seen.contains(room) ? seen : java.util.Collections.emptySet();
@@ -97,11 +112,16 @@ final class DoorShuffle {
       boolean freezerOpen = false, encoded = false, wasteOpen = false;
       while (true) {
         List<Link> open = new ArrayList<>();
+        List<VanillaEdge> edges = new ArrayList<>();
         for (Link link : links) {
           if (unlocked(link.a, held, freezerOpen, wasteOpen)
               && unlocked(link.b, held, freezerOpen, wasteOpen)) open.add(link);
         }
-        Set<Integer> seen = reachableFrom(buildAdj(open), 0x100);
+        for (VanillaEdge e : vanillaEdges) {
+          if (unlocked(e.from, held, freezerOpen, wasteOpen)
+              && unlocked(e.to, held, freezerOpen, wasteOpen)) edges.add(e);
+        }
+        Set<Integer> seen = reachableFrom(buildDirected(open, edges), 0x100);
         seen.add(0x100);
         int previous = held.size();
         for (Map.Entry<Integer, Integer> key : locations.entrySet()) {
@@ -150,6 +170,9 @@ final class DoorShuffle {
       for (Link l : links) {
         exits.computeIfAbsent(l.a.room, k -> new ArrayList<>()).add(l.b.room);
         exits.computeIfAbsent(l.b.room, k -> new ArrayList<>()).add(l.a.room);
+      }
+      for (VanillaEdge e : vanillaEdges) {
+        exits.computeIfAbsent(e.from.room, k -> new ArrayList<>()).add(e.to.room);
       }
       Map<Integer, Integer> previous = new HashMap<>();
       Queue<Integer> queue = new ArrayDeque<>();
@@ -201,6 +224,7 @@ final class DoorShuffle {
     final List<Integer> islandPath = new ArrayList<>();
     final List<Integer> villagePath = new ArrayList<>();
     int swappedPairs;
+    int blockedDoors;
     int totalRooms;
     int r100Reachable;
     boolean proven;
@@ -273,6 +297,19 @@ final class DoorShuffle {
       Set<Integer> sb = adj.get(l.b.room);
       if (sb == null) { sb = new HashSet<>(); adj.put(l.b.room, sb); }
       sb.add(l.a.room);
+    }
+    return adj;
+  }
+
+  /** Reciprocal links plus PC-style blocked vanilla directions (one way only). */
+  private static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
+      List<VanillaEdge> edges) {
+    Map<Integer, Set<Integer>> adj = buildAdj(links);
+    for (VanillaEdge e : edges) {
+      Set<Integer> s = adj.get(e.from.room);
+      if (s == null) { s = new HashSet<>(); adj.put(e.from.room, s); }
+      s.add(e.to.room);
+      if (!adj.containsKey(e.to.room)) adj.put(e.to.room, new HashSet<Integer>());
     }
     return adj;
   }
@@ -780,7 +817,9 @@ final class DoorShuffle {
       for (Room r : church.rooms) deal.mandatoryRooms.add(r.id);
       deal.selectedRoomCount = selected.size();
       // No orphan reverse links: either both ends were consumed, or the
-      // entire original pair stays intact. Reject half-owned story transitions.
+      // entire original pair stays intact. PC Build B marks the unused partner end of a
+      // half-drawn pair as blocked: it keeps its vanilla destination (one-way now, never
+      // written to doors.txt) and the reachability graph still follows that vanilla edge.
       List<Link> base = new ArrayList<>();
       Set<Socket> seen = new HashSet<>();
       Set<Integer> rooms = new HashSet<>();
@@ -789,23 +828,39 @@ final class DoorShuffle {
         if (!seen.add(a)) continue;
         Socket b = original.get(a);
         seen.add(b);
-        if (used.contains(a) != used.contains(b)) throw new InvalidRoute("Orphan return " + a.key());
         Link pair = new Link(a,b,false);
         base.add(pair);
-        if (!used.contains(a)) deal.links.add(pair);
+        boolean ua = used.contains(a), ub = used.contains(b);
+        if (!ua && !ub) {
+          deal.links.add(pair);
+        } else if (ua != ub) {
+          Socket from = ua ? b : a;
+          Socket to = ua ? a : b;
+          deal.vanillaEdges.add(new VanillaEdge(from, to));
+        }
       }
       Set<Socket> ends = new HashSet<>();
       for (Link l : deal.links) {
         if (!ends.add(l.a) || !ends.add(l.b)) throw new InvalidRoute("Duplicate destination");
       }
+      for (VanillaEdge e : deal.vanillaEdges) {
+        if (!ends.add(e.from)) throw new InvalidRoute("Duplicate blocked destination");
+      }
       if (ends.size()!=ports.size() || deal.swappedPairs==0 || deal.swappedPairs*2>256)
         throw new InvalidRoute("Door table size");
-      Map<Integer, Set<Integer>> old = buildAdj(base), actual = buildAdj(deal.links);
+      deal.blockedDoors = deal.vanillaEdges.size();
+      Map<Integer, Set<Integer>> old = buildAdj(base);
+      Map<Integer, Set<Integer>> actual = buildDirected(deal.links, deal.vanillaEdges);
+      // Directed proof. A blocked partner keeps only its vanilla direction, so every
+      // room must still reach its whole vanilla component from either side: a one-way
+      // edge that strands or isolates a room fails here instead of in play.
       Set<Integer> checked = new HashSet<>();
       for (int room : rooms) {
         if (checked.contains(room)) continue;
         Set<Integer> component = reachableFrom(old,room);
-        if (!component.equals(reachableFrom(actual,room))) throw new InvalidRoute("Lost room");
+        for (int member : component) {
+          if (!component.equals(reachableFrom(actual,member))) throw new InvalidRoute("Lost room");
+        }
         checked.addAll(component);
       }
       Set<Integer> fromStart = reachableFrom(actual,0x100);

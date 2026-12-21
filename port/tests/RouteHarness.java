@@ -28,12 +28,45 @@ public class RouteHarness {
       if (rows.put(k,p)!=null) throw new AssertionError("Duplicate door row " + k);
     }
     if (rows.size()!=deal.swappedPairs*2 || rows.size()>256) throw new AssertionError("Door file capacity");
+    // A blocked partner keeps its vanilla destination: it must never appear in doors.txt.
+    for (DoorShuffle.VanillaEdge e : deal.vanillaEdges) {
+      if (rows.containsKey(e.from.key()))
+        throw new AssertionError("Blocked partner wrote a door row " + e.from.key());
+      if (e.from.room == e.to.room) throw new AssertionError("Blocked self link " + e.from.key());
+    }
     for (DoorShuffle.Link l : deal.links) {
       if (local && l.changed && l.a.room>>8 != l.b.room>>8) throw new AssertionError("Unexpected disc crossing");
       checkEnd(rows,l.a,l.b,l.changed);
       checkEnd(rows,l.b,l.a,l.changed);
     }
     if (!rows.isEmpty()) throw new AssertionError("Stale doors");
+  }
+
+  // PC Build B leaves the unused partner end of a half-drawn pair blocked: it keeps its
+  // vanilla destination (one way only) and is never written to doors.txt. The reachability
+  // helpers must follow that direction, and a gate on the arrival socket must close it.
+  private static void testDirectedBlockedEdge() {
+    DoorShuffle.Socket start = new DoorShuffle.Socket(0x100, 0, 0, 0f, 0f, 0f, 0f);
+    DoorShuffle.Socket near = new DoorShuffle.Socket(0x201, 0, 0, 0f, 0f, 0f, 0f);
+    DoorShuffle.Socket blocked = new DoorShuffle.Socket(0x201, 1, 0, 0f, 0f, 0f, 0f);
+    DoorShuffle.Socket claimed = new DoorShuffle.Socket(0x202, 0, 0, 0f, 0f, 0f, 0f);
+    DoorShuffle.Socket far = new DoorShuffle.Socket(0x205, 0, 0, 0f, 0f, 0f, 0f);
+    DoorShuffle.Deal deal = new DoorShuffle.Deal();
+    deal.links.add(new DoorShuffle.Link(start, near, true));
+    deal.links.add(new DoorShuffle.Link(claimed, far, true));
+    deal.vanillaEdges.add(new DoorShuffle.VanillaEdge(blocked, claimed));
+    Set<Integer> forward = deal.beforePuzzle(0x205);
+    if (!forward.equals(new HashSet<>(Arrays.asList(0x100, 0x201, 0x202, 0x205))))
+      throw new AssertionError("Blocked vanilla edge was not followed: " + forward);
+    if (!deal.beforeGate(0x202, 0).isEmpty())
+      throw new AssertionError("Gate leaked the blocked arrival");
+    Set<Integer> sourceGate = deal.beforeGate(0x201, 1);
+    if (sourceGate.contains(0x202) || !sourceGate.contains(0x201))
+      throw new AssertionError("Source gate did not stop the blocked edge: " + sourceGate);
+    List<Integer> path = deal.pathTo(0x202);
+    if (!path.equals(Arrays.asList(0x100, 0x201, 0x202)))
+      throw new AssertionError("Directed path wrong: " + path);
+    System.out.println("Directed blocked partner edges OK");
   }
 
   private static void testOpeningDoor() {
@@ -118,6 +151,7 @@ public class RouteHarness {
       }
       System.out.println("Yellow Herb counts 0-15 OK; doors=" + shuffled);
     }
+    testDirectedBlockedEdge();
     if (args.length > 0) for (int i=0; i<8; i++) {
       java.io.File list = new java.io.File(args[0], "etc/emleon0" + i + ".esl");
       if (!list.isFile() || list.length()==0 || list.length()%32!=0)

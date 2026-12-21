@@ -8,6 +8,16 @@ The latest verified code/build commit is **`4fedfd7a5`** (`Randomize the startin
 
 ### What is implemented now
 
+- **Directed blocked-door model.** PC Build B selects individual door events and leaves the
+  unused partner end *blocked*: it keeps its vanilla destination, so the passage becomes
+  one-way, and it is never written to `doors.txt`. `DoorShuffle.Deal` now carries those
+  blocked directions (`VanillaEdge`) beside the reciprocal `Link` pairs, and the reachability
+  helpers (`beforeGate`, `beforePuzzle`, `canReachRewards`, `pathTo`) follow them as directed
+  edges. The final proof requires every room to reach its whole vanilla component from either
+  side, so a one-way edge that strands or isolates a room refuses the deal instead of reaching
+  play. No room in the current pool produces a blocked edge yet, so existing seeds are
+  unchanged by the model itself; `RouteHarness` has a synthetic directed-edge case and rejects
+  any blocked partner that appears in `doors.txt`.
 - **Key items in breakable crates and barrels.** With Doors & Rooms and Items & Keys on,
   progression keys may be placed in dynamic breakable-container records
   (`waiting_type 2`, item IDs `0x1001..0x1005`), not only free-standing floor supplies.
@@ -27,7 +37,24 @@ The latest verified code/build commit is **`4fedfd7a5`** (`Randomize the startin
 
 ## Checks actually observed
 
-At **`4fedfd7a5`** (latest):
+At **2026-12-21, on top of `19b58d3b1`** (directed blocked-door model; no new CI build yet):
+
+- Full 13-check set passed: `check_ui_java`, `check_reliability_ui`, `check_reliability_native`,
+  `check_loot_options`, `check_briefcase_pools`, `check_merchant_parity`,
+  `check_merchant_save_signal`, `check_true_fixes`, `check_experimental_motion`,
+  `check_weapon_motion_randomizer`, `check_current_mode_audit`,
+  `test_weapon_motion_sources`, and `check_merchant_resale_once` (the last one needs
+  `RE4_AUDIT_TREE` pointed at a prepared tree, e.g. `.harness/current-mode-audit/prepared/tree`).
+- Regressions also passed: `test_door_pool_vet` (16 tests), `test_crate_key_placement`,
+  `test_egg_surprise_sources`, `test_room_capture_sources`, `check_path_case`.
+- `RouteHarness` against `.harness/alllists/disc/files` — passed, now including the synthetic
+  directed blocked-partner case (a blocked edge is followed forward, closed at a gate on its
+  arrival or its source socket, and never written to `doors.txt`).
+- `CampaignStress` — 400 combined deals in each mode after the directed model: zero refusals,
+  400 distinct door tables per mode; cross-stage 502 `DROP` rows / 322 distinct carrier
+  assignments, local 533 / 346; a deliberately refused deal preserved all 12 active files.
+
+At **`4fedfd7a5`**:
 
 - `python3 .harness/analysis/check_ui_java.py` — launcher and 8 deal classes compile cleanly.
 - `RouteHarness` against `.harness/alllists/disc/files` — passed, including the new starting-house loading-door regression: 160 seeds in each of cross-stage and local mode must leave the vanilla `r100 -> r101` destination, with variety; the full existing campaign route, key placement, Grail and puzzle checks also passed.
@@ -35,14 +62,14 @@ At **`4fedfd7a5`** (latest):
 - `check_reliability_ui.py`, `check_deal_and_show.py`, `check_true_fixes.py`, `check_path_case.py`, `git diff --check` — passed.
 - GitHub Actions run `50659693214` — case-path check, ARM32/ARM64 native builds, core APK assembly and `CubeEvil4-core-debug-apk` upload all succeeded.
 
-The full 13-check set was last run green at `d0273ac62` before the launcher reorganization and opening-door change; the focused checks above were rerun after those changes. Run the complete 13-check set again before the next major milestone and after touching shared generation/native behavior.
+The 13-check set also ran green at `d0273ac62` and again on the directed blocked-door tree above. Run the complete set again before the next major milestone and after touching shared generation/native behavior.
 
 ## Remaining gaps and next priorities
 
 The generator is still more constrained than the April 11 Build B PC randomizer. Do not present the current build as complete PC parity or as proving a full phone campaign.
 
 1. **Wider adventure randomization.** The active Campaign still keeps many story anchors and fixed connections; it does not yet reproduce Build B's full dynamic main-route selection, wider room selection or unrestricted leftover-door pairing/loop handling. A user complaint that the door/key randomizer feels boring is therefore valid: the recent work expanded routes and added protections, but did not yet enlarge the selectable room pool or free the main route order like the PC randomizer.
-   **Investigation 2026-12-21:** every candidate PC room added to the active pool failed a real script or topology check, not a generic worry. `r205`'s two doors are script-locked to `r204` (Ashley split return, exact arrival parts 1/0) so it cannot be a free corridor. `r330` sits on the emergency-lock exit chain (`r329 -> r330 -> r331`) and moving it diverted the mine approach. The blocker is the planner's unit: it rewires *whole door pairs* and requires both ends consumed, while Build B selects individual sockets and marks an ineligible partner *blocked* (vanilla, one-way, not written). The old planner's `beforeGate`/`beforePuzzle` also assume an undirected graph, so a blocked door needs a directed vanilla edge before the wider pool is safe. `.harness/analysis/gen_pc_door_pool.py`, `pool_closure.py` and `pc_pool_report.py` derive the mapped pool (PC template `Index` is the GC door area) and its partner closure for that work.
+   **Pool evidence 2026-12-21.** `DoorCatalog` holds 110 reciprocal pairs over 103 rooms in four separate vanilla components: the main 91-room graph plus `{r30d,r30f,r310,r311,r312}` (island return), `{r315,r316,r317,r318}` (Krauser knife arena, `r317` excluded) and `{r227,r228,r22a}`. The smaller three connect to the main graph only through scripted transitions the catalog does not model, so those rooms (including the PC-vetted `r30d`, `r311`, `r318`) cannot join a shuffle until those crossings are modelled. Of the 20 rooms the vetting gate accepts (`door_pool_vet.py`), 15 are already shuffled. The five that stay vanilla are the three above plus `r31b`/`r31d`, which sit on the vanilla `r22c:8 -> r31d -> r31c -> r320:0` chain into the crest-controlled `r31c:0` crossing that the required-route checks pin (`pathTo(0x321).contains(0x320)`, `beforeGate(0x31C,0)` closed). `r205` (Ashley pendulum, arrival parts 1/0 pinned by `RouteHarness`) and `r330` (emergency-lock exit chain `r329 -> r330 -> r331`) are rejected by real script locks. Every other PC-pool room fails the vetting gate itself (key door, script uses, untolerated event types, catalog socket gap or key destination room), not pair consumption. The directed blocked-door model is now in place for the `r31b`/`r31d` bridge batch and any scripted-cluster work; `gen_pc_door_pool.py` and `pc_pool_report.py` derive the mapped pool (PC template `Index` is the GC door area).
 2. **More key placement and carrier freedom.** The current build models 28 mandatory rewards and moves selected keys to verified pickups or eligible enemies. Compare Build B methods 164–176 and 360 and the conditional-key methods directly with the active generator; expand only where US disc data supports it.
 3. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
 4. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports.
