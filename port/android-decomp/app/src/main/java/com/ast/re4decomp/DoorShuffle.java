@@ -403,78 +403,22 @@ final class DoorShuffle {
         register(a,b);
         register(b,a);
       }
-      // Build B regular rooms and two-door one-way rooms. Do not infer an
-      // entrance from the order of the two ends in a retail catalog pair.
-      // PC RegularRoomRestrictions, draw order (DoorParity.DRAWN_REGULAR). The storm
-      // village church-side return is US area 25, not PC event 20.
-      for (int[] r : DoorParity.DRAWN_REGULAR)
-        candidates.add(regular(r[0],java.util.Arrays.copyOfRange(r,1,r.length)));
-      // PC OneWayRoomRestrictions, draw order (DoorParity.DRAWN_DIRECTIONAL).
-      for (int[] r : DoorParity.DRAWN_DIRECTIONAL)
-        candidates.add(forward(r[0],r[1],java.util.Arrays.copyOfRange(r,2,r.length)));
+      // Build B door roles come from DoorParity (PC restriction tables in US areas).
+      // The drawable corridor pool keeps the PC draw order because the draw index
+      // depends on it. Do not infer an entrance from the order of a catalog pair.
+      for (int id : DoorParity.DRAWN_REGULAR)
+        candidates.add(regular(id,DoorParity.inAreas(id)));
+      for (int id : DoorParity.DRAWN_DIRECTIONAL)
+        candidates.add(forward(id,DoorParity.inAreas(id)[0],DoorParity.outAreas(id)));
       // Keep r311 in its original component until the scripted crossing is modeled.
-      forward(0x311,8,0);
+      tableRoom(0x311);
       deal.routePoolSize = candidates.size();
-      regular(0x109,0,1,3);
-      regular(0x119,0,1,6);
-      regular(0x20C,0,1,2);
-      regular(0x207,0,1);
-      regular(0x219,0,1);
-      regular(0x303,0,1);
-      regular(0x304,0,1);
-      regular(0x309,0,1);
-      forward(0x101,0,1,2,25);
-      forward(0x105,0,1);
-      forward(0x10B,0,6);
-      forward(0x118,3,1,4);
-      forward(0x11C,0,1,2);
-      forward(0x11D,0,1);
-      forward(0x11E,0,1);
-      forward(0x202,0,1);
-      forward(0x203,0,1);
-      forward(0x204,3,0,4,24);
-      forward(0x209,1,0);
-      forward(0x20A,1,0,6); // PC event 4 is US area 6.
-      forward(0x20B,1,0);
-      forward(0x211,1,0,2,3,11);
-      forward(0x223,0,15);
-      forward(0x224,0,1);
-      forward(0x306,0,1,3,4,5); // locked story room: only safe side exits are eligible.
-      forward(0x31A,1);
-      forward(0x31B,1);
-      forward(0x31C,0,1); // keypad room return points; keep the scripted uses inside.
-      forward(0x320,1);
-      forward(0x225,0,12);
-      forward(0x21D,11,12);
-      forward(0x305,1);
-
-      forward(0x31D,4,5,8);
-      forward(0x329,0,1);
-      secondary(0x214,0,1);
-      secondary(0x327,0,1);
-      for (int id : new int[]{0x100,0x104,0x106,0x10D,0x11F}) single(id,0);
-      story(0x112,0,1);
-      story(0x113,0);
-      single(0x212,0);
-      single(0x216,0);
-      single(0x215,0);
-      single(0x229,2);
+      for (int id : DoorParity.ROLE_ORDER) tableRoom(id);
       // Count unique campaign roles before adding fixed US-only seams.
       deal.eligibleRoomCount = roles.size();
       // US-only seam endpoints. These aren't PC candidates. No script is
       // replaced: the adapter supplies exactly the reviewed door at each seam.
-      story(0x102,1);
-      story(0x108,1,3);
-      story(0x11B,0,2);
-      story(0x206,5,7);
-      single(0x210,1);
-      forward(0x201,6,7,33);
-      story(0x221,0);
-      story(0x300,0);
-      story(0x30B,1);
-      story(0x30C,0,1);
-      regular(0x321,0,1);
-      story(0x326,0,1); // PC 7 has no corresponding US socket.
+      for (int id : DoorParity.SEAM_ROOMS) tableRoom(id);
       int rolled = 3 + randBound(seed,801,deal.eligibleRoomCount / 2 - 3);
       deal.pathBudget = o.minimumRooms > 0 ? Math.min(o.minimumRooms,deal.eligibleRoomCount) : rolled;
       // The UI limit counts the main route; Build B's configured path count also reserves
@@ -501,6 +445,17 @@ final class DoorShuffle {
     void secondary(int id,int in,int... out) { define(id,Role.SECONDARY,new int[]{in},out); }
     void single(int id,int area) { define(id,Role.SINGLE,new int[]{area},new int[]{area}); }
     void story(int id,int... areas) { define(id,Role.STORY,areas,areas); }
+
+    // Define a room's eligible door areas straight from the PC restriction tables.
+    void tableRoom(int id) {
+      int[] in = DoorParity.inAreas(id), out = DoorParity.outAreas(id);
+      if (in.length == 0 && out.length == 0)
+        throw new InvalidRoute("Missing door parity row r" + Integer.toHexString(id));
+      if (DoorParity.isSingle(id)) define(id, Role.SINGLE, in, out);
+      else if (DoorParity.isRegular(id)) define(id, Role.REGULAR, in, out);
+      else if (DoorParity.isSecondary(id)) define(id, Role.SECONDARY, in, out);
+      else define(id, Role.DIRECTIONAL, in, out);
+    }
 
     Socket claim(Socket s) {
       if (s == null || !used.add(s)) throw new InvalidRoute("Missing or reused endpoint");
@@ -665,7 +620,9 @@ final class DoorShuffle {
       // 175. Keep locked sources and Ashley's chapter transitions distinct
       // from regular doors. Empty segments connect directly, never to a wildcard.
       // Keep the square lock at area 25; only the farm return is reversible.
-      Segment farmReturn = plan(Phase.RETURN,0x101,1,0x105,1);
+      // PC source events are r105:1 (the manor return); r101:1 is not a PC source or
+      // destination, so it stays a documented US seam (DoorParity.DEVIATIONS).
+      Segment farmReturn = plan(Phase.RETURN,0x105,1,0x101,1);
       Segment valley = plan(Phase.REQUIRED,0x105,0,0x104,0);
       Segment gate = plan(Phase.REQUIRED,fixed(0x202,1),pick(roles.get(0x207),true,null,entranceRoll));
       Segment innerGate = plan(Phase.REQUIRED,pick(roles.get(0x207),false,null,entranceRoll),fixed(0x203,0));
@@ -681,7 +638,10 @@ final class DoorShuffle {
       Segment recovery = plan(Phase.REQUIRED,0x327,1,0x329,0);
       Segment coast = plan(Phase.REQUIRED,fixed(0x300,0),pick(roles.get(0x303),true,null,entranceRoll));
 
-      Segment passage = plan(Phase.REQUIRED,0x211,0,0x214,0);
+      // PC reserves r211:0 (KeyItemRequiredSourceDoors): keep its vanilla pair with
+      // r213:0 untouched and start the passage at r213's eligible source r213:1.
+      link(fixed(0x211,0),fixed(0x213,0));
+      Segment passage = plan(Phase.REQUIRED,0x213,1,0x214,0);
       Segment lower = plan(Phase.REQUIRED,0x214,1,0x215,0);
       // Preserve the locked r306:5 crossing. Only extend the far side of waste disposal.
       Segment disposal = plan(Phase.REQUIRED,0x30B,1,0x30C,0);

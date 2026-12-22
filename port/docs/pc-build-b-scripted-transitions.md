@@ -185,10 +185,22 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
 - The 11 shuffled corridor candidates (`r103`, `r107`, `r10A`, `r11A`, `r30E`, `r325`, `r20F`,
   `r111`, `r213`, `r218`, `r301`) have no scripted or one-way entry.
 - Faithful-port checklist: per-room allowed-event lists, ignored source events, reserved key
-  doors, pinned reciprocal pairs, PC categories, and leaving out-of-pool rooms vanilla. The
-  sewer pin is done. The first parity-table slice lives in `DoorParity.java` (US areas): the
-  drawable `RegularRoomRestrictions`/`OneWayRoomRestrictions` rows drive the corridor pool,
-  and the planner refuses any deal that rewrites an ignored source event, a reserved key door
-  or a guaranteed reciprocal pair. `r211:0` is the single listed deviation (it is still the
-  grail-locked passage source, guarded by `ItemShuffle` key checks). The other hand-written
-  room seams and the remaining PC categories are still to be converted.
+  doors, pinned reciprocal pairs, PC categories, and leaving out-of-pool rooms vanilla.
+- **Parity tables now drive every role (2026-12-23).** `DoorParity.java` holds the full
+  `RegularRoomRestrictions`, `OneWayRoomRestrictions` and `SingleDoorRestrictions` tables in
+  US areas (remapped rows marked), plus a `SEAM` table for sockets the PC data does not list
+  (r102:1, r108:1/3, r11B:0/2, r206:5/7, r300:0, r30C:0/1, r31A:1, r329:0) and a
+  `DEVIATIONS` table for reviewed sockets the symmetric two-way model uses although PC's
+  source/destination split would not. Every `Campaign` role is now built from those rows;
+  `DRAWN_REGULAR`/`DRAWN_DIRECTIONAL` keep the PC draw order. `r31C` now carries the PC
+  direction (destination 1, source 0), `r31D` is a Regular room [4,5,8], `r10B`/`r225`/`r306`/
+  `r31B`/`r320`/`r305`/`r329` match their PC rows.
+- **Deviations reconciled.** `r211:0` is no longer rewritten: it is pinned to its vanilla
+  `r213:0` pair and the required passage now leaves `r213` at its PC-eligible source `r213:1`
+  (r213 leaves the drawable pool because both its sockets are claimed). `r101:1` is no longer
+  treated as a source: the farm return is `r105:1 -> r101:1` (PC source r105:1) and `r101:1`
+  stays a listed US seam/deviation. `r214:0` stays the passage arrival as a listed deviation
+  because the PC destination event 3 is a forced source pair with `r217:1`. `r118:1`/`r118:3`,
+  `r211:1`/`r211:2` and `r112:0` keep their US seam meaning and are listed in `DEVIATIONS`.
+  Every deal still refuses a changed link on an ignored, reserved or guaranteed-pair socket
+  (`KEY_LOCKED_DEVIATIONS` is now empty).

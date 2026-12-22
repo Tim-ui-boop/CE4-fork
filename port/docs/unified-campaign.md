@@ -52,14 +52,19 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   of deals. `r106`'s hidden chapter-1-1 exit (`r106:03 -> r104`) was reviewed and stays vanilla,
   matching the PC allowlist. `RouteHarness`, `CampaignStress`, `check_true_fixes` (106/106 rooms,
   66 rewired door ends) and `check_current_mode_audit` passed after the change; no APK was built.
-- **PC door parity tables (first slice).** `DoorParity.java` now carries the PC Build B
-  restriction data in US areas: the drawable `RegularRoomRestrictions` and
-  `OneWayRoomRestrictions` rows (draw order preserved, so deals are unchanged), the
-  `IgnoredSourceEvents` self-teleports, the `KeyItemRequiredSourceDoors` reservations, and the
-  `GuaranteedReciprocalPairings` pairs. `DoorShuffle` draws its corridor pool from those rows and
-  refuses any deal that rewrites a reserved, ignored or guaranteed-pair socket. Only `r211:0`
-  (the grail-locked passage source) is still rewired on purpose and is the single listed
-  deviation. The remaining hand-written room seams are not converted yet.
+- **PC door parity tables drive every room role.** `DoorParity.java` carries the full PC
+  restriction data in US areas (`RegularRoomRestrictions`, `OneWayRoomRestrictions`,
+  `SingleDoorRestrictions`, `IgnoredSourceEvents`, `KeyItemRequiredSourceDoors`,
+  `GuaranteedReciprocalPairings`) plus a `SEAM` table for sockets the PC data does not list
+  and a `DEVIATIONS` table for reviewed symmetric-model choices. All `DoorShuffle` roles are
+  built from those rows; the corridor pool keeps the PC draw order.
+- **Deviations reconciled.** `r211:0` is pinned to its vanilla `r213:0` pair and the passage
+  leaves `r213` at its PC-eligible source `r213:1`; `r213` leaves the drawable pool. The farm
+  return is now `r105:1 -> r101:1` (PC source r105:1), with `r101:1` a listed seam. `r31C`
+  takes the PC direction (destination 1, source 0) and `r31D` is a Regular [4,5,8] room. The
+  remaining symmetric-model seams (`r214:0`, `r118:1/3`, `r211:1/2`, `r112:0`) are listed in
+  `DoorParity.DEVIATIONS`. Checks after the change: `RouteHarness`, `CampaignStress` (200 per
+  mode), `check_true_fixes` (106/106 rooms, 64 rewired ends), `check_current_mode_audit`.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;

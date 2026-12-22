@@ -247,6 +247,21 @@ public class RouteHarness {
           sewerPinned=true;
         }
         if (!sewerPinned) throw new AssertionError("Sewer pair missing");
+        boolean keyDoorPinned=false;
+        for (DoorShuffle.Link link:route.links) {
+          boolean touches=(link.a.room==0x211 && link.a.area==0)
+              || (link.b.room==0x211 && link.b.area==0)
+              || (link.a.room==0x213 && link.a.area==0)
+              || (link.b.room==0x213 && link.b.area==0);
+          if (!touches) continue;
+          // r211:0 is a PC reserved key source door: only its vanilla r213:0 pair.
+          boolean pair=!link.changed
+              && ((link.a.room==0x211 && link.a.area==0 && link.b.room==0x213 && link.b.area==0)
+               || (link.b.room==0x211 && link.b.area==0 && link.a.room==0x213 && link.a.area==0));
+          if (!pair) throw new AssertionError("Reserved r211:0 door changed");
+          keyDoorPinned=true;
+        }
+        if (!keyDoorPinned) throw new AssertionError("Reserved r211:0 pair missing");
         draws.add(ends.toString());
         ItemShuffle.Options keys=new ItemShuffle.Options();
         keys.enemiesDropKeyItems=false;
@@ -646,7 +661,7 @@ public class RouteHarness {
       if (adj.get(0x111).size()!=2 || !adj.get(0x113).contains(0x11C))
         throw new AssertionError("Storm corridor or Ashley farm gate broken");
       List<Integer> farmPath = d.pathTo(0x113);
-      if (!farmPath.contains(0x112) || d.routePoolSize < 11)
+      if (!farmPath.contains(0x112) || d.routePoolSize < 10)
         throw new AssertionError("Missing storm village approach");
       List<Integer> path = d.pathTo(0x11F);
       if (path.size()!=distance.get(0x11F)+1 || path.get(0)!=0x100 || path.get(path.size()-1)!=0x11F)
@@ -1127,7 +1142,7 @@ public class RouteHarness {
       throw new AssertionError("Missing Build B Village carriers");
     System.out.println("Mine carriers=" + mineRooms);
     if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
-    if (directional.size()!=3) throw new AssertionError("Directional rooms absent from main path");
+    if (directional.size()!=2) throw new AssertionError("Directional rooms absent from main path");
     System.out.println("Directional main-path rooms: " + directional);
     System.out.println("Ashley tablet slots: " + tabletSlots);
     if (!tabletSlots.equals(new TreeSet<>(Arrays.asList(0x80,0x82,0x8B))))
