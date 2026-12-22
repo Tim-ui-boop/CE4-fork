@@ -65,6 +65,13 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   remaining symmetric-model seams (`r214:0`, `r118:1/3`, `r211:1/2`, `r112:0`) are listed in
   `DoorParity.DEVIATIONS`. Checks after the change: `RouteHarness`, `CampaignStress` (200 per
   mode), `check_true_fixes` (106/106 rooms, 64 rewired ends), `check_current_mode_audit`.
+- **r31c/r31d/r31b/r31a wing batch.** The crest-locked `r31c:0 <-> r320:0` stays vanilla,
+  `r31a:1 <-> r31b:0` and `r31b:1 <-> r31d:4` are pinned, and a required `crest` segment links
+  the PC source `r305:0` to the PC destination `r31c:1`, giving the endgame chain a second
+  two-way attachment. First real use of the blocked-partner model (`r304:1 -> r305:0`,
+  `r31d:5 -> r31c:1` stay vanilla one-way). `r31d` is not yet drawable as a random corridor:
+  that breaks the RouteHarness chain walks and ItemShuffle's mine-approach path check and is
+  the remaining follow-up.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;

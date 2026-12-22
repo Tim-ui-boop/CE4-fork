@@ -204,3 +204,12 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   `r211:1`/`r211:2` and `r112:0` keep their US seam meaning and are listed in `DEVIATIONS`.
   Every deal still refuses a changed link on an ignored, reserved or guaranteed-pair socket
   (`KEY_LOCKED_DEVIATIONS` is now empty).
+- **Wing batch (r31c/r31d/r31b/r31a).** `r31c:0 <-> r320:0` stays the crest-locked exit,
+  `r31a:1 <-> r31b:0` and `r31b:1 <-> r31d:4` are pinned unchanged, and the endgame chain gets
+  its PC-eligible entry: a required `crest` segment links the PC source `r305:0` to the PC
+  destination `r31c:1` (both stage 3, so same-stage mode accepts it). This is the first deal
+  change that uses the blocked-partner model: `r304:1 -> r305:0` and `r31d:5 -> r31c:1` stay
+  vanilla one-way edges. `r31d` is **not** yet in the drawable corridor pool: putting it in
+  random segments breaks two assumptions of the current route model (the corridor-chain walks
+  in `RouteHarness` and `ItemShuffle`'s mine-approach `pathTo(0x225)` check when r31d lands in
+  the mine segment). That is the remaining follow-up for full `r31d` parity.

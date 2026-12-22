@@ -649,6 +649,14 @@ final class DoorShuffle {
       // Leave the crest-controlled r31c:0 to r320:0 crossing intact.
       Segment bridge = plan(Phase.REQUIRED,0x320,1,0x321,0);
       Segment approachCard = plan(Phase.REQUIRED,0x321,1,0x326,0);
+      // PC pools r31c:1 as an arrival while r31c:0 stays the crest-locked exit to
+      // r320. Link r305:0 (a PC source on the same stage) to it: the endgame chain
+      // then has a second two-way attachment and r31d can join the corridor pool.
+      Segment crest = plan(Phase.REQUIRED,fixed(0x305,0),fixed(0x31C,1));
+      // r31a/r31b are outside the PC pool. Pin their vanilla pairs (and r31d:4 with
+      // r31b:1) so no segment can claim the wing.
+      link(fixed(0x31A,1),fixed(0x31B,0));
+      link(fixed(0x31B,1),fixed(0x31D,4));
       // 176. Claim side entrances before allocating corridors. Do not enqueue
       // the r205 pendulum returns: r204 uses the previous room and arrival part.
       Segment gallery = plan(Phase.BRANCH,0x204,4,0x209,1);
@@ -750,7 +758,7 @@ final class DoorShuffle {
       }
       while (!candidates.isEmpty()) {
         List<Segment> cleanup = new ArrayList<>(java.util.Arrays.asList(trail,dock,valley,passage,
-            lower,storage,approachCard,loop,coast,church,gate,innerGate,mine,card));
+            lower,storage,approachCard,loop,coast,church,gate,innerGate,mine,card,crest));
         // Pair a spare regular corridor with the dock side exit at most once.
         // Keep its assigned terminal and never consume the adjacent r10c crossing.
         if (dockExit.rooms.isEmpty()) cleanup.add(dockExit);
@@ -826,7 +834,8 @@ final class DoorShuffle {
         if (checked.contains(room)) continue;
         Set<Integer> component = reachableFrom(old,room);
         for (int member : component) {
-          if (!component.equals(reachableFrom(actual,member))) throw new InvalidRoute("Lost room");
+          if (!component.equals(reachableFrom(actual,member)))
+            throw new InvalidRoute("Lost room r" + Integer.toHexString(member));
         }
         checked.addAll(component);
       }

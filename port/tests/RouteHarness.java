@@ -19,6 +19,14 @@ public class RouteHarness {
     }
   }
 
+  // The r31a/r31b wing keeps its vanilla pair links as a dead-end side branch;
+  // corridor-chain walks ignore that side pair.
+  private static boolean wingBase(DoorShuffle.Link l) {
+    if (l.changed) return false;
+    int a = l.a.room, b = l.b.room;
+    return a == 0x31A || a == 0x31B || b == 0x31A || b == 0x31B;
+  }
+
   private static void checkSavedDoors(DoorShuffle.Deal deal, boolean local) {
     Map<String,String[]> rows = new HashMap<>();
     for (String line : new String(DoorShuffle.formatDoorsFile(deal), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
@@ -196,6 +204,7 @@ public class RouteHarness {
           if (!visited.add(next) || ItemShuffle.freePickupCount(next)==0) throw new AssertionError("Invalid loop body");
           List<Integer> neighbors=new ArrayList<>();
           for (DoorShuffle.Link edge:route.links) {
+            if (wingBase(edge)) continue;
             if (edge.a.room==next) neighbors.add(edge.b.room);
             if (edge.b.room==next) neighbors.add(edge.a.room);
           }
@@ -223,6 +232,7 @@ public class RouteHarness {
           for (int step=0;step<5;step++) {
             int next=-1;
             for (DoorShuffle.Link link:route.links) {
+              if (wingBase(link)) continue;
               DoorShuffle.Socket port=link.a.room==here ? link.a : link.b;
               DoorShuffle.Socket other=port==link.a ? link.b : link.a;
               if (port.room==here && (prev<0 ? port.area==start[1] : other.room!=prev)) next=other.room;
@@ -262,6 +272,29 @@ public class RouteHarness {
           keyDoorPinned=true;
         }
         if (!keyDoorPinned) throw new AssertionError("Reserved r211:0 pair missing");
+        boolean wingPinned=false, crestGateway=false;
+        for (DoorShuffle.Link link:route.links) {
+          boolean a31=link.a.room==0x31A, b31=link.b.room==0x31A;
+          if (a31 || b31) {
+            boolean pair=!link.changed
+                && ((link.a.room==0x31A && link.a.area==1 && link.b.room==0x31B && link.b.area==0)
+                 || (link.b.room==0x31A && link.b.area==1 && link.a.room==0x31B && link.a.area==0));
+            if (!pair) throw new AssertionError("r31a wing pair changed");
+            wingPinned=true;
+          }
+          boolean a31d=link.a.room==0x31D && link.a.area==4, b31d=link.b.room==0x31D && link.b.area==4;
+          if (a31d || b31d) {
+            boolean pair=!link.changed
+                && ((a31d && link.b.room==0x31B && link.b.area==1)
+                 || (b31d && link.a.room==0x31B && link.a.area==1));
+            if (!pair) throw new AssertionError("r31d:4 wing pair changed");
+          }
+          if (link.changed
+              && ((link.a.room==0x305 && link.a.area==0) || (link.b.room==0x305 && link.b.area==0)
+               || (link.a.room==0x31C && link.a.area==1) || (link.b.room==0x31C && link.b.area==1)))
+            crestGateway=true;
+        }
+        if (!wingPinned || !crestGateway) throw new AssertionError("Wing gateway missing");
         draws.add(ends.toString());
         ItemShuffle.Options keys=new ItemShuffle.Options();
         keys.enemiesDropKeyItems=false;
@@ -376,11 +409,30 @@ public class RouteHarness {
           for (DoorShuffle.Socket port:Arrays.asList(edge.a,edge.b)) {
             DoorShuffle.Socket peer=port==edge.a ? edge.b : edge.a;
             if (port.room==0x207 && peer.room==path.get(house-1)) castleIn=port.area;
-            if (port.room==0x303 && peer.room==coast.get(coast.size()-2)) islandIn=port.area;
             if (port.room==0x303 && port.area==2)
               locked=!edge.changed && peer.room==0x306 && peer.area==0;
           }
         }
+        // Follow the coast segment from r300:0 itself; the corridor rooms have
+        // exactly two links, so the chain is unambiguous even when unchanged.
+        DoorShuffle.Socket prev=null, cur=null;
+        for (DoorShuffle.Link l:plan.links) {
+          if (l.a.room==0x300 && l.a.area==0) cur=l.b;
+          else if (l.b.room==0x300 && l.b.area==0) cur=l.a;
+        }
+        int guard=0;
+        while (cur!=null && cur.room!=0x303 && guard++<10) {
+          DoorShuffle.Socket next=null;
+          for (DoorShuffle.Link l:plan.links) {
+            // Skip the door we arrived through; follow the room's other link.
+            if ((l.a.room==cur.room && l.a.area==cur.area)
+                || (l.b.room==cur.room && l.b.area==cur.area)) continue;
+            if (l.a.room==cur.room) next=l.b;
+            else if (l.b.room==cur.room) next=l.a;
+          }
+          cur=next;
+        }
+        if (cur!=null && cur.room==0x303) islandIn=cur.area;
         if (!locked || castleIn<0 || castleIn>1 || islandIn<0 || islandIn>1)
           throw new AssertionError("Invalid junction or Island lock");
         junctions.add(castleIn+":"+islandIn);
@@ -623,6 +675,7 @@ public class RouteHarness {
       if (seed<15) checkSavedDoors(d,options.sameStageOnly);
       Map<Integer,List<Integer>> adj = new HashMap<>();
       for (DoorShuffle.Link l:d.links) {
+        if (wingBase(l)) continue;
         adj.computeIfAbsent(l.a.room,k->new ArrayList<>()).add(l.b.room);
         adj.computeIfAbsent(l.b.room,k->new ArrayList<>()).add(l.a.room);
       }
@@ -770,6 +823,9 @@ public class RouteHarness {
       for (DoorShuffle.Link l : d.links) {
         if (!unique.add(l.a.key()) || !unique.add(l.b.key())) throw new AssertionError("Duplicate exit");
       }
+      // A blocked partner keeps its vanilla destination and is not written.
+      for (DoorShuffle.VanillaEdge e : d.vanillaEdges)
+        if (!unique.add(e.from.key())) throw new AssertionError("Duplicate blocked exit");
       if (unique.size()!=DoorCatalog.PAIRS.length*2) throw new AssertionError("Missing return");
       ItemShuffle.Options io = new ItemShuffle.Options();
       if(seed==0) {
