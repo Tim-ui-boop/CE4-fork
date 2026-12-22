@@ -127,7 +127,8 @@ At **2026-12-21, on top of `19b58d3b1`** (directed blocked-door model):
   `check_merchant_save_signal`, `check_true_fixes`, `check_experimental_motion`,
   `check_weapon_motion_randomizer`, `check_current_mode_audit`,
   `test_weapon_motion_sources`, and `check_merchant_resale_once` (the last one needs
-  `RE4_AUDIT_TREE` pointed at a prepared tree, e.g. `.harness/current-mode-audit/prepared/tree`).
+  `RE4_AUDIT_TREE` pointed at a prepared tree, e.g. `.harness/current-mode-audit/prepared/tree`,
+  which `check_current_mode_audit.py` recreates on each run).
 - Regressions also passed: `test_door_pool_vet` (16 tests), `test_crate_key_placement`,
   `test_egg_surprise_sources`, `test_room_capture_sources` (now 10 tests, including the
   v2 config dump, item-final, vanilla-door, weapon, egg, grenade and sound hooks),
