@@ -459,7 +459,9 @@ public class RouteHarness {
           placed++;
           if (!path.contains(e.room) || !plan.beforeGate(0x203,1).contains(e.room))
             throw new AssertionError("Castle key outside approach");
-          if (stretch.contains(e.room)) keysAfterHouse++;
+          // Build B 269 use-room rule: the key sits in the locked gate room r203.
+          if (e.room!=0x203 || stretch.contains(e.room)) throw new AssertionError("Castle key not in use room");
+          if (stretch.contains(e.room) || e.room==0x203) keysAfterHouse++;
         }
         if (placed!=1) throw new AssertionError("Castle key count: "+placed);
         checkSavedDoors(plan,local);
@@ -1185,12 +1187,16 @@ public class RouteHarness {
         if (e.itemId == 0x6F && !d.beforeGate(0x211,0).contains(e.room))
           throw new AssertionError("Queen Grail behind the paired lock");
         if (e.itemId == 0x3C && d.mainCorridors.contains(e.room)) roundMoved=true;
-        if (e.itemId==0xA3 && d.castlePath.contains(e.room)) galleryMoved=true;
-        if (e.itemId==0xA3 && d.castlePath.indexOf(e.room)>0) {
-          if (!d.pathTo(0x209).contains(e.room)) throw new AssertionError("Gallery key off branch");
+        if (e.itemId==0xA3) {
+          // Build B 269 use room: the Gallery Key sits in r209.
+          if (e.room!=0x209) throw new AssertionError("Gallery Key outside use room: r"+Integer.toHexString(e.room));
+          galleryMoved=true;
           deepGalleryKeys++;
         }
-        if (e.itemId==0x83 && d.pathTo(0x30C).contains(e.room)) storageMoved=true;
+        if (e.itemId==0x83) {
+          if (e.room!=0x30C) throw new AssertionError("Storage Card outside use room: r"+Integer.toHexString(e.room));
+          storageMoved=true;
+        }
         if (e.itemId==0x3B && e.room==0x103) actualSpots.add(e.index);
         if (e.itemId==0x3B && e.room!=0x100 && !d.villagePath.contains(e.room)
             && !d.mainCorridors.contains(e.room))
@@ -1271,22 +1277,8 @@ public class RouteHarness {
     if (!castleEntries.equals(new TreeSet<>(Arrays.asList(0,1,2)))) throw new AssertionError("Missing Castle junction choice");
     System.out.println("Cabin fork choices: " + cabinChoices);
     if (cabinChoices.size()!=2) throw new AssertionError("Fixed cabin fork");
-    if (deepGalleryKeys==0) {
-      // Which deals hide the key deep in the Gallery is seed luck; keep the
-      // 4x250 door sample above and search further seeds for a deep placement.
-      java.io.File seedLists = args.length == 0 ? null : new java.io.File(args[0]);
-      for (int seed=250; seed<2000 && deepGalleryKeys==0; seed++) {
-        DoorShuffle.Options options = new DoorShuffle.Options();
-        DoorShuffle.Deal d = DoorShuffle.generate(seed,options);
-        if (!d.proven) continue;
-        ItemShuffle.Options io = new ItemShuffle.Options();
-        ItemShuffle.Deal items = ItemShuffle.generate(seed,io,seedLists,d);
-        for (ItemShuffle.OverrideEntry e : items.itaOverrides)
-          if (e.itemId==0xA3 && d.castlePath.indexOf(e.room)>0) deepGalleryKeys++;
-      }
-    }
-    System.out.println("Gallery keys beyond first corridor: " + deepGalleryKeys);
-    if (deepGalleryKeys==0) throw new AssertionError("No deep Gallery keys");
+    System.out.println("Gallery Key in use room r209: " + deepGalleryKeys);
+    if (deepGalleryKeys==0) throw new AssertionError("No use-room Gallery Key");
     System.out.println("Gallery approach: " + galleryLengths);
     if (galleryLengths.size()<2) throw new AssertionError("Fixed Gallery approach");
     System.out.println("Distinct Insignia Key pickups in r103: " + actualSpots.size());
@@ -1300,8 +1292,8 @@ public class RouteHarness {
     System.out.println("First Moonstone rewards: " + firstMoonstone);
     if (firstBox.size()!=2) throw new AssertionError("Fixed emblem order");
     System.out.println("Prison Key slots=" + prisonSlots);
-    if (!prisonSlots.equals(new TreeSet<>(Arrays.asList("201:80","203:84","203:86"))))
-      throw new AssertionError("Unexpected Prison Key pool");
+    if (!prisonSlots.equals(new TreeSet<>(Arrays.asList("201:80"))))
+      throw new AssertionError("Unexpected Prison Key pool: " + prisonSlots);
     System.out.println("Gallery ornaments=" + galleryOrnaments);
     if (galleryOrnaments.size()!=2) throw new AssertionError("Fixed ornament order");
     System.out.println("Round Insignia=" + roundRooms + " Castle Gate=" + castleKeyRooms);
@@ -1313,7 +1305,7 @@ public class RouteHarness {
     System.out.println("Opening Insignia Keys cross/local: " + Arrays.toString(openingKeys));
     if (openingKeys[0]==0 || openingKeys[1]==0) throw new AssertionError("Missing opening Insignia Key");
     if (!roundMoved) throw new AssertionError("Round Insignia never on main route");
-    if (!galleryMoved || !storageMoved) throw new AssertionError("New paths never hide keys");
+    if (!galleryMoved || !storageMoved) throw new AssertionError("Use-room keys never placed");
     System.out.println("Start to village terminus: " + mainLengths);
     System.out.println("Insignia carriers=" + carriers + " Mine carriers=" + mineRooms);
     if (!carriers.isEmpty() && carriers.size()<2 || !mineRooms.isEmpty() && mineRooms.size()<2) throw new AssertionError("Carrier variety collapsed");

@@ -135,7 +135,7 @@ final class ItemShuffle {
         new int[][] {{0x200, 0x80}, {0x200, 0x81}, {0x200, 0x83}, {0x202, 0x80}, {0x202, 0x81}, {0x202, 0x82}, {0x203, 0x82}, {0x203, 0x83}, {0x203, 0x84}},
         new int[] {}),
     new KeySpec(0xA3, "Gallery Key", 0x206, 0x82,
-        new int[][] {{0x204, 0x81}, {0x204, 0x82}, {0x204, 0x83}, {0x205, 0x80}, {0x205, 0x81}, {0x205, 0x82}, {0x206, 0x80}, {0x206, 0x81}, {0x206, 0x83}},
+        new int[][] {{0x204, 0x81}, {0x204, 0x82}, {0x204, 0x83}, {0x205, 0x80}, {0x205, 0x81}, {0x205, 0x82}, {0x206, 0x80}, {0x206, 0x81}, {0x206, 0x83}, {0x209, 0x83}, {0x209, 0x85}, {0x209, 0x86}, {0x209, 0x87}, {0x209, 0x8A}, {0x209, 0x8D}, {0x209, 0x96}},
         new int[] {}),
     new KeySpec(0x6F, "Queen's Grail", 0x212, 0x81,
         new int[][] {{0x210, 0x80}, {0x210, 0x81}, {0x210, 0x82}, {0x211, 0x80}, {0x211, 0x83}, {0x211, 0x84}, {0x212, 0x82}, {0x212, 0x83}, {0x216, 0x82}, {0x216, 0x83}},
@@ -153,7 +153,7 @@ final class ItemShuffle {
         new int[][] {{0x220, 0x82}, {0x220, 0x83}, {0x223, 0x82}, {0x223, 0x83}, {0x223, 0x84}, {0x224, 0x82}, {0x224, 0x83}},
         new int[] {}),
     new KeySpec(0x83, "Storage Room Card Key", 0x309, 0x80,
-        new int[][] {{0x303, 0x80}, {0x303, 0x81}, {0x303, 0x82}, {0x304, 0x80}, {0x304, 0x82}, {0x304, 0x83}, {0x305, 0x80}, {0x305, 0x81}, {0x309, 0x81}, {0x309, 0x82}},
+        new int[][] {{0x303, 0x80}, {0x303, 0x81}, {0x303, 0x82}, {0x304, 0x80}, {0x304, 0x82}, {0x304, 0x83}, {0x305, 0x80}, {0x305, 0x81}, {0x30C, 0x80}, {0x30C, 0x81}, {0x30C, 0x82}, {0x309, 0x81}, {0x309, 0x82}},
         new int[] {0x303}),
     new KeySpec(0x74, "Emergency Lock Card Key", 0x327, 0x8E,
         new int[][] {{0x326, 0x81}, {0x326, 0x82}, {0x326, 0x83}, {0x327, 0x80}, {0x327, 0x81}, {0x327, 0x82}, {0x329, 0x80}, {0x329, 0x81}, {0x330, 0x80}, {0x330, 0x81}},
@@ -533,11 +533,12 @@ final class ItemShuffle {
             branch = church;
             if (branch.isEmpty()) throw new IllegalStateException("No route to the church");
           } else if (ks.itemId == 0xA7) {
-            List<Integer> approach = route.pathTo(0x203);
-            int start = approach.indexOf(0x200);
-            if (start < 0) throw new IllegalStateException("Missing Castle approach");
-            branch = approach.subList(start, approach.size());
-            avail.removeIf(spot -> !approach.contains(spot[0]));
+            // PC 269 with doors on replaces the target list with the use room:
+            // the Castle Gate Key is placed in r203 (the locked gate room).
+            avail.removeIf(spot -> spot[0] != 0x203);
+          } else if (ks.itemId == 0x7B) {
+            // PC 269 use room: the Key to the Mine is placed in r21a.
+            avail.removeIf(spot -> spot[0] != 0x21A);
           } else if (ks.itemId == 0x8D) {
             // Build B 269 restricts Dynamite to its use room with doors on.
             avail.removeIf(spot -> spot[0] != 0x223);
@@ -556,16 +557,11 @@ final class ItemShuffle {
             branch = approach.subList(start, approach.size());
             avail.removeIf(spot -> !approach.contains(spot[0]) || spot[0] == 0x326);
           } else if (ks.itemId == 0xA3) {
-            List<Integer> gallery = route.pathTo(0x209);
-            int start = gallery.indexOf(0x204);
-            if (start < 0) throw new IllegalStateException("Missing Gallery approach");
-            branch = new ArrayList<>(route.castlePath);
-            branch.addAll(gallery.subList(start, gallery.size()));
+            // PC 269 use room: the Gallery (salon) Key is placed in r209.
+            avail.removeIf(spot -> spot[0] != 0x209);
           } else if (ks.itemId == 0x83) {
-            List<Integer> routeToCard = route.pathTo(0x30C);
-            if (routeToCard.isEmpty()) throw new IllegalStateException("No route to Storage Room");
-            branch = routeToCard;
-            avail.removeIf(spot -> !routeToCard.contains(spot[0]));
+            // PC 269 use room: the Storage Room Card Key is placed in r30c.
+            avail.removeIf(spot -> spot[0] != 0x30C);
           }
           if (ks.itemId == 0x6E || ks.itemId == 0x6F) {
             List<Integer> path = route.pathTo(0x211);
@@ -641,21 +637,11 @@ final class ItemShuffle {
       }
       // The picture callback waits for area 0x80. Leave an inventory-independent
       // reward there when moving the key; never substitute case ammunition.
-      List<Integer> prison = new ArrayList<>();
-      prison.add(0x80);
+      // PC 269 use room: the Prison (dungeon) Key is placed at r201's picture slot.
       if (route != null && !route.beforePuzzle(0x201).contains(0x201))
         throw new IllegalStateException("Missing prison approach");
-      if (route == null || (route.pathTo(0x201).contains(0x203) && route.beforePuzzle(0x201).contains(0x203))) {
-        for (int slot : new int[]{0x84, 0x86})
-          if (!usedIta.contains(0x203 + ":" + slot)) prison.add(slot);
-      }
-      int prisonSlot = prison.get(Math.floorMod(mix(seed ^ 0x201C3L), prison.size()));
-      int prisonRoom = prisonSlot == 0x80 ? 0x201 : 0x203;
+      int prisonRoom = 0x201, prisonSlot = 0x80;
       if (!usedIta.add(prisonRoom + ":" + prisonSlot)) throw new IllegalStateException("Occupied Prison Key slot");
-      if (prisonRoom != 0x201) {
-        if (!usedIta.add(0x201 + ":" + 0x80)) throw new IllegalStateException("Occupied picture");
-        d.itaOverrides.add(new OverrideEntry("ITA", 0x201, 0x80, 0x56, 1, "Picture Spinel"));
-      }
       OverrideEntry prisonKey = new OverrideEntry("ITA", prisonRoom, prisonSlot, 0xC3, 1, "Prison Key");
       d.itaOverrides.add(prisonKey);
       d.pairedRewards.add(prisonKey);

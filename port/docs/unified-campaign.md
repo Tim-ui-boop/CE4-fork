@@ -72,6 +72,35 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   `r31d:5 -> r31c:1` stay vanilla one-way). `r31d` is not yet drawable as a random corridor:
   that breaks the RouteHarness chain walks and ItemShuffle's mine-approach path check and is
   the remaining follow-up.
+- **PC door pair rule and remaining deviations (2026-12-23).** `DoorParity.checkLinks` now
+  enforces the real PC link rule: a changed pair must join an eligible source event of one
+  room to an eligible destination event of the other (`EligibleSourceEvents` /
+  `EligibleDestinationEvents`, regular and single-door rooms use their one list, unlisted
+  US seam rooms are exempt). Ignored source events and reserved key doors may not be linked.
+  `GuaranteedReciprocalPairings` is no longer treated as a link restriction (PC only uses it
+  when rebuilding Return files). The `DEVIATIONS` table is empty: the passage arrives at the
+  PC destination event `r214:3`, the church leaves through `r118:1` while the lake exit
+  arrives at `r118:3`, the grails arrive at `r211:1` and the trials leave through `r211:2/3`,
+  the farm link uses `r111:2 <-> r113:0` (r112 stays a single door), the farm return is gone
+  (r101:1 stays vanilla) and r104/r119/r112 socket handling follows the tables. Two pins
+  remain, both connectivity holds stated in `PINNED`: `r31d:4` with `r31b:1` (so the
+  r31a/r31b wing stays reachable) and `r211:0` with `r213:0` (reserved key door).
+- **Corridor pool and side branches widened.** `r31d` is now drawable through its free
+  sockets 5/8 (`r31d:4` stays pinned), `r111` became the fixed storm-village bridge, and a
+  third side branch exists outside same-stage mode: source `r11d:1` (PC source) and terminus
+  `r20e` join `r101:2`/`r11b:2` and `r106`/`r10d`. A 2,400-deal parity scan (1,200 seeds per
+  mode) produced zero refused deals and zero non-PC pairs across 80k+ changed links. Rooms
+  tested and kept anchored, with reasons in `DoorParity`: r204 (Gallery branch source), r205
+  (r204 return parts), r208 (reserved source), r225/r21D (Stone of Sacrifice mine approach),
+  r220 (mine cluster entry), r10C (lake shortcut), r330/r331 (Saddler tail behind the single
+  r332 door), and the three detached components.
+- **Item key groups follow PC 269's use-room rule.** With doors active, the keys whose PC
+  `KeyUsedAtRoom` is set are placed in that room, as PC does when the door randomizer is on:
+  Castle Gate Key in r203, Prison Key at r201's picture slot, Gallery (salon) Key in r209,
+  Key to the Mine in r21a and Storage Room Card Key in r30c (new verified r209/r30c floor
+  slots from the US survey). Old Key (r11e), Dynamite (r223), Old/Camp/False Eye, emblem
+  pair, moonstones, tablet, Salazar rewards, crests and cards were already on their PC use
+  rooms. The items-only (doors off) mode keeps the legacy pre-gate safe-spot pools.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -124,11 +153,21 @@ The 13-check set also ran green at `d0273ac62` and again on the directed blocked
 
 The generator is still more constrained than the April 11 Build B PC randomizer. Do not present the current build as complete PC parity or as proving a full phone campaign.
 
-1. **Wider adventure randomization.** The active Campaign still keeps many story anchors and fixed connections; it does not yet reproduce Build B's full dynamic main-route selection, wider room selection or unrestricted leftover-door pairing/loop handling. A user complaint that the door/key randomizer feels boring is therefore valid: the recent work expanded routes and added protections, but did not yet enlarge the selectable room pool or free the main route order like the PC randomizer.
+1. **Wider adventure randomization.** The corridor pool grew (r31d drawable, r111 became the
+   fixed storm-village bridge, three side branches) and every changed pair now follows the PC
+   source/destination tables, but the Campaign still keeps many story anchors and fixed
+   connections; it does not yet reproduce Build B's full dynamic main-route selection
+   (methods 174/175/176) or the detached components' scripted-jump attachment. The remaining
+   anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
    **Pool evidence 2026-12-21.** `DoorCatalog` holds 110 reciprocal pairs over 103 rooms in four separate vanilla components: the main 91-room graph plus `{r30d,r30f,r310,r311,r312}` (island return), `{r315,r316,r317,r318}` (Krauser knife arena, `r317` excluded) and `{r227,r228,r22a}`. The smaller three connect to the main graph only through scripted transitions the catalog does not model, so those rooms (including the PC-vetted `r30d`, `r311`, `r318`) cannot join a shuffle until those crossings are modelled. Of the 20 rooms the vetting gate accepts (`door_pool_vet.py`), 15 are already shuffled. The five that stay vanilla are the three above plus `r31b`/`r31d`, which sit on the vanilla `r22c:8 -> r31d -> r31c -> r320:0` chain into the crest-controlled `r31c:0` crossing that the required-route checks pin (`pathTo(0x321).contains(0x320)`, `beforeGate(0x31C,0)` closed). `r205` (Ashley pendulum, arrival parts 1/0 pinned by `RouteHarness`) and `r330` (emergency-lock exit chain `r329 -> r330 -> r331`) are rejected by real script locks. Every other PC-pool room fails the vetting gate itself (key door, script uses, untolerated event types, catalog socket gap or key destination room), not pair consumption. The directed blocked-door model is now in place for the `r31b`/`r31d` bridge batch and any scripted-cluster work; `gen_pc_door_pool.py` and `pc_pool_report.py` derive the mapped pool (PC template `Index` is the GC door area).
 2. **Non-door transitions and the sewer pool bug (2026-12-22 audit).** [Scripted transitions](pc-build-b-scripted-transitions.md) now inventories every US main-campaign transition that is not a reciprocal two-way door pair: 12 one-way door records (including the `r215:02 -> r229` pit drop and the chapter-end doors), 7 `SceAtExecRoomJump` script jumps, 5 self-destination door records, 9 locked door records, 4 door exit hooks, non-zero arrival `Part` doors, duplicate door events and 29 arrival-dependent room scripts — plus how the PC randomizer handles each (category allowlists, `IgnoredSourceEvents`, `KeyItemRequiredSourceDoors`, `GuaranteedReciprocalPairings`, out-of-pool rooms left vanilla).
    **Sewer bug (owner report) — fixed 2026-12-23.** `r229:2 <-> r221:0` is pinned unchanged in `DoorShuffle` and `r221:0`/`r229` left the side pool, so the pit-drop sewer path is vanilla again; `r106`'s hidden chapter-1-1 exit was reviewed and stays vanilla like the PC. Remaining next step from this audit: bring the PC parity tables (per-room allowed events, `IgnoredSourceEvents`, reserved key doors, `GuaranteedReciprocalPairings`, categories) into the campaign model to replace hand-written anchors.
-3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards and moves selected keys to verified pickups or eligible enemies. Compare Build B methods 164–176 and 360 and the conditional-key methods directly with the active generator; expand only where US disc data supports it.
+3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards,
+   pins the PC `KeyUsedAtRoom` keys to their use rooms with doors active and moves selected
+   keys to verified pickups or eligible enemies. Still open: PC's enemy-key entry pipeline
+   (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller target lists of
+   method 260 (the items-only mode still uses the legacy safe-spot pools) and the remaining
+   conditional-key group details (Salazar/tablet path files, ornament/grail path lists).
 4. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
 5. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports. The owner's sewer report above is the only 2026-12-22 gameplay feedback on record.
 

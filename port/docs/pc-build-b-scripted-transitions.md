@@ -204,6 +204,15 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   `r211:1`/`r211:2` and `r112:0` keep their US seam meaning and are listed in `DEVIATIONS`.
   Every deal still refuses a changed link on an ignored, reserved or guaranteed-pair socket
   (`KEY_LOCKED_DEVIATIONS` is now empty).
+- **PC pair rule enforced (2026-12-23).** `DoorParity.checkLinks` now applies PC's real
+  link rule to every changed pair: one end must be an eligible source event of its room and
+  the other an eligible destination event. Ignored source events and reserved key doors are
+  refused outright; `GuaranteedReciprocalPairings` no longer blocks linking because PC uses
+  it only when rebuilding Return files. All rows listed as `DEVIATIONS` were reconciled:
+  r214 arrivals use event 3, r118 arrives at 3 and leaves through 1, r211 arrives at 1 with
+  trials on 2/3, r101:1 and r112:0 stay vanilla, and the r214:3/r217:1 relation follows the
+  tables. `PINNED` holds only r31d:4 (r31a/r31b wing connectivity) and r211:0 (reserved key
+  door).
 - **Wing batch (r31c/r31d/r31b/r31a).** `r31c:0 <-> r320:0` stays the crest-locked exit,
   `r31a:1 <-> r31b:0` and `r31b:1 <-> r31d:4` are pinned unchanged, and the endgame chain gets
   its PC-eligible entry: a required `crest` segment links the PC source `r305:0` to the PC
