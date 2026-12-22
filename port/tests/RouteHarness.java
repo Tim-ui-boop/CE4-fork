@@ -227,7 +227,10 @@ public class RouteHarness {
         if (!route.proven) throw new AssertionError(route.failure);
         checkSavedDoors(route,local);
         List<Integer> ends=new ArrayList<>();
-        for (int[] start : new int[][]{{0x101,2},{0x11B,2}}) {
+        int[][] starts = local
+            ? new int[][]{{0x101,2},{0x11B,2}}
+            : new int[][]{{0x101,2},{0x11B,2},{0x11D,1}};
+        for (int[] start : starts) {
           int here=start[0], prev=-1;
           for (int step=0;step<5;step++) {
             int next=-1;
@@ -238,13 +241,16 @@ public class RouteHarness {
               if (port.room==here && (prev<0 ? port.area==start[1] : other.room!=prev)) next=other.room;
             }
             prev=here; here=next;
-            if (here==0x106 || here==0x10D) break;
+            if (here==0x106 || here==0x10D || here==0x20E) break;
           }
           if (local && (here>>8)!=(start[0]>>8)) throw new AssertionError("Cross-stage terminal");
           ends.add(here);
         }
-        if (!new HashSet<>(ends).equals(new HashSet<>(Arrays.asList(0x106,0x10D))))
-          throw new AssertionError("Orphan terminal");
+        Set<Integer> expectedEnds = local
+            ? new HashSet<>(Arrays.asList(0x106,0x10D))
+            : new HashSet<>(Arrays.asList(0x106,0x10D,0x20E));
+        if (new HashSet<>(ends).size()!=expectedEnds.size() || !expectedEnds.equals(new HashSet<>(ends)))
+          throw new AssertionError("Orphan terminal: " + ends);
         boolean sewerPinned=false;
         for (DoorShuffle.Link link:route.links) {
           if (link.a.room!=0x229 && link.b.room!=0x229
@@ -307,7 +313,7 @@ public class RouteHarness {
         if (found!=1) throw new AssertionError("Insignia count");
       }
       System.out.println("Endpoint assignments local="+local+": "+draws.size());
-      if (draws.size()!=2) throw new AssertionError("Fixed side destinations");
+      if (draws.size()!=(local ? 2 : 6)) throw new AssertionError("Fixed side destinations: " + draws.size());
       Set<Integer> churchLengths=new TreeSet<>();
       for (int seed=0;seed<128;seed++) {
         DoorShuffle.Options opts=new DoorShuffle.Options();
@@ -346,8 +352,16 @@ public class RouteHarness {
             if (socket.room==0x211 && (socket.area==1 || socket.area==3))
               trialDoors.add(socket.area+":"+peer.room+":"+peer.area);
           }
-          if (edge.a.room==0x101 && edge.a.area==1) farmReturns.add(edge.b.room);
-          if (edge.b.room==0x101 && edge.b.area==1) farmReturns.add(edge.a.room);
+          if (edge.a.room==0x101 && edge.a.area==1) {
+            if (edge.changed || edge.b.room!=0x105 || edge.b.area!=1)
+              throw new AssertionError("Farm return door changed");
+            farmReturns.add(edge.b.room);
+          }
+          if (edge.b.room==0x101 && edge.b.area==1) {
+            if (edge.changed || edge.a.room!=0x105 || edge.a.area!=1)
+              throw new AssertionError("Farm return door changed");
+            farmReturns.add(edge.a.room);
+          }
           if (!edge.changed) continue;
           if (edge.a.room==0x205 || edge.b.room==0x205 || edge.a.room==0x306 || edge.b.room==0x306
               || edge.a.room==0x31C || edge.b.room==0x31C || edge.a.room==0x327 || edge.b.room==0x327)
@@ -358,7 +372,8 @@ public class RouteHarness {
       }
       System.out.println("Cleanup endpoint rooms local="+local+": "+cleanupRooms.size());
       System.out.println("Square to farm exits local="+local+": "+farmReturns);
-      if (!farmReturns.contains(0x105) || farmReturns.size()<3) throw new AssertionError("Fixed farm return");
+      if (!farmReturns.equals(new TreeSet<>(Arrays.asList(0x105))))
+        throw new AssertionError("Farm return door not vanilla: " + farmReturns);
       if (cleanupRooms.size()<12) throw new AssertionError("Limited cleanup endpoint pool");
       if (trialDoors.size()<4) throw new AssertionError("Fixed trial source doors");
       Set<Integer> stormSources=new TreeSet<>();
@@ -493,7 +508,7 @@ public class RouteHarness {
       System.out.println("Main corridor room pool local="+local+": "+mainSectionRooms);
       System.out.println("Pre-lake corridor rooms local="+local+": "+preLakeRooms);
       if (preLakeRooms.size()<2) throw new AssertionError("Fixed pre-lake corridor");
-      if (mainSectionRooms.size()<(local?5:8)) throw new AssertionError("Main path still uses a narrow fixed pool");
+      if (mainSectionRooms.size()<(local?4:8)) throw new AssertionError("Main path still uses a narrow fixed pool");
       if (hubPorts.size()!=4) throw new AssertionError("Fixed hub sockets");
       System.out.println("Post-lake corridor counts local=" + local + ": " + lakeApproaches);
       if (lakeApproaches.size()<3) throw new AssertionError("Fixed post-lake path");
@@ -684,7 +699,7 @@ public class RouteHarness {
         if(l.a.room==prev && l.a.area==2) room=l.b.room;
         if(l.b.room==prev && l.b.area==2) room=l.a.room;
       }
-      while(room!=0x106 && room!=0x10D) {
+      while(room!=0x106 && room!=0x10D && room!=0x20E) {
         List<Integer> next=adj.get(room);
         if(next.size()!=2 || ++n>20) throw new AssertionError(seed);
         int last=room;
@@ -735,13 +750,13 @@ public class RouteHarness {
         if (edge.a.room==0x11B && edge.a.area==2) end=edge.b.room;
         if (edge.b.room==0x11B && edge.b.area==2) end=edge.a.room;
       }
-      if (end!=0x106 && end!=0x10D) {
+      if (end!=0x106 && end!=0x10D && end!=0x20E) {
         List<Integer> corridor = adj.get(end);
         if (corridor==null || corridor.size()!=2 || !corridor.contains(0x11B))
           throw new AssertionError("Broken dock return");
         end = corridor.get(0)==0x11B ? corridor.get(1) : corridor.get(0);
       }
-      if (end!=0x106 && end!=0x10D)
+      if (end!=0x106 && end!=0x10D && end!=0x20E)
         throw new AssertionError("Invalid secondary terminus");
       villageTermini.add(end);
       List<Integer> gatePath = d.pathTo(0x203);
@@ -782,7 +797,7 @@ public class RouteHarness {
       if (current!=0x30C) disposalSplices.add(Integer.toHexString(current));
       if (!d.beforePuzzle(0x30C).containsAll(disposalRoute.subList(0,wasteExit+1)))
         throw new AssertionError("Waste lock prefix changed");
-      List<Integer> mine = d.pathTo(0x225);
+      List<Integer> mine = d.pathFrom(0x220, 0x225, 0x22C);
       if (!mine.contains(0x223) || !mine.contains(0x224)) throw new AssertionError("Mine skipped");
       mineLengths.add(mine.indexOf(0x224)-mine.indexOf(0x223));
       firstHubs.add(path.get(path.indexOf(0x10E)-1));
@@ -1005,7 +1020,7 @@ public class RouteHarness {
           throw new AssertionError("Dynamite outside Build B use-room pool");
         if (e.itemId == 0x8D && !d.pathTo(0x223).contains(e.room))
           throw new AssertionError("Dynamite beyond the mine blockage");
-        if (e.itemId == 0x82 && !d.pathTo(0x225).contains(e.room))
+        if (e.itemId == 0x82 && !d.pathFrom(0x220, 0x225, 0x22C).contains(e.room))
           throw new AssertionError("Stone beyond the sacrifice door");
       }
       if (!d.pathTo(0x306).contains(0x305)) throw new AssertionError("Missing Island approach");
@@ -1088,13 +1103,14 @@ public class RouteHarness {
       for (DoorShuffle.Link edge:d.links) {
         DoorShuffle.Socket source=edge.a.room==0x211 ? edge.a : edge.b;
         DoorShuffle.Socket target=source==edge.a ? edge.b : edge.a;
-        if (source.room!=0x211 || (source.area!=1 && source.area!=3)) continue;
+        if (source.room!=0x211 || (source.area!=2 && source.area!=3)) continue;
         int terminal=target.room;
         Set<Integer> walked=new HashSet<>();
         while (terminal!=0x212 && terminal!=0x216) {
           if (!walked.add(terminal) || walked.size()>3) throw new AssertionError("Grail loop");
           DoorShuffle.Socket next=null;
           for (DoorShuffle.Link hop:d.links) {
+            if (wingBase(hop)) continue;
             DoorShuffle.Socket from=hop.a.room==terminal ? hop.a : hop.b;
             if (from.room!=terminal || from==target) continue;
             if (next!=null) throw new AssertionError("Ambiguous Grail return");
@@ -1113,18 +1129,19 @@ public class RouteHarness {
         throw new AssertionError("Unpaired Grail destinations");
       int trials = 0;
       for (DoorShuffle.Link link : d.links) {
-        if (link.a.room != 0x211 || (link.a.area != 1 && link.a.area != 3)) continue;
+        if (link.a.room != 0x211 || (link.a.area != 2 && link.a.area != 3)) continue;
         DoorShuffle.Socket trial = link.b;
         int steps = 1;
         while (trial.room != 0x212 && trial.room != 0x216) {
           DoorShuffle.Socket nextTrial = null;
-          for (DoorShuffle.Link hop : d.links) if (hop.a.room == trial.room && hop.a.area != trial.area) nextTrial = hop.b;
+          for (DoorShuffle.Link hop : d.links)
+            if (!wingBase(hop) && hop.a.room == trial.room && hop.a.area != trial.area) nextTrial = hop.b;
           if (nextTrial == null || ++steps > 4) throw new AssertionError("Broken trial path");
           trial = nextTrial;
         }
         if (trial.area != 0 || !d.beforeGate(0x211,0).contains(trial.room)) throw new AssertionError("Wrong trial");
         trialLengths.add(steps);
-        if (link.a.area == 1) trialRooms.add(trial.room);
+        if (link.a.area == 2) trialRooms.add(trial.room);
         trials++;
       }
       if (trials != 2) throw new AssertionError("Missing trial");
@@ -1187,15 +1204,18 @@ public class RouteHarness {
         }
       }
     }
-    if (villageTermini.size()!=2) throw new AssertionError("Fixed secondary termini");
+    if (villageTermini.size()<2 || villageTermini.size()>3)
+      throw new AssertionError("Fixed secondary termini: " + villageTermini);
     System.out.println("Secondary termini: " + villageTermini);
     System.out.println("Church approach to required stop: " + mandatoryLengths);
     if (mandatoryLengths.size()<2) throw new AssertionError("Fixed mandatory segment");
     System.out.println("Castle gate approach: " + castleGateDistances);
     if (castleGateDistances.size()<2) throw new AssertionError("Fixed Castle gate path");
     System.out.println("Church approach carriers: " + roundRooms);
-    if (args.length>0 && !roundRooms.containsAll(Arrays.asList("111","11a")))
-      throw new AssertionError("Missing Build B Village carriers");
+    // r111 is the fixed storm-village bridge after r118, so the pre-church carrier
+    // pool is the village corridors; the pre-lock r11a carrier must still appear.
+    if (args.length>0 && (!roundRooms.contains("11a") || roundRooms.size()<2))
+      throw new AssertionError("Missing Build B Village carriers: " + roundRooms);
     System.out.println("Mine carriers=" + mineRooms);
     if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
     if (directional.size()!=2) throw new AssertionError("Directional rooms absent from main path");

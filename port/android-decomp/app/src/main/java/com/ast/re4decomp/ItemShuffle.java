@@ -542,10 +542,12 @@ final class ItemShuffle {
             // Build B 269 restricts Dynamite to its use room with doors on.
             avail.removeIf(spot -> spot[0] != 0x223);
           } else if (ks.itemId == 0x82) {
-            List<Integer> mine = route.pathTo(0x225);
-            int start = mine.indexOf(0x220);
-            if (start < 0) throw new IllegalStateException("Missing mine approach");
-            branch = mine.subList(start, mine.size());
+            // Mine approach: r220 (chapter 4-1 arrival) to r225 through the mine.
+            // Walk from r220 directly and ignore the shooting-range side door r22c,
+            // which is an alternate entry when r31d or a corridor splits the mine.
+            List<Integer> mine = route.pathFrom(0x220, 0x225, 0x22C);
+            if (mine.isEmpty()) throw new IllegalStateException("Missing mine approach");
+            branch = mine;
             avail.removeIf(spot -> !mine.contains(spot[0]));
           } else if (ks.itemId == 0x74) {
             List<Integer> approach = route.pathTo(0x327);

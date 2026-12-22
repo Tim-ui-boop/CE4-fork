@@ -166,6 +166,12 @@ final class DoorShuffle {
 
     // Build B 183/184: use final connections only, keeping first discovery order.
     List<Integer> pathTo(int target) {
+      return pathFrom(0x100, target, 0x332);
+    }
+
+    // Shortest room path between two rooms, skipping one room (the Saddler arena for
+    // pathTo, the shooting-range shortcut for the mine approach).
+    List<Integer> pathFrom(int start, int target, int avoid) {
       Map<Integer, List<Integer>> exits = new LinkedHashMap<>();
       for (Link l : links) {
         exits.computeIfAbsent(l.a.room, k -> new ArrayList<>()).add(l.b.room);
@@ -176,8 +182,8 @@ final class DoorShuffle {
       }
       Map<Integer, Integer> previous = new HashMap<>();
       Queue<Integer> queue = new ArrayDeque<>();
-      previous.put(0x100, null);
-      queue.add(0x100);
+      previous.put(start, null);
+      queue.add(start);
       while (!queue.isEmpty()) {
         int here = queue.remove();
         if (here == target) {
@@ -188,7 +194,7 @@ final class DoorShuffle {
         }
         if (!exits.containsKey(here)) continue;
         for (int next : exits.get(here)) {
-          if (next == 0x332 || previous.containsKey(next)) continue;
+          if (next == avoid || previous.containsKey(next)) continue;
           previous.put(next, here);
           queue.add(next);
         }
@@ -406,10 +412,9 @@ final class DoorShuffle {
       // Build B door roles come from DoorParity (PC restriction tables in US areas).
       // The drawable corridor pool keeps the PC draw order because the draw index
       // depends on it. Do not infer an entrance from the order of a catalog pair.
-      for (int id : DoorParity.DRAWN_REGULAR)
-        candidates.add(regular(id,DoorParity.inAreas(id)));
-      for (int id : DoorParity.DRAWN_DIRECTIONAL)
-        candidates.add(forward(id,DoorParity.inAreas(id)[0],DoorParity.outAreas(id)));
+      for (int id : DoorParity.DRAWN_REGULAR) candidates.add(tableRoom(id));
+      for (int id : DoorParity.DRAWN_DIRECTIONAL) candidates.add(tableRoom(id));
+      for (int id : DoorParity.DRAWN_SECONDARY) candidates.add(tableRoom(id));
       // Keep r311 in its original component until the scripted crossing is modeled.
       tableRoom(0x311);
       deal.routePoolSize = candidates.size();
@@ -447,14 +452,14 @@ final class DoorShuffle {
     void story(int id,int... areas) { define(id,Role.STORY,areas,areas); }
 
     // Define a room's eligible door areas straight from the PC restriction tables.
-    void tableRoom(int id) {
+    Room tableRoom(int id) {
       int[] in = DoorParity.inAreas(id), out = DoorParity.outAreas(id);
       if (in.length == 0 && out.length == 0)
         throw new InvalidRoute("Missing door parity row r" + Integer.toHexString(id));
-      if (DoorParity.isSingle(id)) define(id, Role.SINGLE, in, out);
-      else if (DoorParity.isRegular(id)) define(id, Role.REGULAR, in, out);
-      else if (DoorParity.isSecondary(id)) define(id, Role.SECONDARY, in, out);
-      else define(id, Role.DIRECTIONAL, in, out);
+      if (DoorParity.isSingle(id)) return define(id, Role.SINGLE, in, out);
+      if (DoorParity.isRegular(id)) return define(id, Role.REGULAR, in, out);
+      if (DoorParity.isSecondary(id)) return define(id, Role.SECONDARY, in, out);
+      return define(id, Role.DIRECTIONAL, in, out);
     }
 
     Socket claim(Socket s) {
@@ -586,12 +591,17 @@ final class DoorShuffle {
       // port/docs/pc-build-b-scripted-transitions.md.
       link(fixed(0x229,2), fixed(0x221,0));
       // Only reviewed single-door rooms. Keep the Valley halves and Grail trials separate.
+      // Three single-door termini (r106, r10D, r20E) and three PC sources (r101:2,
+      // r11B:2, r118:4) outside same-stage mode; same-stage keeps the two stage-1
+      // termini and sources because r20E is a stage-2 room.
       List<Room> endsPool = new ArrayList<>(java.util.Arrays.asList(
           roles.get(0x106),roles.get(0x10D)));
+      if (!local) endsPool.add(roles.get(0x20E));
       // Build B 176: draw a remaining source, then a compatible single-door room.
       // Keep the pre-lock branch distinct from the two return paths.
       List<Socket> sideSources = new ArrayList<>(java.util.Arrays.asList(
           fixed(0x101,2), fixed(0x11B,2)));
+      if (!local) sideSources.add(fixed(0x11D,1));
       Map<Integer,Segment> branches = new HashMap<>();
       while (!sideSources.isEmpty()) {
         Socket source = sideSources.remove(entranceRoll.nextInt(sideSources.size()));
@@ -609,27 +619,30 @@ final class DoorShuffle {
       Room nearLand = new Room(near,Role.REGULAR,new int[]{0,1},new int[]{0,1});
       Room farLand = new Room(far,Role.REGULAR,new int[]{0,1},new int[]{0,1});
       Segment preLake = plan(Phase.MAIN,fixed(0x108,1),pick(nearLand,true,null));
-      Segment lakeExit = plan(Phase.MAIN,pick(farLand,false,null),fixed(0x118,1));
+      // PC arrival event in r118 is 3 and its sources are 1 and 4: the lake exit
+      // enters at r118:3 and the church link leaves through r118:1.
+      Segment lakeExit = plan(Phase.MAIN,pick(farLand,false,null),fixed(0x118,3));
       // Keep both central lake connections; changing them would redirect
       // the boat or change the part selected by the arrival at r10e.
-      Segment church = plan(Phase.REQUIRED,0x118,3,0x112,1);
-      Segment farm = plan(Phase.REQUIRED,0x112,0,0x113,0);
+      Segment church = plan(Phase.REQUIRED,0x118,1,0x112,1);
       boolean fork = random.nextBoolean();
       plan(Phase.REQUIRED,0x11C,1,fork ? 0x11E : 0x11D,0);
       plan(Phase.REQUIRED,0x11C,2,fork ? 0x11D : 0x11E,0);
       // 175. Keep locked sources and Ashley's chapter transitions distinct
       // from regular doors. Empty segments connect directly, never to a wildcard.
-      // Keep the square lock at area 25; only the farm return is reversible.
-      // PC source events are r105:1 (the manor return); r101:1 is not a PC source or
-      // destination, so it stays a documented US seam (DoorParity.DEVIATIONS).
-      Segment farmReturn = plan(Phase.RETURN,0x105,1,0x101,1);
+      // Keep the square lock at area 25. r101:1 and r105:1 are not both PC-eligible
+      // events (r101 sources are 2 and 25), so their vanilla pair stays on disc.
+      // r111 is the storm-village bridge: its PC source r111:2 links to the r113
+      // destination event 0, and r111:25 <-> r112:0 stays vanilla (r112 is a single door).
+      Segment farm = plan(Phase.REQUIRED,0x111,2,0x113,0);
       Segment valley = plan(Phase.REQUIRED,0x105,0,0x104,0);
       Segment gate = plan(Phase.REQUIRED,fixed(0x202,1),pick(roles.get(0x207),true,null,entranceRoll));
       Segment innerGate = plan(Phase.REQUIRED,pick(roles.get(0x207),false,null,entranceRoll),fixed(0x203,0));
-      Segment grails = plan(Phase.REQUIRED,0x219,1,0x211,2);
+      // PC r211: destination event 1, source events 2, 3 and 11 (0 is reserved).
+      Segment grails = plan(Phase.REQUIRED,0x219,1,0x211,1);
       List<Room> trialPool = new ArrayList<>(java.util.Arrays.asList(roles.get(0x212),roles.get(0x216)));
       if (random.nextBoolean()) java.util.Collections.reverse(trialPool);
-      Segment leftTrial = drawEnd(Phase.RETURN,fixed(0x211,1),trialPool);
+      Segment leftTrial = drawEnd(Phase.RETURN,fixed(0x211,2),trialPool);
       Segment rightTrial = drawEnd(Phase.RETURN,fixed(0x211,3),trialPool);
       Segment mine = plan(Phase.REQUIRED,0x223,15,0x224,0);
       Segment card = plan(Phase.REQUIRED,0x326,1,0x327,0);
@@ -641,7 +654,7 @@ final class DoorShuffle {
       // PC reserves r211:0 (KeyItemRequiredSourceDoors): keep its vanilla pair with
       // r213:0 untouched and start the passage at r213's eligible source r213:1.
       link(fixed(0x211,0),fixed(0x213,0));
-      Segment passage = plan(Phase.REQUIRED,0x213,1,0x214,0);
+      Segment passage = plan(Phase.REQUIRED,0x213,1,0x214,3);
       Segment lower = plan(Phase.REQUIRED,0x214,1,0x215,0);
       // Preserve the locked r306:5 crossing. Only extend the far side of waste disposal.
       Segment disposal = plan(Phase.REQUIRED,0x30B,1,0x30C,0);
@@ -773,7 +786,6 @@ final class DoorShuffle {
         if (candidates.isEmpty()) break;
         // Pair unused regular room ends into the reviewed return before emitting
         // either direction. No partial pair or one-way room can enter this chain.
-        if (farmReturn.rooms.isEmpty() && entranceRoll.nextBoolean() && add(farmReturn,true)) continue;
         if (!extend(cleanup,reversible)) throw new InvalidRoute("Unpaired campaign room");
       }
       for (Phase phase : Phase.values()) {

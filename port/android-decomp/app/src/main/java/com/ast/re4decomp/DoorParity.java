@@ -63,11 +63,8 @@ final class DoorParity {
    * These are the reviewed seams the US route needs; every one of them is left vanilla on
    * PC, so treat a rewrite here as a deliberate CE4 adapter, not PC behaviour. */
   static final int[][] SEAM = {
-    {0x101, -1, 1},                      // farm return r101:1 (PC source list is 2, 25 only)
-    {0x214, 0, -1},                      // passage arrival r214:0 (PC destination is 3; see DEVIATIONS)
     {0x102, 1, -1, 1},                   // tunnel: PC pool has no r102 row
     {0x108, 1, 3, -1, 1, 3},             // graveyard seams (out of PC pool)
-    {0x112, 0, -1, 0},                   // US r112 second door to r111:25 (PC single is event 1)
     {0x11B, 0, 2, -1, 0, 2},             // lake dock exits (out of PC pool)
     {0x206, 5, 7, -1, 5, 7},             // Luis room returns (out of PC pool)
     {0x300, 0, -1, 0},                   // chapter 4-4 arrival (out of PC pool)
@@ -76,24 +73,36 @@ final class DoorParity {
     {0x329, 0, -1},                      // emergency lock return (PC leaves r329 vanilla)
   };
 
-  /** Reviewed sockets our symmetric two-way model uses although PC's source/destination
-   * split would not accept them. Every one is a concrete adapter choice, not an oversight. */
-  static final int[][] DEVIATIONS = {
-    {0x214, 0},   // passage arrival: PC uses destination event 3, which is a forced source
-                  // pair with r217:1 (RECIPROCAL) and cannot be linked symmetrically
-    {0x118, 1},   // lake exit arrival: PC lists r118:1 as a source, r118 destination is 3
-    {0x118, 3},   // church departure: PC lists r118:3 as a destination event
-    {0x211, 1},   // left trial departure: PC lists r211:1 as the r211 destination event
-    {0x211, 2},   // grail arrival: PC r211 destination is 1 (2 is a source)
-    {0x101, 1},   // farm return seam: PC r101 sources are 2 and 25 only
-    {0x112, 0},   // US r112 second door to r111:25 (PC single is event 1)
+  /** PC-eligible sockets the campaign holds on their vanilla pair instead of drawing them.
+   * These are deliberate connectivity holds, not link-rule exceptions. */
+  static final int[][] PINNED = {
+    {0x31D, 4},   // r31d:4 stays with r31b:1 to keep the r31a/r31b wing reachable
   };
 
-  /** Drawable corridor pool in PC draw order; changing the order changes deals. r213 is not
-   * drawable here: its eligible source r213:1 starts the required passage, so both of its
-   * sockets are claimed (r213:0 stays paired with the reserved r211:0). */
-  static final int[] DRAWN_REGULAR = {0x103, 0x107, 0x10A, 0x11A, 0x30E, 0x325, 0x20F, 0x111};
-  static final int[] DRAWN_DIRECTIONAL = {0x218, 0x301};
+
+  /** Drawable corridor pool in PC draw order; changing the order changes deals.
+   * r213 is not drawable: its eligible source r213:1 starts the required passage, so both
+   * of its sockets are claimed (r213:0 stays paired with the reserved r211:0).
+   * r31d draws through sockets 5 and 8 only: its event 4 is held with r31b:1 (PINNED).
+   * r20E joins the single-door side-terminus pool and r11D:1 (PC source) starts a third
+   * side branch to it outside same-stage mode. r118:4 and r217:1 were rejected: r118:4
+   * is a reserved key source door and r217 hangs off r214, so it reopens the grail gate
+   * (r211:0).
+   * Anchored PC-pool rooms and why: r111 (storm-village bridge r112/r113), r305 (crest
+   * gateway and freezer approach), r204 (Gallery branch source), r205 (r204 return parts
+   * 1/0), r225 and r21D (Stone of Sacrifice mine approach), r220 (only entry to the mine
+   * cluster), r10C (lake side room), r330/r331 (the Saddler tail's single r332 door),
+   * r208 (its only source event is a reserved key door) and the detached components
+   * (r30d/r30f/r310/r311/r312, r315..r318). */
+  static final int[] DRAWN_REGULAR = {
+    0x103, 0x107, 0x10A, 0x11A, 0x30E, 0x325, 0x20F, 0x31D,
+  };
+  static final int[] DRAWN_DIRECTIONAL = {
+    0x218, 0x301,
+  };
+  // r208's only eligible source event (1) is a reserved key door, so it stays a
+  // destination-only room outside the through-room draw.
+  static final int[] DRAWN_SECONDARY = {};
 
   /** PC SecondaryOnlyOneWayRooms. */
   static final int[] SECONDARY = {0x214, 0x327};
@@ -102,9 +111,9 @@ final class DoorParity {
   static final int[] ROLE_ORDER = {
     0x213, 0x109, 0x119, 0x20C, 0x207, 0x219, 0x303, 0x304, 0x309,
     0x101, 0x105, 0x10B, 0x118, 0x11C, 0x11D, 0x11E, 0x202, 0x203, 0x204, 0x209, 0x20A,
-    0x20B, 0x211, 0x223, 0x224, 0x306, 0x31A, 0x31B, 0x31C, 0x320, 0x225, 0x21D, 0x305,
-    0x31D, 0x329, 0x214, 0x327, 0x100, 0x104, 0x106, 0x10D, 0x11F, 0x112, 0x113, 0x212,
-    0x216, 0x215, 0x229,
+    0x20B, 0x211, 0x223, 0x224, 0x225, 0x21D, 0x306, 0x31A, 0x31B, 0x31C, 0x320,
+    0x305, 0x111, 0x329, 0x214, 0x327, 0x100, 0x104, 0x106, 0x10D, 0x11F, 0x112, 0x113,
+    0x212, 0x216, 0x215, 0x229, 0x20E,
   };
 
   /** US-only seam endpoints, defined after the eligible-room count. */
@@ -124,7 +133,9 @@ final class DoorParity {
     {0x208, 1}, {0x20D, 16}, {0x31B, 1}, {0x31C, 0}, {0x30D, 1}, {0x316, 1},
   };
 
-  /** GuaranteedReciprocalPairings, both ends: ambiguous partners kept paired. */
+  /** GuaranteedReciprocalPairings rows. PC uses them only when it rebuilds Return files
+   * (CreateReturnFiles has no caller in Build B), so they document the default partner and
+   * do not restrict door linking. */
   static final int[][] RECIPROCAL = {
     {0x204, 1}, {0x205, 1}, {0x204, 3}, {0x205, 0},
     {0x117, 0}, {0x118, 4}, {0x117, 11}, {0x118, 0},
@@ -134,10 +145,6 @@ final class DoorParity {
     {0x219, 2}, {0x219, 3}, {0x219, 4}, {0x219, 5},
     {0x329, 1}, {0x330, 0}, {0x329, 2}, {0x330, 1},
   };
-
-  /** Reserved key doors the campaign still rewires on purpose. Empty: r211:0 is now pinned
-   * with r213:0, so every key-locked socket stays vanilla. */
-  static final int[][] KEY_LOCKED_DEVIATIONS = {};
 
   private static int[] row(int[][] table, int room) {
     for (int[] r : table) if (r[0] == room) return r;
@@ -203,19 +210,64 @@ final class DoorParity {
     return false;
   }
 
-  /** Refuse a deal that rewrites a PC-reserved, ignored or guaranteed-pair socket. */
+  private static boolean contains(int[] row, int from, int to, int area) {
+    for (int i = from; i < to; i++) if (row[i] == area) return true;
+    return false;
+  }
+
+  /** True when the room has a PC restriction record. Unlisted rooms are US-only seams. */
+  static boolean pcListed(int room) {
+    return row(REGULAR, room) != null || row(ONEWAY, room) != null || row(SINGLE, room) != null;
+  }
+
+  /** PC EligibleSourceEvents for a socket (unlisted seam rooms allow every socket). */
+  static boolean pcSource(int room, int area) {
+    if (!pcListed(room)) return true;
+    if (listed(IGNORED_SOURCE, room, area) || listed(KEY_LOCKED, room, area)) return false;
+    int[] r = row(REGULAR, room);
+    if (r != null) return contains(r, 1, r.length, area);
+    r = row(SINGLE, room);
+    if (r != null) return r[1] == area;
+    r = row(ONEWAY, room);
+    if (r != null) {
+      int i = 1;
+      while (i < r.length && r[i] != -1) i++;
+      return contains(r, i + 1, r.length, area);
+    }
+    return false;
+  }
+
+  /** PC EligibleDestinationEvents for a socket (unlisted seam rooms allow every socket). */
+  static boolean pcDestination(int room, int area) {
+    if (!pcListed(room)) return true;
+    int[] r = row(REGULAR, room);
+    if (r != null) return contains(r, 1, r.length, area);
+    r = row(SINGLE, room);
+    if (r != null) return r[1] == area;
+    r = row(ONEWAY, room);
+    if (r != null) {
+      int end = 1;
+      while (end < r.length && r[end] != -1) end++;
+      return contains(r, 1, end, area);
+    }
+    return false;
+  }
+
+  /** PC Build B link rule: a changed pair is legal when one socket is an eligible source
+   * event of its room and the other an eligible destination event. Ignored source events
+   * and reserved key doors never enter the pool. */
   static void checkLinks(java.util.List<DoorShuffle.Link> links) {
     for (DoorShuffle.Link link : links) {
       if (!link.changed) continue;
-      for (DoorShuffle.Socket socket : new DoorShuffle.Socket[] {link.a, link.b}) {
-        boolean deviation = listed(KEY_LOCKED_DEVIATIONS, socket.room, socket.area);
-        if (listed(IGNORED_SOURCE, socket.room, socket.area))
-          throw new DoorShuffle.InvalidRoute("Ignored source event " + socket.key());
-        if (listed(KEY_LOCKED, socket.room, socket.area) && !deviation)
-          throw new DoorShuffle.InvalidRoute("Reserved key door " + socket.key());
-        if (listed(RECIPROCAL, socket.room, socket.area))
-          throw new DoorShuffle.InvalidRoute("Guaranteed pair " + socket.key());
-      }
+      DoorShuffle.Socket a = link.a, b = link.b;
+      if (listed(IGNORED_SOURCE, a.room, a.area) || listed(IGNORED_SOURCE, b.room, b.area))
+        throw new DoorShuffle.InvalidRoute("Ignored source event " + a.key() + " - " + b.key());
+      if (listed(KEY_LOCKED, a.room, a.area) || listed(KEY_LOCKED, b.room, b.area))
+        throw new DoorShuffle.InvalidRoute("Reserved key door " + a.key() + " - " + b.key());
+      boolean forward = pcSource(a.room, a.area) && pcDestination(b.room, b.area);
+      boolean backward = pcSource(b.room, b.area) && pcDestination(a.room, a.area);
+      if (!forward && !backward)
+        throw new DoorShuffle.InvalidRoute("Not a PC door pair " + a.key() + " - " + b.key());
     }
   }
 }
