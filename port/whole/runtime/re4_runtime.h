@@ -57,10 +57,19 @@ void re4_capture_count_alive(int lo, int hi, int matched, int counted);
 void re4_capture_destroy(int lo, int hi, int matched_count);
 void re4_capture_item_setup(int room, int area_no, int item_id, int item_num, int waiting_type,
     int waiting_no, int ctrl_flag, int be_flg, float x, float y, float z, int taken, int found);
+void re4_capture_item_final(int room, int area_no, int before_id, int before_num, int after_id,
+    int after_num, int eff_type, int waiting_type, int waiting_no, int mark);
 void re4_capture_drop(int room, int em_id, int em_type, int emset_no, int item_id, int item_num,
     float x, float y, float z, int source);
 void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked,
+    int vanilla_stage, int vanilla_room, int vanilla_part,
     int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
+void re4_capture_egg(const char* outcome, int roll, int want, int placed, float x, float y,
+    float z);
+void re4_capture_egg_dynamite(int ok, int fuse, int fps, float x, float y, float z);
+void re4_capture_grenade_init(int type, int bouncy, int timer, float x, float y, float z);
+void re4_capture_grenade_impact(int type, double speed, float x, float y, float z);
+void re4_capture_grenade_fuse(int type);
 void re4_capture_merchant_init(int room, int stage);
 void re4_capture_merchant_stock(int id, int num, int is_new);
 void re4_capture_merchant_level(int id, int lv0, int lv1, int lv2, int lv3);

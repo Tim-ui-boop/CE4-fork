@@ -51,6 +51,8 @@ extern "C" unsigned long long re4_randomizer_config_seed(void);
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
 extern "C" int re4_valid_port_ptr(const void* p);
 extern "C" const char* getEmListNameSafe(int no);
+extern "C" int re4_story_char_stand_in(void);  // runtime/cheats.cpp (Ada/HUNK/Krauser/Wesker)
+extern "C" int re4_story_char_costume(void);   // runtime/cheats.cpp (Leon costume, else -1)
 
 extern GLOBAL_WK* pG;
 extern cPlayer* pPL;
@@ -75,6 +77,11 @@ bool livePtr(const void* p)
         return false;
     }
     return a < RE4_MEM1_END || re4_valid_port_ptr(p) != 0;
+}
+
+int curRoom()
+{
+    return livePtr(pG) ? (int) pG->room_id : 0;
 }
 
 void stamp(char* out, int size)
@@ -181,9 +188,110 @@ void emitf(const char* fmt, ...)
     va_end(ap);
 }
 
+// The launcher's config.txt is small and is the authority for the active deal: copy every
+// key=value line, so a later reader sees all options, including ones added after this
+// recorder was written.
+void dumpConfigFile()
+{
+    const char* base = re4_data_dir();
+    if (!base || !*base) {
+        return;
+    }
+    char path[1024];
+    int n = snprintf(path, sizeof(path), "%s/randomizer/config.txt", base);
+    if (n <= 0 || n >= (int) sizeof(path)) {
+        return;
+    }
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        emitf("CFG missing randomizer/config.txt");
+        return;
+    }
+    static char buf[32768];
+    ssize_t got = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (got <= 0) {
+        emitf("CFG empty randomizer/config.txt");
+        return;
+    }
+    buf[got] = 0;
+    int lines = 0;
+    char* p = buf;
+    while (*p != 0 && lines < 512) {
+        char* nl = strchr(p, '\n');
+        if (nl) {
+            *nl = 0;
+        }
+        size_t len = strlen(p);
+        if (len > 0 && p[len - 1] == '\r') {
+            p[len - 1] = 0;
+        }
+        if (p[0] != 0 && p[0] != '#') {
+            emitf("CFG %s", p);
+            lines++;
+        }
+        if (!nl) {
+            break;
+        }
+        p = nl + 1;
+    }
+    if (got == (ssize_t) (sizeof(buf) - 1)) {
+        emitf("CFG (config.txt longer than 32 KB, tail not copied)");
+    }
+}
+
+// Which sidecar files exist beside the journal, and the active enemy-marker seed.
+void dumpSidecars()
+{
+    const char* base = re4_data_dir();
+    if (!base || !*base) {
+        return;
+    }
+    static const char* const kFiles[] = {
+        "randomizer/config.txt", "randomizer/items.txt", "randomizer/doors.txt",
+        "randomizer/seedlog.txt", "randomizer/enemies/active", "randomizer/capture.txt",
+    };
+    for (int i = 0; i < (int) (sizeof(kFiles) / sizeof(kFiles[0])); i++) {
+        char path[1024];
+        int n = snprintf(path, sizeof(path), "%s/%s", base, kFiles[i]);
+        if (n <= 0 || n >= (int) sizeof(path)) {
+            continue;
+        }
+        struct stat st;
+        if (stat(path, &st) != 0) {
+            emitf("SIDE %s missing", kFiles[i]);
+            continue;
+        }
+        emitf("SIDE %s size %lld mtime %lld", kFiles[i], (long long) st.st_size,
+             (long long) st.st_mtime);
+    }
+    char path[1024];
+    int n = snprintf(path, sizeof(path), "%s/randomizer/enemies/active", base);
+    if (n <= 0 || n >= (int) sizeof(path)) {
+        return;
+    }
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        char active[64];
+        ssize_t got = read(fd, active, sizeof(active) - 1);
+        close(fd);
+        if (got > 0) {
+            active[got] = 0;
+            for (ssize_t i = 0; i < got; i++) {
+                if (active[i] == '\n' || active[i] == '\r') {
+                    active[i] = 0;
+                    break;
+                }
+            }
+            emitf("SIDE enemies/active seed %s", active);
+        }
+    }
+}
+
 // The header: written once per process (in practice once per app run) so a later reader
 // can tell a vanilla baseline from a randomized verification run and which seed/settings
-// produced it. The launcher's seedlog.txt/config.txt beside the journal carries the rest.
+// produced it. The full config.txt and the sidecar list follow, then the active deal's
+// own lines carry the rest.
 bool g_headerDone;
 
 void writeHeaderOnce()
@@ -193,12 +301,15 @@ void writeHeaderOnce()
     }
     g_headerDone = true;
     emitf("CAPTURE begin seed=%llu enemies=%d items=%d doors=%d merchant=%d briefcase=%d "
-         "weapons=%d egg=%d enemies_active=%d",
+         "weapons=%d egg=%d enemies_active=%d bouncy=%d enemy_sound_experiment=%d",
          re4_randomizer_config_seed(), re4_randomizer_config_int("enemies", 0),
          re4_randomizer_config_int("items", 0), re4_randomizer_config_int("doors", 0),
          re4_randomizer_config_int("merchant", 0), re4_randomizer_config_int("briefcase", 0),
          re4_randomizer_config_int("weapons", 0), re4_randomizer_config_int("egg_surprise", 0),
-         re4_randomizer_enemy_active());
+         re4_randomizer_enemy_active(), re4_randomizer_config_int("bouncy_grenades", 0),
+         re4_randomizer_config_int("enemy_sound_experiment", 0));
+    dumpConfigFile();
+    dumpSidecars();
 }
 
 bool enabled()
@@ -262,6 +373,9 @@ void roomEnter(GLOBAL_WK* g)
          (unsigned) (room & 0xFF), (unsigned) g->Part, (unsigned) g->JumpPoint,
          (int) g->em_list_no, getEmListNameSafe(g->em_list_no), (unsigned) g->pl_type,
          (unsigned) g->game_cnt, (unsigned) g->game_mode, (int) g->peseta, g_roomFrame);
+    emitf("PLAYER r%03x pl_type %u stand_in %d leon_costume %d weapon_no 0x%02x",
+         (unsigned) room, (unsigned) g->pl_type, re4_story_char_stand_in(),
+         re4_story_char_costume(), (unsigned) g->weapon_no);
     // The room's own rows of the loaded enemy list, exactly as the game will read them.
     for (int no = 0; no < 256; no++) {
         const EM_LIST& e = g->Em_list[no];
@@ -525,17 +639,79 @@ extern "C" void re4_capture_drop(int room, int em_id, int em_type, int emset_no,
          item_num, (double) x, (double) y, (double) z, source);
 }
 
-extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked,
-    int ashley_blocked, int to_stage, int to_room, int to_part, float x, float y, float z,
-    float ang)
+extern "C" void re4_capture_item_final(int room, int area_no, int before_id, int before_num,
+    int after_id, int after_num, int eff_type, int waiting_type, int waiting_no, int mark)
 {
     if (!enabled()) {
         return;
     }
-    emitf("DOOR r%03x area 0x%02x key %d locked %d ashley_blocked %d -> stage %d room %02x part %d "
-         "at (%.1f %.1f %.1f) ang %.5f",
-         (unsigned) room, (unsigned) area_no, key_id, key_locked, ashley_blocked, to_stage,
-         (unsigned) to_room, to_part, (double) x, (double) y, (double) z, (double) ang);
+    emitf("ITEM-FIN r%03x area 0x%02x wait %d/%d 0x%04x x%d -> 0x%04x x%d%s eff 0x%02x mark 0x%02x",
+         (unsigned) room, (unsigned) area_no, waiting_type, waiting_no, (unsigned) before_id,
+         before_num, (unsigned) after_id, after_num,
+         (before_id != after_id || before_num != after_num) ? " [changed]" : "", (unsigned) eff_type,
+         (unsigned) mark);
+}
+
+extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked,
+    int ashley_blocked, int van_stage, int van_room, int van_part, int to_stage, int to_room,
+    int to_part, float x, float y, float z, float ang)
+{
+    if (!enabled()) {
+        return;
+    }
+    const int changed = van_stage != to_stage || van_room != to_room || van_part != to_part;
+    emitf("DOOR r%03x area 0x%02x key %d locked %d ashley_blocked %d vanilla s%d r%02x p%d "
+         "actual s%d r%02x p%d%s at (%.1f %.1f %.1f) ang %.5f",
+         (unsigned) room, (unsigned) area_no, key_id, key_locked, ashley_blocked, van_stage,
+         (unsigned) van_room, van_part, to_stage, (unsigned) to_room, to_part,
+         changed ? " [override]" : "", (double) x, (double) y, (double) z, (double) ang);
+}
+
+extern "C" void re4_capture_egg(const char* outcome, int roll, int want, int placed, float x,
+    float y, float z)
+{
+    if (!enabled()) {
+        return;
+    }
+    emitf("EGG hatch r%03x roll %d outcome %s want %d placed %d at (%.0f %.0f %.0f)",
+         (unsigned) curRoom(), roll, outcome ? outcome : "?", want, placed, (double) x,
+         (double) y, (double) z);
+}
+
+extern "C" void re4_capture_egg_dynamite(int ok, int fuse, int fps, float x, float y, float z)
+{
+    if (!enabled()) {
+        return;
+    }
+    emitf("EGG dynamite r%03x ok %d fuse %d frames @ %d fps at (%.0f %.0f %.0f)",
+         (unsigned) curRoom(), ok, fuse, fps, (double) x, (double) y, (double) z);
+}
+
+extern "C" void re4_capture_grenade_init(int type, int bouncy, int timer, float x, float y,
+    float z)
+{
+    if (!enabled()) {
+        return;
+    }
+    emitf("GRENADE throw r%03x type %d bouncy %d timer %d at (%.0f %.0f %.0f)",
+         (unsigned) curRoom(), type, bouncy, timer, (double) x, (double) y, (double) z);
+}
+
+extern "C" void re4_capture_grenade_impact(int type, double speed, float x, float y, float z)
+{
+    if (!enabled()) {
+        return;
+    }
+    emitf("GRENADE impact r%03x type %d speed %.1f at (%.0f %.0f %.0f)",
+         (unsigned) curRoom(), type, speed, (double) x, (double) y, (double) z);
+}
+
+extern "C" void re4_capture_grenade_fuse(int type)
+{
+    if (!enabled()) {
+        return;
+    }
+    emitf("GRENADE fuse r%03x type %d", (unsigned) curRoom(), type);
 }
 
 extern "C" void re4_capture_merchant_init(int room, int stage)

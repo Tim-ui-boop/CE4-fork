@@ -2,12 +2,17 @@
  *
  * One durable text journal (<data>/randomizer-capture.txt, picked up by the app's error
  * report) for a deliberate full playthrough: first a vanilla baseline, later a randomized
- * verification run. It records, per room visit, the loaded ESL rows, enemy spawn/death and
+ * verification run. Records, per room visit: the loaded ESL rows, enemy spawn/death and
  * script-driven spawns, SceCountEmAlive/SceDestroyEm gates, item-area setups and pickups
- * (including enemy drops and key-item gates), door triggers with vanilla vs actual arrival,
- * and merchant stock snapshots plus buy/sell/tune transactions. The hooks only READ game
- * state; nothing here writes game memory, rolls RNG, or calls game functions, so enabling
- * capture cannot change the game. With capture=0 (the default) every hook returns at once.
+ * (the disc item and the dealt item after the override, including crate/barrel keys, PC
+ * loot, crest rewards and bonus ammo), the player character/costume/weapon, door triggers
+ * with the vanilla destination beside the dealt one, Egg Surprise hatch rolls and dynamite
+ * spawns, bouncy-grenade throws / impacts / fuse expiries, and merchant stock snapshots
+ * plus buy/sell/tune transactions. The header copies every line of the launcher's
+ * config.txt and lists the sidecar files, so options added later still appear. The hooks only READ
+ * game state; nothing here writes game memory, rolls RNG, or calls game functions, so
+ * enabling capture cannot change the game. With capture=0 (the default) every hook returns
+ * at once.
  *
  * File handling mirrors runtime/log.cpp: one line at a time, fsync-free but crash-safe
  * enough (each line is a single write()), rotated like the core log at a much larger limit
@@ -39,10 +44,24 @@ void re4_capture_item_setup(int room, int area_no, int item_id, int item_num, in
     int waiting_no, int ctrl_flag, int be_flg, float x, float y, float z, int taken, int found);
 void re4_capture_drop(int room, int em_id, int em_type, int emset_no, int item_id, int item_num,
     float x, float y, float z, int source);
+/* patch 0292: the final item after re4_randomizer_item_override (sce_at.cpp): the disc
+ * item before, the dealt item after (crate/barrel keys, PC loot, crest rewards, bonus
+ * ammo, yellow herbs), the effect type and the mark byte the runtime set. */
+void re4_capture_item_final(int room, int area_no, int before_id, int before_num, int after_id,
+    int after_num, int eff_type, int waiting_type, int waiting_no, int mark);
 /* patch 0292: door trigger (sce_at.cpp): vanilla destination vs the fields after any
  * randomizer override, plus the lock/Ashley outcomes. */
 void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked,
+    int vanilla_stage, int vanilla_room, int vanilla_part,
     int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
+/* Egg Surprise (egg_hatch.cpp): the hatch roll and outcome, the dynamite spawn. */
+void re4_capture_egg(const char* outcome, int roll, int want, int placed, float x, float y,
+    float z);
+void re4_capture_egg_dynamite(int ok, int fuse, int fps, float x, float y, float z);
+/* Bouncy grenades (patch 0293, objSubWep.cpp): throw setup, contact impact and fuse. */
+void re4_capture_grenade_init(int type, int bouncy, int timer, float x, float y, float z);
+void re4_capture_grenade_impact(int type, double speed, float x, float y, float z);
+void re4_capture_grenade_fuse(int type);
 /* patch 0292: merchant (merchant.cpp / ss_shop.cpp): room-entry stock snapshot and txs. */
 void re4_capture_merchant_init(int room, int stage);
 void re4_capture_merchant_stock(int id, int num, int is_new);

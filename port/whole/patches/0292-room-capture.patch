@@ -156,38 +156,43 @@
 
 --- a/src/game/sce_at.cpp
 +++ b/src/game/sce_at.cpp
-@@ -57,6 +57,9 @@
+@@ -57,6 +57,10 @@
  /* port (patch 0218): the cheat "Random items" (runtime/cheats.cpp) */
  extern "C" void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work);
  extern "C" int re4_randomizer_config_int(const char* key, int fallback);
 +extern "C" int re4_capture_on(void);
 +extern "C" void re4_capture_item_setup(int room, int area_no, int item_id, int item_num, int waiting_type, int waiting_no, int ctrl_flag, int be_flg, float x, float y, float z, int taken, int found);
-+extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked, int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
++extern "C" void re4_capture_item_final(int room, int area_no, int before_id, int before_num, int after_id, int after_num, int eff_type, int waiting_type, int waiting_no, int mark);
++extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked, int vanilla_stage, int vanilla_room, int vanilla_part, int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
  extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no, int waiting_type, int ctrl_flag, unsigned char* mark_byte, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
  extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
  
-@@ -819,6 +822,7 @@
+@@ -819,6 +823,7 @@
          return 0;
      }
      if (CheckDoorJumpWithAshley() == 0) {
-+        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 1, (int) w->door.next_stage_no, (int) w->door.next_room_no, (int) w->door.next_part_no, w->door.next_pos.x, w->door.next_pos.y, w->door.next_pos.z, w->door.next_ang_y);
++        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 1, (int) w->door.next_stage_no, (int) w->door.next_room_no, (int) w->door.next_part_no, (int) w->door.next_stage_no, (int) w->door.next_room_no, (int) w->door.next_part_no, w->door.next_pos.x, w->door.next_pos.y, w->door.next_pos.z, w->door.next_ang_y);
          cMes.MesSet(0x67, 0x64, 336 - cMes.getLineGap(0) - cMes.getFontHeight(0) - 1, 1, 0, 0, 4);
          return 1;
      }
-@@ -852,6 +856,7 @@
+@@ -852,6 +857,8 @@
      pG->Part_next = w->door.next_part_no;
      if (w->id == SCEAT_ID_DOOR) {
++        const int cap_van_stage = (int) pG->Stage_next, cap_van_room = (int) pG->Room_next, cap_van_part = (int) pG->Part_next;
          re4_randomizer_door_override(pG->room_id, w->no, &pG->Stage_next, &pG->Room_next, &pG->Part_next, &pG->NextPos.x, &pG->NextPos.y, &pG->NextPos.z, &pG->NextY);
-+        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 0, (int) pG->Stage_next, (int) pG->Room_next, (int) pG->Part_next, pG->NextPos.x, pG->NextPos.y, pG->NextPos.z, pG->NextY);
++        if (re4_capture_on()) re4_capture_door(pG->room_id, w->no, (int) w->door.key_id, 0, 0, cap_van_stage, cap_van_room, cap_van_part, (int) pG->Stage_next, (int) pG->Room_next, (int) pG->Part_next, pG->NextPos.x, pG->NextPos.y, pG->NextPos.z, pG->NextY);
      }
      pG->door_se = w->door.open_se;
      pG->Rno0 = 4;
-@@ -4028,6 +4033,7 @@
+@@ -4028,6 +4035,10 @@
      /* port (patch 0218): the cheat "Random items" deals the room's items anew once, at the first of its item
         areas (the room's models are loaded then, none of its items is set up yet) */
      re4_item_random(w, pS->pItemData, (SCE_AT_DATA*) pS->pItemWork);
 +    if (re4_capture_on()) re4_capture_item_setup(pG->room_id, w->no, (int) it->item_id, (int) it->item_num, (int) w->waiting_type, (int) w->waiting_no, (int) it->ctrl_flag, (int) (w->be_flg & 1), it->item_pos.x, it->item_pos.y, it->item_pos.z, (int) sceAtItemFlgCk(it), (int) sceAtItemFindFlgCk(it));
++    const int cap_item_id = (int) it->item_id;
++    const int cap_item_num = (int) it->item_num;
      re4_randomizer_item_override(pG->room_id, pG->pl_type, (SysFlagChk(pG, SYS_OMAKE_ETC_GAME) || SysFlagChk(pG, SYS_OMAKE_ADA_GAME)) ? 1 : 0, w->no, w->waiting_type, it->ctrl_flag, &w->pad2[0], &it->item_id, &it->item_num, &it->eff_type);
++    if (re4_capture_on()) re4_capture_item_final(pG->room_id, w->no, cap_item_id, cap_item_num, (int) it->item_id, (int) it->item_num, (int) it->eff_type, (int) w->waiting_type, (int) w->waiting_no, (int) w->pad2[0]);
      /* PORT (patch 0195): a stand-in of the story gets Leon's items (player_type 1) */
      if (pG->pl_type == 0 || re4_story_char_costume() >= 0) {
 

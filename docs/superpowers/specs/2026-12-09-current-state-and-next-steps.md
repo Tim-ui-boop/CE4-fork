@@ -277,6 +277,16 @@ both enabled.
 
 ### 6. Room Capture (patch 0292) — purpose, mechanics, and pending phone run
 
+> **2026-12-21 update:** extended to the features added since it was written; see "Room
+> Capture v2" in `port/docs/unified-campaign.md`. In short: the journal header now copies
+> every `config.txt` line (`CFG`) and lists the sidecars (`SIDE`), each room adds a
+> `PLAYER` line, items log the disc and dealt values (`ITEM-FIN`), doors log the vanilla
+> destination beside the dealt one (`DOOR ... vanilla ... actual`), and Egg Surprise and
+> bouncy grenades log their outcomes (`EGG`, `GRENADE`). Weapon-stat and enemy-sound hooks
+> were dropped because those runtime files live in the lower `libre4_platform` library and
+> cannot link against the recorder in `libre4_main` (CI run 51076049879).
+> `test_room_capture_sources.py` now has 10 tests, including the library-boundary guard.
+
 **Why:** the enemy/item/door/merchant tables in this project were derived from
 offline script reads. The owner-approved plan is to ground the next round of
 work in one observed playthrough: first a completely vanilla run (all

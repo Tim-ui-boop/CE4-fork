@@ -48,7 +48,7 @@ class RoomCaptureSources(unittest.TestCase):
         for relative in ("src/game/sce_com.cpp", "src/game/em_set.cpp",
                          "src/game/stage.cpp", "src/game/em_sub.cpp",
                          "src/game/sce_at.cpp", "src/game/merchant.cpp",
-                         "src/Sscrn/ss_shop.cpp"):
+                         "src/game/objSubWep.cpp", "src/Sscrn/ss_shop.cpp"):
             text = (self.tree / relative).read_text()
             for lineno, line in enumerate(text.splitlines(), 1):
                 if "re4_capture_buy(" in line and "extern" not in line:
@@ -89,6 +89,62 @@ class RoomCaptureSources(unittest.TestCase):
         self.assertIn("re4_capture_item_setup", body)
         self.assertLess(body.index("re4_capture_item_setup"),
                         body.index("re4_randomizer_item_override"))
+        # The dealt item is recorded again after the override (crate keys, PC loot,
+        # crest rewards, bonus ammo), with the disc item kept for the comparison.
+        override = body.index("re4_randomizer_item_override")
+        self.assertIn("re4_capture_item_final", body[override:])
+        self.assertLess(body.index("cap_item_id ="), override)
+        self.assertIn("cap_item_id, cap_item_num", body[override:])
+
+    def test_door_records_vanilla_and_dealt_destination(self):
+        body = section(self.tree, "src/game/sce_at.cpp",
+                       "int sceAtFunc_door(SCE_AT_DATA* w, cModel* pModel)",
+                       "// Type 2 handler")
+        override = body.index("re4_randomizer_door_override")
+        record = body.index("re4_capture_door", override)
+        # The vanilla destination is saved before the override and passed beside it.
+        self.assertIn("cap_van_stage = (int) pG->Stage_next", body[:override])
+        self.assertIn("cap_van_stage, cap_van_room, cap_van_part", body[record:])
+
+    def test_platform_library_hooks_must_stay_in_main(self):
+        # libre4_platform (enemy_sound.cpp, randomizer_weapons.cpp) is linked below
+        # libre4_main, which owns the recorder. A capture call there fails to link on CI.
+        for name in ("randomizer_weapons.cpp", "enemy_sound.cpp"):
+            text = (ROOT / "port/whole/runtime" / name).read_text()
+            self.assertNotIn("re4_capture_", text, name)
+        recorder = (ROOT / "port/whole/runtime/room_capture.cpp").read_text()
+        self.assertNotIn("re4_capture_weapon", recorder)
+        self.assertNotIn("re4_capture_sound", recorder)
+        cmake = (ROOT / "port/whole/CMakeLists.txt").read_text()
+        self.assertLess(cmake.index("add_library(re4_main SHARED"),
+                        cmake.index("target_link_libraries(re4_main PUBLIC re4_platform"))
+
+    def test_new_features_report_to_the_journal(self):
+        egg = (ROOT / "port/whole/runtime/egg_hatch.cpp").read_text()
+        self.assertIn("re4_capture_egg(", egg)
+        self.assertIn("re4_capture_egg_dynamite(", egg)
+        self.assertIn('"enemies"', egg)
+        self.assertIn('"dynamite"', egg)
+        grenade = (self.tree / "src/game/objSubWep.cpp").read_text()
+        self.assertIn("re4_capture_grenade_init(", grenade)
+        self.assertIn("re4_capture_grenade_impact(", grenade)
+        self.assertIn("re4_capture_grenade_fuse(", grenade)
+
+    def test_header_copies_config_and_sidecars(self):
+        recorder = (ROOT / "port/whole/runtime/room_capture.cpp").read_text()
+        self.assertIn("dumpConfigFile", recorder)
+        self.assertIn("randomizer/config.txt", recorder)
+        self.assertIn('emitf("CFG %s", p)', recorder)
+        self.assertIn('emitf("SIDE %s size %lld mtime %lld"', recorder)
+        self.assertIn('emitf("SIDE enemies/active seed %s"', recorder)
+        self.assertIn('emitf("PLAYER r%03x pl_type %u stand_in %d leon_costume %d weapon_no 0x%02x"',
+                      recorder)
+        self.assertIn('emitf("ITEM-FIN r%03x', recorder)
+        self.assertIn('emitf("DOOR r%03x area 0x%02x key %d locked %d ashley_blocked %d vanilla s%d',
+                      recorder)
+        self.assertIn('emitf("EGG hatch r%03x', recorder)
+        self.assertIn('emitf("GRENADE throw r%03x', recorder)
+        # Merchant peseta change lines keep the run's currency trace.
 
     def test_merchant_snapshots_and_transactions(self):
         merch = (self.tree / "src/game/merchant.cpp").read_text()

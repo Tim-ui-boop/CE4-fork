@@ -57,6 +57,8 @@
 
 #include <math.h>
 #include <string.h>
+
+#include "re4_runtime.h"  // Room Capture (patch 0292): read-only journal hooks
 #include <time.h>
 
 extern "C" int re4_randomizer_config_int(const char* key, int fallback);
@@ -332,11 +334,13 @@ bool placeEggDynamite(Vec* pos)
      * all four slots taken the game's own loader returns NULL - fall back. */
     if (!moduleLoaded(0x12) && !moduleSlotFree()) {
         re4_log("EggSurprise: dynamite skipped, no free enemy module slot");
+        re4_capture_egg_dynamite(0, 0, 0, pos->x, pos->y, pos->z);
         return false;
     }
     void* arcData = EmReadSearch(0x12, 0, 0);
     if (arcData == 0) {
         re4_log("EggSurprise: dynamite skipped, Ganado module 0x12 could not load");
+        re4_capture_egg_dynamite(0, 0, 0, pos->x, pos->y, pos->z);
         return false;
     }
     PlArc* arc = (PlArc*) arcData;
@@ -367,6 +371,7 @@ bool placeEggDynamite(Vec* pos)
     cEmWep* wep = SetWeapon(PL_ARC_PTR(arc, 0xA2), PL_ARC_PTR(arc, 0xA3), &spawn, &rot, 0);
     if (wep == 0) {
         re4_log("EggSurprise: dynamite spawn failed");
+        re4_capture_egg_dynamite(0, 0, 0, pos->x, pos->y, pos->z);
         return false;
     }
     FREE_EMWEP* w = EMWEP_WK(wep);
@@ -392,6 +397,7 @@ bool placeEggDynamite(Vec* pos)
     SndCall(8, 0x94, &wep->pos, 0x12, 0, wep);
     re4_log("EggSurprise: dynamite lit (fuse %d @ %d fps) at (%.0f %.0f %.0f)", fuse, gEggFps,
             (double) spawn.x, (double) spawn.y, (double) spawn.z);
+    re4_capture_egg_dynamite(1, fuse, gEggFps, spawn.x, spawn.y, spawn.z);
     return true;
 }
 
@@ -406,10 +412,14 @@ void eggHatch(Vec* pos)
      * (RandomItemCk rolls r = Rnd() % 100). 40 enemies / 40 loot / 20 dynamite. */
     int roll = (int)(Rnd() % 100);
     if (roll >= 80) {
-        if (!placeEggDynamite(pos)) dropEggLoot(pos);
+        const bool lit = placeEggDynamite(pos);
+        re4_capture_egg(lit ? "dynamite" : "loot (dynamite skipped)", roll, 0, 0, pos->x,
+            pos->y, pos->z);
+        if (!lit) dropEggLoot(pos);
         return;
     }
     if (roll >= 40) {
+        re4_capture_egg("loot", roll, 0, 0, pos->x, pos->y, pos->z);
         dropEggLoot(pos);
         return;
     }
@@ -417,6 +427,7 @@ void eggHatch(Vec* pos)
     int want = 1 + (int)(Rnd() % 3);
     if (aliveEnemyCount() + want > kMaxAlive) want = kMaxAlive - aliveEnemyCount();
     if (want <= 0) {
+        re4_capture_egg("loot (enemy cap)", roll, want, 0, pos->x, pos->y, pos->z);
         dropEggLoot(pos);
         return;
     }
@@ -501,6 +512,8 @@ void eggHatch(Vec* pos)
     }
 
     /* A hatch that placed nothing becomes loot - an egg never just fizzles. */
+    re4_capture_egg(placed == 0 ? "loot (hatch failed)" : "enemies", roll, want, placed, pos->x,
+        pos->y, pos->z);
     if (placed == 0) dropEggLoot(pos);
 }
 

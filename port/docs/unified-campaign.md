@@ -8,6 +8,24 @@ The latest verified code/build commit is **`4fedfd7a5`** (`Randomize the startin
 
 ### What is implemented now
 
+- **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
+  (`<data>/randomizer-capture.txt`, packed into the error report) now covers the features
+  added since it was written. The header copies every line of `randomizer/config.txt` as
+  `CFG` lines (so new options are always visible) and lists the sidecars (`SIDE ... size
+  mtime`, plus the `enemies/active` seed). Each room visit adds a `PLAYER` line
+  (`pl_type`, story `stand_in`, `leon_costume`, `weapon_no`). Items record the disc value
+  and the dealt value after `re4_randomizer_item_override` (`ITEM-FIN`, crate/barrel keys,
+  PC loot, crest rewards, bonus ammo). Doors record the vanilla destination beside the
+  dealt one (`DOOR ... vanilla ... actual ... [override]`). Egg Surprise logs roll and
+  outcome (`EGG hatch`) and dynamite spawns (`EGG dynamite`); bouncy grenades log throw
+  setup, contact impact and fuse expiry (`GRENADE ...`). Still observe-only: every hook
+  reads state only, and with `capture=0` each returns at once.
+  **Link constraint:** `enemy_sound.cpp` and `randomizer_weapons.cpp` live in
+  `libre4_platform`, which is linked *below* `libre4_main` (which owns the recorder), so
+  they cannot call a capture hook — CI run 51076049879 failed with undefined
+  `re4_capture_sound` / `re4_capture_weapon` symbols. Those two additions were reverted;
+  the weapon and sound values still reach the journal through the dealt items and the
+  copied `config.txt`.
 - **Directed blocked-door model.** PC Build B selects individual door events and leaves the
   unused partner end *blocked*: it keeps its vanilla destination, so the passage becomes
   one-way, and it is never written to `doors.txt`. `DoorShuffle.Deal` now carries those
@@ -46,7 +64,9 @@ At **2026-12-21, on top of `19b58d3b1`** (directed blocked-door model; no new CI
   `test_weapon_motion_sources`, and `check_merchant_resale_once` (the last one needs
   `RE4_AUDIT_TREE` pointed at a prepared tree, e.g. `.harness/current-mode-audit/prepared/tree`).
 - Regressions also passed: `test_door_pool_vet` (16 tests), `test_crate_key_placement`,
-  `test_egg_surprise_sources`, `test_room_capture_sources`, `check_path_case`.
+  `test_egg_surprise_sources`, `test_room_capture_sources` (now 10 tests, including the
+  v2 config dump, item-final, vanilla-door, weapon, egg, grenade and sound hooks),
+  `test_weapon_progression_sources`, `test_weapon_motion_sources`, `check_path_case`.
 - `RouteHarness` against `.harness/alllists/disc/files` — passed, now including the synthetic
   directed blocked-partner case (a blocked edge is followed forward, closed at a gate on its
   arrival or its source socket, and never written to `doors.txt`).
