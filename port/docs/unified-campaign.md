@@ -55,7 +55,16 @@ The latest verified code/build commit is **`4fedfd7a5`** (`Randomize the startin
 
 ## Checks actually observed
 
-At **2026-12-21, on top of `19b58d3b1`** (directed blocked-door model; no new CI build yet):
+At **2026-12-22, commit `4b4ef82f9`** (latest):
+
+- GitHub Actions run **51091207877** succeeded: the core APK job built ARM32 and ARM64
+  natives, assembled the APK and uploaded artifact **`CubeEvil4-core-debug-apk`** id
+  **17560159202** (26,205,891 bytes, not expired). This is the build that contains the
+  crate/barrel keys, the launcher reorganization, the opening-door change, the directed
+  blocked-door model and Room Capture v2. Earlier run 51076049879 failed on the two
+  platform-library capture hooks and was superseded by the fix. No phone testing yet.
+
+At **2026-12-21, on top of `19b58d3b1`** (directed blocked-door model):
 
 - Full 13-check set passed: `check_ui_java`, `check_reliability_ui`, `check_reliability_native`,
   `check_loot_options`, `check_briefcase_pools`, `check_merchant_parity`,
