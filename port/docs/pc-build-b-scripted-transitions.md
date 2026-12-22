@@ -186,4 +186,9 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   `r111`, `r213`, `r218`, `r301`) have no scripted or one-way entry.
 - Faithful-port checklist: per-room allowed-event lists, ignored source events, reserved key
   doors, pinned reciprocal pairs, PC categories, and leaving out-of-pool rooms vanilla. The
-  sewer pin is done; the parity tables are the next step.
+  sewer pin is done. The first parity-table slice lives in `DoorParity.java` (US areas): the
+  drawable `RegularRoomRestrictions`/`OneWayRoomRestrictions` rows drive the corridor pool,
+  and the planner refuses any deal that rewrites an ignored source event, a reserved key door
+  or a guaranteed reciprocal pair. `r211:0` is the single listed deviation (it is still the
+  grail-locked passage source, guarded by `ItemShuffle` key checks). The other hand-written
+  room seams and the remaining PC categories are still to be converted.

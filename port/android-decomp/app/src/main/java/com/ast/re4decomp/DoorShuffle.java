@@ -372,7 +372,7 @@ final class DoorShuffle {
     }
   }
 
-  private static final class InvalidRoute extends RuntimeException {
+  static final class InvalidRoute extends RuntimeException {
     private static final long serialVersionUID = 1L;
     InvalidRoute(String message) { super(message); }
   }
@@ -405,13 +405,13 @@ final class DoorShuffle {
       }
       // Build B regular rooms and two-door one-way rooms. Do not infer an
       // entrance from the order of the two ends in a retail catalog pair.
-      for (int id : new int[]{0x103,0x107,0x10A,0x11A,0x30E,0x325})
-        candidates.add(regular(id,0,1));
-      candidates.add(regular(0x20F,0,2));
-      // Storm village: the US church-side return is area 25, not PC event 20.
-      candidates.add(regular(0x111,2,25));
-      for (int id : new int[]{0x213,0x218,0x301})
-        candidates.add(forward(id,0,1));
+      // PC RegularRoomRestrictions, draw order (DoorParity.DRAWN_REGULAR). The storm
+      // village church-side return is US area 25, not PC event 20.
+      for (int[] r : DoorParity.DRAWN_REGULAR)
+        candidates.add(regular(r[0],java.util.Arrays.copyOfRange(r,1,r.length)));
+      // PC OneWayRoomRestrictions, draw order (DoorParity.DRAWN_DIRECTIONAL).
+      for (int[] r : DoorParity.DRAWN_DIRECTIONAL)
+        candidates.add(forward(r[0],r[1],java.util.Arrays.copyOfRange(r,2,r.length)));
       // Keep r311 in its original component until the scripted crossing is modeled.
       forward(0x311,8,0);
       deal.routePoolSize = candidates.size();
@@ -843,6 +843,9 @@ final class DoorShuffle {
           deal.vanillaEdges.add(new VanillaEdge(from, to));
         }
       }
+      // PC parity tables: ignored source events, reserved key doors and guaranteed
+      // reciprocal pairs may never be rewritten (r211:0 is the documented exception).
+      DoorParity.checkLinks(deal.links);
       Set<Socket> ends = new HashSet<>();
       for (Link l : deal.links) {
         if (!ends.add(l.a) || !ends.add(l.b)) throw new InvalidRoute("Duplicate destination");

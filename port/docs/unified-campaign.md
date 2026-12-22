@@ -52,6 +52,14 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   of deals. `r106`'s hidden chapter-1-1 exit (`r106:03 -> r104`) was reviewed and stays vanilla,
   matching the PC allowlist. `RouteHarness`, `CampaignStress`, `check_true_fixes` (106/106 rooms,
   66 rewired door ends) and `check_current_mode_audit` passed after the change; no APK was built.
+- **PC door parity tables (first slice).** `DoorParity.java` now carries the PC Build B
+  restriction data in US areas: the drawable `RegularRoomRestrictions` and
+  `OneWayRoomRestrictions` rows (draw order preserved, so deals are unchanged), the
+  `IgnoredSourceEvents` self-teleports, the `KeyItemRequiredSourceDoors` reservations, and the
+  `GuaranteedReciprocalPairings` pairs. `DoorShuffle` draws its corridor pool from those rows and
+  refuses any deal that rewrites a reserved, ignored or guaranteed-pair socket. Only `r211:0`
+  (the grail-locked passage source) is still rewired on purpose and is the single listed
+  deviation. The remaining hand-written room seams are not converted yet.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
