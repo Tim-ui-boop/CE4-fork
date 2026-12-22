@@ -625,13 +625,18 @@ final class DoorShuffle {
       // 174. The first house and both sides of the insignia crossing are
       // anchors. Choose rooms along the spine instead of editing existing links.
       Segment opening = plan(Phase.MAIN,0x100,0,0x101,0);
+      // The r215:02 pit drop lands in r229 whose only door leads to the Verdugo
+      // arena (r221). Keep that sewer pair vanilla; PC Build B can shuffle r229
+      // only because its own r215 template differs. See
+      // port/docs/pc-build-b-scripted-transitions.md.
+      link(fixed(0x229,2), fixed(0x221,0));
       // Only reviewed single-door rooms. Keep the Valley halves and Grail trials separate.
       List<Room> endsPool = new ArrayList<>(java.util.Arrays.asList(
-          roles.get(0x106),roles.get(0x10D),roles.get(0x229)));
+          roles.get(0x106),roles.get(0x10D)));
       // Build B 176: draw a remaining source, then a compatible single-door room.
       // Keep the pre-lock branch distinct from the two return paths.
       List<Socket> sideSources = new ArrayList<>(java.util.Arrays.asList(
-          fixed(0x101,2), fixed(0x11B,2), fixed(0x221,0)));
+          fixed(0x101,2), fixed(0x11B,2)));
       Map<Integer,Segment> branches = new HashMap<>();
       while (!sideSources.isEmpty()) {
         Socket source = sideSources.remove(entranceRoll.nextInt(sideSources.size()));
@@ -641,7 +646,6 @@ final class DoorShuffle {
       if (!endsPool.isEmpty()) throw new InvalidRoute("Unpaired side destination");
       Segment village = branches.get(0x101);
       Segment dockExit = branches.get(0x11B);
-      Segment annex = branches.get(0x221);
       Segment approach = plan(Phase.MAIN,0x102,1,0x108,3);
       boolean reverse = random.nextBoolean();
       int near = reverse ? 0x119 : 0x109, far = reverse ? 0x109 : 0x119;
@@ -715,7 +719,7 @@ final class DoorShuffle {
       java.util.Collections.shuffle(sides,random);
       // Method 176 draws one priority terminus. Emit direct pairs when no
       // path budget or compatible reversible room remains.
-      Segment priority = java.util.Arrays.asList(hall,shortcut,annex).get(random.nextInt(3));
+      Segment priority = java.util.Arrays.asList(hall,shortcut).get(random.nextInt(2));
       if (limit > 0 && add(priority,true)) deal.secondaryBranchCount++;
       List<Segment> required = new ArrayList<>(java.util.Arrays.asList(
           church,farm,gate,innerGate,grails,mine,card,coast,disposal,bridge,recovery));

@@ -218,7 +218,7 @@ public class RouteHarness {
         if (!route.proven) throw new AssertionError(route.failure);
         checkSavedDoors(route,local);
         List<Integer> ends=new ArrayList<>();
-        for (int[] start : new int[][]{{0x101,2},{0x11B,2},{0x221,0}}) {
+        for (int[] start : new int[][]{{0x101,2},{0x11B,2}}) {
           int here=start[0], prev=-1;
           for (int step=0;step<5;step++) {
             int next=-1;
@@ -228,13 +228,25 @@ public class RouteHarness {
               if (port.room==here && (prev<0 ? port.area==start[1] : other.room!=prev)) next=other.room;
             }
             prev=here; here=next;
-            if (here==0x106 || here==0x10D || here==0x229) break;
+            if (here==0x106 || here==0x10D) break;
           }
           if (local && (here>>8)!=(start[0]>>8)) throw new AssertionError("Cross-stage terminal");
           ends.add(here);
         }
-        if (!new HashSet<>(ends).equals(new HashSet<>(Arrays.asList(0x106,0x10D,0x229))))
+        if (!new HashSet<>(ends).equals(new HashSet<>(Arrays.asList(0x106,0x10D))))
           throw new AssertionError("Orphan terminal");
+        boolean sewerPinned=false;
+        for (DoorShuffle.Link link:route.links) {
+          if (link.a.room!=0x229 && link.b.room!=0x229
+              && !(link.a.room==0x221 && link.a.area==0)
+              && !(link.b.room==0x221 && link.b.area==0)) continue;
+          boolean sewer=!link.changed
+              && ((link.a.room==0x229 && link.a.area==2 && link.b.room==0x221 && link.b.area==0)
+               || (link.b.room==0x229 && link.b.area==2 && link.a.room==0x221 && link.a.area==0));
+          if (!sewer) throw new AssertionError("Sewer door changed");
+          sewerPinned=true;
+        }
+        if (!sewerPinned) throw new AssertionError("Sewer pair missing");
         draws.add(ends.toString());
         ItemShuffle.Options keys=new ItemShuffle.Options();
         keys.enemiesDropKeyItems=false;
@@ -247,7 +259,7 @@ public class RouteHarness {
         if (found!=1) throw new AssertionError("Insignia count");
       }
       System.out.println("Endpoint assignments local="+local+": "+draws.size());
-      if (draws.size()!=(local ? 2 : 6)) throw new AssertionError("Fixed side destinations");
+      if (draws.size()!=2) throw new AssertionError("Fixed side destinations");
       Set<Integer> churchLengths=new TreeSet<>();
       for (int seed=0;seed<128;seed++) {
         DoorShuffle.Options opts=new DoorShuffle.Options();
@@ -449,9 +461,13 @@ public class RouteHarness {
         for (DoorShuffle.Link link : route.links) {
           for (DoorShuffle.Socket socket : Arrays.asList(link.a,link.b)) {
             DoorShuffle.Socket peer=socket==link.a ? link.b : link.a;
+            if (socket.room==0x229 || (socket.room==0x221 && socket.area==0)) {
+              if (link.changed
+                  || peer.room!=(socket.room==0x229 ? 0x221 : 0x229))
+                throw new AssertionError("Sewer pair touched");
+            }
             if ((socket.room==0x201 && socket.area==6 && peer.room!=0x203)
-                || (socket.room==0x210 && socket.area==1 && peer.room!=0x206)
-                || (socket.room==0x221 && socket.area==0 && peer.room!=0x229 && peer.room!=0x10D && peer.room!=0x106)) {
+                || (socket.room==0x210 && socket.area==1 && peer.room!=0x206)) {
               extended.add(socket.room);
               extensions++;
             }
@@ -472,7 +488,7 @@ public class RouteHarness {
         if (!locked || !found) throw new AssertionError("Missing Castle lock or terminus");
       }
       System.out.println("Extended priority rooms local="+local+": "+extended);
-      if (!extended.equals(new TreeSet<>(Arrays.asList(0x201,0x210,0x221))))
+      if (!extended.equals(new TreeSet<>(Arrays.asList(0x201,0x210))))
         throw new AssertionError("Missing priority route");
       System.out.println("r210 approaches local="+local+": "+approaches);
       if (!approaches.contains(0x206) || approaches.size()<2) throw new AssertionError("Fixed r210 approach");
@@ -600,7 +616,7 @@ public class RouteHarness {
         if(l.a.room==prev && l.a.area==2) room=l.b.room;
         if(l.b.room==prev && l.b.area==2) room=l.a.room;
       }
-      while(room!=0x106 && room!=0x10D && room!=0x229) {
+      while(room!=0x106 && room!=0x10D) {
         List<Integer> next=adj.get(room);
         if(next.size()!=2 || ++n>20) throw new AssertionError(seed);
         int last=room;
@@ -651,13 +667,13 @@ public class RouteHarness {
         if (edge.a.room==0x11B && edge.a.area==2) end=edge.b.room;
         if (edge.b.room==0x11B && edge.b.area==2) end=edge.a.room;
       }
-      if (end!=0x106 && end!=0x10D && end!=0x229) {
+      if (end!=0x106 && end!=0x10D) {
         List<Integer> corridor = adj.get(end);
         if (corridor==null || corridor.size()!=2 || !corridor.contains(0x11B))
           throw new AssertionError("Broken dock return");
         end = corridor.get(0)==0x11B ? corridor.get(1) : corridor.get(0);
       }
-      if ((end!=0x106 && end!=0x10D && end!=0x229) || (options.sameStageOnly && end==0x229))
+      if (end!=0x106 && end!=0x10D)
         throw new AssertionError("Invalid secondary terminus");
       villageTermini.add(end);
       List<Integer> gatePath = d.pathTo(0x203);
@@ -1100,7 +1116,7 @@ public class RouteHarness {
         }
       }
     }
-    if (villageTermini.size()!=3) throw new AssertionError("Fixed secondary termini");
+    if (villageTermini.size()!=2) throw new AssertionError("Fixed secondary termini");
     System.out.println("Secondary termini: " + villageTermini);
     System.out.println("Church approach to required stop: " + mandatoryLengths);
     if (mandatoryLengths.size()<2) throw new AssertionError("Fixed mandatory segment");
@@ -1164,6 +1180,20 @@ public class RouteHarness {
     if (!castleEntries.equals(new TreeSet<>(Arrays.asList(0,1,2)))) throw new AssertionError("Missing Castle junction choice");
     System.out.println("Cabin fork choices: " + cabinChoices);
     if (cabinChoices.size()!=2) throw new AssertionError("Fixed cabin fork");
+    if (deepGalleryKeys==0) {
+      // Which deals hide the key deep in the Gallery is seed luck; keep the
+      // 4x250 door sample above and search further seeds for a deep placement.
+      java.io.File seedLists = args.length == 0 ? null : new java.io.File(args[0]);
+      for (int seed=250; seed<2000 && deepGalleryKeys==0; seed++) {
+        DoorShuffle.Options options = new DoorShuffle.Options();
+        DoorShuffle.Deal d = DoorShuffle.generate(seed,options);
+        if (!d.proven) continue;
+        ItemShuffle.Options io = new ItemShuffle.Options();
+        ItemShuffle.Deal items = ItemShuffle.generate(seed,io,seedLists,d);
+        for (ItemShuffle.OverrideEntry e : items.itaOverrides)
+          if (e.itemId==0xA3 && d.castlePath.indexOf(e.room)>0) deepGalleryKeys++;
+      }
+    }
     System.out.println("Gallery keys beyond first corridor: " + deepGalleryKeys);
     if (deepGalleryKeys==0) throw new AssertionError("No deep Gallery keys");
     System.out.println("Gallery approach: " + galleryLengths);

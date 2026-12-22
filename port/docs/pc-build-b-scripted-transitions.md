@@ -160,23 +160,30 @@ TwoDoorOneWayRooms 33, SecondaryOnlyOneWayRooms 4 (`r208`, `r214`, `r316`, `r327
 option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
 `r219`/`r317`/`r320`/`r324`/`r326`/`r31b` by option).
 
-## 10. Consequences for CE4 (open, 2026-12-22)
+## 10. Consequences for CE4 (sewer bug fixed 2026-12-23)
 
-- **Bug reported by the owner:** `r229` sits in the door planner's single-door side pool
-  (`DoorShuffle` `endsPool` = `r106`, `r10D`, `r229`; `sideSources` = `r101:2`, `r11B:2`,
-  `r221:0`). Only a `r229:2 ↔ r221:0` pairing keeps the vanilla sewer. In the other two thirds
-  of deals the sewer's only door is wired to the Village farm or dock exit and the Verdugo
-  door onto `r106`/`r10D`: walking in puts you at the room's door arrival point
+- **Owner-reported sewer bug — fixed.** The door planner used to keep `r229` in its
+  single-door side pool (`endsPool` = `r106`, `r10D`, `r229`; `sideSources` = `r101:2`,
+  `r11B:2`, `r221:0`). Only a `r229:2 ↔ r221:0` pairing keeps the vanilla sewer; in the other
+  two thirds the sewer's only door was wired to the Village farm or dock exit and the Verdugo
+  door onto `r106`/`r10D`: walking in landed at the room's door arrival point
   `(19242, -8270, -61845)` (the Verdugo-side door), far from the merchant, and the only way out
-  is the way you came. The `r215:02 → r229` drop is not in `DoorCatalog`, so nothing caught it.
-- **`r106` has the same kind of hidden exit** (`r106:03 → r104`, chapter 1-1 door) and is also
-  in `endsPool`. The PC leaves that event vanilla (not in the allowlist) and only shuffles
-  `r106`'s event 0.
+  was the way you came. The `r215:02 → r229` drop is not in `DoorCatalog`, so nothing caught
+  it. `DoorShuffle` now pins `r229:2 ↔ r221:0` unchanged (it is still claimed and never
+  rewritten) and draws only `r101:2`/`r11B:2` against `r106`/`r10D`; `r221:0` is no longer a
+  side source, so the annex priority branch is gone and `priority` picks `hall` or `shortcut`.
+  `RouteHarness` asserts the pinned unchanged pair on every deal, removes `r229`/`r221` from
+  the ends-pool and priority expectations and searches further seeds for the deep Gallery Key
+  case (that count is seed luck; the 4×250 door sample no longer hits it).
+- **`r106` hidden exit reviewed and kept as-is.** `r106:03 → r104` is the chapter-1-1 exit
+  (`SceSetChapterEnd(CHAPTER_1_1, 3)`); the chapter-end task re-executes that door event after
+  the chapter screen (`sce_com.cpp:791`). Its trigger zone is far from event 0 (PC corners
+  ≈ 162369..163869 / 36158..37658 vs 7025..12916 / -1034..4535), the PC allowlist keeps only
+  event 0, and the planner never writes `r106` area 3 (not a catalog socket), so it stays
+  vanilla exactly like the PC.
 - `r10D` (empty room, no script) is safe.
 - The 11 shuffled corridor candidates (`r103`, `r107`, `r10A`, `r11A`, `r30E`, `r325`, `r20F`,
   `r111`, `r213`, `r218`, `r301`) have no scripted or one-way entry.
 - Faithful-port checklist: per-room allowed-event lists, ignored source events, reserved key
-  doors, pinned reciprocal pairs, PC categories, and leaving out-of-pool rooms vanilla. First
-  fix the sewer: pin `r229:2 ↔ r221:0`, keep `r221:0` out of the side-source rotation (leaving
-  `r101:2`/`r11B:2` with `r106`/`r10D`), and update `RouteHarness`'s ends-pool expectations —
-  unless the `r215:02 → r229` drop edge is modelled instead.
+  doors, pinned reciprocal pairs, PC categories, and leaving out-of-pool rooms vanilla. The
+  sewer pin is done; the parity tables are the next step.
