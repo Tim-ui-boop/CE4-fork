@@ -1,0 +1,91 @@
+# Replacing CE4's door planner with the PC Build B route generator
+
+Status: design note, 2026-12-23 (started). Supersedes the "hand-written segments"
+approach described in [unified-campaign.md](unified-campaign.md) once the stages below
+are complete. Reference evidence: [door selection](pc-build-b-door-selection.md) (165,
+174, 164), [route keys](pc-build-b-route-keys.md) (175, 182-184, 260, 282),
+[secondary paths](pc-build-b-secondary-paths.md) (176), [port map](pc-build-b-port-map.md).
+
+## Why
+
+Today `DoorShuffle.Campaign` is a hand-written route: fixed segments (`opening`,
+`approach`, `church`, `farm`, `valley`, `gate`, `innerGate`, `grails`, `trials`, `mine`,
+`card`, `recovery`, `coast`, `passage`, `lower`, `disposal`, `storage`, `bridge`,
+`approachCard`, `crest`, side branches) with a pool of drawable corridor rooms sprinkled
+into them. PC Build B instead builds everything from one door state machine:
+
+- every room owns lists of door objects: `AvailableDoors`, `UsedDoors`, blocked;
+- every door has one **destination** (room, event, arrival transform);
+- 174 `CreateShuffledPath` rolls the main route room-by-room from `availablePathRooms`;
+- 175 `CreateMandatoryStraightPaths` attaches required rooms, and may skip or abandon a
+  segment without aborting the seed;
+- 176 `CreateSecondaryPaths` builds the side branches with a budget formula, an optional
+  exclusive terminus, single-door fallbacks, then **relinks leftover doors in pairs and
+  self-links a final single leftover**;
+- 164 `ApplyDependencyCleanup` and `MainPathOnlyRooms` quarantine doors
+  (`AvailableDoors.Clear()` for rooms neither on the main path nor reserved).
+
+Grafting those rules onto the segment planner is what has kept progress slow; the two
+models disagree about what a door is.
+
+## The new model
+
+`DoorState` (working name), built once per deal from `DoorCatalog.PAIRS`:
+
+- **Door object** = `(room, area)` plus the arrival payload already used by
+  `DoorShuffle.Socket` (part, x, y, z, angle). The catalog pair gives the vanilla
+  destination of each door.
+- **Per room**: ordered `available`, `used`, `blocked` lists of door objects.
+- **Destination map**: every door -> destination door (or "vanilla", or "self" for the
+  176 self-link). Rewriting a link sets both ends (`CreateTwoWayLink`); a leftover door
+  keeps its vanilla destination only until 176's cleanup consumes it.
+- **Eligibility**: `DoorParity.pcSource` / `pcDestination` (already PC's
+  `EligibleSourceEvents` / `EligibleDestinationEvents`, including `KEY_LOCKED` and
+  `IGNORED_SOURCE`), with the unlisted US seam rooms kept open as today.
+- **Fixed edges**: `DoorParity.TRANSITIONS` (script jumps and one-way door records) are
+  never rewritten and are added to the validator graph only.
+- **Quarantine** (`MainPathOnlyRooms`, dependency cleanup) moves doors from `available`
+  to `blocked`; it does not delete the door or write a link.
+
+## What happens to each existing gate
+
+| Gate today | Decision |
+| --- | --- |
+| `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Keep. These are PC data and become inputs of the new generator. |
+| `Campaign.eligible` (source/destination filter in `pick`) | Keep, folded into `SelectEligibleDoor` (165) semantics. |
+| Deal proof: vanilla component vs dealt graph over `links` + `vanillaEdges` | Rewrite on the destination map (used links + untouched vanilla destinations + transitions). Keep strict: every room in the r100 component must still reach it (PC checks nothing; CE4 keeps this for phone playability). |
+| Blocked-partner `VanillaEdge` model | Mostly retired: 176 cleanup relinks leftovers two-way (and self-links a lone leftover). A door still "blocked" by quarantine keeps its vanilla destination. The proof must handle a self-link without trapping the player. |
+| `hasMandatorySegments`, `pathTo(...).contains(...)`, `beforeGate`, `beforePuzzle` | Retire for routing. Re-derive required stops from 175's required-room list and from the 183 segment exporter (BFS from r100 over used doors, excluding r332). |
+| `keysReachableBeforeLockedDoors` | Keep as a validator, re-expressed on the destination map and the 183 segments. |
+| `ItemShuffle` route sets (`beforeGate`, `pathTo`, `beforePuzzle`, `mainCorridors`) | Replace with the exported segment lists and PC's 260/282 accessible-room rules. |
+| `sameStageOnly` | CE4-only option, kept as a generator constraint (room picks restricted by stage). |
+| `RouteHarness` | Rewrite around the new invariants: the PC fixtures below plus the CE4 safety checks. |
+
+## Staged plan and exit criteria
+
+1. **State model + PC primitives.** `SelectEligibleDoor` (165: exclude passed door
+   object, one-way allowlists only when both flags present, empty allowlist = no door and
+   **no RNG draw**), `CreateTwoWayLink`, per-room available/used/blocked bookkeeping.
+   Exit: the doc fixtures pass (A/B/C event case; empty source vs empty destination
+   difference; one-element `Next(1)` draw).
+2. **Required pass + dependent cleanup.** 175 (skip / direct-link path / abandon segment
+   branches from the table in route-keys.md) and 164 (`required in M∪R AND dependent not
+   in M`, `MainPathOnlyRooms` quarantine). Exit: the 164 discriminating case passes.
+3. **Main path (174) and secondary paths + cleanup (176).** Pool rolls, anchor recovery,
+   `GuaranteedEndRoomIds` (r201/r210/r221 when used doors < 15), branch budget
+   `min(MaxStraightPaths - (2 or 1), min(sources, termini))`, restriction passes that
+   mutate the live pools, single-door fallback, leftover pairing and the self-link.
+   Exit: fixtures for budget counts, empty terminus list, four-door pair + final leftover
+   pair/self-link, one-door remainder.
+4. **New validator.** Destination-map reachability, key walk, transitions, 183 segment
+   export. Deals that break CE4 safety are refused and retried (same refusal contract as
+   today); PC's own "do not roll back earlier links" semantics stay inside one attempt.
+5. **Item side switch.** `ItemShuffle` consumes exported segments and PC 260/269/282
+   accessible sets; doors-off target lists follow the PC lists.
+6. **Test rewrite, 13-check set, CI build, phone test.**
+
+## Non-goals
+
+- Seed-for-seed parity with the PC randomizer: US GameCube room data differs (area
+  numbering, missing doors, the `r215` template), so only the algorithm is ported.
+- PC's silence on reachability: CE4 keeps its refusal proof as an extra gate.
