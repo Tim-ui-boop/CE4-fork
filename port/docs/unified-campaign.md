@@ -123,6 +123,18 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   slots from the US survey). Old Key (r11e), Dynamite (r223), Old/Camp/False Eye, emblem
   pair, moonstones, tablet, Salazar rewards, crests and cards were already on their PC use
   rooms. The items-only (doors off) mode keeps the legacy pre-gate safe-spot pools.
+- **PC route generator replacement, stage 1 (2026-12-24, not wired into Campaign yet).**
+  `DoorState.java` implements the PC Build B per-room door model (ordered
+  `available`/`used`/`blocked`, vanilla-initialised destination map), `SelectEligibleDoor`
+  (165) and `CreateTwoWayLink` (173), including the `Return/` gate (`DoorParity.NO_RETURN`,
+  nine US sockets from the 16 PC events), the `r332:0` source-only bypass, and the
+  three-case link rule (path allowlist / reserved-source draw exclusion / source↔source
+  cleanup). Reserved key doors remain linkable outside random source draws; pool rooms may
+  stay untouched. `DoorStateHarness.java` passes the doc fixtures (A/B/C event identity,
+  empty source vs empty destination, one-element `Next(1)`, reserved-key and source-source
+  sample links, bypass, Return refusal, bookkeeping). The legacy `DoorShuffle.Campaign` is
+  unchanged and still produces the current deals; stages 2-6 follow in
+  [pc-route-generator-replacement.md](pc-route-generator-replacement.md).
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -133,7 +145,17 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
 
 ## Checks actually observed
 
-At **2026-12-23, commit `4dbede3a0`** (latest):
+At **2026-12-24, route-generator stage 1 (code/docs ahead of the last APK build)**:
+
+- `python3 .harness/analysis/check_ui_java.py` compiled the deal classes including
+  `DoorState.java` cleanly; `port/tests/DoorStateHarness.java` passed all stage-1 fixtures;
+  `port/tests/test_door_state_sources.py` passed 5 tests against the PC Return/ package;
+  `RouteHarness .harness/alllists/disc/files` passed in both modes;
+  `python3 port/tools/check_path_case.py` reported 4803 tracked paths with no case clashes.
+  No APK build or phone test has been run for this model yet (it is not yet used by
+  `DoorShuffle.Campaign`).
+
+At **2026-12-23, commit `4dbede3a0`** (latest verified build):
 
 - GitHub Actions run **51388179018** succeeded: path cases, ARM32 and ARM64 native builds,
   core APK assembly and artifact upload. Artifact **`CubeEvil4-core-debug-apk`** id
@@ -201,6 +223,8 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    cleanup pairs, pool rooms PC leaves untouched, and 24 rooms that sample leaves unreachable).
    The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
+   **Stage 1 of that replacement is implemented in `DoorState.java` (2026-12-24, tested but
+   not wired into `DoorShuffle.Campaign` yet); stages 2-6 remain.**
    **Detached components 2026-12-23.** `DoorParity.TRANSITIONS` now models the script jumps
    and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
    r312 kept reachable as a single-door terminus). Two clusters still stay anchored because
@@ -234,7 +258,9 @@ From the workspace root, the focused launcher/route reproducer is:
 set -e
 python3 .harness/analysis/check_ui_java.py
 c=.harness/uijavac/classes
-javac -cp "$c" -d "$c" CE4-fork/port/tests/RouteHarness.java CE4-fork/port/tests/CampaignStress.java
+javac -cp "$c" -d "$c" CE4-fork/port/tests/DoorStateHarness.java CE4-fork/port/tests/RouteHarness.java CE4-fork/port/tests/CampaignStress.java
+java -Xmx384m -cp "$c" com.ast.re4decomp.DoorStateHarness
+python3 CE4-fork/port/tests/test_door_state_sources.py
 java -Xmx384m -cp "$c" com.ast.re4decomp.RouteHarness .harness/alllists/disc/files
 ```
 

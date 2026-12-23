@@ -27,9 +27,16 @@ not US door areas; see [the return crosswalk](pc-build-b-gc-return-crosswalk.md)
    `r10b:6 r10e:4 r10e:5 r214:8 r215:2 r217:7 r21d:12 r221:0 r311:14 r312:0 r312:1
    r318:1 r324:2 r324:3 r326:0 r331:2`. `CreateTwoWayLink` refuses a link whose source or
    destination return file is missing (only `r332:0` is bypassed), so these doors can never
-   be rewired on PC. This is the mechanical reason PC leaves `r221:0` (Verdugo arena portal),
-   `r215:2` (pit drop) and the two `r312` one-way exits vanilla — the same behaviour our
-   `r229:2<->r221:0` pin and r312 transition edges reproduce.
+   be rewired on PC. This is the mechanical reason PC leaves its stale event `r221:0`, the
+   `r215:2` pit drop and the two `r312` one-way exits vanilla.
+   **US area crosswalk:** the 16 events are PC template event numbers, not US areas. Three
+   are stale duplicate triggers whose destinations are also served by linkable PC events
+   with Return files: PC `r21d:12` (same destination as PC 24 / US area 12), PC `r221:0`
+   (same as PC 27 / US area 0) and PC `r326:0` (same as PC 7 / US area 0). `r311:14`,
+   `r318:1`, `r324:2` and `r324:3` have no US door socket. The **nine US sockets** that
+   cannot be rewired are therefore `DoorParity.NO_RETURN`: `r10b:6 r10e:4 r10e:5 r214:8
+   r215:2 r217:7 r312:0 r312:1 r331:2`. The linkable US r221:0 is PC event 27; our
+   `r229:2<->r221:0` pin and r312 transition edges keep the same practical behaviour.
 3. **Reserved key source doors do get linked.** `KeyItemRequiredSourceDoors` is a
    *reservation from random source draws*, not "never linked": in the sample,
    `r101:25` (paired with `r20a:0`), `r201:33` (with `r40e:0`), `r211:0` (with `r212:0`),

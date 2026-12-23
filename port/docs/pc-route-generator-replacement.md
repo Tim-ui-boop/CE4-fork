@@ -1,8 +1,8 @@
 # Replacing CE4's door planner with the PC Build B route generator
 
-Status: design note, 2026-12-23 (started). Supersedes the "hand-written segments"
-approach described in [unified-campaign.md](unified-campaign.md) once the stages below
-are complete. Reference evidence: [door selection](pc-build-b-door-selection.md) (165,
+Status: design note, 2026-12-23 (started); stage 1 implemented 2026-12-24. Supersedes the
+"hand-written segments" approach described in [unified-campaign.md](unified-campaign.md)
+once the stages below are complete. Reference evidence: [door selection](pc-build-b-door-selection.md) (165,
 174, 164), [route keys](pc-build-b-route-keys.md) (175, 182-184, 260, 282),
 [secondary paths](pc-build-b-secondary-paths.md) (176), [port map](pc-build-b-port-map.md) and
 [the shipped ShuffledRooms sample](pc-build-b-shuffled-sample-evidence.md) (real PC output:
@@ -77,11 +77,18 @@ models disagree about what a door is.
 
 ## Staged plan and exit criteria
 
-1. **State model + PC primitives.** `SelectEligibleDoor` (165: exclude passed door
-   object, one-way allowlists only when both flags present, empty allowlist = no door and
-   **no RNG draw**), `CreateTwoWayLink`, per-room available/used/blocked bookkeeping.
-   Exit: the doc fixtures pass (A/B/C event case; empty source vs empty destination
-   difference; one-element `Next(1)` draw).
+1. **State model + PC primitives. Done 2026-12-24.** `DoorState.java` builds one door
+   object per `DoorCatalog.PAIRS` socket with per-room ordered available/used/blocked
+   lists and a vanilla-initialised destination map. `selectEligibleDoor` is PC 165
+   (exclude by door object, one-way allowlist only when one-way + record present, empty
+   list = no door and **no RNG draw**, one candidate still calls `Next(1)`);
+   `createTwoWayLink` is PC 173 (both Return gates, `r332:0` source-only bypass, no
+   availability mutation). `DoorParity.NO_RETURN` holds the nine US sockets derived from
+   the PC 16-event evidence; `pcSource` excludes reserved key draws while `pcCleanupSource`
+   and `DoorState.pathLinkAllowed` / `cleanupLinkAllowed` carry the three-case rule.
+   Verified by `port/tests/DoorStateHarness.java` (doc A/B/C fixture; empty source vs empty
+   destination; one-element `Next(1)`; reserved-key/source-source sample pairs; Return gate
+   and bypass; bookkeeping) and `port/tests/test_door_state_sources.py`.
 2. **Required pass + dependent cleanup.** 175 (skip / direct-link path / abandon segment
    branches from the table in route-keys.md) and 164 (`required in M∪R AND dependent not
    in M`, `MainPathOnlyRooms` quarantine). Exit: the 164 discriminating case passes.

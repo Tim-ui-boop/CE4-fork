@@ -159,10 +159,23 @@ final class DoorParity {
     {0x217, 7}, {0x210, 3}, {0x210, 4}, {0x219, 2}, {0x219, 3},
   };
 
-  /** KeyItemRequiredSourceDoors: reserved, never drawn or linked by PC Build B. */
+  /** KeyItemRequiredSourceDoors: reserved from random source draws, not unlinkable.
+   * The shipped PC sample links six of the eleven events; 176 cleanup and required links
+   * may still consume them while {@link #pcSource} keeps them out of ordinary draws. */
   static final int[][] KEY_LOCKED = {
     {0x101, 25}, {0x118, 4}, {0x201, 33}, {0x211, 0}, {0x306, 4}, {0x306, 5},
     {0x208, 1}, {0x20D, 16}, {0x31B, 1}, {0x31C, 0}, {0x30D, 1}, {0x316, 1},
+  };
+
+  /** PC pool door events without a matching Return/<room>_<event>_return.txt file.
+   * PC CreateTwoWayLink refuses them as source or destination; the only bypass identifier
+   * is r332:0. The PC evidence lists 16 events; these nine are the US sockets that exist
+   * on the disc. The other seven do not: r21d:12, r221:0 and r326:0 are stale duplicate
+   * PC template events whose US areas 12/0/0 correspond to linkable PC events 24/27/7,
+   * while r311:14, r318:1, r324:2 and r324:3 have no US door socket. */
+  static final int[][] NO_RETURN = {
+    {0x10B, 6}, {0x10E, 4}, {0x10E, 5}, {0x214, 8}, {0x215, 2},
+    {0x217, 7}, {0x312, 0}, {0x312, 1}, {0x331, 2},
   };
 
   /** GuaranteedReciprocalPairings rows. PC uses them only when it rebuilds Return files
@@ -185,10 +198,47 @@ final class DoorParity {
 
   static boolean isRegular(int room) { return row(REGULAR, room) != null; }
   static boolean isSingle(int room) { return row(SINGLE, room) != null; }
+  static boolean isOneWay(int room) { return row(ONEWAY, room) != null; }
 
   static boolean isSecondary(int room) {
     for (int r : SECONDARY) if (r == room) return true;
     return false;
+  }
+
+  /** OneWayRoomRestrictions EligibleSourceEvents, or null when the room has no record. */
+  static int[] oneWaySourceAreas(int room) {
+    int[] r = row(ONEWAY, room);
+    if (r == null) return null;
+    int i = 1;
+    while (i < r.length && r[i] != -1) i++;
+    List<Integer> list = new ArrayList<>();
+    for (i++; i < r.length; i++) add(list, r[i]);
+    return toArray(list);
+  }
+
+  /** OneWayRoomRestrictions EligibleDestinationEvents, or null when there is no record. */
+  static int[] oneWayDestinationAreas(int room) {
+    int[] r = row(ONEWAY, room);
+    if (r == null) return null;
+    List<Integer> list = new ArrayList<>();
+    for (int i = 1; i < r.length && r[i] != -1; i++) add(list, r[i]);
+    return toArray(list);
+  }
+
+  static boolean noReturn(int room, int area) {
+    return listed(NO_RETURN, room, area);
+  }
+
+  static boolean returnBypass(int room, int area) {
+    return room == 0x332 && area == 0;
+  }
+
+  static boolean keyLocked(int room, int area) {
+    return listed(KEY_LOCKED, room, area);
+  }
+
+  static boolean ignoredSource(int room, int area) {
+    return listed(IGNORED_SOURCE, room, area);
   }
 
   private static void add(List<Integer> list, int area) {
@@ -252,10 +302,7 @@ final class DoorParity {
     return row(REGULAR, room) != null || row(ONEWAY, room) != null || row(SINGLE, room) != null;
   }
 
-  /** PC EligibleSourceEvents for a socket (unlisted seam rooms allow every socket). */
-  static boolean pcSource(int room, int area) {
-    if (!pcListed(room)) return true;
-    if (listed(IGNORED_SOURCE, room, area) || listed(KEY_LOCKED, room, area)) return false;
+  private static boolean pcSourceAllowlisted(int room, int area) {
     int[] r = row(REGULAR, room);
     if (r != null) return contains(r, 1, r.length, area);
     r = row(SINGLE, room);
@@ -267,6 +314,21 @@ final class DoorParity {
       return contains(r, i + 1, r.length, area);
     }
     return false;
+  }
+
+  /** Path-draw EligibleSourceEvents: reserved key doors stay out of ordinary source draws. */
+  static boolean pcSource(int room, int area) {
+    if (!pcListed(room)) return true;
+    if (listed(IGNORED_SOURCE, room, area) || listed(KEY_LOCKED, room, area)) return false;
+    return pcSourceAllowlisted(room, area);
+  }
+
+  /** Cleanup/required source bypass: PC links reserved key doors; it only excludes the
+   * self-teleport events that never enter the parsed door pool. */
+  static boolean pcCleanupSource(int room, int area) {
+    if (!pcListed(room)) return true;
+    if (listed(IGNORED_SOURCE, room, area)) return false;
+    return pcSourceAllowlisted(room, area);
   }
 
   /** PC EligibleDestinationEvents for a socket (unlisted seam rooms allow every socket). */
