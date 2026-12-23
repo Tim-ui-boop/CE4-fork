@@ -135,9 +135,18 @@ models disagree about what a door is.
    pair + one leftover pair/self-link, one-door remainder, and the source↔source reserved
    key cleanup pair; `port/tests/test_door_state_sources.py` guards the tables and source
    contracts.
-4. **New validator.** Destination-map reachability, key walk, transitions, 183 segment
-   export. Deals that break CE4 safety are refused and retried (same refusal contract as
-   today); PC's own "do not roll back earlier links" semantics stay inside one attempt.
+4. **New validator. Next (details and integration notes in
+   `docs/superpowers/handoffs/2026-12-24-route-generator-stage4-handoff.md`).**
+   Destination-map reachability, key walk, transitions, 183 segment export. Deals that
+   break CE4 safety are refused and retried (same refusal contract as today); PC's own
+   "do not roll back earlier links" semantics stay inside one attempt. Open items for this
+   stage: map the `DoorState` destination map (including source↔source cleanup pairs, the
+   single-leftover self-link and the `r332:0` source-only bypass) onto `DoorShuffle.Deal` /
+   `doors.txt` and the native reader; replace legacy `DoorParity.checkLinks` (it still
+   refuses reserved key doors) with the destination-map validator; expose PC 183 BFS
+   segments in memory (empty when unreachable); keep `DoorParity.TRANSITIONS` validator-only
+   fixed edges; wire behind `DoorShuffle.generate`'s 32-attempt `InvalidRoute` retry loop and
+   update `RouteHarness` / `CampaignStress` / focused checks.
 5. **Item side switch.** `ItemShuffle` consumes exported segments and PC 260/269/282
    accessible sets; doors-off target lists follow the PC lists.
 6. **Test rewrite, 13-check set, CI build, phone test.**

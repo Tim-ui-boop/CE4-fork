@@ -167,6 +167,8 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   `test_door_state_sources.py` cover the 174 path roll + final link, budget counts, empty
   termini, four-door pair + leftover pair/self-link, one-door remainder and the reserved
   key cleanup pair; the old `DoorShuffle.Campaign` still produces the current deals.
+  **Stage-4 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage4-handoff.md`
+  (validator, Deal/doors.txt mapping, PC 183 segment export, wiring and test list).
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
