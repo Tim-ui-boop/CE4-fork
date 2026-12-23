@@ -42,18 +42,25 @@ models disagree about what a door is.
 - **Destination map**: every door -> destination door (or "vanilla", or "self" for the
   176 self-link). Rewriting a link sets both ends (`CreateTwoWayLink`); a leftover door
   keeps its vanilla destination only until 176's cleanup consumes it.
-- **Eligibility**: `DoorParity.pcSource` / `pcDestination` (already PC's
-  `EligibleSourceEvents` / `EligibleDestinationEvents`, including `KEY_LOCKED` and
-  `IGNORED_SOURCE`), with the unlisted US seam rooms kept open as today.
+- **Eligibility**: 174 and 176 filter with the PC restriction dictionaries directly
+  (`RegularRoomRestrictions` / `SecondaryShuffleRestrictions`, `OneWayRoomRestrictions`,
+  `SingleDoorRestrictions`), exactly as the IL reads them. The stage-1
+  `DoorParity.pcSource` / `pcDestination` helpers stay for the legacy model, but 174/176
+  do not use them: IL shows `KeyItemRequiredSourceDoors` only in 163, 176's reserved-pool
+  block and 182, and `IgnoredSourceEvents` only in 171 (`CreateReturnFiles`, no caller).
+  The unlisted US seam rooms keep all available doors as today.
 - **Return gate**: a door event is only linkable when `Return/rXXX_N_return.txt` exists for
   it (16 of 203 PC pool events have none; see the
   [sample evidence](pc-build-b-shuffled-sample-evidence.md)). The US counterpart is the
   existing pin/transition list plus an explicit no-return socket table.
-- **Reserved sources** (`KEY_LOCKED`): excluded from random source draws, but linkable as
-  destinations and in cleanup - the shipped sample links 6 of its 11 events.
+- **Reserved key doors** (`KEY_LOCKED`): declared from the room `AvailableDoors` list
+  through `IsTriggerEventAllowedByRestrictions` like any other door; Build B's 174 and 176
+  do not remove them from random draws. Protected rooms' key doors feed 175's reserved
+  door pool, and 174 protects up to two key-source rooms from the main pool. The shipped
+  sample links 6 of its 11 events, including a reserved one-way door used as a branch
+  source (`r30d:1 <-> r203:0`).
 - **Cleanup pairing**: 176 pairs leftover *source* doors with each other without a
-  destination allowlist (2 of 70 sample pairs are source↔source). Link eligibility
-  therefore has three cases: path draw (source→destination), reserved exclusion, cleanup.
+  destination allowlist (2 of 70 sample pairs are source↔source).
 - **Polish**: pool rooms may stay unused (13 of 80 sample rooms had no rewired door); the
   generator must not force every drawable room into a deal, matching `AllUsedRoomList`.
 - **Fixed edges**: `DoorParity.TRANSITIONS` (script jumps and one-way door records) are
@@ -65,7 +72,7 @@ models disagree about what a door is.
 
 | Gate today | Decision |
 | --- | --- |
-| `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Tables and `PINNED` stay. `checkLinks` is replaced by the three-case link rule above (the sample shows reserved key doors and source↔source cleanup pairs are legal, which today's blanket `KEY_LOCKED` refusal forbids). |
+| `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Tables and `PINNED` stay. `checkLinks` is replaced by the stage-4 destination-map validator (the sample shows reserved key doors and source↔source cleanup pairs are legal, which today's blanket `KEY_LOCKED` refusal forbids). |
 | `Campaign.eligible` (source/destination filter in `pick`) | Keep, folded into `SelectEligibleDoor` (165) semantics. |
 | Deal proof: vanilla component vs dealt graph over `links` + `vanillaEdges` | Rewrite on the destination map (used links + untouched vanilla destinations + transitions). Keep strict: every room in the r100 component must still reach it (PC checks nothing; CE4 keeps this for phone playability). |
 | Blocked-partner `VanillaEdge` model | Mostly retired: 176 cleanup relinks leftovers two-way (and self-links a lone leftover). A door still "blocked" by quarantine keeps its vanilla destination. The proof must handle a self-link without trapping the player. |
@@ -85,7 +92,9 @@ models disagree about what a door is.
    `createTwoWayLink` is PC 173 (both Return gates, `r332:0` source-only bypass, no
    availability mutation). `DoorParity.NO_RETURN` holds the nine US sockets derived from
    the PC 16-event evidence; `pcSource` excludes reserved key draws while `pcCleanupSource`
-   and `DoorState.pathLinkAllowed` / `cleanupLinkAllowed` carry the three-case rule.
+   and `DoorState.pathLinkAllowed` / `cleanupLinkAllowed` carry the three-case rule (stage 3
+   later found that PC 174/176 call the restriction dictionaries directly and do not exclude
+   reserved key doors from their draws; these helpers stay for the legacy model only).
    Verified by `port/tests/DoorStateHarness.java` (doc A/B/C fixture; empty source vs empty
    destination; one-element `Next(1)`; reserved-key/source-source sample pairs; Return gate
    and bypass; bookkeeping) and `port/tests/test_door_state_sources.py`.
@@ -102,12 +111,30 @@ models disagree about what a door is.
    branches (no start / no auxiliary / no final door). Verified by stage-2 fixtures in
    `port/tests/DoorStateHarness.java` (including the 164 reserved A / reserved B versus
    B-on-main discriminating case) and `port/tests/test_door_state_sources.py`.
-3. **Main path (174) and secondary paths + cleanup (176).** Pool rolls, anchor recovery,
-   `GuaranteedEndRoomIds` (r201/r210/r221 when used doors < 15), branch budget
-   `min(MaxStraightPaths - (2 or 1), min(sources, termini))`, restriction passes that
-   mutate the live pools, single-door fallback, leftover pairing and the self-link.
-   Exit: fixtures for budget counts, empty terminus list, four-door pair + final leftover
-   pair/self-link, one-door remainder.
+3. **Main path (174) and secondary paths + cleanup (176). Done 2026-12-24.**
+   `DoorState.createShuffledPath` is PC 174: eligible pool roll (`min(MainPathLength, count)`),
+   up to two critical key-source rooms protected, multi-door anchor swap (r204/r306/r211),
+   end room from {r11f,r212} or {r210} when r201 is protected, per-room restriction filters,
+   `availablePathRooms.RemoveAt(destIndex)` on a rejected destination while the selectable
+   copy is never mutated, anchor recovery, the non-rolling-back break/return branches,
+   dependency pool quarantine, required-room append (random order, no source candidate
+   returns from the method), final link to the chosen end room with remaining terminus doors
+   moved to used, the inert hardcoded-path branches and `ApplyDependencyCleanup`.
+   `DoorState.createSecondaryPaths` is PC 176: static `_roomDependencies` and
+   `GuaranteedEndRoomIds` tables (187), dependency door blocking, single-door terminus pool,
+   the SecondaryShuffleRestrictions and OneWayRoomRestrictions passes on the live lists,
+   protected-room reserved pool, the 175 call with by-reference lists copied back, the actual
+   187 initializer (`GuaranteedEndRoomIds={r10d}`; `r210` added when `r201` has zero used
+   doors, `r221` when `r220` does), branch budget `min(MaxStraightPaths - (2 or 1),
+   min(sources, termini))`, the always-single-door terminus pick (the 0CEB–0F27 closing-loop
+   block is unreachable because its flag is initialised to zero and never written), segment
+   intermediates, priority cleanup link, `allowMoreLoops` single-door cleanup count, and
+   the final pair loop with the single-leftover self-link. Exit fixtures in
+   `port/tests/DoorStateHarness.java` cover the 174 path roll + final link, branch budget
+   counts (`false`/`true` assignment and terminus cap), empty terminus list, four-door
+   pair + one leftover pair/self-link, one-door remainder, and the source↔source reserved
+   key cleanup pair; `port/tests/test_door_state_sources.py` guards the tables and source
+   contracts.
 4. **New validator.** Destination-map reachability, key walk, transitions, 183 segment
    export. Deals that break CE4 safety are refused and retried (same refusal contract as
    today); PC's own "do not roll back earlier links" semantics stay inside one attempt.

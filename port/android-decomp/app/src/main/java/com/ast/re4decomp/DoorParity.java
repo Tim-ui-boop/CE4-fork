@@ -191,9 +191,41 @@ final class DoorParity {
     {0x329, 1}, {0x330, 0}, {0x329, 2}, {0x330, 1},
   };
 
+  /** PC 187 static _roomDependencies: {dependent room, required room}. Used by 174's
+   * pool quarantine / required-room pass and by 176's dependency door blocking. */
+  static final int[][] ROOM_DEPENDENCIES = {
+    {0x210, 0x201}, {0x306, 0x303}, {0x221, 0x220}, {0x214, 0x217},
+  };
+
+  /** PC 187 static GuaranteedEndRoomIds initial contents. 176 adds r210/r221 when the
+   * corresponding rooms have no used doors. */
+  static final int[] GUARANTEED_END_ROOMS = {0x10D};
+
   private static int[] row(int[][] table, int room) {
     for (int[] r : table) if (r[0] == room) return r;
     return null;
+  }
+
+  /** RegularRoomRestrictions allowed events/areas for a room, or null. Build B's
+   * SecondaryShuffleRestrictions is a copy of the same dictionary. */
+  static int[] regularAreas(int room) {
+    int[] r = row(REGULAR, room);
+    if (r == null) return null;
+    int[] areas = new int[r.length - 1];
+    System.arraycopy(r, 1, areas, 0, areas.length);
+    return areas;
+  }
+
+  /** SingleDoorRestrictions eligible event/area for a room, or -1 when unlisted. */
+  static int singleArea(int room) {
+    int[] r = row(SINGLE, room);
+    return r == null ? -1 : r[1];
+  }
+
+  /** True when KeyItemRequiredSourceDoors has at least one reserved event for the room. */
+  static boolean hasKeyLocked(int room) {
+    for (int[] r : KEY_LOCKED) if (r[0] == room) return true;
+    return false;
   }
 
   static boolean isRegular(int room) { return row(REGULAR, room) != null; }

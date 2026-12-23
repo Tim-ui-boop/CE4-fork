@@ -10,18 +10,20 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/** PC Build B door state model, link primitives, and route-generator stages 1-2.
+/** PC Build B door state model, link primitives, and route-generator stages 1-3.
  *
  * One immutable door object per catalog socket, per-room ordered available/used/blocked
  * lists, and a destination map initialised to the vanilla catalog pairs. The link writer
- * follows PC method 173, the door selector follows 165, dependency cleanup follows 164 and
- * the mandatory straight-path pass follows 175. Main route 174, secondary paths 176 and the
- * CE4 reachability proof remain later stages. The model carries the sample facts the
- * generator must start with:
+ * follows PC method 173, the door selector follows 165, dependency cleanup follows 164, the
+ * mandatory straight-path pass follows 175, the main path follows 174 and the secondary
+ * paths and cleanup follow 176. The CE4 reachability proof and activation gate remain later
+ * stages. The model carries the sample facts the generator must start with:
  * - a socket in {@link DoorParity#NO_RETURN} can never be linked (only r332:0 bypasses the
  *   destination-side update after a source write);
- * - reserved key source doors stay out of random source draws ({@link DoorParity#pcSource})
- *   but remain linkable through cleanup/required links ({@link DoorParity#pcCleanupSource});
+ * - PC 174/176 filter with the restriction dictionaries directly; reserved key doors stay
+ *   in the ordinary pools and can be drawn (stage 3 IL evidence), while 174 protects up to
+ *   two key-source rooms from the main pool and 176 reserves protected rooms' key doors for
+ *   175;
  * - pool rooms may stay untouched; the model never forces every room into a deal.
  */
 final class DoorState {
@@ -72,6 +74,18 @@ final class DoorState {
   private final Set<Door> known = Collections.newSetFromMap(new IdentityHashMap<Door, Boolean>());
   private final Map<Door, Door> destinations = new IdentityHashMap<>();
   private final Map<Integer, Door> byKey = new LinkedHashMap<>();
+
+  /** PC DoorSwapper instance state shared by 174 and 176. */
+  final Set<Door> usedDoors =
+      Collections.newSetFromMap(new IdentityHashMap<Door, Boolean>());
+  final Set<Integer> mainPathRoomsUsed = new LinkedHashSet<>();
+  final Set<Integer> protectedSecondaryPathRooms = new LinkedHashSet<>();
+  final Set<Integer> guaranteedEndRoomIds = new LinkedHashSet<>();
+  int mainPathFinalRoomId = -1;
+
+  DoorState() {
+    for (int id : DoorParity.GUARANTEED_END_ROOMS) guaranteedEndRoomIds.add(id);
+  }
 
   /** Build the full US door model from the verified catalog pairs. DoorCatalog order is the
    * per-room available order; a catalog pair starts as both directions' vanilla destination. */
@@ -603,6 +617,961 @@ final class DoorState {
       reservedRoomIds.remove(finalRoom.id);
       result.completedBranches++;
       result.nextBranchNumber++;
+    }
+    return result;
+  }
+
+  /* ---------- Stage 3: PC 174 CreateShuffledPath and 176 CreateSecondaryPaths ---------- */
+
+  /** One HardcodedPaths entry: source room, source event, destination room and the
+   * destination event to quarantine. Build B initializes this map empty and has no writer,
+   * so both 174 hardcoded branches are inert in the shipped binary; the model keeps the
+   * input so a future map can still be exercised and tested. */
+  static final class HardcodedPath {
+    final int sourceRoom;
+    final int exitEvent;
+    final int destinationRoom;
+    final int destinationEventToBlock;
+
+    HardcodedPath(int sourceRoom, int exitEvent, int destinationRoom,
+        int destinationEventToBlock) {
+      this.sourceRoom = sourceRoom;
+      this.exitEvent = exitEvent;
+      this.destinationRoom = destinationRoom;
+      this.destinationEventToBlock = destinationEventToBlock;
+    }
+  }
+
+  /** Inputs for PC 174 CreateShuffledPath. default roomDependencies is the static 187 table
+   * and hardcodedPaths starts empty, matching the shipped initializer. */
+  static final class ShuffledOptions {
+    final Random random;
+    boolean enableKeyItemRequired = true;
+    int mainPathLength = -1;
+    final Map<Integer, Integer> roomDependencies = new LinkedHashMap<>();
+    final List<HardcodedPath> hardcodedPaths = new ArrayList<>();
+
+    ShuffledOptions(Random random) {
+      if (random == null) throw new IllegalArgumentException("Missing random source");
+      this.random = random;
+      for (int[] row : DoorParity.ROOM_DEPENDENCIES)
+        roomDependencies.put(row[0], row[1]);
+    }
+  }
+
+  static final class ShuffledResult {
+    int eligibleRoomCount;
+    int targetPathLength;
+    int protectedCriticalRooms;
+    int forcedAnchors;
+    int selectedEndRoom;
+    int mainPathLinks;
+    int destinationSkippedMissingDoor;
+    int destinationSkippedNoDoor;
+    int anchorRecoveryLinks;
+    int anchorRecoveryMissingDoor;
+    int failedNoAvailableDoor;
+    int lastRemainingRoom;
+    int quarantinedDependents;
+    int requiredLinks;
+    int requiredSkippedNoDestination;
+    int failedRequiredSourceRoom;
+    int failedFinalRoomDoor;
+    int failedEndRoomDoor;
+    int quarantinedTerminusDoors;
+    int quarantinedHardcodedDoors;
+    int quarantinedHardcodedRooms;
+    final List<Integer> pathRoomIds = new ArrayList<>();
+    CleanupResult cleanup;
+  }
+
+  private static boolean hasArea(int[] areas, int area) {
+    if (areas == null) return false;
+    for (int value : areas) if (value == area) return true;
+    return false;
+  }
+
+  private Door firstAvailableDoor(Room room, int area) {
+    if (room == null) return null;
+    for (Door door : room.available) if (door.area == area) return door;
+    return null;
+  }
+
+  /** PC FindTriggerByEventNumber: searches the room's full trigger list, not only its
+   * available doors. */
+  private Door findTrigger(int roomId, int area) {
+    for (Door door : doors) if (door.room == roomId && door.area == area) return door;
+    return null;
+  }
+
+  private void blockAllDoors(Room room) {
+    for (Door door : new ArrayList<>(room.available)) {
+      room.available.remove(door);
+      if (!room.blocked.contains(door)) room.blocked.add(door);
+    }
+  }
+
+  private boolean roomHasUsedTrigger(Room room) {
+    for (Door door : usedDoors) if (door.room == room.id) return true;
+    return false;
+  }
+
+  /** LINQ OrderBy(_ => _random.Next()): one unbounded draw per element, stable order. */
+  private static <T> List<T> pcOrderByRandom(List<T> input, Random random) {
+    int n = input.size();
+    int[] keys = new int[n];
+    for (int i = 0; i < n; i++) keys[i] = random.nextInt() & 0x7fffffff;
+    List<T> out = new ArrayList<>(input);
+    for (int i = 1; i < n; i++) {
+      T value = out.get(i);
+      int key = keys[i];
+      int j = i - 1;
+      while (j >= 0 && keys[j] > key) {
+        keys[j + 1] = keys[j];
+        out.set(j + 1, out.get(j));
+        j--;
+      }
+      keys[j + 1] = key;
+      out.set(j + 1, value);
+    }
+    return out;
+  }
+
+  /** PC 174 CreateShuffledPath.
+   *
+   * Build B's main route state machine. It draws a random subset of the eligible multi-door
+   * rooms (eligible = not single-door and not SecondaryOnlyOneWay), protects up to two
+   * critical key-source rooms and one multi-door anchor (r204/r306/r211), picks the end room
+   * from {r11f,r212} (or {r210} when r201 is protected), then walks the path: each iteration
+   * filters the current room's available doors by its restriction record, draws a source
+   * door, draws a destination index from a filtered copy of the remaining pool (the index is
+   * removed from availablePathRooms, not from the filtered copy), and links two-way. Empty
+   * source doors return immediately; empty destination doors remove that pool index; empty
+   * selectable pool tries anchor recovery and otherwise stops the loop without rolling back
+   * earlier links. Remaining dependency-dependent rooms can be quarantined, required rooms
+   * are appended, and the final link joins the last room to the chosen end room, whose
+   * remaining doors move to used without links. No hardcoded-path entry exists in Build B. */
+  ShuffledResult createShuffledPath(ShuffledOptions options) {
+    if (options == null) throw new IllegalArgumentException("Missing options");
+    Random random = options.random;
+    ShuffledResult result = new ShuffledResult();
+    // PC creates the ShuffledRooms directory and writes files here; the model stays in memory.
+    mainPathRoomsUsed.clear();
+
+    List<Room> allEligibleRooms = new ArrayList<>();
+    for (Room room : rooms.values())
+      if (!room.singleDoor && !DoorParity.isSecondary(room.id)) allEligibleRooms.add(room);
+    List<Room> availablePathRooms = new ArrayList<>();
+    result.eligibleRoomCount = allEligibleRooms.size();
+    int target = allEligibleRooms.size();
+    if (options.mainPathLength > -1)
+      target = Math.min(options.mainPathLength, allEligibleRooms.size());
+    result.targetPathLength = target;
+    for (int i = 0; i < target; i++)
+      availablePathRooms.add(allEligibleRooms.remove(random.nextInt(allEligibleRooms.size())));
+
+    if (options.enableKeyItemRequired) {
+      List<Room> critical = new ArrayList<>();
+      Set<Integer> seen = new LinkedHashSet<>();
+      for (int[] row : DoorParity.KEY_LOCKED) {
+        int roomId = row[0];
+        if (!seen.add(roomId)) continue;
+        if (roomId == 0x100) continue;
+        Room room = rooms.get(roomId);
+        if (room != null) critical.add(room);
+      }
+      int protect = Math.min(2, critical.size());
+      List<Room> selected = new ArrayList<>();
+      for (int i = 0; i < protect; i++)
+        selected.add(critical.remove(random.nextInt(critical.size())));
+      for (Room room : selected) {
+        availablePathRooms.remove(room);
+        protectedSecondaryPathRooms.add(room.id);
+        result.protectedCriticalRooms++;
+      }
+    }
+
+    List<Integer> multiDoorAnchors = new ArrayList<>();
+    multiDoorAnchors.add(0x204);
+    for (int anchor : new int[] {0x306, 0x211})
+      if (!protectedSecondaryPathRooms.contains(anchor)) multiDoorAnchors.add(anchor);
+    if (target > 1) {
+      List<Room> candidates = new ArrayList<>();
+      for (int anchor : multiDoorAnchors) {
+        Room room = rooms.get(anchor);
+        if (room == null) continue;
+        if (!availablePathRooms.contains(room) && !allEligibleRooms.contains(room)) continue;
+        if (protectedSecondaryPathRooms.contains(room.id)) continue;
+        candidates.add(room);
+      }
+      boolean alreadyInPath = false;
+      for (Room room : candidates)
+        if (availablePathRooms.contains(room)) {
+          alreadyInPath = true;
+          break;
+        }
+      if (!candidates.isEmpty() && !alreadyInPath) {
+        Room chosen = candidates.get(random.nextInt(candidates.size()));
+        Room swapOut = null;
+        for (Room room : availablePathRooms)
+          if (!multiDoorAnchors.contains(room.id)) {
+            swapOut = room;
+            break;
+          }
+        if (swapOut != null) {
+          availablePathRooms.remove(swapOut);
+          allEligibleRooms.add(swapOut);
+          if (allEligibleRooms.contains(chosen)) {
+            availablePathRooms.add(chosen);
+            allEligibleRooms.remove(chosen);
+            result.forcedAnchors++;
+          }
+        }
+      }
+    }
+
+    List<Integer> endCandidates = new ArrayList<>();
+    if (protectedSecondaryPathRooms.contains(0x201)) {
+      endCandidates.add(0x210);
+    } else {
+      endCandidates.add(0x11F);
+      endCandidates.add(0x212);
+    }
+    int endId = endCandidates.get(random.nextInt(endCandidates.size()));
+    Room endRoom = rooms.get(endId);
+    if (endRoom == null) throw new IllegalArgumentException("Missing main path end room");
+    mainPathFinalRoomId = endId;
+    result.selectedEndRoom = endId;
+
+    for (HardcodedPath hardcoded : options.hardcodedPaths) {
+      Room source = rooms.get(hardcoded.sourceRoom);
+      if (source != null) {
+        Door sourceDoor = firstAvailableDoor(source, hardcoded.exitEvent);
+        if (sourceDoor != null) {
+          source.available.remove(sourceDoor);
+          if (!source.blocked.contains(sourceDoor)) source.blocked.add(sourceDoor);
+        }
+      }
+      Room dest = rooms.get(hardcoded.destinationRoom);
+      if (dest == null) continue;
+      Door destDoor = firstAvailableDoor(dest, hardcoded.destinationEventToBlock);
+      if (destDoor != null) {
+        dest.available.remove(destDoor);
+        if (!dest.blocked.contains(destDoor)) dest.blocked.add(destDoor);
+      }
+      if (!availablePathRooms.contains(dest) && allEligibleRooms.contains(dest)) {
+        availablePathRooms.add(dest);
+        allEligibleRooms.remove(dest);
+      }
+    }
+
+    List<Integer> path = new ArrayList<>();
+    path.add(0x100);
+    Room currentRoom = rooms.get(0x100);
+    if (currentRoom == null) throw new IllegalArgumentException("Missing starting room r100");
+
+    while (!availablePathRooms.isEmpty()) {
+      Room current = currentRoom;
+      List<Door> available = new ArrayList<>(current.available);
+
+      HardcodedPath hardcoded = null;
+      for (HardcodedPath entry : options.hardcodedPaths)
+        if (entry.sourceRoom == current.id) {
+          hardcoded = entry;
+          break;
+        }
+      if (hardcoded != null) {
+        Room dest = rooms.get(hardcoded.destinationRoom);
+        if (dest != null) {
+          mainPathRoomsUsed.add(dest.id);
+          path.add(dest.id);
+          Door sourceTrigger = findTrigger(current.id, hardcoded.exitEvent);
+          if (sourceTrigger != null) {
+            Door destTrigger = findTrigger(dest.id, hardcoded.destinationEventToBlock);
+            if (destTrigger != null) {
+              createTwoWayLink(sourceTrigger, destTrigger);
+              current.available.remove(sourceTrigger);
+              if (!current.used.contains(sourceTrigger)) current.used.add(sourceTrigger);
+              dest.available.remove(destTrigger);
+              if (!dest.used.contains(destTrigger)) dest.used.add(destTrigger);
+            }
+          }
+          availablePathRooms.remove(dest);
+          currentRoom = dest;
+          continue;
+        }
+      }
+
+      List<Room> preFilter = new ArrayList<>(availablePathRooms);
+      Room hardcodedDest = null;
+      for (Room room : preFilter) {
+        for (HardcodedPath entry : options.hardcodedPaths)
+          if (entry.destinationRoom == room.id) {
+            hardcodedDest = room;
+            break;
+          }
+        if (hardcodedDest != null) break;
+      }
+      if (hardcodedDest != null) preFilter.remove(hardcodedDest);
+      List<Room> selectable = new ArrayList<>();
+      for (Room room : preFilter) {
+        Integer requiredId = options.roomDependencies.get(room.id);
+        if (requiredId == null) {
+          selectable.add(room);
+          continue;
+        }
+        Room required = rooms.get(requiredId);
+        if (required != null && preFilter.contains(required)) selectable.add(room);
+      }
+
+      if (selectable.isEmpty()) {
+        Room anchorRoom = null;
+        for (Room room : availablePathRooms)
+          if (multiDoorAnchors.contains(room.id)) {
+            anchorRoom = room;
+            break;
+          }
+        if (anchorRoom != null) {
+          if (available.isEmpty()) {
+            result.anchorRecoveryMissingDoor++;
+            break;
+          }
+          Door sourceDoor = available.get(random.nextInt(available.size()));
+          int[] destEvents = DoorParity.oneWayDestinationAreas(anchorRoom.id);
+          if (destEvents == null || destEvents.length == 0) continue;
+          int requiredArea = destEvents[random.nextInt(destEvents.length)];
+          Door anchorDoor = firstAvailableDoor(anchorRoom, requiredArea);
+          if (anchorDoor == null) {
+            result.anchorRecoveryMissingDoor++;
+            continue;
+          }
+          current.available.remove(sourceDoor);
+          if (!current.used.contains(sourceDoor)) current.used.add(sourceDoor);
+          anchorRoom.available.remove(anchorDoor);
+          if (!anchorRoom.used.contains(anchorDoor)) anchorRoom.used.add(anchorDoor);
+          createTwoWayLink(sourceDoor, anchorDoor);
+          usedDoors.add(sourceDoor);
+          usedDoors.add(anchorDoor);
+          mainPathRoomsUsed.add(anchorRoom.id);
+          path.add(anchorRoom.id);
+          availablePathRooms.remove(anchorRoom);
+          currentRoom = anchorRoom;
+          result.anchorRecoveryLinks++;
+          continue;
+        }
+        if (availablePathRooms.size() == 1)
+          result.lastRemainingRoom = availablePathRooms.get(0).id;
+        break;
+      }
+
+      if (DoorParity.isRegular(current.id)) {
+        int[] allowed = DoorParity.regularAreas(current.id);
+        List<Door> filtered = new ArrayList<>();
+        for (Door door : available) if (hasArea(allowed, door.area)) filtered.add(door);
+        available = filtered;
+      } else if (DoorParity.isOneWay(current.id)) {
+        int[] allowed = DoorParity.oneWaySourceAreas(current.id);
+        List<Door> filtered = new ArrayList<>();
+        for (Door door : available) if (hasArea(allowed, door.area)) filtered.add(door);
+        available = filtered;
+      }
+      if (available.isEmpty()) {
+        result.failedNoAvailableDoor++;
+        result.pathRoomIds.addAll(path);
+        return result;
+      }
+      Door sourceDoor = available.get(random.nextInt(available.size()));
+      int destIndex = random.nextInt(selectable.size());
+      Room nextRoom = selectable.get(destIndex);
+      mainPathRoomsUsed.add(nextRoom.id);
+      Door destDoor;
+      if (DoorParity.isOneWay(nextRoom.id)) {
+        int[] destEvents = DoorParity.oneWayDestinationAreas(nextRoom.id);
+        int requiredArea = destEvents != null && destEvents.length > 0 ? destEvents[0] : 0;
+        destDoor = firstAvailableDoor(nextRoom, requiredArea);
+        if (destDoor == null) {
+          result.destinationSkippedNoDoor++;
+          availablePathRooms.remove(destIndex);
+          continue;
+        }
+      } else {
+        List<Door> destDoors = new ArrayList<>(nextRoom.available);
+        if (DoorParity.isRegular(nextRoom.id)) {
+          int[] allowed = DoorParity.regularAreas(nextRoom.id);
+          List<Door> filtered = new ArrayList<>();
+          for (Door door : destDoors) if (hasArea(allowed, door.area)) filtered.add(door);
+          destDoors = filtered;
+        }
+        if (destDoors.isEmpty()) {
+          result.destinationSkippedMissingDoor++;
+          availablePathRooms.remove(destIndex);
+          continue;
+        }
+        destDoor = destDoors.get(random.nextInt(destDoors.size()));
+      }
+      current.available.remove(sourceDoor);
+      if (!current.used.contains(sourceDoor)) current.used.add(sourceDoor);
+      nextRoom.available.remove(destDoor);
+      if (!nextRoom.used.contains(destDoor)) nextRoom.used.add(destDoor);
+      createTwoWayLink(sourceDoor, destDoor);
+      usedDoors.add(sourceDoor);
+      usedDoors.add(destDoor);
+      path.add(nextRoom.id);
+      availablePathRooms.remove(nextRoom);
+      currentRoom = nextRoom;
+      result.mainPathLinks++;
+    }
+
+    for (int dependentId : options.roomDependencies.keySet()) {
+      Room dependent = rooms.get(dependentId);
+      if (dependent == null) continue;
+      if (mainPathRoomsUsed.contains(dependentId)) continue;
+      if (protectedSecondaryPathRooms.contains(dependentId)) continue;
+      if (availablePathRooms.remove(dependent)) result.quarantinedDependents++;
+    }
+
+    List<Room> requiredRooms = new ArrayList<>();
+    for (Map.Entry<Integer, Integer> entry : options.roomDependencies.entrySet()) {
+      int dependentId = entry.getKey();
+      int requiredId = entry.getValue();
+      if (!mainPathRoomsUsed.contains(dependentId)
+          && !protectedSecondaryPathRooms.contains(dependentId)) continue;
+      if (mainPathRoomsUsed.contains(requiredId)) continue;
+      Room required = rooms.get(requiredId);
+      if (required == null) continue;
+      if (required.available.isEmpty() || required.singleDoor
+          || DoorParity.isSecondary(required.id)) continue;
+      requiredRooms.add(required);
+      mainPathRoomsUsed.add(requiredId);
+    }
+
+    if (!requiredRooms.isEmpty()) {
+      requiredRooms = pcOrderByRandom(requiredRooms, random);
+      Room lastRoom = currentRoom;
+      for (Room nextRoom : requiredRooms) {
+        List<Door> sourceCandidates = new ArrayList<>();
+        if (DoorParity.isRegular(lastRoom.id)) {
+          int[] allowed = DoorParity.regularAreas(lastRoom.id);
+          for (Door door : lastRoom.available)
+            if (hasArea(allowed, door.area)) sourceCandidates.add(door);
+        } else {
+          sourceCandidates.addAll(lastRoom.available);
+        }
+        if (sourceCandidates.isEmpty()) {
+          result.failedRequiredSourceRoom++;
+          result.pathRoomIds.addAll(path);
+          return result;
+        }
+        Door sourceDoor = sourceCandidates.get(random.nextInt(sourceCandidates.size()));
+        int[] oneWayDest = DoorParity.oneWayDestinationAreas(nextRoom.id);
+        Door destDoor = null;
+        for (Door door : nextRoom.available) {
+          if (oneWayDest != null && !hasArea(oneWayDest, door.area)) continue;
+          destDoor = door;
+          break;
+        }
+        if (destDoor == null) {
+          result.requiredSkippedNoDestination++;
+          continue;
+        }
+        createTwoWayLink(sourceDoor, destDoor);
+        lastRoom.available.remove(sourceDoor);
+        if (!lastRoom.used.contains(sourceDoor)) lastRoom.used.add(sourceDoor);
+        nextRoom.available.remove(destDoor);
+        if (!nextRoom.used.contains(destDoor)) nextRoom.used.add(destDoor);
+        path.add(nextRoom.id);
+        lastRoom = nextRoom;
+        result.requiredLinks++;
+      }
+      currentRoom = lastRoom;
+    }
+
+    Room finalRoom = currentRoom;
+    List<Door> finalCandidates = new ArrayList<>(finalRoom.available);
+    if (DoorParity.isRegular(finalRoom.id)) {
+      int[] allowed = DoorParity.regularAreas(finalRoom.id);
+      List<Door> filtered = new ArrayList<>();
+      for (Door door : finalCandidates) if (hasArea(allowed, door.area)) filtered.add(door);
+      finalCandidates = filtered;
+    }
+    Door finalDoor = finalCandidates.isEmpty() ? null : finalCandidates.get(0);
+    if (finalDoor == null) {
+      result.failedFinalRoomDoor++;
+      result.pathRoomIds.addAll(path);
+      return result;
+    }
+    Door endDoor = endRoom.available.isEmpty() ? null : endRoom.available.get(0);
+    if (endDoor == null) {
+      result.failedEndRoomDoor++;
+      result.pathRoomIds.addAll(path);
+      return result;
+    }
+    createTwoWayLink(finalDoor, endDoor);
+    usedDoors.add(finalDoor);
+    usedDoors.add(endDoor);
+    finalRoom.available.remove(finalDoor);
+    if (!finalRoom.used.contains(finalDoor)) finalRoom.used.add(finalDoor);
+    endRoom.available.remove(endDoor);
+    if (!endRoom.used.contains(endDoor)) endRoom.used.add(endDoor);
+    for (Door door : new ArrayList<>(endRoom.available)) {
+      endRoom.available.remove(door);
+      if (!endRoom.used.contains(door)) endRoom.used.add(door);
+      result.quarantinedTerminusDoors++;
+    }
+    path.add(endRoom.id);
+
+    for (HardcodedPath hardcoded : options.hardcodedPaths) {
+      if (mainPathRoomsUsed.contains(hardcoded.sourceRoom)) continue;
+      Room dest = rooms.get(hardcoded.destinationRoom);
+      if (dest != null) {
+        if (availablePathRooms.remove(dest)) result.quarantinedHardcodedRooms++;
+        for (Door door : new ArrayList<>(dest.available)) {
+          dest.available.remove(door);
+          if (!dest.blocked.contains(door)) dest.blocked.add(door);
+          result.quarantinedHardcodedDoors++;
+        }
+      }
+      Room source = rooms.get(hardcoded.sourceRoom);
+      if (source != null) {
+        Door sourceDoor = firstAvailableDoor(source, hardcoded.exitEvent);
+        if (sourceDoor != null) {
+          source.available.remove(sourceDoor);
+          if (!source.blocked.contains(sourceDoor)) source.blocked.add(sourceDoor);
+          result.quarantinedHardcodedDoors++;
+        }
+      }
+    }
+
+    result.cleanup = applyDependencyCleanup(mainPathRoomsUsed, protectedSecondaryPathRooms,
+        Collections.<Dependency>emptyList(), Collections.<Integer>emptyList());
+    result.pathRoomIds.addAll(path);
+    return result;
+  }
+
+  /** Inputs for PC 176 CreateSecondaryPaths. In Build B the method takes the assignment-Leon
+   * boolean and an unused by-reference argument; protectedSecondaryPathRooms, usedDoors,
+   * mainPathRoomsUsed, mainPathFinalRoomId and guaranteedEndRoomIds live on this state. */
+  static final class SecondaryOptions {
+    final Random random;
+    boolean enableKeyItemRequired = true;
+    boolean allowMoreLoops = true;
+    boolean enableAssignmentLeon;
+    int mainPathLength = -1;
+    int maxStraightPaths = 1;
+    final List<Integer> candidateRoomsLeadingToSaddler = new ArrayList<>();
+    final Map<Integer, Integer> roomDependencies = new LinkedHashMap<>();
+
+    SecondaryOptions(Random random) {
+      if (random == null) throw new IllegalArgumentException("Missing random source");
+      this.random = random;
+      candidateRoomsLeadingToSaddler.add(0x112);
+      for (int[] row : DoorParity.ROOM_DEPENDENCIES)
+        roomDependencies.put(row[0], row[1]);
+    }
+  }
+
+  static final class SecondaryResult {
+    int reservedDoorPoolSize;
+    int excludedBySecondaryPass;
+    int excludedByOneWayPass;
+    int blockedDependentRooms;
+    int branchBudget;
+    int branchesAttempted;
+    int branchesCompleted;
+    int exclusiveTerminusUsed;
+    int selectedExclusiveTerminus;
+    int intermediateLinks;
+    int segmentsSkippedNoIntermediateDoor;
+    int singleDoorSkipped;
+    int cleanupPriorityLinks;
+    int singleDoorBudget;
+    int cleanupSingleDoorLinks;
+    int cleanupPairLinks;
+    int cleanupSelfLinks;
+    MandatoryResult mandatory;
+  }
+
+  /** PC 176 CreateSecondaryPaths.
+   *
+   * Build B's secondary-branch pass. It derives source rooms from rooms whose triggers
+   * already appear in usedDoors (regular restricted rooms with more than two total doors,
+   * plus one-way non-secondary rooms), blocks rooms whose dependency was not used on the
+   * main path, builds the single-door terminus pool, applies the SecondaryShuffleRestrictions
+   * and OneWayRoomRestrictions passes to the live room lists, reserves key doors for
+   * protected rooms, calls 175, then runs the branch loop with budget
+   * min(MaxStraightPaths - (assignmentLeon ? 2 : 1), min(sources, termini)).
+   * A guaranteed terminus (initial r10d, plus r210 when r201 is unused and r221 when r220 is
+   * unused) is drawn first and assigned exclusively to path 1. In this build the closing-loop
+   * flag is always zero, so each branch always picks its terminus from the single-door pool
+   * (SingleDoorRestrictions[room].EligibleSourceEvents); the established-map closing block is
+   * unreachable. Branches draw zero to four intermediate rooms from the one-way non-secondary
+   * rooms plus the secondary destination rooms and link them in order. Remaining cleanup
+   * doors are first offered to an unused exclusive terminus, then paired to single-door rooms,
+   * then paired among themselves and finally self-linked when one remainder is left. */
+  SecondaryResult createSecondaryPaths(SecondaryOptions options) {
+    if (options == null) throw new IllegalArgumentException("Missing options");
+    Random random = options.random;
+    SecondaryResult result = new SecondaryResult();
+    int maxSegment = options.mainPathLength <= 14 ? 4 : Integer.MAX_VALUE;
+
+    Set<Integer> mainPathRoomIds = new LinkedHashSet<>();
+    for (Door door : usedDoors) mainPathRoomIds.add(door.room);
+
+    List<Room> eligibleSourceRooms = new ArrayList<>();
+    for (Room room : rooms.values()) {
+      if (room.available.size() + room.used.size() <= 2) continue;
+      if (!DoorParity.isRegular(room.id)) continue;
+      if (room.oneWay) continue;
+      if (room.singleDoor) continue;
+      if (!mainPathRoomIds.contains(room.id)) continue;
+      eligibleSourceRooms.add(room);
+    }
+    for (Room room : rooms.values()) {
+      if (!room.oneWay) continue;
+      if (DoorParity.isSecondary(room.id)) continue;
+      if (!mainPathRoomIds.contains(room.id)) continue;
+      if (!eligibleSourceRooms.contains(room)) eligibleSourceRooms.add(room);
+    }
+    List<Room> secondaryRooms = new ArrayList<>();
+    for (Room room : rooms.values()) {
+      if (room.oneWay || room.singleDoor) continue;
+      if (mainPathRoomIds.contains(room.id)) continue;
+      if (room.available.size() < 2) continue;
+      secondaryRooms.add(room);
+    }
+
+    for (int dependentId : options.roomDependencies.keySet()) {
+      int requiredId = options.roomDependencies.get(dependentId);
+      if (mainPathRoomIds.contains(requiredId)) continue;
+      Room dependent = rooms.get(dependentId);
+      if (dependent == null) continue;
+      Room required = rooms.get(requiredId);
+      if (required == null) {
+        blockAllDoors(dependent);
+        result.blockedDependentRooms++;
+        continue;
+      }
+      if (protectedSecondaryPathRooms.contains(requiredId)) continue;
+      blockAllDoors(dependent);
+      result.blockedDependentRooms++;
+    }
+
+    List<Room> termini = new ArrayList<>();
+    for (Room room : rooms.values())
+      if (room.singleDoor && room.available.size() == 1) termini.add(room);
+    Room r100 = rooms.get(0x100);
+    if (r100 != null) termini.remove(r100);
+    if (mainPathFinalRoomId != -1) {
+      Room finalRoom = null;
+      for (Room room : termini)
+        if (room.id == mainPathFinalRoomId) {
+          finalRoom = room;
+          break;
+        }
+      if (finalRoom != null) termini.remove(finalRoom);
+    }
+
+    List<Door> availableSourceDoors = new ArrayList<>();
+    for (Room room : eligibleSourceRooms) {
+      if (!room.oneWay) {
+        if (DoorParity.isRegular(room.id)) {
+          int[] allowed = DoorParity.regularAreas(room.id);
+          for (Door door : room.available)
+            if (hasArea(allowed, door.area)) availableSourceDoors.add(door);
+        } else {
+          availableSourceDoors.addAll(room.available);
+        }
+      } else if (DoorParity.isOneWay(room.id)) {
+        int[] allowed = DoorParity.oneWaySourceAreas(room.id);
+        for (Door door : room.available)
+          if (hasArea(allowed, door.area)) availableSourceDoors.add(door);
+      }
+    }
+
+    for (int[] row : DoorParity.REGULAR) {
+      Room room = rooms.get(row[0]);
+      if (room == null) continue;
+      if (room.oneWay) continue;
+      if (room.singleDoor) continue;
+      int[] allowed = DoorParity.regularAreas(room.id);
+      for (Door door : new ArrayList<>(room.available)) {
+        if (hasArea(allowed, door.area)) continue;
+        room.available.remove(door);
+        if (!room.used.contains(door)) room.used.add(door);
+        result.excludedBySecondaryPass++;
+      }
+    }
+    for (int[] row : DoorParity.ONEWAY) {
+      int roomId = row[0];
+      Room room = rooms.get(roomId);
+      if (room == null) continue;
+      if (roomId == 0x118 || roomId == 0x101) continue;
+      int[] destination = DoorParity.oneWayDestinationAreas(roomId);
+      int[] source = DoorParity.oneWaySourceAreas(roomId);
+      for (Door door : new ArrayList<>(room.available)) {
+        if (hasArea(destination, door.area) || hasArea(source, door.area)) continue;
+        room.available.remove(door);
+        if (!room.used.contains(door)) room.used.add(door);
+        result.excludedByOneWayPass++;
+      }
+    }
+
+    List<Room> oneWayRooms = new ArrayList<>();
+    for (Room room : rooms.values())
+      if (room.oneWay && !DoorParity.isSecondary(room.id)) oneWayRooms.add(room);
+
+    List<Door> reservedDoorPool = new ArrayList<>();
+    if (options.enableKeyItemRequired) {
+      for (int roomId : protectedSecondaryPathRooms) {
+        if (!DoorParity.hasKeyLocked(roomId)) continue;
+        Room room = rooms.get(roomId);
+        if (room == null) continue;
+        for (Door door : room.available)
+          if (DoorParity.keyLocked(roomId, door.area)) reservedDoorPool.add(door);
+      }
+      result.reservedDoorPoolSize = reservedDoorPool.size();
+    }
+
+    MandatoryOptions mandatory = new MandatoryOptions(random);
+    mandatory.enableKeyItemRequired = options.enableKeyItemRequired;
+    mandatory.assignmentLeon = options.enableAssignmentLeon;
+    mandatory.mainPathLength = options.mainPathLength;
+    mandatory.candidateRoomsLeadingToSaddler.addAll(options.candidateRoomsLeadingToSaddler);
+    mandatory.eligibleSourceRooms.addAll(eligibleSourceRooms);
+    mandatory.protectedSecondaryPathRooms.addAll(protectedSecondaryPathRooms);
+    mandatory.pathDoorPool.addAll(availableSourceDoors);
+    mandatory.reservedSourceDoors.addAll(reservedDoorPool);
+    mandatory.singleDoorRooms.addAll(termini);
+    result.mandatory = createMandatoryStraightPaths(mandatory);
+    availableSourceDoors.clear();
+    availableSourceDoors.addAll(mandatory.pathDoorPool);
+    reservedDoorPool.clear();
+    reservedDoorPool.addAll(mandatory.reservedSourceDoors);
+    termini.clear();
+    termini.addAll(mandatory.singleDoorRooms);
+
+    Room exclusiveRoom = null;
+    Room r201 = rooms.get(0x201);
+    if (r201 != null && r201.used.isEmpty()) guaranteedEndRoomIds.add(0x210);
+    Room r220 = rooms.get(0x220);
+    if (r220 != null && r220.used.isEmpty()) guaranteedEndRoomIds.add(0x221);
+    List<Room> guaranteed = new ArrayList<>();
+    for (Room room : termini)
+      if (guaranteedEndRoomIds.contains(room.id)) guaranteed.add(room);
+    if (!guaranteed.isEmpty()) {
+      exclusiveRoom = guaranteed.get(random.nextInt(guaranteed.size()));
+      termini.remove(exclusiveRoom);
+      result.selectedExclusiveTerminus = exclusiveRoom.id;
+    }
+
+    boolean hasExclusive = exclusiveRoom != null;
+    int sourceTerminiMin = Math.min(availableSourceDoors.size(), termini.size());
+    int deduction = options.enableAssignmentLeon ? 2 : 1;
+    int branchBudget = Math.min(options.maxStraightPaths - deduction, sourceTerminiMin);
+    result.branchBudget = branchBudget;
+    int branchIndex = 0;
+    for (branchIndex = 0; branchIndex < branchBudget; branchIndex++) {
+      if (availableSourceDoors.isEmpty()) break;
+      if (termini.isEmpty() && !hasExclusive) break;
+      Door sourceDoor = availableSourceDoors.get(random.nextInt(availableSourceDoors.size()));
+      Room terminusRoom;
+      if (branchIndex == 0 && hasExclusive) {
+        terminusRoom = exclusiveRoom;
+        hasExclusive = false;
+        result.exclusiveTerminusUsed++;
+      } else {
+        if (termini.isEmpty()) break;
+        terminusRoom = termini.get(random.nextInt(termini.size()));
+      }
+      int singleArea = DoorParity.singleArea(terminusRoom.id);
+      if (singleArea < 0) {
+        if (terminusRoom != exclusiveRoom) termini.remove(terminusRoom);
+        branchBudget--;
+        continue;
+      }
+      Door terminusDoor = findTrigger(terminusRoom.id, singleArea);
+      if (terminusRoom != exclusiveRoom) termini.remove(terminusRoom);
+      Room sourceRoom = rooms.get(sourceDoor.room);
+      if (sourceRoom == null) {
+        availableSourceDoors.remove(sourceDoor);
+        branchIndex--;
+        continue;
+      }
+      if (!sourceRoom.available.contains(sourceDoor)) {
+        availableSourceDoors.remove(sourceDoor);
+        branchIndex--;
+        continue;
+      }
+      sourceRoom.available.remove(sourceDoor);
+      if (!sourceRoom.used.contains(sourceDoor)) sourceRoom.used.add(sourceDoor);
+
+      Door previousDoor = sourceDoor;
+      Room previousRoom = sourceRoom;
+      List<Room> intermediatePool = new ArrayList<>(oneWayRooms);
+      intermediatePool.addAll(secondaryRooms);
+      int segmentLength = 0;
+      if (intermediatePool.size() > 1) {
+        int half = intermediatePool.size() / 2;
+        int drawn = half <= 1 ? 1 : 1 + random.nextInt(half - 1);
+        segmentLength = Math.max(1, Math.min(drawn, maxSegment));
+      }
+      List<Room> intermediates = new ArrayList<>();
+      for (int i = 0; i < segmentLength && !intermediatePool.isEmpty(); i++)
+        intermediates.add(intermediatePool.remove(random.nextInt(intermediatePool.size())));
+      result.branchesAttempted++;
+
+      for (Room intermediate : intermediates) {
+        Door entry;
+        Door exit;
+        if (!intermediate.oneWay && !intermediate.singleDoor) {
+          List<Door> doors = new ArrayList<>();
+          for (Door door : intermediate.available)
+            if (!usedDoors.contains(door)) doors.add(door);
+          if (DoorParity.isRegular(intermediate.id)) {
+            int[] allowed = DoorParity.regularAreas(intermediate.id);
+            List<Door> filtered = new ArrayList<>();
+            for (Door door : doors) if (hasArea(allowed, door.area)) filtered.add(door);
+            doors = filtered;
+          }
+          if (doors.size() < 2) {
+            result.segmentsSkippedNoIntermediateDoor++;
+            continue;
+          }
+          entry = doors.remove(random.nextInt(doors.size()));
+          exit = doors.get(random.nextInt(doors.size()));
+        } else {
+          if (!DoorParity.isOneWay(intermediate.id)) continue;
+          int[] allowedDest = DoorParity.oneWayDestinationAreas(intermediate.id);
+          int[] allowedSource = DoorParity.oneWaySourceAreas(intermediate.id);
+          entry = null;
+          for (Door door : intermediate.available)
+            if (!usedDoors.contains(door) && hasArea(allowedDest, door.area)) {
+              entry = door;
+              break;
+            }
+          exit = null;
+          for (Door door : intermediate.available)
+            if (door != entry && !usedDoors.contains(door)
+                && hasArea(allowedSource, door.area)) {
+              exit = door;
+              break;
+            }
+          if (entry == null || exit == null) continue;
+        }
+        createTwoWayLink(previousDoor, entry);
+        usedDoors.add(entry);
+        usedDoors.add(exit);
+        intermediate.available.remove(entry);
+        if (!intermediate.used.contains(entry)) intermediate.used.add(entry);
+        intermediate.available.remove(exit);
+        if (!intermediate.used.contains(exit)) intermediate.used.add(exit);
+        previousDoor = exit;
+        previousRoom = intermediate;
+        result.intermediateLinks++;
+      }
+
+      createTwoWayLink(previousDoor, terminusDoor);
+      if (terminusDoor != null) {
+        usedDoors.add(previousDoor);
+        usedDoors.add(terminusDoor);
+        previousRoom.available.remove(previousDoor);
+        if (!previousRoom.used.contains(previousDoor)) previousRoom.used.add(previousDoor);
+        terminusRoom.available.remove(terminusDoor);
+        if (!terminusRoom.used.contains(terminusDoor)) terminusRoom.used.add(terminusDoor);
+        if (terminusRoom.singleDoor) termini.remove(terminusRoom);
+        result.branchesCompleted++;
+      }
+    }
+
+    List<Door> cleanupPool = new ArrayList<>();
+    for (Room room : rooms.values()) {
+      if (!DoorParity.isRegular(room.id)) continue;
+      if (!roomHasUsedTrigger(room)) continue;
+      int[] allowed = DoorParity.regularAreas(room.id);
+      for (Door door : room.available)
+        if (!usedDoors.contains(door) && hasArea(allowed, door.area)) cleanupPool.add(door);
+    }
+    for (Room room : rooms.values()) {
+      if (!DoorParity.isOneWay(room.id)) continue;
+      if (!roomHasUsedTrigger(room)) continue;
+      int[] allowed = DoorParity.oneWaySourceAreas(room.id);
+      for (Door door : room.available)
+        if (!usedDoors.contains(door) && hasArea(allowed, door.area)) cleanupPool.add(door);
+    }
+    List<Door> distinct = new ArrayList<>();
+    for (Door door : cleanupPool) if (!distinct.contains(door)) distinct.add(door);
+    cleanupPool = distinct;
+
+    if (exclusiveRoom != null && !exclusiveRoom.available.isEmpty()) {
+      if (!cleanupPool.isEmpty()) {
+        Door sourceDoor = cleanupPool.get(random.nextInt(cleanupPool.size()));
+        Room sourceRoom = rooms.get(sourceDoor.room);
+        Door destDoor = exclusiveRoom.available.get(0);
+        if (sourceRoom != null && destDoor != null) {
+          createTwoWayLink(sourceDoor, destDoor);
+          sourceRoom.available.remove(sourceDoor);
+          if (!sourceRoom.used.contains(sourceDoor)) sourceRoom.used.add(sourceDoor);
+          cleanupPool.remove(sourceDoor);
+          usedDoors.add(sourceDoor);
+          exclusiveRoom.available.remove(destDoor);
+          if (!exclusiveRoom.used.contains(destDoor)) exclusiveRoom.used.add(destDoor);
+          usedDoors.add(destDoor);
+          termini.remove(exclusiveRoom);
+          result.cleanupPriorityLinks++;
+        }
+      }
+    }
+
+    int singleDoorBudget = Math.min(cleanupPool.size(), termini.size());
+    if (!options.allowMoreLoops) singleDoorBudget /= 3;
+    result.singleDoorBudget = singleDoorBudget;
+    for (int i = 0; i < singleDoorBudget; i++) {
+      Door sourceDoor = cleanupPool.remove(random.nextInt(cleanupPool.size()));
+      Room destRoom = termini.remove(random.nextInt(termini.size()));
+      int singleArea = DoorParity.singleArea(destRoom.id);
+      if (singleArea < 0) {
+        result.singleDoorSkipped++;
+        continue;
+      }
+      Door destTrigger = findTrigger(destRoom.id, singleArea);
+      if (destTrigger == null) {
+        result.singleDoorSkipped++;
+        continue;
+      }
+      Room sourceRoom = rooms.get(sourceDoor.room);
+      createTwoWayLink(sourceDoor, destTrigger);
+      usedDoors.add(sourceDoor);
+      usedDoors.add(destTrigger);
+      sourceRoom.available.remove(sourceDoor);
+      if (!sourceRoom.used.contains(sourceDoor)) sourceRoom.used.add(sourceDoor);
+      availableSourceDoors.remove(sourceDoor);
+      destRoom.available.remove(destTrigger);
+      if (!destRoom.used.contains(destTrigger)) destRoom.used.add(destTrigger);
+      result.cleanupSingleDoorLinks++;
+    }
+
+    while (cleanupPool.size() >= 2) {
+      Door door1 = cleanupPool.remove(random.nextInt(cleanupPool.size()));
+      Door door2 = cleanupPool.remove(random.nextInt(cleanupPool.size()));
+      Room room1 = rooms.get(door1.room);
+      Room room2 = rooms.get(door2.room);
+      createTwoWayLink(door1, door2);
+      usedDoors.add(door1);
+      usedDoors.add(door2);
+      room1.available.remove(door1);
+      if (!room1.used.contains(door1)) room1.used.add(door1);
+      room2.available.remove(door2);
+      if (!room2.used.contains(door2)) room2.used.add(door2);
+      result.cleanupPairLinks++;
+    }
+    if (cleanupPool.size() == 1) {
+      Door leftover = cleanupPool.get(0);
+      Room room = rooms.get(leftover.room);
+      createTwoWayLink(leftover, leftover);
+      usedDoors.add(leftover);
+      room.available.remove(leftover);
+      if (!room.used.contains(leftover)) room.used.add(leftover);
+      result.cleanupSelfLinks++;
     }
     return result;
   }

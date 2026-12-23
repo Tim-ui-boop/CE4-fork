@@ -146,6 +146,27 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   link, and the non-rolling-back abandon branches (no start, no auxiliary, no final door).
   Stage-2 fixtures pass the 164 discriminating case and every 175 branch; the old
   `DoorShuffle.Campaign` still produces the current deals.
+- **PC route generator replacement, stage 3 (2026-12-24, not wired into Campaign yet).**
+  `DoorState.createShuffledPath` implements PC 174 (eligible pool roll, up to two critical
+  key-source room protections, r204/r306/r211 anchor swap, {r11f,r212}/{r210} end-room
+  draw, restriction-filtered source/destination draws, `availablePathRooms.RemoveAt(index)`
+  on rejected destinations, anchor recovery, non-rolling-back break/return branches,
+  dependency pool quarantine, required-room append in random order, final link and end-room
+  quarantine, inert hardcoded-path branches, 164 cleanup call). `DoorState.createSecondaryPaths`
+  implements PC 176 (187 `_roomDependencies`/`GuaranteedEndRoomIds` tables, dependency door
+  blocking, terminus pool, live-list SecondaryShuffleRestrictions/OneWayRoomRestrictions
+  passes, protected-room reserved pool, the 175 call with by-reference list copy-back,
+  r210/r221 guaranteed-end additions on zero used doors, budget
+  `min(MaxStraightPaths - (enableAssignmentLeon ? 2 : 1), min(sources, termini))`, the
+  always-single-door terminus pick — the 0CEB–0F27 closing block is unreachable because
+  its flag is never set — intermediate segment links, priority cleanup link, allowMoreLoops
+  /3 single-door cleanup, pair loop and leftover self-link). IL cross-check corrected two
+  earlier doc claims: Build B 174/176 do **not** exclude reserved key doors from random
+  source draws, and the guaranteed-end additions depend on r201/r220 having zero used
+  doors (not 15). Stage-3 fixtures in `DoorStateHarness.java` and
+  `test_door_state_sources.py` cover the 174 path roll + final link, budget counts, empty
+  termini, four-door pair + leftover pair/self-link, one-door remainder and the reserved
+  key cleanup pair; the old `DoorShuffle.Campaign` still produces the current deals.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -155,6 +176,22 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   - the seed-1 prepared native death/pickup fixture exercised the randomized Storage Card carrier (`1C/07`) with ordinary drops off.
 
 ## Checks actually observed
+
+At **2026-12-24, route-generator stage 3 (code/docs ahead of the last APK build)**:
+
+- `python3 .harness/analysis/check_ui_java.py` — compiled the deal classes including
+  `DoorState.java` cleanly.
+- `javac` + `java com.ast.re4decomp.DoorStateHarness` — all stage-1, stage-2 and stage-3
+  fixtures passed (stage 3: 174 path roll + final link, budget counts for false/true
+  assignment and terminus cap, empty terminus list, four-door pair + leftover pair/self-link,
+  one-door remainder, reserved key source↔source cleanup pair).
+- `python3 CE4-fork/port/tests/test_door_state_sources.py` — 10 tests OK, including the
+  187 dependency/guaranteed-end tables and the stage-3 source contracts.
+- `python3 .harness/analysis/check_reliability_ui.py` — ALL RELIABILITY UI CHECKS PASSED.
+- `python3 CE4-fork/port/tests/test_weapon_motion_sources.py` — OK.
+- `python3 CE4-fork/port/tools/check_path_case.py` — 4806 tracked paths, no case clashes.
+- No APK build or phone test has been run since these stages are not wired into the active
+  campaign yet.
 
 At **2026-12-24, route-generator stage 2 (code/docs ahead of the last APK build)**:
 

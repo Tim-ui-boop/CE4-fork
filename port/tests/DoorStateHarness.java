@@ -496,6 +496,185 @@ public class DoorStateHarness {
         "175 Key Item Required off skips after drawing the leading room");
   }
 
+  private static void addUsedDoor(DoorState state, DoorState.Room room, int area) {
+    DoorState.Door door = state.addDoor(room, area);
+    state.markUsed(door);
+    state.usedDoors.add(door);
+  }
+
+  private static final int[] BUDGET_TERMINI = {0x10E, 0x11F, 0x20E, 0x40E, 0x104};
+
+  /** Regular source rooms (7 allowed doors total) and optional single-door termini. */
+  private static DoorState budgetState(int terminiCount) {
+    DoorState state = DoorState.empty();
+    DoorState.Room r10a = state.addRoom(0x10A, false, null, null);
+    state.addDoor(r10a, 0);
+    state.addDoor(r10a, 1);
+    addUsedDoor(state, r10a, 7);
+    DoorState.Room r11a = state.addRoom(0x11A, false, null, null);
+    state.addDoor(r11a, 0);
+    state.addDoor(r11a, 1);
+    addUsedDoor(state, r11a, 7);
+    DoorState.Room r20c = state.addRoom(0x20C, false, null, null);
+    state.addDoor(r20c, 0);
+    state.addDoor(r20c, 1);
+    state.addDoor(r20c, 2);
+    addUsedDoor(state, r20c, 7);
+    for (int i = 0; i < terminiCount; i++) {
+      DoorState.Room single = state.addRoom(BUDGET_TERMINI[i], false, null, null);
+      state.addDoor(single, 0);
+    }
+    return state;
+  }
+
+  private static void testShuffledPathRollsAndFinalLink() {
+    DoorState state = DoorState.empty();
+    DoorState.Room r100 = state.addRoom(0x100, false, null, null);
+    state.addDoor(r100, 0);
+    DoorState.Room r10a = state.addRoom(0x10A, false, null, null);
+    state.addDoor(r10a, 0);
+    state.addDoor(r10a, 1);
+    DoorState.Room r11a = state.addRoom(0x11A, false, null, null);
+    state.addDoor(r11a, 0);
+    state.addDoor(r11a, 1);
+    DoorState.Room r11f = state.addRoom(0x11F, false, null, null);
+    state.addDoor(r11f, 0);
+    DoorState.ShuffledOptions options = new DoorState.ShuffledOptions(new CountingRandom(0));
+    options.mainPathLength = 2;
+    DoorState.ShuffledResult result = state.createShuffledPath(options);
+    check(result.eligibleRoomCount == 2 && result.targetPathLength == 2,
+        "174 draws min(MainPathLength, eligible count) rooms");
+    check(result.protectedCriticalRooms == 0 && result.forcedAnchors == 0,
+        "174 fixture has no key rooms or multi-door anchors");
+    check(result.selectedEndRoom == 0x11F,
+        "174 chooses r11f from {r11f,r212} with Next(2)");
+    check(result.mainPathLinks == 2, "174 links the two rolled rooms");
+    check(result.pathRoomIds.equals(Arrays.asList(0x100, 0x10A, 0x11A, 0x11F)),
+        "174 path holds start, rolled rooms and final end room");
+    check(state.destination(state.find(0x100, 0)) == state.find(0x10A, 0)
+        && state.destination(state.find(0x10A, 0)) == state.find(0x100, 0),
+        "174 first path link is two-way");
+    check(state.destination(state.find(0x10A, 1)) == state.find(0x11A, 0)
+        && state.destination(state.find(0x11A, 0)) == state.find(0x10A, 1),
+        "174 second path link uses the filtered destination doors");
+    check(state.destination(state.find(0x11A, 1)) == state.find(0x11F, 0)
+        && state.destination(state.find(0x11F, 0)) == state.find(0x11A, 1),
+        "174 final link joins the last room to the chosen end room");
+    check(result.cleanup != null && result.cleanup.prunedRooms == 0,
+        "174 empty dependency table leaves cleanup without pruning");
+  }
+
+  private static void testSecondaryBudgetCounts() {
+    DoorState state = budgetState(5);
+    DoorState.SecondaryOptions options =
+        new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    options.maxStraightPaths = 3;
+    DoorState.SecondaryResult result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 2,
+        "176 false assignment budget = min(3-1, min(7,5)) = 2");
+
+    state = budgetState(5);
+    options = new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    options.maxStraightPaths = 3;
+    options.enableAssignmentLeon = true;
+    result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 1,
+        "176 true assignment budget = min(3-2, min(7,5)) = 1");
+
+    state = budgetState(2);
+    options = new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    options.maxStraightPaths = 9;
+    result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 2,
+        "176 terminus count caps the budget = min(9-1, min(7,2)) = 2");
+  }
+
+  private static void testSecondaryEmptyTermini() {
+    DoorState state = budgetState(0);
+    DoorState.SecondaryOptions options =
+        new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    options.maxStraightPaths = 4;
+    DoorState.SecondaryResult result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 0, "176 empty terminus list yields a zero budget");
+    check(result.branchesAttempted == 0, "176 runs no branch without termini");
+    check(result.cleanupPairLinks == 3 && result.cleanupSelfLinks == 1,
+        "176 still pairs and self-links the remaining cleanup doors");
+  }
+
+  private static void testSecondaryCleanupPairsAndSelfLink() {
+    DoorState state = DoorState.empty();
+    DoorState.Room r10a = state.addRoom(0x10A, false, null, null);
+    state.addDoor(r10a, 0);
+    state.addDoor(r10a, 1);
+    addUsedDoor(state, r10a, 7);
+    DoorState.Room r11a = state.addRoom(0x11A, false, null, null);
+    state.addDoor(r11a, 0);
+    state.addDoor(r11a, 1);
+    addUsedDoor(state, r11a, 7);
+    DoorState.Room r20c = state.addRoom(0x20C, false, null, null);
+    state.addDoor(r20c, 0);
+    addUsedDoor(state, r20c, 7);
+    DoorState.SecondaryOptions options =
+        new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    DoorState.SecondaryResult result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 0 && result.branchesAttempted == 0,
+        "termini-less fixture runs no branch");
+    check(result.cleanupPairLinks == 2 && result.cleanupSelfLinks == 1,
+        "four cleanup doors pair twice; the fifth self-links");
+    check(state.destination(state.find(0x10A, 0)) == state.find(0x10A, 1)
+        && state.destination(state.find(0x10A, 1)) == state.find(0x10A, 0),
+        "first cleanup pair links two-way");
+    check(state.destination(state.find(0x11A, 0)) == state.find(0x11A, 1)
+        && state.destination(state.find(0x11A, 1)) == state.find(0x11A, 0),
+        "second cleanup pair links two-way");
+    check(state.destination(state.find(0x20C, 0)) == state.find(0x20C, 0),
+        "single leftover self-links on its own room/event");
+    check(state.room(0x10A).available.isEmpty() && state.room(0x11A).available.isEmpty()
+        && state.room(0x20C).available.isEmpty(),
+        "cleanup removes paired and self-linked doors from available");
+  }
+
+  private static void testSecondaryCleanupSingleRemainder() {
+    DoorState state = DoorState.empty();
+    DoorState.Room r10a = state.addRoom(0x10A, false, null, null);
+    state.addDoor(r10a, 0);
+    addUsedDoor(state, r10a, 7);
+    DoorState.SecondaryOptions options =
+        new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    DoorState.SecondaryResult result = state.createSecondaryPaths(options);
+    check(result.cleanupPairLinks == 0 && result.cleanupSelfLinks == 1,
+        "a one-door remainder takes the separate self-link branch");
+    check(state.destination(state.find(0x10A, 0)) == state.find(0x10A, 0),
+        "self-link writes the same door at both ends");
+  }
+
+  private static void testSecondaryReservedKeyCleanupPair() {
+    DoorState state = DoorState.empty();
+    // The static 187 dependency r306 -> r303 would block r306 unless r303 is on the path.
+    DoorState.Room r303 = state.addRoom(0x303, false, null, null);
+    addUsedDoor(state, r303, 0);
+    DoorState.Room r306 = state.addRoom(0x306, true, new int[]{4, 5}, new int[]{1, 3});
+    state.addDoor(r306, 4);
+    state.addDoor(r306, 5);
+    addUsedDoor(state, r306, 1);
+    DoorState.SecondaryOptions options =
+        new DoorState.SecondaryOptions(new CountingRandom(0));
+    options.enableKeyItemRequired = false;
+    DoorState.SecondaryResult result = state.createSecondaryPaths(options);
+    check(result.branchBudget == 0, "no termini leaves a zero budget");
+    check(result.cleanupPairLinks == 1 && result.cleanupSelfLinks == 0,
+        "two reserved key source doors pair in cleanup without destination filter");
+    check(state.destination(state.find(0x306, 4)) == state.find(0x306, 5)
+        && state.destination(state.find(0x306, 5)) == state.find(0x306, 4),
+        "reserved key cleanup pair is written two-way");
+  }
+
   public static void main(String[] args) {
     testAbcAndRestrictions();
     testCatalogAndSampleLinkFacts();
@@ -504,6 +683,13 @@ public class DoorStateHarness {
     testParityTables();
     testDependencyCleanup();
     testMandatoryBranches();
-    System.out.println("DoorStateHarness: all stage-1 and stage-2 door state fixtures passed");
+    testShuffledPathRollsAndFinalLink();
+    testSecondaryBudgetCounts();
+    testSecondaryEmptyTermini();
+    testSecondaryCleanupPairsAndSelfLink();
+    testSecondaryCleanupSingleRemainder();
+    testSecondaryReservedKeyCleanupPair();
+    System.out.println(
+        "DoorStateHarness: all stage-1, stage-2 and stage-3 door state fixtures passed");
   }
 }

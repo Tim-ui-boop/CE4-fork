@@ -111,7 +111,10 @@ class DoorStateSourceTest(unittest.TestCase):
         self.assertIn("final List<Door> used", self.state)
         self.assertIn("final List<Door> blocked", self.state)
         # The link primitive must not reject reserved key doors; only the draw helper does.
-        self.assertNotIn("KEY_LOCKED", self.state)
+        link_section = self.state.split(
+            "boolean createTwoWayLink(Door source, Door destination)", 1)[1]
+        link_section = link_section.split("void markUsed", 1)[0]
+        self.assertNotIn("KEY_LOCKED", link_section)
         source_body = self.parity.split("static boolean pcSource(int room, int area)", 1)[1]
         source_body = source_body.split("}", 1)[0]
         cleanup_body = self.parity.split("static boolean pcCleanupSource(int room, int area)", 1)[1]
@@ -157,6 +160,111 @@ class DoorStateSourceTest(unittest.TestCase):
         self.assertIn("createTwoWayLink(finalLinkDoor, destDoor)", self.state)
         self.assertIn("createTwoWayLink(previousDoor, auxDoor)", self.state)
         self.assertIn("createTwoWayLink(previousDoor, entryDoor)", self.state)
+
+    def test_stage3_pc_tables(self):
+        # PC 187 DooSwapper static constructor: _roomDependencies and GuaranteedEndRoomIds.
+        dependencies = re.search(
+            r"ROOM_DEPENDENCIES\s*=\s*\{(.*?)\n\s*\};", self.parity, re.S).group(1)
+        self.assertEqual(
+            {(int(a, 16), int(b, 16)) for a, b in
+             re.findall(r"\{(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)\}", dependencies)},
+            {(0x210, 0x201), (0x306, 0x303), (0x221, 0x220), (0x214, 0x217)})
+        guaranteed = re.search(
+            r"GUARANTEED_END_ROOMS\s*=\s*\{([^}]*)\}", self.parity).group(1)
+        self.assertEqual({int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", guaranteed)},
+                         {0x10D})
+        # SecondaryShuffleRestrictions is a copy of RegularRoomRestrictions in Build B.
+        self.assertEqual(len(re.findall(r"\{0x[0-9A-F]+,", java_table_source(self.parity, "REGULAR"))),
+                         24)
+        self.assertIn("static int[] regularAreas(int room)", self.parity)
+        self.assertIn("static int singleArea(int room)", self.parity)
+        self.assertIn("static boolean hasKeyLocked(int room)", self.parity)
+
+    def test_stage3_shuffled_path_contract(self):
+        self.assertIn("ShuffledResult createShuffledPath(ShuffledOptions options)", self.state)
+        for marker in ("eligibleRoomCount", "targetPathLength", "protectedCriticalRooms",
+                       "forcedAnchors", "selectedEndRoom", "mainPathLinks",
+                       "destinationSkippedMissingDoor", "destinationSkippedNoDoor",
+                       "anchorRecoveryLinks", "anchorRecoveryMissingDoor",
+                       "failedNoAvailableDoor", "lastRemainingRoom", "quarantinedDependents",
+                       "requiredLinks", "requiredSkippedNoDestination",
+                       "failedRequiredSourceRoom", "failedFinalRoomDoor",
+                       "failedEndRoomDoor", "quarantinedTerminusDoors",
+                       "quarantinedHardcodedDoors"):
+            self.assertIn(marker, self.state)
+        for marker in (
+                "int protect = Math.min(2, critical.size());",
+                "if (target > 1)",
+                "if (protectedSecondaryPathRooms.contains(0x201))",
+                "endCandidates.add(0x11F);",
+                "endCandidates.add(0x212);",
+                "endCandidates.add(0x210);",
+                "DoorParity.regularAreas(current.id)",
+                "DoorParity.oneWaySourceAreas(current.id)",
+                "availablePathRooms.remove(destIndex);",
+                "availablePathRooms.remove(nextRoom);",
+                "createTwoWayLink(sourceDoor, anchorDoor);",
+                "createTwoWayLink(sourceDoor, destDoor);",
+                "createTwoWayLink(finalDoor, endDoor);",
+                "requiredRooms = pcOrderByRandom(requiredRooms, random);",
+                "result.cleanup = applyDependencyCleanup(",
+                "for (HardcodedPath hardcoded : options.hardcodedPaths)"):
+            self.assertIn(marker, self.state)
+        # In Build B the static HardcodedPaths map is empty and has no writer.
+        self.assertIn("final List<HardcodedPath> hardcodedPaths = new ArrayList<>();",
+                      self.state)
+        # Source filtering follows the PC restriction dictionaries, not the older
+        # pcSource/pcCleanupSource draw helpers.
+        stage3 = self.state.split("ShuffledResult createShuffledPath", 1)[1]
+        self.assertNotIn("pcSource(", stage3)
+        self.assertNotIn("pcCleanupSource(", stage3)
+        # The closing-loop flag local 0x3d is initialised to zero and never written; the
+        # established-map block is unreachable and the branch always picks a terminus.
+        self.assertIn("closing-loop", self.state)
+        self.assertIn("unreachable", self.state)
+
+    def test_stage3_secondary_paths_contract(self):
+        self.assertIn("SecondaryResult createSecondaryPaths(SecondaryOptions options)", self.state)
+        for marker in ("reservedDoorPoolSize", "excludedBySecondaryPass", "excludedByOneWayPass",
+                       "blockedDependentRooms", "branchBudget", "branchesAttempted",
+                       "branchesCompleted", "exclusiveTerminusUsed",
+                       "selectedExclusiveTerminus", "intermediateLinks",
+                       "singleDoorBudget", "cleanupPriorityLinks",
+                       "cleanupSingleDoorLinks", "cleanupPairLinks", "cleanupSelfLinks",
+                       "MandatoryResult mandatory"):
+            self.assertIn(marker, self.state)
+        for marker in (
+                "int maxSegment = options.mainPathLength <= 14 ? 4 : Integer.MAX_VALUE;",
+                "blockAllDoors(dependent);",
+                "if (r201 != null && r201.used.isEmpty()) guaranteedEndRoomIds.add(0x210);",
+                "if (r220 != null && r220.used.isEmpty()) guaranteedEndRoomIds.add(0x221);",
+                "int sourceTerminiMin = Math.min(availableSourceDoors.size(), termini.size());",
+                "int deduction = options.enableAssignmentLeon ? 2 : 1;",
+                "int branchBudget = Math.min(options.maxStraightPaths - deduction, sourceTerminiMin);",
+                "if (branchIndex == 0 && hasExclusive) {",
+                "if (termini.isEmpty() && !hasExclusive) break;",
+                "DoorParity.singleArea(terminusRoom.id)",
+                "result.mandatory = createMandatoryStraightPaths(mandatory);",
+                "if (!options.allowMoreLoops) singleDoorBudget /= 3;",
+                "createTwoWayLink(door1, door2);",
+                "if (cleanupPool.size() == 1) {",
+                "createTwoWayLink(leftover, leftover);",
+                "createTwoWayLink(previousDoor, entry);"):
+            self.assertIn(marker, self.state)
+        # The cleanup pool only looks at rooms with a used trigger in their trigger list.
+        cleanup = self.state.split("List<Door> cleanupPool = new ArrayList<>();", 1)[1]
+        cleanup = cleanup.split("if (exclusiveRoom != null && !exclusiveRoom.available.isEmpty())",
+                                1)[0]
+        self.assertIn("roomHasUsedTrigger(room)", cleanup)
+        self.assertNotIn("pcDestination", cleanup)
+        self.assertNotIn("DoorParity.pcCleanupSource", cleanup)
+
+
+def java_table_source(text, name):
+    match = re.search(r"\b%s\s*=\s*\{(.*?)\n\s*\};" % re.escape(name), text, re.S)
+    if not match:
+        raise AssertionError("missing Java table " + name)
+    return match.group(1)
 
 
 if __name__ == "__main__":
