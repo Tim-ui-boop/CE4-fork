@@ -307,6 +307,13 @@ final class DoorShuffle {
     return adj;
   }
 
+  private static void addEdge(Map<Integer, Set<Integer>> adj, int from, int to) {
+    Set<Integer> s = adj.get(from);
+    if (s == null) { s = new HashSet<>(); adj.put(from, s); }
+    s.add(to);
+    if (!adj.containsKey(to)) adj.put(to, new HashSet<Integer>());
+  }
+
   /** Reciprocal links plus PC-style blocked vanilla directions (one way only). */
   private static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
       List<VanillaEdge> edges) {
@@ -413,10 +420,15 @@ final class DoorShuffle {
       // The drawable corridor pool keeps the PC draw order because the draw index
       // depends on it. Do not infer an entrance from the order of a catalog pair.
       for (int id : DoorParity.DRAWN_REGULAR) candidates.add(tableRoom(id));
-      for (int id : DoorParity.DRAWN_DIRECTIONAL) candidates.add(tableRoom(id));
+      for (int id : DoorParity.DRAWN_DIRECTIONAL) {
+        Room r = tableRoom(id);
+        // Same-stage mode leaves the truck block vanilla: r30d and r311 are stage-3
+        // rooms whose companion r312 would lose its only entrance, and r312 has no
+        // same-stage side source (see the single-door terminus pool below).
+        if (o.sameStageOnly && (id == 0x30D || id == 0x311)) continue;
+        candidates.add(r);
+      }
       for (int id : DoorParity.DRAWN_SECONDARY) candidates.add(tableRoom(id));
-      // Keep r311 in its original component until the scripted crossing is modeled.
-      tableRoom(0x311);
       deal.routePoolSize = candidates.size();
       for (int id : DoorParity.ROLE_ORDER) tableRoom(id);
       // Count unique campaign roles before adding fixed US-only seams.
@@ -487,8 +499,9 @@ final class DoorShuffle {
     Socket pick(Room r, boolean incoming, Socket exclude, java.util.Random roll) {
       List<Socket> allowed = new ArrayList<>();
       for (int area : incoming ? r.in : r.out) {
+        if (!eligible(r,area,incoming)) continue;
         Socket s = ports.get(key(r.id,area));
-        if (s != null && s != exclude && !used.contains(s)) allowed.add(s);
+        if (s != exclude && !used.contains(s)) allowed.add(s);
       }
       if (allowed.isEmpty()) throw new InvalidRoute("No eligible door for " + r.id);
       return claim(allowed.get(roll.nextInt(allowed.size())));
@@ -503,6 +516,13 @@ final class DoorShuffle {
       return plan(phase,fixed(a,ax),fixed(b,bx));
     }
 
+    // PC SelectEligibleDoor: only an eligible source event may leave a room and only an
+    // eligible destination event may take an arrival. Unlisted US seam rooms stay open.
+    boolean eligible(Room r, int area, boolean incoming) {
+      if (ports.get(key(r.id,area)) == null) return false;
+      return incoming ? DoorParity.pcDestination(r.id,area) : DoorParity.pcSource(r.id,area);
+    }
+
     // Main, mandatory, side and cleanup draws share the same live socket check.
     // Never allocate a body that cannot supply both ends of a through route.
     boolean canJoin(Segment leg, Room room, boolean reversibleOnly) {
@@ -511,11 +531,13 @@ final class DoorShuffle {
           || (room.id >> 8) != (leg.destination.room >> 8))) return false;
       if (reversibleOnly && room.role != Role.REGULAR) return false;
       for (int in : room.in) {
+        if (!eligible(room,in,true)) continue;
         Socket entry = ports.get(key(room.id,in));
-        if (entry == null || used.contains(entry)) continue;
+        if (used.contains(entry)) continue;
         for (int out : room.out) {
+          if (!eligible(room,out,false)) continue;
           Socket exit = ports.get(key(room.id,out));
-          if (exit != null && exit != entry && !used.contains(exit)) return true;
+          if (exit != entry && !used.contains(exit)) return true;
         }
       }
       return false;
@@ -590,18 +612,27 @@ final class DoorShuffle {
       // only because its own r215 template differs. See
       // port/docs/pc-build-b-scripted-transitions.md.
       link(fixed(0x229,2), fixed(0x221,0));
-      // Only reviewed single-door rooms. Keep the Valley halves and Grail trials separate.
-      // Three single-door termini (r106, r10D, r20E) and three PC sources (r101:2,
-      // r11B:2, r118:4) outside same-stage mode; same-stage keeps the two stage-1
-      // termini and sources because r20E is a stage-2 room.
+      // Only reviewed single-door rooms (PC SingleDoorRooms). Keep the Valley halves and
+      // Grail trials separate. Three termini outside same-stage mode (r106, r10D, r20E);
+      // same-stage keeps the two stage-1 termini and sources because r20E is stage 2.
       List<Room> endsPool = new ArrayList<>(java.util.Arrays.asList(
           roles.get(0x106),roles.get(0x10D)));
-      if (!local) endsPool.add(roles.get(0x20E));
       // Build B 176: draw a remaining source, then a compatible single-door room.
       // Keep the pre-lock branch distinct from the two return paths.
       List<Socket> sideSources = new ArrayList<>(java.util.Arrays.asList(
           fixed(0x101,2), fixed(0x11B,2)));
-      if (!local) sideSources.add(fixed(0x11D,1));
+      if (!local) {
+        endsPool.add(roles.get(0x20E));
+        sideSources.add(fixed(0x11D,1));
+        // r312 (PC SingleDoorRooms) is the small island merchant room behind r30d:28.
+        // Drawing the truck-block corridor r30d moves that entrance, so the room has to
+        // stay in the terminus pool the way PC keeps it. Its free PC source is r219:0,
+        // the Grail room's return door (r201:33 is a reserved key door that stays
+        // vanilla); r305:1 is the island approach door and r30A/r30B are not free, so
+        // there is no same-stage source and local mode keeps the block vanilla.
+        endsPool.add(roles.get(0x312));
+        sideSources.add(fixed(0x219,0));
+      }
       Map<Integer,Segment> branches = new HashMap<>();
       while (!sideSources.isEmpty()) {
         Socket source = sideSources.remove(entranceRoll.nextInt(sideSources.size()));
@@ -838,9 +869,19 @@ final class DoorShuffle {
       deal.blockedDoors = deal.vanillaEdges.size();
       Map<Integer, Set<Integer>> old = buildAdj(base);
       Map<Integer, Set<Integer>> actual = buildDirected(deal.links, deal.vanillaEdges);
+      // Non-door transitions (script jumps and one-way doors) are fixed edges of the
+      // campaign. The vanilla graph takes them both ways so the detached truck-block,
+      // lift and statue-chase clusters join the r100 component; the dealt graph only
+      // takes their real direction.
+      for (int[] t : DoorParity.TRANSITIONS) {
+        addEdge(old,t[0],t[1]);
+        addEdge(old,t[1],t[0]);
+        addEdge(actual,t[0],t[1]);
+      }
       // Directed proof. A blocked partner keeps only its vanilla direction, so every
       // room must still reach its whole vanilla component from either side: a one-way
-      // edge that strands or isolates a room fails here instead of in play.
+      // edge that strands or isolates a room fails here instead of in play. The
+      // non-door transitions above are fixed, so they never excuse a lost room.
       Set<Integer> checked = new HashSet<>();
       for (int room : rooms) {
         if (checked.contains(room)) continue;
@@ -854,15 +895,21 @@ final class DoorShuffle {
       Set<Integer> fromStart = reachableFrom(actual,0x100);
       deal.totalRooms = rooms.size();
       deal.r100Reachable = fromStart.size();
-      if (!keysReachableBeforeLockedDoors(fromStart) || !deal.hasMandatorySegments()
-          || !deal.pathTo(0x209).contains(0x204) || !deal.pathTo(0x211).contains(0x219)
-          || !deal.pathTo(0x321).contains(0x320) || deal.beforeGate(0x31C,0).contains(0x321)
-          || !deal.pathTo(0x30C).contains(0x30B)
-          || !deal.pathTo(0x329).contains(0x327) || deal.beforeGate(0x327,1).contains(0x329)
-          || !deal.pathTo(0x327).contains(0x326) || !deal.pathTo(0x306).contains(0x305)
-          || !deal.pathTo(0x118).containsAll(deal.mainCorridors)
-          || !deal.pathTo(0x11F).containsAll(deal.mandatoryRooms))
-        throw new InvalidRoute("Required story segment bypassed");
+      String bypass = null;
+      if (!keysReachableBeforeLockedDoors(fromStart)) bypass = "key inventory walk";
+      else if (!deal.hasMandatorySegments()) bypass = "mandatory segment order";
+      else if (!deal.pathTo(0x209).contains(0x204)) bypass = "gallery approach";
+      else if (!deal.pathTo(0x211).contains(0x219)) bypass = "grail approach";
+      else if (!deal.pathTo(0x321).contains(0x320)) bypass = "island bridge";
+      else if (deal.beforeGate(0x31C,0).contains(0x321)) bypass = "holy beast gate";
+      else if (!deal.pathTo(0x30C).contains(0x30B)) bypass = "waste disposal approach";
+      else if (!deal.pathTo(0x329).contains(0x327)) bypass = "emergency lock approach";
+      else if (deal.beforeGate(0x327,1).contains(0x329)) bypass = "emergency lock";
+      else if (!deal.pathTo(0x327).contains(0x326)) bypass = "card lock approach";
+      else if (!deal.pathTo(0x306).contains(0x305)) bypass = "locked door room approach";
+      else if (!deal.pathTo(0x118).containsAll(deal.mainCorridors)) bypass = "main corridor";
+      else if (!deal.pathTo(0x11F).containsAll(deal.mandatoryRooms)) bypass = "mandatory rooms";
+      if (bypass != null) throw new InvalidRoute("Required story segment bypassed: " + bypass);
       deal.proven = true;
     }
   }

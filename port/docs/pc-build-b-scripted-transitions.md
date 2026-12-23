@@ -222,3 +222,31 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   random segments breaks two assumptions of the current route model (the corridor-chain walks
   in `RouteHarness` and `ItemShuffle`'s mine-approach `pathTo(0x225)` check when r31d lands in
   the mine segment). That is the remaining follow-up for full `r31d` parity.
+- **Transitions modelled and the truck block drawn (2026-12-24).** `DoorParity.TRANSITIONS`
+  transcribes the non-door campaign edges of §1 and §2 for every room that owns a
+  `DoorCatalog` port (15 edges: chapter-end and one-way door records `r106:03 -> r104`,
+  `r108:00 -> r117`, `r10B:06 -> r11B`, `r215:02 -> r229`, `r225:01 -> r226`,
+  `r226:01 -> r227`, `r22A:01 -> r300`, `r22B:00 -> r220`, `r30F:00 -> r315`,
+  `r312:00 -> r311`, `r312:01 -> r30F`, and the jumps `r221 -> r22B`, `r30B -> r310`,
+  `r30A <-> r316`; the jumps into `r120`/`r333` stay outside the catalogue graph). The deal's
+  reachability proof adds them to the vanilla component (both ways, so the three detached
+  clusters merge into the 103-room r100 component) and to the dealt graph in their real
+  direction. The proof is still strict: every room must reach the whole component from
+  either side, so no deal may leave a room without an entrance — PC's own generator skips
+  that check, CE4 keeps it.
+  With the truck block attached, the PC-vetted `r30d` (TwoDoorOneWayRooms/NeedAshley,
+  arrival 0, source 28) and `r311` (Special, arrival 8, source 0) join the drawable pool and
+  the socket chooser now applies PC's eligible source/destination filter (`r30d:1`, the
+  reserved key door, is never picked). Drawing `r30d` rewrites its socket 28 and thereby
+  removes the only entrance of `r312` (Small Merchant Room, PC SingleDoorRooms), so `r312`
+  joins the single-door side-terminus pool with `r219:0` (the Grail room's return door) as
+  its PC source; `r105:1` is rejected because it is the two-way attachment of the
+  `r104`/`r105` valley pair, and `r305:1`, `r309:1`, `r30B:0` are the locked-door-room
+  approach, the lift-room return and the waste lock crossing. No free stage-3 PC source
+  exists, so same-stage mode keeps `r30d`/`r311`/`r312` vanilla.
+  Still anchored: `{r315..r318}` (`r316`'s source 1 is a reserved key door, `r317` is the
+  Krauser knife arena, `r318`'s single door has no free PC source) and `{r227,r228,r22a}`
+  (out of the PC pool). `ItemShuffle.floorSupplies` gained `r311`'s survey floor slots
+  (0x80, 0x82, 0x83). Verified 2026-12-24: `RouteHarness`, `CampaignStress` (200 seeds per
+  mode, 0 refusals), `check_true_fixes` (106/106 rooms reachable, 78 rewired door ends) and
+  the full 13-check set.

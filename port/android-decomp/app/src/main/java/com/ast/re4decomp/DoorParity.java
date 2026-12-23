@@ -80,6 +80,31 @@ final class DoorParity {
   };
 
 
+  /** Non-door room transitions on the US disc: {from, to}. One-way door records
+   * (AEV kind 1 with no return door) and SceAtExecRoomJump script jumps, from
+   * port/docs/pc-build-b-scripted-transitions.md. Only rooms that own a DoorCatalog
+   * port are listed; the chapter-exit jumps into r120/r333 stay outside the campaign
+   * graph. No deal rewrites these edges: the reachability proof adds them to both the
+   * vanilla and the dealt graph, which is what joins the three detached components
+   * ({r30d,r30f,r310,r311,r312}, {r315..r318}, {r227,r228,r22a}) to the r100 component. */
+  static final int[][] TRANSITIONS = {
+    {0x106, 0x104},   // chapter 1-1 end
+    {0x108, 0x117},   // locked one-way into the church interior
+    {0x10B, 0x11B},   // chapter 1-3 end
+    {0x215, 0x229},   // Salazar pit drop into the sewer
+    {0x221, 0x22B},   // after the insect boss elevator
+    {0x225, 0x226},   // chapter 4-3 end
+    {0x226, 0x227},   // statue chase into the cargo lift room
+    {0x22A, 0x300},   // chapter 4-4 end
+    {0x22B, 0x220},   // chapter 4-1 end
+    {0x30B, 0x310},   // crane escape drop, the only way into the truck block
+    {0x30A, 0x316},   // lift room jump
+    {0x316, 0x30A},   // the door area 2 path back to the lift
+    {0x30F, 0x315},   // bulldozer ride into the first-entry cut room
+    {0x312, 0x311},   // small island treasure room exits
+    {0x312, 0x30F},
+  };
+
   /** Drawable corridor pool in PC draw order; changing the order changes deals.
    * r213 is not drawable: its eligible source r213:1 starts the required passage, so both
    * of its sockets are claimed (r213:0 stays paired with the reserved r211:0).
@@ -88,17 +113,24 @@ final class DoorParity {
    * side branch to it outside same-stage mode. r118:4 and r217:1 were rejected: r118:4
    * is a reserved key source door and r217 hangs off r214, so it reopens the grail gate
    * (r211:0).
+   * r30d (PC TwoDoorOneWayRooms/NeedAshley) and r311 (Special) are the two PC-vetted
+   * rooms of the truck-block component: r30d arrives at 0 and leaves through 28, r311
+   * arrives at 8 and leaves through 0. Drawing r30d moves r312's only entrance (r30d:28),
+   * so r312 joins the single-door terminus pool (PC SingleDoorRooms) outside same-stage
+   * mode; same-stage mode keeps all three vanilla. r315..r318 stay anchored: r316's only
+   * source is a reserved key door, r317 is the Krauser knife arena and r318 has a single
+   * door with no free PC source.
    * Anchored PC-pool rooms and why: r111 (storm-village bridge r112/r113), r305 (crest
    * gateway and freezer approach), r204 (Gallery branch source), r205 (r204 return parts
    * 1/0), r225 and r21D (Stone of Sacrifice mine approach), r220 (only entry to the mine
    * cluster), r10C (lake side room), r330/r331 (the Saddler tail's single r332 door),
-   * r208 (its only source event is a reserved key door) and the detached components
-   * (r30d/r30f/r310/r311/r312, r315..r318). */
+   * r208 (its only source event is a reserved key door), r30F/r310 (out of the PC pool,
+   * only reached through the detached truck block) and r315..r318. */
   static final int[] DRAWN_REGULAR = {
     0x103, 0x107, 0x10A, 0x11A, 0x30E, 0x325, 0x20F, 0x31D,
   };
   static final int[] DRAWN_DIRECTIONAL = {
-    0x218, 0x301,
+    0x218, 0x301, 0x30D, 0x311,
   };
   // r208's only eligible source event (1) is a reserved key door, so it stays a
   // destination-only room outside the through-room draw.
@@ -113,7 +145,7 @@ final class DoorParity {
     0x101, 0x105, 0x10B, 0x118, 0x11C, 0x11D, 0x11E, 0x202, 0x203, 0x204, 0x209, 0x20A,
     0x20B, 0x211, 0x223, 0x224, 0x225, 0x21D, 0x306, 0x31A, 0x31B, 0x31C, 0x320,
     0x305, 0x111, 0x329, 0x214, 0x327, 0x100, 0x104, 0x106, 0x10D, 0x11F, 0x112, 0x113,
-    0x212, 0x216, 0x215, 0x229, 0x20E,
+    0x212, 0x216, 0x215, 0x229, 0x20E, 0x312,
   };
 
   /** US-only seam endpoints, defined after the eligible-room count. */

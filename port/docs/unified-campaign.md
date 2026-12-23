@@ -94,6 +94,28 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   (r204 return parts), r208 (reserved source), r225/r21D (Stone of Sacrifice mine approach),
   r220 (mine cluster entry), r10C (lake shortcut), r330/r331 (Saddler tail behind the single
   r332 door), and the three detached components.
+- **Truck-block component drawn and non-door transitions modelled (2026-12-24).**
+  `DoorParity.TRANSITIONS` lists the 15 non-door campaign edges that connect rooms the
+  `DoorCatalog` keeps apart: the chapter-end and one-way door records plus the
+  `SceAtExecRoomJump` jumps (`r30B -> r310` crane escape, `r30A <-> r316` lift,
+  `r30F -> r315`, `r312 -> r311/r30F`, `r225 -> r226 -> r227`, `r22A -> r300`, ...).
+  The proof adds them to both the vanilla (both ways) and the dealt (real direction)
+  graph, so the three detached catalog components join the r100 component, and every
+  room must still reach the whole component — no deal may strand or isolate a room.
+  The PC-vetted truck-block rooms `r30d` (PC TwoDoorOneWayRooms/NeedAshley, arrival 0,
+  source 28) and `r311` (Special, arrival 8, source 0) are now drawable; the socket
+  chooser applies PC's eligible source/destination filter, so the reserved key doors
+  `r30d:1`/`r316:1` are never picked. Because drawing `r30d` moves the only entrance
+  of `r312` (PC SingleDoorRooms, the small island merchant room), `r312` joins the
+  single-door side-terminus pool with `r219:0` (the Grail room's return door, whose
+  vanilla partner `r201:33` is a reserved key door) as its PC source; `r105:1` could
+  not be used because it is the two-way attachment of the `r104`/`r105` valley pair.
+  No free stage-3 PC source exists (`r305:1` is the locked-door-room approach,
+  `r309:1`, `r30B:0` are load-bearing), so same-stage mode keeps `r30d`/`r311`/`r312`
+  vanilla exactly as before. `ItemShuffle.floorSupplies` gained `r311`'s two floor
+  slots from the US survey. Checks after the change: `RouteHarness`, `CampaignStress`
+  (200 per mode), `check_true_fixes` (106/106 rooms, 78 rewired ends), the full 13-check
+  set, `test_door_pool_vet`, `test_crate_key_placement`, `check_path_case`.
 - **Item key groups follow PC 269's use-room rule.** With doors active, the keys whose PC
   `KeyUsedAtRoom` is set are placed in that room, as PC does when the door randomizer is on:
   Castle Gate Key in r203, Prison Key at r201's picture slot, Gallery (salon) Key in r209,
@@ -155,12 +177,23 @@ The 13-check set also ran green at `d0273ac62` and again on the directed blocked
 The generator is still more constrained than the April 11 Build B PC randomizer. Do not present the current build as complete PC parity or as proving a full phone campaign.
 
 1. **Wider adventure randomization.** The corridor pool grew (r31d drawable, r111 became the
-   fixed storm-village bridge, three side branches) and every changed pair now follows the PC
-   source/destination tables, but the Campaign still keeps many story anchors and fixed
-   connections; it does not yet reproduce Build B's full dynamic main-route selection
-   (methods 174/175/176) or the detached components' scripted-jump attachment. The remaining
+   fixed storm-village bridge, three side branches, and now the truck-block rooms `r30d`/`r311`
+   plus the `r312` terminus) and every changed pair follows the PC source/destination tables,
+   but the Campaign still keeps many story anchors and fixed connections; it does not yet
+   reproduce Build B's full dynamic main-route selection (methods 174/175/176). The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
-   **Pool evidence 2026-12-21.** `DoorCatalog` holds 110 reciprocal pairs over 103 rooms in four separate vanilla components: the main 91-room graph plus `{r30d,r30f,r310,r311,r312}` (island return), `{r315,r316,r317,r318}` (Krauser knife arena, `r317` excluded) and `{r227,r228,r22a}`. The smaller three connect to the main graph only through scripted transitions the catalog does not model, so those rooms (including the PC-vetted `r30d`, `r311`, `r318`) cannot join a shuffle until those crossings are modelled. Of the 20 rooms the vetting gate accepts (`door_pool_vet.py`), 15 are already shuffled. The five that stay vanilla are the three above plus `r31b`/`r31d`, which sit on the vanilla `r22c:8 -> r31d -> r31c -> r320:0` chain into the crest-controlled `r31c:0` crossing that the required-route checks pin (`pathTo(0x321).contains(0x320)`, `beforeGate(0x31C,0)` closed). `r205` (Ashley pendulum, arrival parts 1/0 pinned by `RouteHarness`) and `r330` (emergency-lock exit chain `r329 -> r330 -> r331`) are rejected by real script locks. Every other PC-pool room fails the vetting gate itself (key door, script uses, untolerated event types, catalog socket gap or key destination room), not pair consumption. The directed blocked-door model is now in place for the `r31b`/`r31d` bridge batch and any scripted-cluster work; `gen_pc_door_pool.py` and `pc_pool_report.py` derive the mapped pool (PC template `Index` is the GC door area).
+   **Detached components 2026-12-24.** `DoorParity.TRANSITIONS` now models the script jumps
+   and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
+   r312 kept reachable as a single-door terminus). Two clusters still stay anchored because
+   their rooms have no free PC source to keep a drawn neighbour reachable: `{r315..r318}`
+   (`r316`'s only source is a reserved key door, `r317` is the Krauser knife arena, `r318`
+   has one door and no free same-stage source) and `{r227,r228,r22a}` (out of the PC pool).
+   Of the 20 rooms the vetting gate accepts (`door_pool_vet.py`), `r30d` and `r311` are the
+   two new drawn corridors; `r31b` stays pinned on the `r31a` wing pair, and `r318` (single
+   door) has no free PC source to pair with. `r205` (Ashley pendulum, arrival parts 1/0) and
+   `r330` (emergency-lock exit chain) are rejected by real script locks; every other PC-pool
+   room fails the vetting gate itself. `gen_pc_door_pool.py` and `pc_pool_report.py` derive
+   the mapped pool (PC template `Index` is the GC door area).
 2. **Non-door transitions and the sewer pool bug (2026-12-22 audit).** [Scripted transitions](pc-build-b-scripted-transitions.md) now inventories every US main-campaign transition that is not a reciprocal two-way door pair: 12 one-way door records (including the `r215:02 -> r229` pit drop and the chapter-end doors), 7 `SceAtExecRoomJump` script jumps, 5 self-destination door records, 9 locked door records, 4 door exit hooks, non-zero arrival `Part` doors, duplicate door events and 29 arrival-dependent room scripts — plus how the PC randomizer handles each (category allowlists, `IgnoredSourceEvents`, `KeyItemRequiredSourceDoors`, `GuaranteedReciprocalPairings`, out-of-pool rooms left vanilla).
    **Sewer bug (owner report) — fixed 2026-12-23.** `r229:2 <-> r221:0` is pinned unchanged in `DoorShuffle` and `r221:0`/`r229` left the side pool, so the pit-drop sewer path is vanilla again; `r106`'s hidden chapter-1-1 exit was reviewed and stays vanilla like the PC. Remaining next step from this audit: bring the PC parity tables (per-room allowed events, `IgnoredSourceEvents`, reserved key doors, `GuaranteedReciprocalPairings`, categories) into the campaign model to replace hand-written anchors.
 3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards,
