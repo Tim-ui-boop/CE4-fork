@@ -4,7 +4,10 @@ Status: design note, 2026-12-23 (started). Supersedes the "hand-written segments
 approach described in [unified-campaign.md](unified-campaign.md) once the stages below
 are complete. Reference evidence: [door selection](pc-build-b-door-selection.md) (165,
 174, 164), [route keys](pc-build-b-route-keys.md) (175, 182-184, 260, 282),
-[secondary paths](pc-build-b-secondary-paths.md) (176), [port map](pc-build-b-port-map.md).
+[secondary paths](pc-build-b-secondary-paths.md) (176), [port map](pc-build-b-port-map.md) and
+[the shipped ShuffledRooms sample](pc-build-b-shuffled-sample-evidence.md) (real PC output:
+70 link pairs, 16 unlinkable events without `Return/` files, 13 untouched pool rooms,
+24 lost rooms).
 
 ## Why
 
@@ -42,6 +45,17 @@ models disagree about what a door is.
 - **Eligibility**: `DoorParity.pcSource` / `pcDestination` (already PC's
   `EligibleSourceEvents` / `EligibleDestinationEvents`, including `KEY_LOCKED` and
   `IGNORED_SOURCE`), with the unlisted US seam rooms kept open as today.
+- **Return gate**: a door event is only linkable when `Return/rXXX_N_return.txt` exists for
+  it (16 of 203 PC pool events have none; see the
+  [sample evidence](pc-build-b-shuffled-sample-evidence.md)). The US counterpart is the
+  existing pin/transition list plus an explicit no-return socket table.
+- **Reserved sources** (`KEY_LOCKED`): excluded from random source draws, but linkable as
+  destinations and in cleanup - the shipped sample links 6 of its 11 events.
+- **Cleanup pairing**: 176 pairs leftover *source* doors with each other without a
+  destination allowlist (2 of 70 sample pairs are source↔source). Link eligibility
+  therefore has three cases: path draw (source→destination), reserved exclusion, cleanup.
+- **Polish**: pool rooms may stay unused (13 of 80 sample rooms had no rewired door); the
+  generator must not force every drawable room into a deal, matching `AllUsedRoomList`.
 - **Fixed edges**: `DoorParity.TRANSITIONS` (script jumps and one-way door records) are
   never rewritten and are added to the validator graph only.
 - **Quarantine** (`MainPathOnlyRooms`, dependency cleanup) moves doors from `available`
@@ -51,7 +65,7 @@ models disagree about what a door is.
 
 | Gate today | Decision |
 | --- | --- |
-| `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Keep. These are PC data and become inputs of the new generator. |
+| `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Tables and `PINNED` stay. `checkLinks` is replaced by the three-case link rule above (the sample shows reserved key doors and source↔source cleanup pairs are legal, which today's blanket `KEY_LOCKED` refusal forbids). |
 | `Campaign.eligible` (source/destination filter in `pick`) | Keep, folded into `SelectEligibleDoor` (165) semantics. |
 | Deal proof: vanilla component vs dealt graph over `links` + `vanillaEdges` | Rewrite on the destination map (used links + untouched vanilla destinations + transitions). Keep strict: every room in the r100 component must still reach it (PC checks nothing; CE4 keeps this for phone playability). |
 | Blocked-partner `VanillaEdge` model | Mostly retired: 176 cleanup relinks leftovers two-way (and self-links a lone leftover). A door still "blocked" by quarantine keeps its vanilla destination. The proof must handle a self-link without trapping the player. |
@@ -59,7 +73,7 @@ models disagree about what a door is.
 | `keysReachableBeforeLockedDoors` | Keep as a validator, re-expressed on the destination map and the 183 segments. |
 | `ItemShuffle` route sets (`beforeGate`, `pathTo`, `beforePuzzle`, `mainCorridors`) | Replace with the exported segment lists and PC's 260/282 accessible-room rules. |
 | `sameStageOnly` | CE4-only option, kept as a generator constraint (room picks restricted by stage). |
-| `RouteHarness` | Rewrite around the new invariants: the PC fixtures below plus the CE4 safety checks. |
+| `RouteHarness` | Rewrite around the new invariants: the PC fixtures below, the shipped-sample facts (16 unlinkable events, 13 untouched rooms, 70 two-way pairs) and the CE4 safety checks. |
 
 ## Staged plan and exit criteria
 

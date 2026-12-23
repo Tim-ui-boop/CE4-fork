@@ -194,7 +194,12 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    but the Campaign still keeps many story anchors and fixed connections; it does not yet
    reproduce Build B's full dynamic main-route selection (methods 174/175/176). The staged
    replacement, including what happens to each existing proof/story gate, is designed in
-   [pc-route-generator-replacement.md](pc-route-generator-replacement.md). The remaining
+   [pc-route-generator-replacement.md](pc-route-generator-replacement.md); its assumptions were
+   re-checked against the PC package's own shipped output in
+   [pc-build-b-shuffled-sample-evidence.md](pc-build-b-shuffled-sample-evidence.md) (70 real
+   two-way link pairs, the `Return/` file gate, reserved key doors PC does link, source↔source
+   cleanup pairs, pool rooms PC leaves untouched, and 24 rooms that sample leaves unreachable).
+   The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
    **Detached components 2026-12-23.** `DoorParity.TRANSITIONS` now models the script jumps
    and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
