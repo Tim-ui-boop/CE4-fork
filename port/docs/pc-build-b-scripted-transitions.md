@@ -222,7 +222,7 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   random segments breaks two assumptions of the current route model (the corridor-chain walks
   in `RouteHarness` and `ItemShuffle`'s mine-approach `pathTo(0x225)` check when r31d lands in
   the mine segment). That is the remaining follow-up for full `r31d` parity.
-- **Transitions modelled and the truck block drawn (2026-12-24).** `DoorParity.TRANSITIONS`
+- **Transitions modelled and the truck block drawn (2026-12-23).** `DoorParity.TRANSITIONS`
   transcribes the non-door campaign edges of §1 and §2 for every room that owns a
   `DoorCatalog` port (15 edges: chapter-end and one-way door records `r106:03 -> r104`,
   `r108:00 -> r117`, `r10B:06 -> r11B`, `r215:02 -> r229`, `r225:01 -> r226`,
@@ -247,6 +247,6 @@ option-staged files (`r106` message variants, `r101` no-Mendez, `r221` copy,
   Still anchored: `{r315..r318}` (`r316`'s source 1 is a reserved key door, `r317` is the
   Krauser knife arena, `r318`'s single door has no free PC source) and `{r227,r228,r22a}`
   (out of the PC pool). `ItemShuffle.floorSupplies` gained `r311`'s survey floor slots
-  (0x80, 0x82, 0x83). Verified 2026-12-24: `RouteHarness`, `CampaignStress` (200 seeds per
+  (0x80, 0x82, 0x83). Verified 2026-12-23: `RouteHarness`, `CampaignStress` (200 seeds per
   mode, 0 refusals), `check_true_fixes` (106/106 rooms reachable, 78 rewired door ends) and
   the full 13-check set.

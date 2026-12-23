@@ -4,7 +4,7 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 ## Current verified state
 
-The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture to cover the current randomizer features`); documentation-only commits may be ahead (HEAD `8fecbdb8d`). The latest verified build is [GitHub Actions run 51091207877](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51091207877) with artifact **`CubeEvil4-core-debug-apk`** id `17560159202` (26,205,891 bytes). Earlier verified build: `4fedfd7a5`, run 50659693214, artifact `17380400716`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
+The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block rooms and model the scripted transitions`); documentation-only commits may be ahead. The latest verified build is [GitHub Actions run 51388179018](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51388179018) with artifact **`CubeEvil4-core-debug-apk`** id `17686657508` (26,210,049 bytes, expires 2026-12-30). Earlier verified build: `4b4ef82f9`, run 51091207877, artifact `17560159202`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
 ### What is implemented now
 
@@ -94,7 +94,7 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
   (r204 return parts), r208 (reserved source), r225/r21D (Stone of Sacrifice mine approach),
   r220 (mine cluster entry), r10C (lake shortcut), r330/r331 (Saddler tail behind the single
   r332 door), and the three detached components.
-- **Truck-block component drawn and non-door transitions modelled (2026-12-24).**
+- **Truck-block component drawn and non-door transitions modelled (2026-12-23).**
   `DoorParity.TRANSITIONS` lists the 15 non-door campaign edges that connect rooms the
   `DoorCatalog` keeps apart: the chapter-end and one-way door records plus the
   `SceAtExecRoomJump` jumps (`r30B -> r310` crane escape, `r30A <-> r316` lift,
@@ -133,7 +133,19 @@ The latest verified code/build commit is **`4b4ef82f9`** (`Extend Room Capture t
 
 ## Checks actually observed
 
-At **2026-12-22, commit `4b4ef82f9`** (latest):
+At **2026-12-23, commit `4dbede3a0`** (latest):
+
+- GitHub Actions run **51388179018** succeeded: path cases, ARM32 and ARM64 native builds,
+  core APK assembly and artifact upload. Artifact **`CubeEvil4-core-debug-apk`** id
+  **17686657508** (26,210,049 bytes, expires 2026-12-30). This build contains the modelled
+  non-door transitions, the drawn truck-block rooms `r30d`/`r311` and the `r312` single-door
+  terminus. Not phone-tested yet.
+- Local checks on the same tree: the full 13-check set (see the 2026-12-21 list below), plus
+  `RouteHarness` (both modes), `CampaignStress` (200 seeds per mode, 0 refusals),
+  `test_door_pool_vet`, `test_crate_key_placement`, `check_path_case` (4801 tracked paths).
+  `check_true_fixes` reports 106/106 rooms reachable with 78 rewired door ends.
+
+At **2026-12-22, commit `4b4ef82f9`**:
 
 - GitHub Actions run **51091207877** succeeded: the core APK job built ARM32 and ARM64
   natives, assembled the APK and uploaded artifact **`CubeEvil4-core-debug-apk`** id
@@ -182,7 +194,7 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    but the Campaign still keeps many story anchors and fixed connections; it does not yet
    reproduce Build B's full dynamic main-route selection (methods 174/175/176). The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
-   **Detached components 2026-12-24.** `DoorParity.TRANSITIONS` now models the script jumps
+   **Detached components 2026-12-23.** `DoorParity.TRANSITIONS` now models the script jumps
    and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
    r312 kept reachable as a single-door terminus). Two clusters still stay anchored because
    their rooms have no free PC source to keep a drawn neighbour reachable: `{r315..r318}`
