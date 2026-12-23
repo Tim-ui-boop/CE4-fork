@@ -135,6 +135,17 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   sample links, bypass, Return refusal, bookkeeping). The legacy `DoorShuffle.Campaign` is
   unchanged and still produces the current deals; stages 2-6 follow in
   [pc-route-generator-replacement.md](pc-route-generator-replacement.md).
+- **PC route generator replacement, stage 2 (2026-12-24, not wired into Campaign yet).**
+  `DoorState.applyDependencyCleanup` implements PC 164 (required in main∪reserved and
+  dependent not in main gate; `doorIdToBlock` split with prefix ignored; remove one matching
+  available door; `MainPathOnlyRooms` keeps main, skips unknown, spares reserved-only and
+  clears the remaining known rooms without writing a link). `DoorState.createMandatoryStraightPaths`
+  implements PC 175's leading-room draw, Key Item Required guard, destination skip without
+  branch increment, reserved-door consumption, empty-segment-pool direct link, segment
+  branch-budget draws, one-way entry/exit draws, auxiliary door selection, final terminus
+  link, and the non-rolling-back abandon branches (no start, no auxiliary, no final door).
+  Stage-2 fixtures pass the 164 discriminating case and every 175 branch; the old
+  `DoorShuffle.Campaign` still produces the current deals.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -144,6 +155,20 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   - the seed-1 prepared native death/pickup fixture exercised the randomized Storage Card carrier (`1C/07`) with ordinary drops off.
 
 ## Checks actually observed
+
+At **2026-12-24, route-generator stage 2 (code/docs ahead of the last APK build)**:
+
+- `python3 .harness/analysis/check_ui_java.py` — compiled the deal classes including
+  `DoorState.java` cleanly.
+- `port/tests/DoorStateHarness.java` — all stage-1 and stage-2 fixtures passed (stage 2:
+  164 discriminating case, malformed/duplicate identifiers, 175 direct link, no-start /
+  no-auxiliary / no-final abandons, full success, destination skip, empty reserved pool,
+  Key Item Required off).
+- `port/tests/test_door_state_sources.py` — 7 tests OK, including the PC Return/ package
+  evidence check.
+- `python3 port/tools/check_path_case.py` — 4806 tracked paths, no case clashes.
+- No APK build or phone test has been run since these stages are not wired into the active
+  campaign yet.
 
 At **2026-12-24, route-generator stage 1 (code/docs ahead of the last APK build)**:
 
@@ -223,8 +248,8 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    cleanup pairs, pool rooms PC leaves untouched, and 24 rooms that sample leaves unreachable).
    The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
-   **Stage 1 of that replacement is implemented in `DoorState.java` (2026-12-24, tested but
-   not wired into `DoorShuffle.Campaign` yet); stages 2-6 remain.**
+   **Stages 1-2 of that replacement are implemented in `DoorState.java` (2026-12-24, tested
+   but not wired into `DoorShuffle.Campaign` yet); stages 3-6 remain.**
    **Detached components 2026-12-23.** `DoorParity.TRANSITIONS` now models the script jumps
    and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
    r312 kept reachable as a single-door terminus). Two clusters still stay anchored because

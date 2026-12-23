@@ -4,18 +4,20 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/** PC Build B door state model and link primitives (route-generator stage 1).
+/** PC Build B door state model, link primitives, and route-generator stages 1-2.
  *
  * One immutable door object per catalog socket, per-room ordered available/used/blocked
  * lists, and a destination map initialised to the vanilla catalog pairs. The link writer
- * follows PC method 173 and the door selector follows method 165. Route construction
- * (174/175/176) and the CE4 reachability proof are later stages; this class only carries
- * the sample facts the generator must start with:
+ * follows PC method 173, the door selector follows 165, dependency cleanup follows 164 and
+ * the mandatory straight-path pass follows 175. Main route 174, secondary paths 176 and the
+ * CE4 reachability proof remain later stages. The model carries the sample facts the
+ * generator must start with:
  * - a socket in {@link DoorParity#NO_RETURN} can never be linked (only r332:0 bypasses the
  *   destination-side update after a source write);
  * - reserved key source doors stay out of random source draws ({@link DoorParity#pcSource})
@@ -49,6 +51,7 @@ final class DoorState {
     final boolean oneWayRecord;
     final int[] oneWaySource;
     final int[] oneWayDestination;
+    boolean singleDoor;
     final List<Door> available = new ArrayList<>();
     final List<Door> used = new ArrayList<>();
     final List<Door> blocked = new ArrayList<>();
@@ -60,6 +63,7 @@ final class DoorState {
       this.oneWayRecord = oneWayRecord;
       this.oneWaySource = oneWaySource;
       this.oneWayDestination = oneWayDestination;
+      this.singleDoor = DoorParity.isSingle(id);
     }
   }
 
@@ -254,5 +258,352 @@ final class DoorState {
     if (door == null || !known.contains(door))
       throw new IllegalArgumentException("Door is not part of this state");
     return rooms.get(door.room);
+  }
+
+  /** PC 164 PostMainPathDependencies row. */
+  static final class Dependency {
+    final int requiredRoom;
+    final int dependentRoom;
+    final String doorIdToBlock;
+
+    Dependency(int requiredRoom, int dependentRoom, String doorIdToBlock) {
+      this.requiredRoom = requiredRoom;
+      this.dependentRoom = dependentRoom;
+      this.doorIdToBlock = doorIdToBlock;
+    }
+  }
+
+  static final class CleanupResult {
+    int dependencyDoorsRemoved;
+    int malformedIdentifiers;
+    int skippedUnknownRooms;
+    int prunedRooms;
+    int prunedDoors;
+    int sparedReservedRooms;
+    int keptMainRooms;
+  }
+
+  /** PC 164 ApplyDependencyCleanup.
+   *
+   * Dependency gate is exactly `required in (M union R) AND dependent not in M`; a reserved
+   * dependent off the main route does not keep the door. The required room's available list
+   * loses one matching event number only (not every duplicate), after the identifier splits
+   * into exactly two `:` parts and the second part parses as an integer; the prefix is not
+   * used for the lookup. Then MainPathOnlyRooms are walked: a main-route room is kept, an
+   * unknown room is skipped, a reserved-only room is spared, and any other known room has
+   * AvailableDoors.Clear() with no reciprocal preview removed and no disc/save change. */
+  CleanupResult applyDependencyCleanup(Set<Integer> mainRooms, Set<Integer> reservedRooms,
+      List<Dependency> dependencies, List<Integer> mainPathOnlyRooms) {
+    CleanupResult result = new CleanupResult();
+    Set<Integer> main = mainRooms == null ? Collections.<Integer>emptySet() : mainRooms;
+    Set<Integer> reserved = reservedRooms == null ? Collections.<Integer>emptySet() : reservedRooms;
+    if (dependencies != null) {
+      for (Dependency dependency : dependencies) {
+        if (dependency == null) continue;
+        boolean gate = (main.contains(dependency.requiredRoom)
+            || reserved.contains(dependency.requiredRoom))
+            && !main.contains(dependency.dependentRoom);
+        if (!gate) continue;
+        Room required = rooms.get(dependency.requiredRoom);
+        if (required == null) {
+          result.skippedUnknownRooms++;
+          continue;
+        }
+        String identifier = dependency.doorIdToBlock;
+        String[] parts = identifier == null ? new String[0] : identifier.split(":", -1);
+        if (parts.length != 2) {
+          result.malformedIdentifiers++;
+          continue;
+        }
+        int event;
+        try {
+          event = Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException ex) {
+          result.malformedIdentifiers++;
+          continue;
+        }
+        for (int i = 0; i < required.available.size(); i++) {
+          if (required.available.get(i).area == event) {
+            required.available.remove(i);
+            result.dependencyDoorsRemoved++;
+            break;
+          }
+        }
+      }
+    }
+    if (mainPathOnlyRooms != null) {
+      for (Integer idValue : mainPathOnlyRooms) {
+        if (idValue == null) continue;
+        int id = idValue;
+        Room room = rooms.get(id);
+        if (room == null) {
+          result.skippedUnknownRooms++;
+          continue;
+        }
+        if (main.contains(id)) {
+          result.keptMainRooms++;
+          continue;
+        }
+        if (reserved.contains(id)) {
+          result.sparedReservedRooms++;
+          continue;
+        }
+        int count = room.available.size();
+        room.available.clear();
+        result.prunedDoors += count;
+        result.prunedRooms++;
+      }
+    }
+    return result;
+  }
+
+  /** Inputs for PC 175 CreateMandatoryStraightPaths. The pools mirror the PC reference
+   * parameters: pathDoorPool is the available path-door pool (arg3), reservedSourceDoors is
+   * the KeyItemRequiredSourceDoors list built by 176 (arg4), and singleDoorRooms is the
+   * single-door room pool (arg5). */
+  static final class MandatoryOptions {
+    final Random random;
+    boolean enableKeyItemRequired = true;
+    boolean assignmentLeon;
+    int mainPathLength;
+    final List<Integer> candidateRoomsLeadingToSaddler = new ArrayList<>();
+    final List<Room> eligibleSourceRooms = new ArrayList<>();
+    final Set<Integer> protectedSecondaryPathRooms = new LinkedHashSet<>();
+    final List<Door> pathDoorPool = new ArrayList<>();
+    final List<Door> reservedSourceDoors = new ArrayList<>();
+    final List<Room> singleDoorRooms = new ArrayList<>();
+
+    MandatoryOptions(Random random) {
+      if (random == null) throw new IllegalArgumentException("Missing random source");
+      this.random = random;
+    }
+  }
+
+  static final class MandatoryResult {
+    int nextBranchNumber = 1;
+    int destinationsSkipped;
+    int directLinks;
+    int completedBranches;
+    int abandonedNoStart;
+    int abandonedNoSegmentDoor;
+    int abandonedNoAuxDoor;
+    int abandonedNoFinalDoor;
+    int skippedOneWayWithoutRecord;
+    int segmentLinks;
+    boolean stoppedForNoReservedDoors;
+    boolean stoppedForKeyItemRequiredOff;
+  }
+
+  private static boolean containsRoom(List<Room> rooms, Room wanted) {
+    for (Room room : rooms) if (room == wanted) return true;
+    return false;
+  }
+
+  /** PC 175 CreateMandatoryStraightPaths.
+   *
+   * The successful branch builds optional straight segments to a final reserved door and
+   * then links that reserved door to the destination room's first available door. The four
+   * documented failure branches each advance the outer destination enumerator without
+   * rolling back earlier links: unavailable destination (skip, no branch-number increment),
+   * empty segment pool (direct link using the destination's first available door, no random
+   * candidate draw), no eligible start door (increment and abandon), no auxiliary door on
+   * the reserved room (increment and abandon), and no final destination door (increment and
+   * abandon). */
+  MandatoryResult createMandatoryStraightPaths(MandatoryOptions options) {
+    if (options == null) throw new IllegalArgumentException("Missing options");
+    if (options.candidateRoomsLeadingToSaddler.isEmpty())
+      throw new IllegalArgumentException("Missing RoomLeadingToSaddler candidates");
+    MandatoryResult result = new MandatoryResult();
+    int leadingRoomId = options.candidateRoomsLeadingToSaddler.get(
+        options.random.nextInt(options.candidateRoomsLeadingToSaddler.size()));
+    int maxPathLength = options.mainPathLength > 14 ? Integer.MAX_VALUE : 8;
+    if (!options.enableKeyItemRequired) {
+      result.stoppedForKeyItemRequiredOff = true;
+      return result;
+    }
+    if (options.reservedSourceDoors.isEmpty()) {
+      result.stoppedForNoReservedDoors = true;
+      return result;
+    }
+
+    List<Integer> destinations = new ArrayList<>();
+    destinations.add(leadingRoomId);
+    if (options.assignmentLeon) {
+      destinations.add(0x40E);
+    } else {
+      Room r40e = null;
+      for (Room room : options.singleDoorRooms) {
+        if (room.id == 0x40E) { r40e = room; break; }
+      }
+      if (r40e != null) options.singleDoorRooms.remove(r40e);
+    }
+
+    Set<Integer> reservedRoomIds = new LinkedHashSet<>(options.protectedSecondaryPathRooms);
+    reservedRoomIds.add(0x113);
+    reservedRoomIds.add(0x228);
+    reservedRoomIds.add(0x30D);
+    reservedRoomIds.add(0x31B);
+    reservedRoomIds.add(0x31C);
+    reservedRoomIds.add(0x316);
+
+    List<Room> segmentRooms = new ArrayList<>();
+    for (Room room : rooms.values()) {
+      if (room.available.size() >= 2 && room.used.isEmpty() && !room.singleDoor
+          && !reservedRoomIds.contains(room.id)) segmentRooms.add(room);
+    }
+
+    for (int destRoomId : destinations) {
+      if (options.reservedSourceDoors.isEmpty()) {
+        result.stoppedForNoReservedDoors = true;
+        break;
+      }
+      Room destRoom = null;
+      for (Room room : options.singleDoorRooms) {
+        if (room.id == destRoomId) { destRoom = room; break; }
+      }
+      if (destRoom == null || destRoom.available.isEmpty()) {
+        result.destinationsSkipped++;
+        continue;
+      }
+
+      Door finalLinkDoor = options.reservedSourceDoors.get(
+          options.random.nextInt(options.reservedSourceDoors.size()));
+      options.reservedSourceDoors.remove(finalLinkDoor);
+      Room finalRoom = rooms.get(finalLinkDoor.room);
+      if (finalRoom != null) {
+        finalRoom.available.remove(finalLinkDoor);
+        if (!finalRoom.used.contains(finalLinkDoor)) finalRoom.used.add(finalLinkDoor);
+      }
+
+      int maxBranch = Math.min(segmentRooms.size(), maxPathLength);
+      if (maxBranch < 1) {
+        Door destDoor = destRoom.available.get(0);
+        createTwoWayLink(finalLinkDoor, destDoor);
+        destRoom.available.remove(destDoor);
+        if (!destRoom.used.contains(destDoor)) destRoom.used.add(destDoor);
+        options.singleDoorRooms.remove(destRoom);
+        result.directLinks++;
+        result.nextBranchNumber++;
+        continue;
+      }
+
+      int branchLow = Math.max(1, maxBranch / 5);
+      int branchHigh = Math.max(branchLow, maxBranch / 4);
+      int branchRoomCount = branchLow + options.random.nextInt(branchHigh + 1 - branchLow);
+
+      List<Door> startCandidates = new ArrayList<>();
+      for (Door door : options.pathDoorPool) {
+        if (!known.contains(door)) continue;
+        Room owner = rooms.get(door.room);
+        if (owner == null || !containsRoom(options.eligibleSourceRooms, owner)) continue;
+        if (options.protectedSecondaryPathRooms.contains(owner.id)) continue;
+        startCandidates.add(door);
+      }
+      if (startCandidates.isEmpty()) {
+        result.abandonedNoStart++;
+        result.nextBranchNumber++;
+        continue;
+      }
+
+      Door sourceDoor = startCandidates.get(options.random.nextInt(startCandidates.size()));
+      Room sourceRoom = rooms.get(sourceDoor.room);
+      if (sourceRoom != null) {
+        sourceRoom.available.remove(sourceDoor);
+        if (!sourceRoom.used.contains(sourceDoor)) sourceRoom.used.add(sourceDoor);
+      }
+      options.pathDoorPool.remove(sourceDoor);
+      Door previousDoor = sourceDoor;
+      Room previousRoom = sourceRoom;
+      List<Room> branchCandidates = new ArrayList<>(segmentRooms);
+
+      for (int i = 0; i < branchRoomCount; i++) {
+        if (branchCandidates.isEmpty()) break;
+        Room candidate = branchCandidates.get(options.random.nextInt(branchCandidates.size()));
+        boolean restricted = candidate.oneWay;
+        if (restricted && !candidate.oneWayRecord) {
+          result.skippedOneWayWithoutRecord++;
+          continue;
+        }
+        int[] allowedDest = restricted ? candidate.oneWayDestination : null;
+        int[] allowedSrc = restricted ? candidate.oneWaySource : null;
+        List<Door> available = new ArrayList<>(candidate.available);
+        Door entryDoor = null;
+        if (restricted) {
+          List<Door> entries = new ArrayList<>();
+          for (Door door : available) {
+            if (containsArea(allowedDest, door.area)) entries.add(door);
+          }
+          if (!entries.isEmpty()) entryDoor = entries.get(options.random.nextInt(entries.size()));
+        } else if (!available.isEmpty()) {
+          entryDoor = available.get(options.random.nextInt(available.size()));
+        }
+        if (entryDoor == null) {
+          result.abandonedNoSegmentDoor++;
+          break;
+        }
+        Door exitDoor = null;
+        List<Door> exits = new ArrayList<>();
+        for (Door door : available) {
+          if (door == entryDoor) continue;
+          if (restricted && !containsArea(allowedSrc, door.area)) continue;
+          exits.add(door);
+        }
+        if (!exits.isEmpty()) exitDoor = exits.get(options.random.nextInt(exits.size()));
+        if (exitDoor == null) {
+          result.abandonedNoSegmentDoor++;
+          break;
+        }
+        createTwoWayLink(previousDoor, entryDoor);
+        if (previousRoom != null) {
+          previousRoom.available.remove(previousDoor);
+          if (!previousRoom.used.contains(previousDoor)) previousRoom.used.add(previousDoor);
+        }
+        candidate.available.remove(entryDoor);
+        if (!candidate.used.contains(entryDoor)) candidate.used.add(entryDoor);
+        candidate.available.remove(exitDoor);
+        if (!candidate.used.contains(exitDoor)) candidate.used.add(exitDoor);
+        options.pathDoorPool.remove(entryDoor);
+        segmentRooms.remove(candidate);
+        branchCandidates.remove(candidate);
+        previousRoom = candidate;
+        previousDoor = exitDoor;
+        result.segmentLinks++;
+      }
+
+      if (finalRoom == null) {
+        result.abandonedNoAuxDoor++;
+        result.nextBranchNumber++;
+        continue;
+      }
+      Door auxDoor = selectEligibleDoor(finalRoom, finalLinkDoor, true, options.random);
+      if (auxDoor == null) {
+        result.abandonedNoAuxDoor++;
+        result.nextBranchNumber++;
+        continue;
+      }
+      createTwoWayLink(previousDoor, auxDoor);
+      if (previousRoom != null) {
+        previousRoom.available.remove(previousDoor);
+        if (!previousRoom.used.contains(previousDoor)) previousRoom.used.add(previousDoor);
+      }
+      finalRoom.available.remove(auxDoor);
+      if (!finalRoom.used.contains(auxDoor)) finalRoom.used.add(auxDoor);
+      options.pathDoorPool.remove(auxDoor);
+
+      if (destRoom.available.isEmpty()) {
+        result.abandonedNoFinalDoor++;
+        result.nextBranchNumber++;
+        continue;
+      }
+      Door destDoor = destRoom.available.get(0);
+      destRoom.available.remove(destDoor);
+      if (!destRoom.used.contains(destDoor)) destRoom.used.add(destDoor);
+      options.singleDoorRooms.remove(destRoom);
+      createTwoWayLink(finalLinkDoor, destDoor);
+      reservedRoomIds.remove(finalRoom.id);
+      result.completedBranches++;
+      result.nextBranchNumber++;
+    }
+    return result;
   }
 }

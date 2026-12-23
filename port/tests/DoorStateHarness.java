@@ -1,7 +1,11 @@
 package com.ast.re4decomp;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /** Regression fixtures for the PC Build B door state model (route-generator stage 1).
  * Run after check_ui_java.py compiles the deal classes:
@@ -213,12 +217,293 @@ public class DoorStateHarness {
         "one-way destination-only event");
   }
 
+  private static void testDependencyCleanup() {
+    DoorState s = DoorState.empty();
+    DoorState.Room required = s.addRoom(0x720, false, null, null);
+    DoorState.Door requiredOne = s.addDoor(required, 1);
+    DoorState.Door requiredFive = s.addDoor(required, 5);
+    DoorState.Room dependent = s.addRoom(0x721, false, null, null);
+    s.addDoor(dependent, 1);
+    DoorState.Room pruned = s.addRoom(0x723, false, null, null);
+    s.addDoor(pruned, 0);
+    s.addDoor(pruned, 7);
+    DoorState.Room mainOnly = s.addRoom(0x724, false, null, null);
+    s.addDoor(mainOnly, 0);
+
+    Set<Integer> main = new HashSet<>(Arrays.asList(0x724));
+    Set<Integer> reserved = new HashSet<>(Arrays.asList(0x720, 0x721));
+    List<DoorState.Dependency> deps = new ArrayList<>();
+    deps.add(new DoorState.Dependency(0x720, 0x721, "prefixIgnored:1"));
+    List<Integer> onlyRooms = new ArrayList<>(Arrays.asList(0x720, 0x723, 0x724, 0x799));
+    DoorState.CleanupResult result =
+        s.applyDependencyCleanup(main, reserved, deps, onlyRooms);
+    check(result.dependencyDoorsRemoved == 1, "164 dependency must remove one available door");
+    check(required.available.size() == 1 && required.available.get(0) == requiredFive,
+        "164 dependency must remove only the matching event, not every door");
+    check(!required.available.contains(requiredOne) && required.used.isEmpty(),
+        "164 dependency removal is not a used-door move");
+    check(result.sparedReservedRooms == 1, "164 reserved-only room must be spared");
+    check(result.prunedRooms == 1 && result.prunedDoors == 2 && pruned.available.isEmpty(),
+        "164 room in neither set must have AvailableDoors cleared");
+    check(pruned.used.isEmpty() && pruned.blocked.isEmpty()
+        && pruned.available.isEmpty(), "164 prune must not delete the room or write links");
+    check(result.keptMainRooms == 1 && mainOnly.available.size() == 1,
+        "164 main-path room must be kept");
+    check(result.skippedUnknownRooms == 1, "164 unknown room must be skipped");
+    check(s.changedDoors().isEmpty(), "164 cleanup must not write reciprocal links");
+
+    DoorState moved = DoorState.empty();
+    DoorState.Room req2 = moved.addRoom(0x720, false, null, null);
+    DoorState.Door keepDoor = moved.addDoor(req2, 1);
+    DoorState.Room dep2 = moved.addRoom(0x721, false, null, null);
+    moved.addDoor(dep2, 1);
+    Set<Integer> mainWithDependent = new HashSet<>(Arrays.asList(0x721));
+    Set<Integer> reserved2 = new HashSet<>(Arrays.asList(0x720, 0x721));
+    List<DoorState.Dependency> deps2 = new ArrayList<>();
+    deps2.add(new DoorState.Dependency(0x720, 0x721, "r720:1"));
+    DoorState.CleanupResult movedResult = moved.applyDependencyCleanup(
+        mainWithDependent, reserved2, deps2, new ArrayList<Integer>());
+    check(movedResult.dependencyDoorsRemoved == 0 && req2.available.contains(keepDoor),
+        "164 moving dependent onto main path must prevent the removal");
+
+    DoorState malformed = DoorState.empty();
+    DoorState.Room dup = malformed.addRoom(0x725, false, null, null);
+    DoorState.Door firstTwo = malformed.addDoor(dup, 2);
+    DoorState.Door secondTwo = malformed.addDoor(dup, 2);
+    DoorState.Door five = malformed.addDoor(dup, 5);
+    Set<Integer> dupMain = new HashSet<>(Arrays.asList(0x725, 0x998));
+    List<DoorState.Dependency> bad = new ArrayList<>();
+    bad.add(new DoorState.Dependency(0x725, 0x799, "bad"));
+    bad.add(new DoorState.Dependency(0x725, 0x799, "prefixIgnored:2"));
+    bad.add(new DoorState.Dependency(0x725, 0x799, "r725:notAnInt"));
+    bad.add(new DoorState.Dependency(0x725, 0x799, "a:2:extra"));
+    bad.add(new DoorState.Dependency(0x998, 0x799, "x:5"));
+    DoorState.CleanupResult badResult = malformed.applyDependencyCleanup(
+        dupMain, new HashSet<Integer>(), bad, new ArrayList<Integer>());
+    check(badResult.malformedIdentifiers == 3, "164 malformed identifiers must be skipped");
+    check(badResult.dependencyDoorsRemoved == 1, "164 valid identifier removes one match");
+    check(dup.available.size() == 2 && dup.available.contains(secondTwo)
+        && dup.available.contains(five) && !dup.available.contains(firstTwo),
+        "164 duplicate event numbers lose exactly one matching door");
+    check(badResult.skippedUnknownRooms == 1, "164 unknown required room is skipped");
+  }
+
+  private static void testMandatoryBranches() {
+    // Empty segment pool: direct link using the destination's first available door.
+    DoorState directState = DoorState.empty();
+    DoorState.Room dest = directState.addRoom(0x750, false, null, null);
+    dest.singleDoor = true;
+    DoorState.Door destDoor = directState.addDoor(dest, 3);
+    DoorState.Room finalRoom = directState.addRoom(0x751, false, null, null);
+    DoorState.Door finalDoor = directState.addDoor(finalRoom, 4);
+    CountingRandom directRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions direct = new DoorState.MandatoryOptions(directRandom);
+    direct.mainPathLength = 14;
+    direct.candidateRoomsLeadingToSaddler.add(0x750);
+    direct.singleDoorRooms.add(dest);
+    direct.reservedSourceDoors.add(finalDoor);
+    DoorState.MandatoryResult directResult = directState.createMandatoryStraightPaths(direct);
+    check(directResult.directLinks == 1 && directResult.completedBranches == 0,
+        "175 empty segment pool must take the direct-link path");
+    check(directResult.nextBranchNumber == 2, "175 direct link increments branch number");
+    check(directState.destination(finalDoor) == destDoor
+        && directState.destination(destDoor) == finalDoor, "175 direct link is reciprocal");
+    check(!finalRoom.available.contains(finalDoor) && finalRoom.used.contains(finalDoor),
+        "175 direct link moves reserved final door to used");
+    check(!dest.available.contains(destDoor) && dest.used.contains(destDoor)
+        && !direct.singleDoorRooms.contains(dest), "175 direct link consumes terminus room");
+    check(directRandom.calls == 2, "175 direct path does not draw a segment count");
+
+    // Nonempty segment pool but no eligible start door: abandon after consuming final door.
+    DoorState noStartState = DoorState.empty();
+    DoorState.Room noStartDest = noStartState.addRoom(0x750, false, null, null);
+    noStartDest.singleDoor = true;
+    DoorState.Door noStartDestDoor = noStartState.addDoor(noStartDest, 3);
+    DoorState.Room noStartFinal = noStartState.addRoom(0x751, false, null, null);
+    DoorState.Door noStartFinalDoor = noStartState.addDoor(noStartFinal, 4);
+    DoorState.Room segment = noStartState.addRoom(0x752, false, null, null);
+    noStartState.addDoor(segment, 0);
+    noStartState.addDoor(segment, 1);
+    CountingRandom noStartRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions noStart = new DoorState.MandatoryOptions(noStartRandom);
+    noStart.mainPathLength = 14;
+    noStart.candidateRoomsLeadingToSaddler.add(0x750);
+    noStart.singleDoorRooms.add(noStartDest);
+    noStart.reservedSourceDoors.add(noStartFinalDoor);
+    DoorState.MandatoryResult noStartResult =
+        noStartState.createMandatoryStraightPaths(noStart);
+    check(noStartResult.abandonedNoStart == 1 && noStartResult.nextBranchNumber == 2,
+        "175 empty eligible start-door list abandons segment and increments branch number");
+    check(!noStartFinal.available.contains(noStartFinalDoor)
+        && noStartFinal.used.contains(noStartFinalDoor), "175 final door consumed before start check");
+    check(noStartDest.available.contains(noStartDestDoor)
+        && noStart.singleDoorRooms.contains(noStartDest), "175 abandon leaves destination untouched");
+    check(noStartState.changedDoors().isEmpty(), "175 abandon must not write a link");
+    check(noStartRandom.calls == 3, "175 start failure drew lead, final and segment count");
+
+    // No auxiliary door on the reserved room: segment link exists, then path compromised.
+    DoorState noAuxState = DoorState.empty();
+    DoorState.Room noAuxDest = noAuxState.addRoom(0x750, false, null, null);
+    noAuxDest.singleDoor = true;
+    DoorState.Door noAuxDestDoor = noAuxState.addDoor(noAuxDest, 3);
+    DoorState.Room noAuxFinal = noAuxState.addRoom(0x751, false, null, null);
+    noAuxFinal.singleDoor = true;
+    DoorState.Door noAuxFinalDoor = noAuxState.addDoor(noAuxFinal, 4);
+    DoorState.Room sourceRoom = noAuxState.addRoom(0x752, false, null, null);
+    DoorState.Door sourceDoor = noAuxState.addDoor(sourceRoom, 0);
+    noAuxState.addDoor(sourceRoom, 1);
+    DoorState.Room candidateRoom = noAuxState.addRoom(0x753, false, null, null);
+    DoorState.Door candidateEntry = noAuxState.addDoor(candidateRoom, 0);
+    DoorState.Door candidateExit = noAuxState.addDoor(candidateRoom, 1);
+    CountingRandom noAuxRandom = new CountingRandom(1);
+    DoorState.MandatoryOptions noAux = new DoorState.MandatoryOptions(noAuxRandom);
+    noAux.mainPathLength = 14;
+    noAux.candidateRoomsLeadingToSaddler.add(0x750);
+    noAux.singleDoorRooms.add(noAuxDest);
+    noAux.reservedSourceDoors.add(noAuxFinalDoor);
+    noAux.eligibleSourceRooms.add(sourceRoom);
+    noAux.pathDoorPool.add(sourceDoor);
+    DoorState.MandatoryResult noAuxResult =
+        noAuxState.createMandatoryStraightPaths(noAux);
+    check(noAuxResult.abandonedNoAuxDoor == 1 && noAuxResult.nextBranchNumber == 2,
+        "175 missing auxiliary door must abandon branch");
+    check(noAuxResult.segmentLinks == 1
+        && noAuxState.destination(sourceDoor) == candidateExit
+        && noAuxState.destination(candidateExit) == sourceDoor,
+        "175 segment link made before auxiliary failure remains");
+    check(noAuxState.destination(candidateEntry) == candidateEntry
+        && noAuxState.destination(noAuxFinalDoor) == noAuxFinalDoor
+        && noAuxDest.available.contains(noAuxDestDoor), "175 auxiliary failure rolls nothing back");
+    check(noAuxRandom.calls == 7, "175 auxiliary failure draw count");
+
+    // Terminus has no available door after the auxiliary link consumes its only door.
+    DoorState noFinalState = DoorState.empty();
+    DoorState.Room noFinalDest = noFinalState.addRoom(0x750, false, null, null);
+    noFinalDest.singleDoor = true;
+    DoorState.Door noFinalDoor = noFinalState.addDoor(noFinalDest, 4);
+    DoorState.Door noFinalOther = noFinalState.addDoor(noFinalDest, 5);
+    DoorState.Room noFinalSource = noFinalState.addRoom(0x752, false, null, null);
+    DoorState.Door noFinalSourceDoor = noFinalState.addDoor(noFinalSource, 0);
+    noFinalState.addDoor(noFinalSource, 1);
+    CountingRandom noFinalRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions noFinal = new DoorState.MandatoryOptions(noFinalRandom);
+    noFinal.mainPathLength = 14;
+    noFinal.candidateRoomsLeadingToSaddler.add(0x750);
+    noFinal.singleDoorRooms.add(noFinalDest);
+    noFinal.reservedSourceDoors.add(noFinalDoor);
+    noFinal.eligibleSourceRooms.add(noFinalSource);
+    noFinal.pathDoorPool.add(noFinalSourceDoor);
+    DoorState.MandatoryResult noFinalResult =
+        noFinalState.createMandatoryStraightPaths(noFinal);
+    check(noFinalResult.abandonedNoFinalDoor == 1 && noFinalResult.nextBranchNumber == 2,
+        "175 terminus with no door abandons after auxiliary link");
+    check(noFinalState.destination(noFinalSourceDoor) == noFinalOther
+        && noFinalState.destination(noFinalOther) == noFinalSourceDoor,
+        "175 auxiliary link remains when final link is skipped");
+    check(noFinalState.destination(noFinalDoor) == noFinalDoor
+        && noFinalDest.available.isEmpty(), "175 final link must not be made");
+    check(noFinal.singleDoorRooms.contains(noFinalDest), "175 failed final link keeps terminus pool entry");
+
+    // Full successful branch: segment link, auxiliary link, final link.
+    DoorState okState = DoorState.empty();
+    DoorState.Room okDest = okState.addRoom(0x750, false, null, null);
+    okDest.singleDoor = true;
+    DoorState.Door okDestDoor = okState.addDoor(okDest, 3);
+    DoorState.Room okFinal = okState.addRoom(0x751, false, null, null);
+    okFinal.singleDoor = true;
+    DoorState.Door okFinalDoor = okState.addDoor(okFinal, 4);
+    DoorState.Door okAuxDoor = okState.addDoor(okFinal, 5);
+    DoorState.Room okCandidate = okState.addRoom(0x752, false, null, null);
+    DoorState.Door okEntry = okState.addDoor(okCandidate, 0);
+    DoorState.Door okExit = okState.addDoor(okCandidate, 1);
+    DoorState.Room okSource = okState.addRoom(0x753, false, null, null);
+    DoorState.Door okSourceDoor = okState.addDoor(okSource, 0);
+    okState.addDoor(okSource, 1);
+    CountingRandom okRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions ok = new DoorState.MandatoryOptions(okRandom);
+    ok.mainPathLength = 14;
+    ok.candidateRoomsLeadingToSaddler.add(0x750);
+    ok.singleDoorRooms.add(okDest);
+    ok.reservedSourceDoors.add(okFinalDoor);
+    ok.eligibleSourceRooms.add(okSource);
+    ok.pathDoorPool.add(okSourceDoor);
+    DoorState.MandatoryResult okResult = okState.createMandatoryStraightPaths(ok);
+    check(okResult.completedBranches == 1 && okResult.directLinks == 0
+        && okResult.segmentLinks == 1 && okResult.nextBranchNumber == 2,
+        "175 full mandatory branch completes");
+    check(okState.destination(okSourceDoor) == okEntry
+        && okState.destination(okEntry) == okSourceDoor, "175 segment link");
+    check(okState.destination(okExit) == okAuxDoor
+        && okState.destination(okAuxDoor) == okExit, "175 auxiliary link");
+    check(okState.destination(okFinalDoor) == okDestDoor
+        && okState.destination(okDestDoor) == okFinalDoor, "175 final link");
+    check(!ok.singleDoorRooms.contains(okDest) && !okFinal.available.contains(okFinalDoor)
+        && !okFinal.available.contains(okAuxDoor) && okFinal.used.contains(okFinalDoor)
+        && okFinal.used.contains(okAuxDoor), "175 success bookkeeping");
+    check(okDest.used.contains(okDestDoor) && okCandidate.used.contains(okEntry)
+        && okCandidate.used.contains(okExit), "175 destination and segment rooms moved to used");
+
+    // Destination unavailable/already linked: skip and do not increment branch number.
+    DoorState skipState = DoorState.empty();
+    DoorState.Room emptyDest = skipState.addRoom(0x750, false, null, null);
+    emptyDest.singleDoor = true;
+    DoorState.Room skipFinal = skipState.addRoom(0x751, false, null, null);
+    DoorState.Door skipFinalDoor = skipState.addDoor(skipFinal, 4);
+    CountingRandom skipRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions skip = new DoorState.MandatoryOptions(skipRandom);
+    skip.mainPathLength = 14;
+    skip.candidateRoomsLeadingToSaddler.add(0x750);
+    skip.singleDoorRooms.add(emptyDest);
+    skip.reservedSourceDoors.add(skipFinalDoor);
+    DoorState.MandatoryResult skipResult = skipState.createMandatoryStraightPaths(skip);
+    check(skipResult.destinationsSkipped == 1 && skipResult.nextBranchNumber == 1,
+        "175 unavailable destination skips without branch increment");
+    check(skip.reservedSourceDoors.contains(skipFinalDoor)
+        && skipFinal.available.contains(skipFinalDoor)
+        && skipState.changedDoors().isEmpty(), "175 unavailable destination changes nothing");
+    check(skipRandom.calls == 1, "175 unavailable destination stops before final door draw");
+
+    DoorState noneState = DoorState.empty();
+    DoorState.Room noneDest = noneState.addRoom(0x750, false, null, null);
+    noneDest.singleDoor = true;
+    DoorState.Door noneDestDoor = noneState.addDoor(noneDest, 3);
+    CountingRandom noneRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions none = new DoorState.MandatoryOptions(noneRandom);
+    none.candidateRoomsLeadingToSaddler.add(0x750);
+    none.singleDoorRooms.add(noneDest);
+    DoorState.MandatoryResult noneResult = noneState.createMandatoryStraightPaths(none);
+    check(noneResult.stoppedForNoReservedDoors && noneResult.nextBranchNumber == 1
+        && noneState.changedDoors().isEmpty() && noneDest.available.contains(noneDestDoor),
+        "175 empty reserved source pool stops before branch creation");
+    check(noneRandom.calls == 1, "175 still drew the leading room before the guard");
+
+    DoorState offState = DoorState.empty();
+    DoorState.Room offDest = offState.addRoom(0x750, false, null, null);
+    offDest.singleDoor = true;
+    offState.addDoor(offDest, 3);
+    DoorState.Room offFinal = offState.addRoom(0x751, false, null, null);
+    DoorState.Door offFinalDoor = offState.addDoor(offFinal, 4);
+    CountingRandom offRandom = new CountingRandom(0);
+    DoorState.MandatoryOptions off = new DoorState.MandatoryOptions(offRandom);
+    off.enableKeyItemRequired = false;
+    off.candidateRoomsLeadingToSaddler.add(0x750);
+    off.singleDoorRooms.add(offDest);
+    off.reservedSourceDoors.add(offFinalDoor);
+    DoorState.MandatoryResult offResult = offState.createMandatoryStraightPaths(off);
+    check(offResult.stoppedForKeyItemRequiredOff && !offResult.stoppedForNoReservedDoors
+        && offResult.nextBranchNumber == 1 && off.reservedSourceDoors.contains(offFinalDoor)
+        && offState.changedDoors().isEmpty() && offRandom.calls == 1,
+        "175 Key Item Required off skips after drawing the leading room");
+  }
+
   public static void main(String[] args) {
     testAbcAndRestrictions();
     testCatalogAndSampleLinkFacts();
     testReturnGateAndBypass();
     testBookkeeping();
     testParityTables();
-    System.out.println("DoorStateHarness: all stage-1 door state fixtures passed");
+    testDependencyCleanup();
+    testMandatoryBranches();
+    System.out.println("DoorStateHarness: all stage-1 and stage-2 door state fixtures passed");
   }
 }

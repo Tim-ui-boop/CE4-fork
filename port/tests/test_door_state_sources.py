@@ -129,6 +129,35 @@ class DoorStateSourceTest(unittest.TestCase):
         self.assertNotIn("createTwoWayLink", from_catalog)
         self.assertNotIn("markUsed", from_catalog)
 
+    def test_dependency_cleanup_contract(self):
+        self.assertIn("applyDependencyCleanup", self.state)
+        self.assertIn("main.contains(dependency.requiredRoom)", self.state)
+        self.assertIn("reserved.contains(dependency.requiredRoom)", self.state)
+        self.assertIn("!main.contains(dependency.dependentRoom)", self.state)
+        self.assertIn('identifier.split(":", -1)', self.state)
+        self.assertIn("Integer.parseInt(parts[1].trim())", self.state)
+        self.assertIn("result.malformedIdentifiers++", self.state)
+        self.assertIn("room.available.clear();", self.state)
+        self.assertIn("result.sparedReservedRooms++", self.state)
+        self.assertIn("result.prunedRooms++", self.state)
+        cleanup = self.state.split("CleanupResult applyDependencyCleanup", 1)[1]
+        cleanup = cleanup.split("static final class MandatoryOptions", 1)[0]
+        self.assertNotIn("blocked.add", cleanup)
+        self.assertNotIn("used.add", cleanup)
+
+    def test_mandatory_straight_paths_contract(self):
+        self.assertIn("createMandatoryStraightPaths", self.state)
+        for marker in ("directLinks", "abandonedNoStart", "abandonedNoAuxDoor",
+                       "abandonedNoFinalDoor", "destinationsSkipped", "segmentLinks",
+                       "stoppedForNoReservedDoors"):
+            self.assertIn(marker, self.state)
+        self.assertIn("Math.min(segmentRooms.size(), maxPathLength)", self.state)
+        self.assertIn("branchLow + options.random.nextInt(branchHigh + 1 - branchLow)", self.state)
+        self.assertIn("selectEligibleDoor(finalRoom, finalLinkDoor, true, options.random)", self.state)
+        self.assertIn("createTwoWayLink(finalLinkDoor, destDoor)", self.state)
+        self.assertIn("createTwoWayLink(previousDoor, auxDoor)", self.state)
+        self.assertIn("createTwoWayLink(previousDoor, entryDoor)", self.state)
+
 
 if __name__ == "__main__":
     unittest.main()

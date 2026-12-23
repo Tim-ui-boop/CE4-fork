@@ -89,9 +89,19 @@ models disagree about what a door is.
    Verified by `port/tests/DoorStateHarness.java` (doc A/B/C fixture; empty source vs empty
    destination; one-element `Next(1)`; reserved-key/source-source sample pairs; Return gate
    and bypass; bookkeeping) and `port/tests/test_door_state_sources.py`.
-2. **Required pass + dependent cleanup.** 175 (skip / direct-link path / abandon segment
-   branches from the table in route-keys.md) and 164 (`required in M∪R AND dependent not
-   in M`, `MainPathOnlyRooms` quarantine). Exit: the 164 discriminating case passes.
+2. **Required pass + dependent cleanup. Done 2026-12-24.** `DoorState.applyDependencyCleanup`
+   is PC 164 (`required in M∪R AND dependent not in M`, exact two-part identifier parse with
+   the prefix ignored, remove one matching available door, then `MainPathOnlyRooms` keep main /
+   skip unknown / spare reserved / `AvailableDoors.Clear()` otherwise, no link or disc edit).
+   `DoorState.createMandatoryStraightPaths` is PC 175: leading-room draw, Key Item Required
+   guard, destination skip without branch increment, reserved-door draw, empty segment pool
+   direct link (destination first available door, no random draw), segment branch range
+   `Next(max(1,max/5), max(maxLow,max/4)+1)`, eligible start filter, one-way restriction
+   entry/exit draws, auxiliary door `SelectEligibleDoor(destination=true, exclude final door)`,
+   final link to the destination's first available door, and the non-rolling-back abandon
+   branches (no start / no auxiliary / no final door). Verified by stage-2 fixtures in
+   `port/tests/DoorStateHarness.java` (including the 164 reserved A / reserved B versus
+   B-on-main discriminating case) and `port/tests/test_door_state_sources.py`.
 3. **Main path (174) and secondary paths + cleanup (176).** Pool rolls, anchor recovery,
    `GuaranteedEndRoomIds` (r201/r210/r221 when used doors < 15), branch budget
    `min(MaxStraightPaths - (2 or 1), min(sources, termini))`, restriction passes that
