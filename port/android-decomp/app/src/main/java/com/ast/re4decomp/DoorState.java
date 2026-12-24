@@ -113,6 +113,44 @@ final class DoorState {
     return new DoorState();
   }
 
+  /** Build the PC Build B working state: only the rooms in {@code pool} exist and take part
+   * in the 174/176 draw pools. A door whose vanilla partner room is outside the pool is
+   * quarantined (blocked, destination unchanged) so the pool rooms keep their US seam. */
+  static DoorState fromCatalogPool(Set<Integer> pool) {
+    DoorState state = new DoorState();
+    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
+      boolean inA = pool.contains(p.roomA), inB = pool.contains(p.roomB);
+      if (!inA && !inB) continue;
+      Door a = null, b = null;
+      if (inA) {
+        Room ra = state.productionRoom(p.roomA);
+        a = new Door(p.roomA, p.areaA, p.partToA,
+            p.xToA, p.yToA, p.zToA, p.angToA);
+        state.register(ra, a);
+      }
+      if (inB) {
+        Room rb = state.productionRoom(p.roomB);
+        b = new Door(p.roomB, p.areaB, p.partToB,
+            p.xToB, p.yToB, p.zToB, p.angToB);
+        state.register(rb, b);
+      }
+      if (a != null && b != null) {
+        a.vanilla = b;
+        b.vanilla = a;
+        state.destinations.put(a, b);
+        state.destinations.put(b, a);
+      } else {
+        Door kept = a != null ? a : b;
+        kept.vanilla = kept;
+        state.destinations.put(kept, kept);
+        Room owner = state.rooms.get(kept.room);
+        owner.available.remove(kept);
+        if (!owner.blocked.contains(kept)) owner.blocked.add(kept);
+      }
+    }
+    return state;
+  }
+
   Room addRoom(int id, boolean oneWay, int[] sourceAreas, int[] destinationAreas) {
     if (rooms.containsKey(id))
       throw new IllegalArgumentException("Duplicate room r" + Integer.toHexString(id));

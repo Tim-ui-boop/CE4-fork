@@ -1,0 +1,256 @@
+package com.ast.re4decomp;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Stage-4 fixtures: the DoorState -> Deal bridge, the CE4 gate and the PC 183 segment export.
+ * Run after check_ui_java.py compiles the deal classes:
+ *   javac -cp .harness/uijavac/classes -d .harness/uijavac/classes \
+ *       CE4-fork/port/tests/PcRouteHarness.java
+ *   java -cp .harness/uijavac/classes com.ast.re4decomp.PcRouteHarness
+ */
+public class PcRouteHarness {
+  private static void check(boolean ok, String message) {
+    if (!ok) throw new AssertionError(message);
+  }
+
+  private static int catalogSockets() {
+    return DoorCatalog.PAIRS.length * 2;
+  }
+
+  private static void testPoolState() {
+    Set<Integer> pool = PcDoorRoute.poolRooms();
+    check(pool.size() == 82, "US PC-row pool is 82 rooms, was " + pool.size());
+    DoorState state = PcDoorRoute.poolState();
+    check(state.rooms().size() == pool.size(), "pool state holds only pool rooms");
+    int inside = 0, outside = 0;
+    for (DoorState.Door door : state.doors()) {
+      DoorState.Room room = state.room(door.room);
+      boolean ownerInPool = pool.contains(door.room);
+      check(ownerInPool, "door outside the pool leaked: " + door.key());
+      DoorState.Door vanilla = state.vanilla(door);
+      DoorState.Door dest = state.destination(door);
+      if (dest == door) {
+        check(room.blocked.contains(door) && !room.available.contains(door),
+            "dangling seam must be quarantined: " + door.key());
+        outside++;
+      } else {
+        check(vanilla != null && vanilla != door, "inside pair keeps its vanilla partner");
+        check(dest == vanilla, "inside pair starts vanilla: " + door.key());
+        inside++;
+      }
+    }
+    int expectedDoors = 0;
+    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
+      if (pool.contains(p.roomA)) expectedDoors++;
+      if (pool.contains(p.roomB)) expectedDoors++;
+    }
+    check(state.doors().size() == expectedDoors,
+        "every pool-room socket exists in the state: " + state.doors().size() + "/" + expectedDoors);
+    check(inside + outside == expectedDoors, "all doors classified");
+    check(inside > 0 && outside > 0, "pool has inside pairs and quarantined seams");
+    System.out.println("  (pool state: " + inside + " inside sockets, " + outside + " quarantined)");
+  }
+
+  private static void testUntouchedConversion() {
+    DoorState state = PcDoorRoute.poolState();
+    DoorShuffle.Deal deal = PcDoorRoute.toDeal(state);
+    check(deal.links.size() == DoorCatalog.PAIRS.length, "untouched state keeps every catalog pair");
+    check(deal.swappedPairs == 0 && deal.vanillaEdges.isEmpty(), "untouched state changes nothing");
+    boolean refused = false;
+    try {
+      PcDoorRoute.validate(deal);
+    } catch (DoorShuffle.InvalidRoute ex) {
+      refused = "Door table size".equals(ex.getMessage());
+    }
+    check(refused, "an untouched deal must be refused as an empty rewrite");
+  }
+
+  private static DoorState.Door pick(DoorState state, int room, int area) {
+    DoorState.Door door = state.find(room, area);
+    check(door != null, "missing door r" + Integer.toHexString(room) + ":" + area);
+    return door;
+  }
+
+  private static void testConversionAndWriter() {
+    DoorState state = PcDoorRoute.poolState();
+    // 0x10A:0 <-> 0x11A:1 and 0x30B:1 <-> 0x309:0 are both regular catalog pairs; rewire
+    // two source doors across pairs so both changes are PC-legal two-way links.
+    DoorState.Door a = pick(state, 0x10A, 0);
+    DoorState.Door b = pick(state, 0x11A, 0);
+    // Vanilla: r10a:0<->r109:1 and r11a:0<->r119:1. Rewire the two source doors together.
+    state.createTwoWayLink(a, b);
+    state.createTwoWayLink(b, a);
+
+    DoorShuffle.Deal deal = PcDoorRoute.toDeal(state);
+    check(deal.swappedPairs == 1, "one changed link, got " + deal.swappedPairs);
+    check(deal.vanillaEdges.size() == 2, "two blocked partners, got " + deal.vanillaEdges.size());
+    check(deal.links.size() == DoorCatalog.PAIRS.length - 1,
+        "one pair replaced by one changed link: " + deal.links.size());
+    byte[] bytes = DoorShuffle.formatDoorsFile(deal);
+    String text = new String(bytes, StandardCharsets.UTF_8);
+    int lines = 0;
+    for (String line : text.split("\n")) {
+      if (line.isEmpty() || line.startsWith("#")) continue;
+      lines++;
+      String[] f = line.trim().split("\\s+");
+      check(f.length == 9, "nine columns in doors.txt: " + line);
+      int src = Integer.parseInt(f[0], 16) << 8 | Integer.parseInt(f[1], 16);
+      // doors.txt carries the destination room only: the reader supplies the arrival socket.
+      int dstRoom = Integer.parseInt(f[2], 16) << 8 | Integer.parseInt(f[3], 16);
+      if (src == 0x10A00) check(dstRoom == 0x11A, "r10a:0 arrives at room r11a");
+      else if (src == 0x11A00) check(dstRoom == 0x10A, "r11a:0 arrives at room r10a");
+      else check(false, "unexpected src line " + line);
+    }
+    check(lines == 2, "one changed pair writes two lines, got " + lines);
+    PcDoorRoute.validate(deal);
+    check(deal.proven, "a legal two-way corridor swap passes the gate");
+  }
+
+  private static void testValidatorRefusesLostRoom() {
+    DoorState state = PcDoorRoute.poolState();
+    // Rewiring r103:1 away from the single-door r106 leaves r106 unenterable: the
+    // reachability proof must refuse the deal.
+    DoorState.Door a = pick(state, 0x103, 1);
+    DoorState.Door b = pick(state, 0x109, 1);
+    state.createTwoWayLink(a, b);
+    state.createTwoWayLink(b, a);
+    DoorShuffle.Deal deal = PcDoorRoute.toDeal(state);
+    String message = null;
+    try {
+      PcDoorRoute.validate(deal);
+    } catch (DoorShuffle.InvalidRoute ex) {
+      message = ex.getMessage();
+    }
+    check(message != null && message.contains("Lost room"),
+        "an unreachable room is refused, got " + message);
+    check(!deal.proven, "a refused deal is never marked proven");
+  }
+
+  private static void testValidatorRefusesBadPair() {
+    DoorShuffle.Deal deal = DoorShuffle.generate(3, new DoorShuffle.Options());
+    check(deal.proven, "seed 3 is proven");
+    // Forged changed link onto an ignored source event is not a PC pair.
+    DoorShuffle.Link original = null;
+    for (DoorShuffle.Link l : deal.links) {
+      if (l.changed) { original = l; break; }
+    }
+    check(original != null, "a proven deal has changed links");
+    DoorShuffle.Socket other = null;
+    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
+      if (p.roomA == 0x206 && p.areaA == 0) other = new DoorShuffle.Socket(
+          p.roomA, p.areaA, p.partToA, p.xToA, p.yToA, p.zToA, p.angToA);
+      if (p.roomB == 0x206 && p.areaB == 0) other = new DoorShuffle.Socket(
+          p.roomB, p.areaB, p.partToB, p.xToB, p.yToB, p.zToB, p.angToB);
+    }
+    check(other != null, "r206:0 is a catalog socket");
+    check(DoorParity.ignoredSource(0x206, 0), "r206:0 is an ignored source event");
+    DoorShuffle.Deal forged = new DoorShuffle.Deal();
+    for (DoorShuffle.Link l : deal.links) {
+      if (l == original)
+        forged.links.add(new DoorShuffle.Link(original.b, other, true));
+      else
+        forged.links.add(l);
+    }
+    forged.vanillaEdges.addAll(deal.vanillaEdges);
+    forged.swappedPairs = deal.swappedPairs;
+    String message = null;
+    try {
+      PcDoorRoute.validate(forged);
+    } catch (DoorShuffle.InvalidRoute ex) {
+      message = ex.getMessage();
+    }
+    check(message != null && message.contains("Ignored source"),
+        "a forged ignored-source link is refused, got " + message);
+  }
+
+  private static void testLegacyDealsPassGate() {
+    int proven = 0;
+    for (int seed = 1; seed <= 25; seed++) {
+      DoorShuffle.Deal deal = DoorShuffle.generate(seed, new DoorShuffle.Options());
+      if (!deal.proven) continue;
+      PcDoorRoute.validate(deal);
+      check(deal.proven, "gate keeps the legacy deal proven");
+      proven++;
+    }
+    check(proven > 0, "at least one legacy deal validated");
+  }
+
+  private static void testSegmentExport() {
+    DoorShuffle.Deal deal = DoorShuffle.generate(7, new DoorShuffle.Options());
+    check(deal.proven, "seed 7 is a proven legacy deal");
+    Map<Integer, List<Integer>> segments = PcDoorRoute.exportSegments(deal);
+    check(segments.size() == 11, "PC 182 exports eleven targets");
+    Set<Integer> expected = new HashSet<>(java.util.Arrays.asList(
+        0x101, 0x112, 0x118, 0x201, 0x208, 0x20D, 0x20E, 0x211, 0x306, 0x316, 0x40E));
+    check(segments.keySet().equals(expected), "PC 182 target rooms match PathSegments: "
+        + segments.keySet());
+    int emptyTargets = 0;
+    for (Map.Entry<Integer, List<Integer>> e : segments.entrySet()) {
+      List<Integer> path = e.getValue();
+      if (path.isEmpty()) { emptyTargets++; continue; }
+      check(path.get(0) == 0x100, "segment starts at r100");
+      check(path.get(path.size() - 1).intValue() == e.getKey().intValue(),
+          "segment ends at the target");
+      check(!path.contains(0x332), "segment skips the Saddler arena");
+    }
+    check(!segments.get(0x101).isEmpty(), "r101 is always reachable");
+    // Assignment Leon (r40e) and the lift room (r316) sit behind script transitions, which
+    // the PC 183 door-only BFS never follows: they may export empty, nothing else may.
+    for (Map.Entry<Integer, List<Integer>> en : segments.entrySet()) {
+      if (!en.getValue().isEmpty()) continue;
+      int target = en.getKey();
+      check(target == 0x40E || target == 0x316,
+          "unexpected empty segment r" + Integer.toHexString(target));
+    }
+    check(PcDoorRoute.segmentTo(deal, 0x999).isEmpty(), "unknown target exports empty");
+    check(PcDoorRoute.segmentTo(deal, 0x101).equals(deal.pathTo(0x101)),
+        "export matches the deal BFS");
+    // An unreachable target keeps an empty segment: no stale path is reused.
+    DoorShuffle.Deal broken = new DoorShuffle.Deal();
+    broken.links.addAll(deal.links);
+    List<DoorShuffle.Link> cut = new java.util.ArrayList<>();
+    for (DoorShuffle.Link l : broken.links) {
+      if (l.a.room == 0x101 || l.b.room == 0x101) continue;
+      cut.add(l);
+    }
+    broken.links.clear();
+    broken.links.addAll(cut);
+    check(PcDoorRoute.segmentTo(broken, 0x101).isEmpty(), "isolated target exports empty");
+  }
+
+  private static void testPipelineRefuses() {
+    int accepted = 0, refused = 0;
+    StringBuilder detail = new StringBuilder();
+    for (int seed = 1; seed <= 10; seed++) {
+      try {
+        DoorShuffle.Deal deal = PcDoorRoute.attempt(seed, 4);
+        accepted++;
+        detail.append(" s").append(seed).append(":acc(").append(deal.swappedPairs)
+            .append(" change, ").append(deal.r100Reachable).append(" reach)");
+      } catch (DoorShuffle.InvalidRoute ex) {
+        refused++;
+        check(ex.getMessage() != null && !ex.getMessage().isEmpty(), "refusal names a cause");
+      }
+    }
+    check(accepted + refused == 10, "each attempt ends accepted or refused");
+    System.out.println("  (PC pipeline over the raw US pool: accepted " + accepted
+        + ", refused " + refused + " of 10;" + detail + ")");
+  }
+
+  public static void main(String[] args) {
+    testPoolState();
+    testUntouchedConversion();
+    testConversionAndWriter();
+    testValidatorRefusesLostRoom();
+    testValidatorRefusesBadPair();
+    testLegacyDealsPassGate();
+    testSegmentExport();
+    testPipelineRefuses();
+    System.out.println("PcRouteHarness: all stage-4 fixtures passed");
+  }
+}

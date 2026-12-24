@@ -245,14 +245,14 @@ final class DoorShuffle {
   // Locked doors recovered from the room scripts and cross-checked against PC Build B
   // KeyItemRequiredSourceDoors: room -> the door areas that wait for a key item.
   // A relocated key must always be picked up before this room is entered.
-  private static final int[][] KEYED_DOOR_ROOMS = {
+  static final int[][] KEYED_DOOR_ROOMS = {
     {0x101, 25}, {0x104, 0}, {0x118, 4}, {0x11E, 1},
     {0x201, 33}, {0x203, 1}, {0x20D, 16}, {0x211, 0},
     {0x306, 4}, {0x306, 5}, {0x31C, 0},
   };
 
   // Connectivity only. ItemShuffle separately closes the relevant crossing for each key.
-  private static boolean keysReachableBeforeLockedDoors(Set<Integer> roomsReached) {
+  static boolean keysReachableBeforeLockedDoors(Set<Integer> roomsReached) {
     for (int[] entry : KEYED_DOOR_ROOMS) {
       if (!roomsReached.contains(entry[0])) return false;
     }
@@ -294,7 +294,7 @@ final class DoorShuffle {
     return (int) Math.floorMod(mix(seed * 0x9E3779B1L + salt * 0x85EBCA6BL), bound);
   }
 
-  private static Map<Integer, Set<Integer>> buildAdj(List<Link> links) {
+  static Map<Integer, Set<Integer>> buildAdj(List<Link> links) {
     Map<Integer, Set<Integer>> adj = new HashMap<>();
     for (Link l : links) {
       Set<Integer> sa = adj.get(l.a.room);
@@ -307,7 +307,7 @@ final class DoorShuffle {
     return adj;
   }
 
-  private static void addEdge(Map<Integer, Set<Integer>> adj, int from, int to) {
+  static void addEdge(Map<Integer, Set<Integer>> adj, int from, int to) {
     Set<Integer> s = adj.get(from);
     if (s == null) { s = new HashSet<>(); adj.put(from, s); }
     s.add(to);
@@ -315,7 +315,7 @@ final class DoorShuffle {
   }
 
   /** Reciprocal links plus PC-style blocked vanilla directions (one way only). */
-  private static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
+  static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
       List<VanillaEdge> edges) {
     Map<Integer, Set<Integer>> adj = buildAdj(links);
     for (VanillaEdge e : edges) {
@@ -327,7 +327,7 @@ final class DoorShuffle {
     return adj;
   }
 
-  private static Set<Integer> reachableFrom(Map<Integer, Set<Integer>> adj, int start) {
+  static Set<Integer> reachableFrom(Map<Integer, Set<Integer>> adj, int start) {
     Set<Integer> seen = new HashSet<>();
     if (!adj.containsKey(start)) return seen;
     Queue<Integer> q = new ArrayDeque<>();
