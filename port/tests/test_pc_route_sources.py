@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Source and PC-package regression for route-generator stage 4.
 
-The bridge that converts the PC Build B door state model into the campaign Deal, the CE4
-reachability gate and the PC 182/183 segment export live in PcDoorRoute.java. The Java
-fixtures in port/tests/PcRouteHarness.java exercise behaviour; this file guards the rules
-and the PC evidence they were built from:
+The bridge that converts the PC Build B door state model into the campaign Deal, the PC
+182/183 segment export and the shared CE4 safety inspector (DoorProof, used by both door
+planners) live in PcDoorRoute.java / DoorProof.java. The Java fixtures in
+port/tests/PcRouteHarness.java exercise behaviour; this file guards the rules and the PC
+evidence they were built from:
 - the link rule allows reserved key doors (174/176 draw them) but never ignored source
   events or no-return sockets, and the legacy checkLinks rule is not reused;
 - the PC 182 export target list matches the shipped PathSegments files;
@@ -17,6 +18,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp"
 ROUTE = APP / "PcDoorRoute.java"
+DOOR_PROOF = APP / "DoorProof.java"
 DOOR_SHUFFLE = APP / "DoorShuffle.java"
 DOOR_STATE = APP / "DoorState.java"
 DOOR_PARITY = APP / "DoorParity.java"
@@ -35,6 +37,7 @@ class PcRouteSources(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.route = ROUTE.read_text()
+        cls.proof = DOOR_PROOF.read_text()
         cls.shuffle = DOOR_SHUFFLE.read_text()
         cls.state = DOOR_STATE.read_text()
         cls.parity = DOOR_PARITY.read_text()
@@ -53,14 +56,15 @@ class PcRouteSources(unittest.TestCase):
             self.assertIn(marker, self.route)
 
     def test_link_rule_allows_reserved_key_doors(self):
-        check = self.route.split("private static void checkLink", 1)[1]
+        check = self.proof.split("static void checkLink", 1)[1]
         check = check.split("static void validate", 1)[0]
         self.assertIn("DoorParity.pcCleanupSource", check)
         self.assertIn("DoorParity.pcDestination", check)
         self.assertIn("DoorParity.ignoredSource", check)
         self.assertIn("DoorParity.noReturn", check)
         self.assertIn("cleanup = srcA && srcB", check)
-        # The legacy rule refuses reserved key doors; the new gate must not call it.
+        # The legacy rule refuses reserved key doors; the shared gate must not call it.
+        self.assertNotIn("DoorParity.checkLinks", self.proof)
         self.assertNotIn("DoorParity.checkLinks", self.route)
         self.assertNotIn("DoorParity.pcSource(", check)
 
@@ -68,17 +72,24 @@ class PcRouteSources(unittest.TestCase):
         self.assertIn("DoorParity.checkLinks(deal.links);", self.shuffle)
 
     def test_gate_keeps_ce4_proof(self):
-        gate = self.route.split("static void validate", 1)[1]
-        for marker in ("ends.size() != sockets.size()", "DoorParity.TRANSITIONS",
+        gate = self.proof.split("static void validate", 1)[1]
+        for marker in ("!ends.equals(sockets.keySet())", "DoorParity.TRANSITIONS",
                        "DoorShuffle.buildDirected(deal.links, deal.vanillaEdges)",
                        "DoorShuffle.buildAdj(base)", "Lost room r",
                        "DoorShuffle.keysReachableBeforeLockedDoors(fromStart)",
-                       "deal.proven = true"):
+                       "for (int target : segmentTargets())", "deal.proven = true"):
             self.assertIn(marker, gate)
+
+    def test_gate_is_shared_by_both_planners(self):
+        self.assertIn("DoorProof.validate(deal);", self.route)
+        self.assertIn("DoorProof.validate(deal);", self.shuffle)
+        # The legacy planner no longer carries its own copy of the reachability proof.
+        self.assertNotIn("Lost room r", self.shuffle)
+        self.assertNotIn("reachableFrom(actual", self.shuffle)
 
     def test_conversion_marks_blocked_partner(self):
         conv = self.route.split("static DoorShuffle.Deal toDeal", 1)[1]
-        conv = conv.split("private static void checkLink", 1)[0]
+        conv = conv.split("static void validate", 1)[0]
         self.assertIn("new DoorShuffle.Link(a, b, true)", conv)
         self.assertIn("new DoorShuffle.Link(a, a, true)", conv)
         self.assertIn("new DoorShuffle.VanillaEdge(sockets.get(from), sockets.get(to))", conv)
@@ -87,7 +98,8 @@ class PcRouteSources(unittest.TestCase):
 
     def test_segment_export_is_used_door_bfs(self):
         self.assertIn("return deal.pathTo(target);", self.route)
-        compat = self.route.split("static List<Integer> segmentTargets()", 1)[1]
+        self.assertIn("return DoorProof.segmentTargets();", self.route)
+        compat = self.proof.split("static List<Integer> segmentTargets()", 1)[1]
         compat = compat.split("}", 1)[0]
         for marker in ("DoorParity.KEY_LOCKED", "targets.add(0x112)", "targets.add(0x40E)",
                        "targets.add(0x20E)", "targets.remove(0x30D)", "targets.remove(0x31B)",
@@ -109,7 +121,7 @@ class PcRouteSources(unittest.TestCase):
             self.assertNotIn("private static " + ("void " if name == "addEdge" else
                              "Map<Integer, Set<Integer>> " if name in ("buildAdj", "buildDirected")
                              else "Set<Integer> ") + name + "(", self.shuffle)
-            self.assertIn("DoorShuffle." + name + "(", self.route)
+            self.assertIn("DoorShuffle." + name + "(", self.proof)
         self.assertNotIn("private static boolean keysReachableBeforeLockedDoors", self.shuffle)
 
 

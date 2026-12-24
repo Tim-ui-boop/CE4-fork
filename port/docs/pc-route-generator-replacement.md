@@ -53,6 +53,15 @@ models disagree about what a door is.
   it (16 of 203 PC pool events have none; see the
   [sample evidence](pc-build-b-shuffled-sample-evidence.md)). The US counterpart is the
   existing pin/transition list plus an explicit no-return socket table.
+- **US return records (2026-12-25)**: the GameCube door record itself stores the destination
+  payload (`next_pos`, `next_ang_y`, stage/room/part, flags). All 265 US door records were
+  read from the discs and checked in as `port/tests/gc_door_returns.json`
+  (`test_door_returns_sources.py`): every `DoorCatalog` arrival payload equals the vanilla
+  partner's disc record (r117:0b part, r21a:1 and r330:1 point were corrected from the
+  disc), the 45 disc sockets outside the catalog are recorded (19 extra-mode r4xx doors,
+  16 one-way doors, 9 scripted self-teleports, 1 zero payload), and
+  `DoorParity.TRANSITIONS` matches the disc one-way doors plus the four scripted room
+  jumps that have no door record.
 - **Reserved key doors** (`KEY_LOCKED`): declared from the room `AvailableDoors` list
   through `IsTriggerEventAllowedByRestrictions` like any other door; Build B's 174 and 176
   do not remove them from random draws. Protected rooms' key doors feed 175's reserved
@@ -74,9 +83,9 @@ models disagree about what a door is.
 | --- | --- |
 | `DoorParity` tables, `checkLinks` pair rule, `KEY_LOCKED`, `PINNED` | Tables and `PINNED` stay. `checkLinks` is replaced by the stage-4 destination-map validator (the sample shows reserved key doors and source↔source cleanup pairs are legal, which today's blanket `KEY_LOCKED` refusal forbids). |
 | `Campaign.eligible` (source/destination filter in `pick`) | Keep, folded into `SelectEligibleDoor` (165) semantics. |
-| Deal proof: vanilla component vs dealt graph over `links` + `vanillaEdges` | Rewrite on the destination map (used links + untouched vanilla destinations + transitions). Keep strict: every room in the r100 component must still reach it (PC checks nothing; CE4 keeps this for phone playability). |
+| Deal proof: vanilla component vs dealt graph over `links` + `vanillaEdges` | Rewritten on the destination map and shared: `DoorProof.validate` (socket coverage, PC link rule, lost-room proof, r100 walk, key inventory walk, PC 182 segment anchors) is called by both the legacy `Campaign` and `PcDoorRoute.validate`; the legacy copy of the graph proof is gone. Keep strict: every room in the r100 component must still reach it (PC checks nothing; CE4 keeps this for phone playability). |
 | Blocked-partner `VanillaEdge` model | Mostly retired: 176 cleanup relinks leftovers two-way (and self-links a lone leftover). A door still "blocked" by quarantine keeps its vanilla destination. The proof must handle a self-link without trapping the player. |
-| `hasMandatorySegments`, `pathTo(...).contains(...)`, `beforeGate`, `beforePuzzle` | Retire for routing. Re-derive required stops from 175's required-room list and from the 183 segment exporter (BFS from r100 over used doors, excluding r332). |
+| `hasMandatorySegments`, `pathTo(...).contains(...)`, `beforeGate`, `beforePuzzle` | Retired for the shared proof; the legacy `Campaign` still runs its own story-order checks until the PC generator replaces it. Re-derive required stops from 175's required-room list and from the 183 segment exporter (BFS from r100 over used doors, excluding r332). |
 | `keysReachableBeforeLockedDoors` | Keep as a validator, re-expressed on the destination map and the 183 segments. |
 | `ItemShuffle` route sets (`beforeGate`, `pathTo`, `beforePuzzle`, `mainCorridors`) | Replace with the exported segment lists and PC's 260/282 accessible-room rules. |
 | `sameStageOnly` | CE4-only option, kept as a generator constraint (room picks restricted by stage). |
@@ -159,6 +168,22 @@ models disagree about what a door is.
    32-attempt retry loop stay; `port/tests/test_pc_route_sources.py` guards that
    `DoorShuffle` does not reference `PcDoorRoute` yet. Resume notes:
    `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
+
+   **Shared safety inspector and disc return records (2026-12-25).** The stage-4 gate moved
+   into `DoorProof.java`, and it is now the one inspector both planners call:
+   `PcDoorRoute.validate` delegates to it and the legacy `Campaign` calls
+   `DoorProof.validate(deal)` instead of its own copy of the graph proof (lost-room loop, r100
+   walk, key inventory walk). `DoorProof` holds the PC link rule, the socket coverage
+   (a 176 self-link counts once), the `DoorParity.TRANSITIONS` fixed edges, the segment
+   anchors (`segmentTargets`, which `PcDoorRoute.segmentTargets` now delegates back to), and
+   only requires segment targets that actually have a US door socket (r40e has none). The
+   legacy planner keeps only its route-specific story-order checks. The US disc door records
+   were extracted (`.harness/analysis/gc_door_returns.py`, 265 records from 115 rooms) and
+   checked in as `port/tests/gc_door_returns.json` with `test_door_returns_sources.py`;
+   three `DoorCatalog` arrival payloads were corrected from the disc (see the return-record
+   note above). Behaviour unchanged: `PcRouteHarness`, `DoorStateHarness`, `RouteHarness`,
+   `CampaignStress` 120 seeds per mode (100 distinct tables), `check_true_fixes` 106/106 rooms
+   and the focused 13-set checks pass. Still not wired and not CI-built.
 5. **Item side switch.** `ItemShuffle` consumes exported segments
    (`PcDoorRoute.exportSegments`) and PC 260/269/282 accessible sets; doors-off target lists
    follow the PC lists.

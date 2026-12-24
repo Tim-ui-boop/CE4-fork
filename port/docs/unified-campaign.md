@@ -189,6 +189,24 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   A faithful switch needs a US-specific pool/hold design first; the legacy `Campaign`,
   `DoorParity.checkLinks` and the 32-attempt retry loop are unchanged.
   **Stage-5 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
+- **US door return records and one shared safety inspector (2026-12-25, code-only).** The
+  GameCube `SCE_AT` door event stores its own destination payload (`next_pos`, `next_ang_y`,
+  stage/room/part, flags), so all 265 US door records were read from the discs
+  (`.harness/analysis/gc_door_returns.py`) and checked in as
+  `port/tests/gc_door_returns.json` with `test_door_returns_sources.py`. Every `DoorCatalog`
+  arrival payload now equals its vanilla partner's disc record; three PC-template values were
+  wrong and were corrected from the disc (`r117:0b` part, `r21a:1` and `r330:1` point). The
+  45 disc sockets outside the catalog are recorded (19 extra-mode `r4xx` doors, 16 one-way
+  doors, 9 scripted self-teleports, 1 zero payload) and `DoorParity.TRANSITIONS` matches the
+  disc one-way doors plus four scripted room jumps that have no door record (the arena exit
+  `r331:2 -> r333` is a one-way door outside the campaign catalog). The stage-4 gate moved
+  into `DoorProof.java` as the single inspector both planners call: `PcDoorRoute.validate`
+  delegates to it and the legacy `Campaign` calls `DoorProof.validate(deal)`, dropping its
+  own copy of the graph proof (the legacy story-order checks stay until the PC generator
+  replaces the planner). Checked: `check_ui_java`, `PcRouteHarness`, `DoorStateHarness`,
+  `RouteHarness`, `CampaignStress` 120 seeds per mode (100 distinct tables, 0 refusals),
+  `check_true_fixes` (106/106 rooms), the focused randomizer checks and `check_path_case`
+  (4811 paths). Behaviour unchanged; not CI-built or phone-tested.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;

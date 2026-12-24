@@ -89,3 +89,47 @@ test_pc_route_sources 9 OK; test_door_state_sources 10 OK; RouteHarness passed; 
 30 per mode, no refusals, refused deal preserved the 12 active files; reliability UI passed;
 weapon motion OK; path case 4807 paths, no clashes. CampaignStress needs a disc directory
 that contains `etc/emleon0*.esl` (copy `.harness/alllists/disc/files/etc` into a scratch dir).
+
+## Follow-up landed the same day: disc return records + shared safety inspector
+
+Nothing in this follow-up is wired into the generator either; behaviour is unchanged and no
+APK was built.
+
+- **US return records from the disc.** Every `SCE_AT` door record carries its own arrival
+  payload (`next_pos` 0x5C, `next_ang_y` 0x68) next to the destination stage/room/part and
+  key/fade flags. `.harness/analysis/gc_door_returns.py` reads all 265 door records from the
+  115 rooms on both discs into `.harness/analysis/gc_door_returns.json`; the record set is
+  checked in as `port/tests/gc_door_returns.json`. `.harness/analysis/gc_return_check.py`
+  compares it with the Java tables.
+- **Three `DoorCatalog` payloads corrected from the disc**: arrival at `r117:0b` uses part 1,
+  arrival at `r21a:1` is `(-23501.85, -5469.78, -44652.97, -1.82288)`, arrival at `r330:1`
+  is `(-1327.29, -4639.51, -10152.25, -0.10440)` (it had duplicated `r329:3`). The other
+  217 catalog sockets equal the disc exactly.
+- **45 disc sockets stay outside the catalog**: 19 extra-mode `r4xx` doors, 16 one-way
+  records (`r106:3`, `r108:0`, `r10b:6`, `r215:2`, `r225:1`, `r226:1`, `r22a:1`, `r22b:0`,
+  `r30f:0`, `r312:0`, `r312:1`, `r331:2` plus `r214:8`, `r206:1/2/6`), 9 self-teleports and
+  the zero-payload `r217:7`. `DoorParity.TRANSITIONS` matches the eleven campaign one-way
+  doors; its four remaining rows (`r221->r22b`, `r30a<->r316`, `r30b->r310`) are scripted
+  jumps with no door record. `r331:2 -> r333` is the arena exit, outside the catalog.
+- **Shared inspector `DoorProof.java`**: `PcDoorRoute.validate` delegates to
+  `DoorProof.validate`, and the legacy `DoorShuffle.Campaign` calls it too, dropping its own
+  copy of the duplicate-destination, lost-room and key-walk proof. `DoorProof` owns the PC
+  link rule, socket coverage (a 176 self-link counts once), `DoorParity.TRANSITIONS`, the
+  `segmentTargets` anchors (`PcDoorRoute.segmentTargets` delegates back) and only checks
+  segment anchors that have a US door socket (`r40e` has none). Legacy `Campaign` keeps only
+  its story-order checks. Analysis scripts that compile an explicit Java list now include
+  `DoorProof.java` (`check_ui_java.py`, `check_current_mode_audit.py`, `check_loot_options.py`,
+  `check_true_fixes.py`, `check_dealt_muted.py`, `check_enemy_java.py`,
+  `check_enemy_sound_plan.py`).
+- **Checks observed after the follow-up**: `test_door_returns_sources.py` 6 OK;
+  `test_pc_route_sources.py` 10 OK; `test_door_state_sources.py` 10 OK; `check_ui_java`
+  clean; `PcRouteHarness` all fixtures; `DoorStateHarness` passed; `RouteHarness` passed;
+  `CampaignStress` 120 seeds per mode (100 distinct tables, 0 refusals, refused deal kept the
+  12 files); `check_reliability_ui`, `check_loot_options`, `check_true_fixes` (106/106 rooms,
+  78 rewired ends), `check_current_mode_audit`, `check_merchant_parity`,
+  `check_merchant_save_signal`, `check_experimental_motion`, `check_weapon_motion_randomizer`,
+  `test_weapon_motion_sources` and `check_path_case` (4811 paths) all passed.
+  `check_merchant_resale_once` could not run (needs a freshly prepared `RE4_AUDIT_TREE`).
+  `check_enemy_sound_plan` fails its saved OFF-baseline hash for `emleon06/07`; the OFF deal
+  runs with doors disabled and no changed file is on that path, so this is a pre-existing
+  stale baseline, not caused by this work.

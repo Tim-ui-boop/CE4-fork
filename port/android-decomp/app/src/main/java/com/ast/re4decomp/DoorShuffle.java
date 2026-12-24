@@ -835,16 +835,12 @@ final class DoorShuffle {
       // entire original pair stays intact. PC Build B marks the unused partner end of a
       // half-drawn pair as blocked: it keeps its vanilla destination (one-way now, never
       // written to doors.txt) and the reachability graph still follows that vanilla edge.
-      List<Link> base = new ArrayList<>();
       Set<Socket> seen = new HashSet<>();
-      Set<Integer> rooms = new HashSet<>();
       for (Socket a : ports.values()) {
-        rooms.add(a.room);
         if (!seen.add(a)) continue;
         Socket b = original.get(a);
         seen.add(b);
         Link pair = new Link(a,b,false);
-        base.add(pair);
         boolean ua = used.contains(a), ub = used.contains(b);
         if (!ua && !ub) {
           deal.links.add(pair);
@@ -857,47 +853,15 @@ final class DoorShuffle {
       // PC parity tables: ignored source events, reserved key doors and guaranteed
       // reciprocal pairs may never be rewritten (r211:0 is the documented exception).
       DoorParity.checkLinks(deal.links);
-      Set<Socket> ends = new HashSet<>();
-      for (Link l : deal.links) {
-        if (!ends.add(l.a) || !ends.add(l.b)) throw new InvalidRoute("Duplicate destination");
-      }
-      for (VanillaEdge e : deal.vanillaEdges) {
-        if (!ends.add(e.from)) throw new InvalidRoute("Duplicate blocked destination");
-      }
-      if (ends.size()!=ports.size() || deal.swappedPairs==0 || deal.swappedPairs*2>256)
-        throw new InvalidRoute("Door table size");
       deal.blockedDoors = deal.vanillaEdges.size();
-      Map<Integer, Set<Integer>> old = buildAdj(base);
-      Map<Integer, Set<Integer>> actual = buildDirected(deal.links, deal.vanillaEdges);
-      // Non-door transitions (script jumps and one-way doors) are fixed edges of the
-      // campaign. The vanilla graph takes them both ways so the detached truck-block,
-      // lift and statue-chase clusters join the r100 component; the dealt graph only
-      // takes their real direction.
-      for (int[] t : DoorParity.TRANSITIONS) {
-        addEdge(old,t[0],t[1]);
-        addEdge(old,t[1],t[0]);
-        addEdge(actual,t[0],t[1]);
-      }
-      // Directed proof. A blocked partner keeps only its vanilla direction, so every
-      // room must still reach its whole vanilla component from either side: a one-way
-      // edge that strands or isolates a room fails here instead of in play. The
-      // non-door transitions above are fixed, so they never excuse a lost room.
-      Set<Integer> checked = new HashSet<>();
-      for (int room : rooms) {
-        if (checked.contains(room)) continue;
-        Set<Integer> component = reachableFrom(old,room);
-        for (int member : component) {
-          if (!component.equals(reachableFrom(actual,member)))
-            throw new InvalidRoute("Lost room r" + Integer.toHexString(member));
-        }
-        checked.addAll(component);
-      }
-      Set<Integer> fromStart = reachableFrom(actual,0x100);
-      deal.totalRooms = rooms.size();
-      deal.r100Reachable = fromStart.size();
+      // Shared CE4 safety inspector (DoorProof): socket coverage, PC link rule, the
+      // destination-map reachability proof, the r100 walk, the key inventory walk and the
+      // PC 182 segment targets. The same gate the PC Build B pipeline answers to.
+      DoorProof.validate(deal);
+      // Legacy route-only story ordering (the hand-written Campaign's own contract; the
+      // PC pipeline attaches required rooms in 175 instead).
       String bypass = null;
-      if (!keysReachableBeforeLockedDoors(fromStart)) bypass = "key inventory walk";
-      else if (!deal.hasMandatorySegments()) bypass = "mandatory segment order";
+      if (!deal.hasMandatorySegments()) bypass = "mandatory segment order";
       else if (!deal.pathTo(0x209).contains(0x204)) bypass = "gallery approach";
       else if (!deal.pathTo(0x211).contains(0x219)) bypass = "grail approach";
       else if (!deal.pathTo(0x321).contains(0x320)) bypass = "island bridge";
@@ -910,7 +874,6 @@ final class DoorShuffle {
       else if (!deal.pathTo(0x118).containsAll(deal.mainCorridors)) bypass = "main corridor";
       else if (!deal.pathTo(0x11F).containsAll(deal.mandatoryRooms)) bypass = "mandatory rooms";
       if (bypass != null) throw new InvalidRoute("Required story segment bypassed: " + bypass);
-      deal.proven = true;
     }
   }
 

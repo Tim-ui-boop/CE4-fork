@@ -30,18 +30,10 @@ import java.util.Set;
 final class PcDoorRoute {
   private PcDoorRoute() {}
 
-  /** PC 182 export targets: the KeyItemRequiredSourceDoors rooms plus r112, r40e and r20e,
-   * with r30d, r31b and r31c removed. Matches the 11 shipped PathSegments files. */
+  /** PC 182 export targets; the list lives in DoorProof because the shared safety gate
+   * checks the same anchors. */
   static List<Integer> segmentTargets() {
-    Set<Integer> targets = new LinkedHashSet<>();
-    for (int[] row : DoorParity.KEY_LOCKED) targets.add(row[0]);
-    targets.add(0x112);
-    targets.add(0x40E);
-    targets.add(0x20E);
-    targets.remove(0x30D);
-    targets.remove(0x31B);
-    targets.remove(0x31C);
-    return new ArrayList<>(targets);
+    return DoorProof.segmentTargets();
   }
 
   /** US catalog rooms that carry a PC Build B restriction row (Regular/Single/OneWay). */
@@ -61,22 +53,11 @@ final class PcDoorRoute {
     return DoorState.fromCatalogPool(poolRooms());
   }
 
-  private static int key(int room, int area) { return room << 8 | (area & 0xFF); }
+  private static int key(int room, int area) { return DoorProof.key(room, area); }
 
-  private static String name(int key) {
-    return String.format("r%03x:%d", key >> 8, key & 0xFF);
-  }
+  private static String name(int key) { return DoorProof.name(key); }
 
-  private static Map<Integer, DoorShuffle.Socket> sockets() {
-    Map<Integer, DoorShuffle.Socket> out = new LinkedHashMap<>();
-    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
-      out.put(key(p.roomA, p.areaA), new DoorShuffle.Socket(p.roomA, p.areaA, p.partToA,
-          p.xToA, p.yToA, p.zToA, p.angToA));
-      out.put(key(p.roomB, p.areaB), new DoorShuffle.Socket(p.roomB, p.areaB, p.partToB,
-          p.xToB, p.yToB, p.zToB, p.angToB));
-    }
-    return out;
-  }
+  private static Map<Integer, DoorShuffle.Socket> sockets() { return DoorProof.sockets(); }
 
   /** Final destination of every catalog socket: the state's map, vanilla outside the pool. */
   private static Map<Integer, Integer> destinations(DoorState state) {
@@ -153,73 +134,11 @@ final class PcDoorRoute {
     return deal;
   }
 
-  /** PC link eligibility: path draw source-allowlisted -> destination-allowlisted, or the
-   * 176 leftover cleanup pairing of two source-allowlisted doors. Reserved key doors are
-   * legal (174/176 draw them); ignored source events and no-return sockets never are. */
-  private static void checkLink(DoorShuffle.Socket a, DoorShuffle.Socket b) {
-    if (DoorParity.ignoredSource(a.room, a.area) || DoorParity.ignoredSource(b.room, b.area))
-      throw new DoorShuffle.InvalidRoute("Ignored source event " + a.key() + " - " + b.key());
-    if (DoorParity.noReturn(a.room, a.area) || DoorParity.noReturn(b.room, b.area))
-      throw new DoorShuffle.InvalidRoute("No-return socket " + a.key() + " - " + b.key());
-    boolean srcA = DoorParity.pcCleanupSource(a.room, a.area);
-    boolean srcB = DoorParity.pcCleanupSource(b.room, b.area);
-    boolean dstA = DoorParity.pcDestination(a.room, a.area);
-    boolean dstB = DoorParity.pcDestination(b.room, b.area);
-    boolean path = (srcA && dstB) || (srcB && dstA);
-    boolean cleanup = srcA && srcB;
-    if (!path && !cleanup)
-      throw new DoorShuffle.InvalidRoute("Not a PC door pair " + a.key() + " - " + b.key());
-  }
-
-  /** CE4 gate for a deal (stage 4 replacement for the legacy link check):
-   * socket coverage, PC link eligibility, and the reachability proof the legacy campaign
-   * already enforces - every room keeps its vanilla component, r100 reaches the graph, and
-   * every key-locked door owner is reachable. Sets {@code deal.proven}. */
+  /** CE4 gate: one call into the shared proof (DoorProof) used by both door planners. */
   static void validate(DoorShuffle.Deal deal) {
     if (deal == null || deal.links.isEmpty())
       throw new DoorShuffle.InvalidRoute("Empty door deal");
-    Map<Integer, DoorShuffle.Socket> sockets = sockets();
-    Set<DoorShuffle.Socket> ends = new HashSet<>();
-    for (DoorShuffle.Link l : deal.links) {
-      if (!ends.add(l.a) || !ends.add(l.b))
-        throw new DoorShuffle.InvalidRoute("Duplicate destination");
-    }
-    for (DoorShuffle.VanillaEdge e : deal.vanillaEdges)
-      if (!ends.add(e.from)) throw new DoorShuffle.InvalidRoute("Duplicate blocked destination");
-    if (ends.size() != sockets.size() || deal.swappedPairs == 0 || deal.swappedPairs * 2 > 256)
-      throw new DoorShuffle.InvalidRoute("Door table size");
-    for (DoorShuffle.Link l : deal.links) if (l.changed) checkLink(l.a, l.b);
-
-    List<DoorShuffle.Link> base = new ArrayList<>();
-    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
-      base.add(new DoorShuffle.Link(sockets.get(key(p.roomA, p.areaA)),
-          sockets.get(key(p.roomB, p.areaB)), false));
-    }
-    Map<Integer, Set<Integer>> old = DoorShuffle.buildAdj(base);
-    Map<Integer, Set<Integer>> actual = DoorShuffle.buildDirected(deal.links, deal.vanillaEdges);
-    for (int[] t : DoorParity.TRANSITIONS) {
-      DoorShuffle.addEdge(old, t[0], t[1]);
-      DoorShuffle.addEdge(old, t[1], t[0]);
-      DoorShuffle.addEdge(actual, t[0], t[1]);
-    }
-    Set<Integer> rooms = new HashSet<>();
-    for (DoorShuffle.Socket s : sockets.values()) rooms.add(s.room);
-    Set<Integer> checked = new HashSet<>();
-    for (int room : rooms) {
-      if (checked.contains(room)) continue;
-      Set<Integer> component = DoorShuffle.reachableFrom(old, room);
-      for (int member : component) {
-        if (!component.equals(DoorShuffle.reachableFrom(actual, member)))
-          throw new DoorShuffle.InvalidRoute("Lost room r" + Integer.toHexString(member));
-      }
-      checked.addAll(component);
-    }
-    Set<Integer> fromStart = DoorShuffle.reachableFrom(actual, 0x100);
-    deal.totalRooms = rooms.size();
-    deal.r100Reachable = fromStart.size();
-    if (!DoorShuffle.keysReachableBeforeLockedDoors(fromStart))
-      throw new DoorShuffle.InvalidRoute("Key inventory walk");
-    deal.proven = true;
+    DoorProof.validate(deal);
   }
 
   /** PC 183/184 export: BFS room list from r100 over the dealt connections, first discovery
