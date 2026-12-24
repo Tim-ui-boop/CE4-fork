@@ -135,20 +135,33 @@ models disagree about what a door is.
    pair + one leftover pair/self-link, one-door remainder, and the source↔source reserved
    key cleanup pair; `port/tests/test_door_state_sources.py` guards the tables and source
    contracts.
-4. **New validator. Next (details and integration notes in
-   `docs/superpowers/handoffs/2026-12-24-route-generator-stage4-handoff.md`).**
-   Destination-map reachability, key walk, transitions, 183 segment export. Deals that
-   break CE4 safety are refused and retried (same refusal contract as today); PC's own
-   "do not roll back earlier links" semantics stay inside one attempt. Open items for this
-   stage: map the `DoorState` destination map (including source↔source cleanup pairs, the
-   single-leftover self-link and the `r332:0` source-only bypass) onto `DoorShuffle.Deal` /
-   `doors.txt` and the native reader; replace legacy `DoorParity.checkLinks` (it still
-   refuses reserved key doors) with the destination-map validator; expose PC 183 BFS
-   segments in memory (empty when unreachable); keep `DoorParity.TRANSITIONS` validator-only
-   fixed edges; wire behind `DoorShuffle.generate`'s 32-attempt `InvalidRoute` retry loop and
-   update `RouteHarness` / `CampaignStress` / focused checks.
-5. **Item side switch.** `ItemShuffle` consumes exported segments and PC 260/269/282
-   accessible sets; doors-off target lists follow the PC lists.
+4. **Bridge, CE4 gate and segment export. Partly done 2026-12-24; generator not switched.**
+   `PcDoorRoute.java` converts a finished `DoorState` destination map into the campaign
+   `Deal` (changed two-way links; the untouched partner of a half-drawn vanilla pair as a
+   one-way `VanillaEdge`; untouched catalog pairs; a leftover self-link; a one-way `r332:0`
+   bypass is refused because Deal and `doors.txt` only write two-way ends). `validate` is the
+   CE4 gate: socket coverage, the PC link rule (reserved key doors legal, ignored-source and
+   no-return sockets refused, path draw or source↔source cleanup pairing),
+   `DoorParity.TRANSITIONS` as fixed edges, the lost-room proof, r100 reachability, the key
+   inventory walk, then `deal.proven = true`. `segmentTargets()` reproduces PC 182
+   (KeyItemRequiredSourceDoors rooms + r112/r40e/r20e minus r30d/r31b/r31c = the 11 shipped
+   `PathSegments` files); `segmentTo`/`exportSegments` give the r100 first-discovery BFS that
+   skips r332 and an empty list for an unreachable target. `DoorState.fromCatalogPool` builds
+   the 82-room PC-row working state with the 36 outside-pool seam sockets quarantined.
+   `DoorShuffle.buildAdj/addEdge/buildDirected/reachableFrom/keysReachableBeforeLockedDoors`
+   are package-private so both gates share one proof.
+   **Not wired, with the measurement that stopped the switch:** over the raw US pool (174
+   `mainPathLength = -1`, 176 four straight paths) 20 seeds lost on average 85.5 of 103 rooms;
+   the gate refused 8 of 10 seeds and the 2 accepted deals were near-no-op (1 changed pair).
+   PC's own sample loses 24 rooms and PC never checks reachability, so a faithful switch needs
+   a US-specific pool/hold design (sewer pin, r31a/b wing, key-door rooms, transitions) before
+   it can replace the legacy Campaign. Legacy `Campaign`, `DoorParity.checkLinks` and the
+   32-attempt retry loop stay; `port/tests/test_pc_route_sources.py` guards that
+   `DoorShuffle` does not reference `PcDoorRoute` yet. Resume notes:
+   `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
+5. **Item side switch.** `ItemShuffle` consumes exported segments
+   (`PcDoorRoute.exportSegments`) and PC 260/269/282 accessible sets; doors-off target lists
+   follow the PC lists.
 6. **Test rewrite, 13-check set, CI build, phone test.**
 
 ## Non-goals

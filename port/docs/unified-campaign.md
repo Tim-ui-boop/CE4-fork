@@ -169,6 +169,26 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   key cleanup pair; the old `DoorShuffle.Campaign` still produces the current deals.
   **Stage-4 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage4-handoff.md`
   (validator, Deal/doors.txt mapping, PC 183 segment export, wiring and test list).
+- **Route-generator stage 4 (partly done 2026-12-24; generator not switched).** New
+  `PcDoorRoute.java` bridges the PC `DoorState` destination map to the campaign `Deal`:
+  changed two-way doors become the only `doors.txt` lines, the untouched partner of a
+  half-drawn vanilla pair becomes a one-way `VanillaEdge`, untouched catalog pairs stay
+  unchanged links and a leftover self-link is written once; a one-way `r332:0` bypass is
+  refused because `Deal`/`doors.txt` only write two-way ends. `PcDoorRoute.validate` is the
+  CE4 gate: socket coverage, PC link rule that **allows reserved key doors** and refuses
+  ignored-source/no-return sockets (path draw or source↔source cleanup pairing),
+  `DoorParity.TRANSITIONS` as fixed edges, the lost-room proof, r100 reachability, the key
+  inventory walk, then `deal.proven = true`. `segmentTargets()` reproduces PC 182
+  (KeyItemRequiredSourceDoors rooms + r112/r40e/r20e minus r30d/r31b/r31c = the 11 shipped
+  `PathSegments` files) and `segmentTo`/`exportSegments` return the r100 first-discovery
+  BFS that skips r332 and an empty list for an unreachable target. `DoorState.fromCatalogPool`
+  builds the 82-room PC-row working state (144 inside sockets, 36 outside-pool seams
+  quarantined). **Not wired:** over the raw US pool the PC pipeline (174 `mainPathLength=-1`,
+  176 four straight paths) lost on average 85.5 of 103 rooms in a 20-seed probe, and the
+  CE4 gate refused 8 of 10 seeds — the 2 accepted deals were near-no-op (1 changed pair).
+  A faithful switch needs a US-specific pool/hold design first; the legacy `Campaign`,
+  `DoorParity.checkLinks` and the 32-attempt retry loop are unchanged.
+  **Stage-5 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -178,6 +198,27 @@ The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block 
   - the seed-1 prepared native death/pickup fixture exercised the randomized Storage Card carrier (`1C/07`) with ordinary drops off.
 
 ## Checks actually observed
+
+At **2026-12-24, route-generator stage 4 (bridge/gate/segments, generator not switched)**:
+
+- `python3 .harness/analysis/check_ui_java.py` — compiled `PcDoorRoute.java` and the deal
+  classes cleanly.
+- `javac` + `java com.ast.re4decomp.PcRouteHarness` — all stage-4 fixtures passed: pool
+  state (82 rooms, 144 inside sockets, 36 quarantined seams), untouched conversion refused as
+  an empty rewrite, a legal corridor swap passes the gate, rewiring r103:1 away is refused
+  as a lost room, a forged ignored-source link is refused, 25 legacy seeds pass the gate,
+  the 11 segment targets round-trip (r40e/r316 empty behind script transitions), and the raw
+  PC pipeline accepted 2 (near-no-op) of 10 seeds.
+- `python3 CE4-fork/port/tests/test_pc_route_sources.py` — 9 tests OK.
+- `javac` + `java com.ast.re4decomp.DoorStateHarness` — stage-1/2/3 fixtures still pass.
+- `python3 CE4-fork/port/tests/test_door_state_sources.py` — 10 tests OK.
+- `java com.ast.re4decomp.RouteHarness .harness/alllists/disc/files` — passed.
+- `java com.ast.re4decomp.CampaignStress <scratch> <fresh etc copy> 30` — 30 deals per mode,
+  no refusals, refused deal preserved the 12 active files.
+- `python3 .harness/analysis/check_reliability_ui.py` — ALL RELIABILITY UI CHECKS PASSED.
+- `python3 CE4-fork/port/tests/test_weapon_motion_sources.py` — OK.
+- `python3 CE4-fork/port/tools/check_path_case.py` — 4807 tracked paths, no case clashes.
+- No APK build or phone test: the active generator and app behavior are unchanged.
 
 At **2026-12-24, route-generator stage 3 (code/docs ahead of the last APK build)**:
 
