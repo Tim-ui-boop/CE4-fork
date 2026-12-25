@@ -28,7 +28,7 @@ final class DoorParity {
     {0x11D, 0, -1, 1}, {0x11E, 0, -1, 1},
     {0x101, 0, -1, 2, 25},
     {0x118, 3, -1, 1, 4}, {0x201, 6, -1, 7, 33}, {0x203, 0, -1, 1},
-    {0x209, 1, -1, 0}, {0x211, 1, -1, 0, 2, 3, 11}, {0x21A, 0, -1, 14},
+    {0x209, 1, -1, 0}, {0x211, 1, -1, 0, 2, 3, 11}, {0x21A, 0, -1, 1},  // PC event 14 is a duplicate return of r21a:1 -> r21b:0
     {0x223, 0, -1, 15}, {0x306, 1, 3, -1, 4, 5},
     {0x225, 0, -1, 6, 1},                // PC event 18 is US area 1 (chapter 4-3 exit)
     {0x10B, 0, -1, 6},                   // PC event 8 is US area 6 (chapter 1-3 exit)
@@ -57,6 +57,24 @@ final class DoorParity {
     {0x312, 28},                         // PC event 26 is US area 28
     {0x112, 1}, {0x210, 1},
     {0x221, 0},                          // PC event 27 is US area 0
+  };
+
+  /** US single-door rows for the CE4 filtered pool (DoorState.usSingles).
+   *
+   * 1. Catalog rooms with one door whose event PC lists under another name: PC's own template
+   *    gives them a second event (r10B event 6 chapter end, r227 event 21, r22A event 4, and
+   *    the r300/r30A/r30F/r310/r315/r31A/r318 scripted one-ways), so they are missing from
+   *    PC SingleDoorRooms. The route generator only treats single-door rooms as termini, so
+   *    these US leaves would never be attached without a row.
+   * 2. The endgame tail room left with one usable socket once the Sadler bypass pair is held:
+   *    r331 (r331:1 held with r332:0). r329 and r330 keep all three of their sockets and draw
+   *    as ordinary rooms.
+   *
+   * Areas are US door areas from DoorCatalog. Used only by the filtered-pool state, never by
+   * the legacy Campaign roles. */
+  static final int[][] US_SINGLE = {
+    {0x10B, 0}, {0x222, 0}, {0x227, 7}, {0x22A, 0}, {0x300, 0}, {0x30A, 0},
+    {0x30F, 1}, {0x310, 4}, {0x315, 0}, {0x318, 0}, {0x31A, 1}, {0x331, 0},
   };
 
   /** US-only sockets outside the PC restriction data: {room, in areas..., -1, out areas...}.
@@ -220,6 +238,19 @@ final class DoorParity {
   static int singleArea(int room) {
     int[] r = row(SINGLE, room);
     return r == null ? -1 : r[1];
+  }
+
+  /** US single-door area: the PC SingleDoorRestrictions row when present, else the US_SINGLE
+   * leaf row, else -1. Used by the CE4 filtered-pool pipeline only. */
+  static int usSingleArea(int room) {
+    int area = singleArea(room);
+    if (area >= 0) return area;
+    int[] r = row(US_SINGLE, room);
+    return r == null ? -1 : r[1];
+  }
+
+  static boolean isUsSingle(int room) {
+    return usSingleArea(room) >= 0;
   }
 
   /** True when KeyItemRequiredSourceDoors has at least one reserved event for the room. */

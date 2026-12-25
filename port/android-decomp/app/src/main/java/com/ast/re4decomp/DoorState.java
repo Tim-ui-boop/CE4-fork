@@ -82,6 +82,15 @@ final class DoorState {
   final Set<Integer> protectedSecondaryPathRooms = new LinkedHashSet<>();
   final Set<Integer> guaranteedEndRoomIds = new LinkedHashSet<>();
   int mainPathFinalRoomId = -1;
+  /** CE4 filtered-pool mode: catalog leaf rooms missing from PC SingleDoorRooms carry a
+   * US_SINGLE row (DoorParity.usSingleArea) and count as single-door termini, and the
+   * SecondaryOnlyOneWayRooms (r214, r327) draw as ordinary one-way rooms so the 174 walk
+   * can cover them. */
+  boolean usSingles;
+
+  private boolean secondaryOnly(int id) {
+    return DoorParity.isSecondary(id) && !usSingles;
+  }
 
   DoorState() {
     for (int id : DoorParity.GUARANTEED_END_ROOMS) guaranteedEndRoomIds.add(id);
@@ -90,7 +99,13 @@ final class DoorState {
   /** Build the full US door model from the verified catalog pairs. DoorCatalog order is the
    * per-room available order; a catalog pair starts as both directions' vanilla destination. */
   static DoorState fromCatalog() {
+    return fromCatalog(false);
+  }
+
+  /** Full catalog state; {@code usSingles} adds the US_SINGLE leaf rows (CE4 filtered pool). */
+  static DoorState fromCatalog(boolean usSingles) {
     DoorState state = new DoorState();
+    state.usSingles = usSingles;
     for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
       Room ra = state.productionRoom(p.roomA);
       Room rb = state.productionRoom(p.roomB);
@@ -181,9 +196,16 @@ final class DoorState {
       room = new Room(id, oneWay, oneWay,
           oneWay ? DoorParity.oneWaySourceAreas(id) : null,
           oneWay ? DoorParity.oneWayDestinationAreas(id) : null);
+      if (usSingles && DoorParity.isUsSingle(id)) room.singleDoor = true;
       rooms.put(id, room);
     }
     return room;
+  }
+
+  /** Single-door area for the branch terminus and cleanup links: PC SingleDoorRestrictions,
+   * plus the US_SINGLE rows in CE4 filtered-pool mode. */
+  private int singleAreaFor(int room) {
+    return usSingles ? DoorParity.usSingleArea(room) : DoorParity.singleArea(room);
   }
 
   private void register(Room room, Door door) {
@@ -798,7 +820,7 @@ final class DoorState {
 
     List<Room> allEligibleRooms = new ArrayList<>();
     for (Room room : rooms.values())
-      if (!room.singleDoor && !DoorParity.isSecondary(room.id)) allEligibleRooms.add(room);
+      if (!room.singleDoor && !secondaryOnly(room.id)) allEligibleRooms.add(room);
     List<Room> availablePathRooms = new ArrayList<>();
     result.eligibleRoomCount = allEligibleRooms.size();
     int target = allEligibleRooms.size();
@@ -1078,7 +1100,7 @@ final class DoorState {
       Room required = rooms.get(requiredId);
       if (required == null) continue;
       if (required.available.isEmpty() || required.singleDoor
-          || DoorParity.isSecondary(required.id)) continue;
+          || secondaryOnly(required.id)) continue;
       requiredRooms.add(required);
       mainPathRoomsUsed.add(requiredId);
     }
@@ -1266,7 +1288,7 @@ final class DoorState {
     }
     for (Room room : rooms.values()) {
       if (!room.oneWay) continue;
-      if (DoorParity.isSecondary(room.id)) continue;
+      if (secondaryOnly(room.id)) continue;
       if (!mainPathRoomIds.contains(room.id)) continue;
       if (!eligibleSourceRooms.contains(room)) eligibleSourceRooms.add(room);
     }
@@ -1356,7 +1378,7 @@ final class DoorState {
 
     List<Room> oneWayRooms = new ArrayList<>();
     for (Room room : rooms.values())
-      if (room.oneWay && !DoorParity.isSecondary(room.id)) oneWayRooms.add(room);
+      if (room.oneWay && !secondaryOnly(room.id)) oneWayRooms.add(room);
 
     List<Door> reservedDoorPool = new ArrayList<>();
     if (options.enableKeyItemRequired) {
@@ -1421,7 +1443,7 @@ final class DoorState {
         if (termini.isEmpty()) break;
         terminusRoom = termini.get(random.nextInt(termini.size()));
       }
-      int singleArea = DoorParity.singleArea(terminusRoom.id);
+      int singleArea = singleAreaFor(terminusRoom.id);
       if (singleArea < 0) {
         if (terminusRoom != exclusiveRoom) termini.remove(terminusRoom);
         branchBudget--;
@@ -1566,7 +1588,7 @@ final class DoorState {
     for (int i = 0; i < singleDoorBudget; i++) {
       Door sourceDoor = cleanupPool.remove(random.nextInt(cleanupPool.size()));
       Room destRoom = termini.remove(random.nextInt(termini.size()));
-      int singleArea = DoorParity.singleArea(destRoom.id);
+      int singleArea = singleAreaFor(destRoom.id);
       if (singleArea < 0) {
         result.singleDoorSkipped++;
         continue;

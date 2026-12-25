@@ -242,6 +242,76 @@ public class PcRouteHarness {
         + ", refused " + refused + " of 10;" + detail + ")");
   }
 
+  /** CE4 filtered-pool state: full catalog, no quarantined seams, US leaf rows, held sockets.
+   * Guards the r21A crosswalk fix that lets the 174 walk cover the map instead of dying at
+   * r21a after a few rooms. */
+  private static void testFilteredPool() {
+    DoorState state = PcDoorRoute.filteredState();
+    Set<Integer> rooms = new HashSet<>();
+    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) { rooms.add(p.roomA); rooms.add(p.roomB); }
+    check(state.rooms().size() == rooms.size(), "filtered state holds every catalog room: "
+        + state.rooms().size() + "/" + rooms.size());
+    int doors = 0;
+    for (DoorCatalog.Pair p : DoorCatalog.PAIRS) doors += 2;
+    check(state.doors().size() == doors, "filtered state holds every catalog socket");
+    for (DoorState.Door door : state.doors()) {
+      DoorState.Room room = state.room(door.room);
+      if (DoorParity.ignoredSource(door.room, door.area)
+          || DoorParity.noReturn(door.room, door.area)) {
+        check(room.blocked.contains(door) && !room.available.contains(door),
+            "ignored/no-return socket is held: " + door.key());
+        DoorState.Door vanilla = state.vanilla(door);
+        if (vanilla != null && vanilla != door) {
+          DoorState.Room other = state.room(vanilla.room);
+          check(other.blocked.contains(vanilla) && !other.available.contains(vanilla),
+              "held pair blocks both ends: " + door.key());
+        }
+      }
+    }
+    check(state.room(0x332).blocked.contains(state.find(0x332, 0))
+        && !state.room(0x332).available.contains(state.find(0x332, 0))
+        && state.room(0x331).blocked.contains(state.find(0x331, 1)),
+        "Saddler bypass pair r332:0 - r331:1 stays vanilla");
+    for (int[] row : DoorParity.US_SINGLE) {
+      DoorState.Room room = state.room(row[0]);
+      check(room != null && room.singleDoor, "US_SINGLE room is single-door: r"
+          + Integer.toHexString(row[0]));
+      check(DoorParity.singleArea(row[0]) < 0 && DoorParity.usSingleArea(row[0]) == row[1],
+          "US_SINGLE row is not a PC SingleDoorRooms row: r" + Integer.toHexString(row[0]));
+      check(room.available.size() == 1 && room.available.get(0).area == row[1],
+          "US_SINGLE room keeps its single usable socket: r" + Integer.toHexString(row[0]));
+    }
+    // r214 and r327 (PC SecondaryOnlyOneWayRooms) draw as ordinary one-way rooms here.
+    check(state.room(0x214).available.size() == 4 && !state.room(0x214).singleDoor,
+        "r214 draws as a one-way room in the filtered pool");
+    check(state.room(0x327).available.size() == 2 && !state.room(0x327).singleDoor,
+        "r327 draws as a one-way room in the filtered pool");
+
+    int minPath = Integer.MAX_VALUE;
+    int deadEnds = 0;
+    for (int seed = 0; seed < 6; seed++) {
+      DoorState run = PcDoorRoute.filteredState();
+      java.util.Random random = new java.util.Random(seed);
+      DoorState.ShuffledOptions shuffled = new DoorState.ShuffledOptions(random);
+      shuffled.mainPathLength = -1;
+      DoorState.ShuffledResult shuffledResult = run.createShuffledPath(shuffled);
+      DoorState.SecondaryOptions secondary = new DoorState.SecondaryOptions(random);
+      secondary.mainPathLength = -1;
+      secondary.maxStraightPaths = 4;
+      run.createSecondaryPaths(secondary);
+      deadEnds += shuffledResult.failedNoAvailableDoor;
+      minPath = Math.min(minPath, shuffledResult.pathRoomIds.size());
+      DoorShuffle.Deal deal = PcDoorRoute.toDeal(run);
+      check(deal.swappedPairs > 20, "filtered pipeline shuffles the map: seed " + seed
+          + " changed " + deal.swappedPairs);
+    }
+    check(deadEnds == 0, "filtered 174 walk has no dead end: " + deadEnds);
+    check(minPath >= 60, "filtered 174 walk covers the map, shortest " + minPath);
+    System.out.println("  (filtered pool: " + state.rooms().size() + " rooms, "
+        + DoorParity.US_SINGLE.length + " US leaf rows, 174 walk >= " + minPath
+        + " rooms, no dead end)");
+  }
+
   public static void main(String[] args) {
     testPoolState();
     testUntouchedConversion();
@@ -251,6 +321,7 @@ public class PcRouteHarness {
     testLegacyDealsPassGate();
     testSegmentExport();
     testPipelineRefuses();
+    testFilteredPool();
     System.out.println("PcRouteHarness: all stage-4 fixtures passed");
   }
 }

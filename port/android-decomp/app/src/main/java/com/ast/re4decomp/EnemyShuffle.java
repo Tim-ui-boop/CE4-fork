@@ -805,7 +805,7 @@ final class EnemyShuffle {
       deleteTree(stage);
       writeAll(logFile(dataRoot), p.report.getBytes(StandardCharsets.UTF_8));
       writeAll(debugFile(dataRoot), p.detail.toString().getBytes(StandardCharsets.UTF_8));
-      writeConfigAndSeedLog(dataRoot, seed, options, options2, cfg, p.report, dDeal, iDeal);
+      writeConfigAndSeedLog(dataRoot, seed, options, options2, ratios, cfg, p.report, dDeal, iDeal);
       logSetting(dataRoot, "DEAL seed=" + seed + " preset=" + cfg.preset
           + " options=0x" + Integer.toHexString(options)
           + " options2=0x" + Integer.toHexString(options2)
@@ -877,7 +877,7 @@ final class EnemyShuffle {
    * extras may change. A TYPE outside the pool's variants is story-specific and is kept too.
    */
   private static void writeConfigAndSeedLog(File dataRoot, long seed, int options,
-      int options2, PcSettings cfg, String report, DoorShuffle.Deal dDeal, ItemShuffle.Deal iDeal) throws IOException {
+      int options2, int[] ratios, PcSettings cfg, String report, DoorShuffle.Deal dDeal, ItemShuffle.Deal iDeal) throws IOException {
     StringBuilder c = new StringBuilder();
     c.append("# True Randomizer shared config (Stages 1-4)\n");
     c.append("seed=").append(seed).append('\n');
@@ -946,12 +946,34 @@ final class EnemyShuffle {
     sl.append("Seed: ").append(seed).append(" | Preset: ").append(cfg.preset).append('\n');
     sl.append("Random HP: ").append(cfg.randomHp ? "ON" : "OFF")
         .append(" | Progressive HP: +").append(cfg.progressiveHpPct).append("%/stage\n");
+    sl.append("HP Range: ").append(hpRangeLabel(cfg.hpRangeMode)).append('\n');
     sl.append("Safe Cabin (r11c): ").append(cfg.safeCabin ? "ON" : "OFF")
         .append(" | Safe Bingo (r101): ").append(cfg.safeBingo ? "ON" : "OFF").append('\n');
     sl.append("Experimental Priority Enemy Sounds: ")
         .append(cfg.enemySoundExperiment ? "ON (per-room plan below)" : "OFF").append('\n');
+    sl.append("Egg Surprise: ").append(cfg.eggSurprise ? "ON" : "OFF").append('\n');
+    sl.append("Bouncy Grenades: ").append(cfg.bouncyGrenades
+        ? "ON (fuse " + cfg.bouncyGrenadeFuseSeconds + "s)" : "OFF").append('\n');
     sl.append("Ratios: Plaga ").append(cfg.plagaPct).append("% | Helmet ")
-        .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n\n");
+        .append(cfg.helmetPct).append("% | Shield ").append(cfg.shieldPct).append("%\n");
+    sl.append("HP Multipliers: Plaga ").append(cfg.plagaHpMultPct).append("% | Shield ")
+        .append(cfg.shieldHpMultPct).append("%\n");
+    sl.append("Experimental Motion: ").append(cfg.weapons.motionExperiment ? "ON" : "OFF")
+        .append(" | Knife ").append(cfg.weapons.knifeMultPct).append("%\n");
+    sl.append("Weapon deal: ").append(cfg.enableWeapons ? "ON" : "OFF")
+        .append(" | Firepower ").append(cfg.weapons.randPower ? cfg.weapons.powerInc : "fixed")
+        .append(" | Capacity ").append(cfg.weapons.randCap ? cfg.weapons.capInc : "fixed")
+        .append(" | Fire rate ").append(cfg.weapons.randSpeed ? "random" : "fixed")
+        .append(" | Reload ").append(cfg.weapons.randReload ? "random" : "fixed").append('\n');
+    sl.append("Enemies drop key items: ").append(cfg.items.enemiesDropKeyItems ? "ON" : "OFF")
+        .append('\n');
+    sl.append("Doors: ").append(cfg.enableDoors ? "ON" : "OFF")
+        .append(" | Same-stage only: ").append(cfg.doors.sameStageOnly ? "ON" : "OFF")
+        .append(" | Room target: ").append(cfg.doors.minimumRooms == 0 ? "Auto"
+            : String.valueOf(cfg.doors.minimumRooms))
+        .append(" | Path limit: ").append(cfg.doors.straightPaths == 0 ? "Auto"
+            : String.valueOf(cfg.doors.straightPaths)).append('\n');
+    sl.append(enemyPoolLine(options, options2, ratios)).append('\n');
     if (bDeal != null) BriefcaseShuffle.appendSeedLog(sl, bDeal);
     if (mDeal != null) MerchantShuffle.appendSeedLog(sl, mDeal);
     WeaponStatsShuffle.appendSeedLog(sl, wDeal);
@@ -959,6 +981,29 @@ final class EnemyShuffle {
     if (dDeal != null) DoorShuffle.appendSeedLog(sl, dDeal);
     sl.append(report);
     writeAll(seedLogFile(dataRoot), sl.toString().getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static String hpRangeLabel(int mode) {
+    if (mode == 1) return "Low (50-100%)";
+    if (mode == 2) return "High (100-200%)";
+    return "Normal (70-135%)";
+  }
+
+  /** Enemy pool switches and 1-in-N ratios, so a seed can be reproduced from the log alone. */
+  private static String enemyPoolLine(int options, int options2, int[] ratios) {
+    StringBuilder on = new StringBuilder();
+    int off = 0;
+    for (int i = 0; i < POOL.length; i++) {
+      int ratio = ratios != null && i < ratios.length ? ratios[i] : POOL[i].ratio;
+      boolean enabled = (optionWord(options, options2, i) & POOL[i].bit) != 0;
+      if (!enabled || ratio <= 0) {
+        off++;
+        continue;
+      }
+      if (on.length() > 0) on.append(", ");
+      on.append(POOL_NAMES[i]).append(" 1-in-").append(ratio);
+    }
+    return "Enemy pool (" + on + "; " + off + " off)";
   }
 
   private static int rollExtras(long seed, int room, int no, int options, PcSettings pc) {

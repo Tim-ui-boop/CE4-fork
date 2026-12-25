@@ -243,7 +243,7 @@ class DoorStateSourceTest(unittest.TestCase):
                 "int branchBudget = Math.min(options.maxStraightPaths - deduction, sourceTerminiMin);",
                 "if (branchIndex == 0 && hasExclusive) {",
                 "if (termini.isEmpty() && !hasExclusive) break;",
-                "DoorParity.singleArea(terminusRoom.id)",
+                "singleAreaFor(terminusRoom.id)",
                 "result.mandatory = createMandatoryStraightPaths(mandatory);",
                 "if (!options.allowMoreLoops) singleDoorBudget /= 3;",
                 "createTwoWayLink(door1, door2);",

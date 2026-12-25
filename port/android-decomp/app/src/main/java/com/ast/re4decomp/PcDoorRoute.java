@@ -53,6 +53,41 @@ final class PcDoorRoute {
     return DoorState.fromCatalogPool(poolRooms());
   }
 
+  /** CE4 filtered-pool working state: the full US catalog (no quarantined seams, so the
+   * 174 walk cannot dead-end on a hole), US_SINGLE leaf rows, and every PC ignored-source
+   * or no-return socket held vanilla (blocked) so the path draw never links one. The
+   * Saddler arena socket r332:0 is held too: PC's CreateTwoWayLink return bypass writes
+   * only the source side there, which the two-way Deal and doors.txt writer cannot express. */
+  static DoorState filteredState() {
+    DoorState state = DoorState.fromCatalog(true);
+    for (DoorState.Door door : state.doors()) {
+      if (DoorParity.ignoredSource(door.room, door.area)
+          || DoorParity.noReturn(door.room, door.area))
+        holdPair(state, door.room, door.area);
+    }
+    holdPair(state, 0x332, 0);
+    return state;
+  }
+
+  /** Block one vanilla pair on both ends: the held socket and its partner stay on disc. */
+  static void holdPair(DoorState state, int room, int area) {
+    DoorState.Room r = state.room(room);
+    if (r == null) return;
+    for (DoorState.Door door : new ArrayList<>(r.available)) {
+      if (door.area != area) continue;
+      DoorState.Door vanilla = state.vanilla(door);
+      r.available.remove(door);
+      if (!r.blocked.contains(door)) r.blocked.add(door);
+      if (vanilla != null && vanilla != door) {
+        DoorState.Room other = state.room(vanilla.room);
+        if (other != null) {
+          other.available.remove(vanilla);
+          if (!other.blocked.contains(vanilla)) other.blocked.add(vanilla);
+        }
+      }
+    }
+  }
+
   private static int key(int room, int area) { return DoorProof.key(room, area); }
 
   private static String name(int key) { return DoorProof.name(key); }
