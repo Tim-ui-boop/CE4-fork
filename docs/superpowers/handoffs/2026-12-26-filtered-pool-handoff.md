@@ -1,8 +1,10 @@
 # Handoff: filtered US pool first cut + seed log settings (code only, planner not switched)
 
-Date: 2026-12-26. Branch `true-randomizer`. Active build is still `3e2f3259d` (anchor
-shuffle, run 51796163332) until the next CI run; the commits after it are code-only and do
-not change the active planner.
+Date: 2026-12-26. Branch `true-randomizer`. Code commit `6f59af027` (+ docs `98bde6966`),
+built by [CI run 51850382002](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51850382002),
+artifact `CubeEvil4-core-debug-apk` (id `17873644978`, 26,235,358 bytes, expires 2027-01-01).
+The commits are code-only: the active planner is still the legacy `Campaign` (with the anchor
+shuffle from `3e2f3259d`), and the build is not phone-tested.
 
 ## What landed
 

@@ -4,12 +4,11 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 ## Current verified state
 
-The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed door anchors among themselves (patch 0320)`); documentation-only commits may be ahead. Its build is [GitHub Actions run 51796163332](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51796163332) with artifact **`CubeEvil4-core-debug-apk`** (id `17852493718`, 26,234,735 bytes, expires 2027-01-01). That commit adds the anchor shuffle — the 15 fixed one-way transitions (11 disc one-way doors + the `SceAtExecRoomJump` script jumps) permute their landing among themselves inside the active `DoorShuffle.Campaign` planner, with native patch 0320 — so it changes door play when Doors & Rooms is on even though the PC route-generator stages 1-4 are still code-only and unwired. Not phone-tested. Previous build: `599ea6852`, run 51651771415 (26,230,784 bytes); before that `4dbede3a0`, run 51388179018. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
+The latest verified code/build commit is **`98bde6966`** (`Fix r21A source area, add the filtered US pool state and seed log settings` + the docs commit; code-only, the active door planner is unchanged). Its build is [GitHub Actions run 51850382002](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51850382002) with artifact **`CubeEvil4-core-debug-apk`** (id `17873644978`, 26,235,358 bytes, expires 2027-01-01). It ships the anchor shuffle from `3e2f3259d` (patch 0320) inside the active `DoorShuffle.Campaign` planner — the 15 fixed one-way transitions, including the 4 script jumps, permute their landing among themselves — so it changes door play when Doors & Rooms is on, plus the seed log settings lines (HP range, HP multipliers, Egg Surprise, Bouncy fuse, Experimental Motion, door options, enemy pool + ratios, enemy-key flag) and the code-only filtered US pool first cut. Not phone-tested. Previous build: `3e2f3259d` [run 51796163332](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51796163332), artifact `CubeEvil4-core-debug-apk` (id `17852493718`, 26,234,735 bytes); before that `599ea6852`, run 51651771415 (26,230,784 bytes). (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
-Code-only work after `3e2f3259d` (2026-12-26): the filtered US pool first cut (r21A
-crosswalk fix, `US_SINGLE`, `PcDoorRoute.filteredState()`, regression tests) and the seed log
-settings lines. Neither changes the active planner yet (the legacy `Campaign` still
-produces every deal); the next CI run rebuilds the APK from these commits.
+Code-only work in `98bde6966` (2026-12-26): the filtered US pool first cut (r21A crosswalk
+fix, `US_SINGLE`, `PcDoorRoute.filteredState()`, regression tests) and the seed log settings
+lines. Neither changes the active planner (the legacy `Campaign` still produces every deal).
 
 ### What is implemented now
 
