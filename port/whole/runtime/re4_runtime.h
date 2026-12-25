@@ -44,6 +44,11 @@ int re4_randomizer_enemy_drop(int room_id, int em_id, int em_type, int emset_no,
 /* Stage 4 Door & Room randomizer (runtime/randomizer_doors.cpp). */
 int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage,
     unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+/* Anchor shuffle script-jump override (patch 0320, runtime/randomizer_doors.cpp): a doors.txt
+ * row with area ff for the source room replaces a SceAtExecRoomJump landing (r221, r225 lift,
+ * r30a/r316 lift, r30b crane). 1 when overridden; vanilla jumps return 0. */
+int re4_randomizer_jump_override(int room_id, int target_room, unsigned char* stage,
+    unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
 /* Room Capture recorder (patch 0292, runtime/room_capture.cpp): read-only journal hooks. */
 int re4_capture_on(void);
 void re4_capture_note(const char* fmt, ...);

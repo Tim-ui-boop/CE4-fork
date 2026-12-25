@@ -1,0 +1,106 @@
+# Anchor shuffle (patch 0320): the 15 fixed one-way transitions (11 US disc door records
+# and the SceAtExecRoomJump script jumps) land on permuted destinations dealt by
+# DoorShuffle (doors.txt anchor rows, area ff = script jump). The source room and its
+# chapter-end trigger (SceSetChapterEnd) never move; the chapter number shown stays the
+# source's own.
+# - SceAtExecRoomJump: query the runtime jump override before building the door record.
+# - SceChapterEnd: the direct door payload read (chapter save / player position) goes
+#   through the same door override as sceAtFunc_door.
+
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -63,6 +63,7 @@
+ extern "C" void re4_capture_door(int room, int area_no, int key_id, int key_locked, int ashley_blocked, int vanilla_stage, int vanilla_room, int vanilla_part, int to_stage, int to_room, int to_part, float x, float y, float z, float ang);
+ extern "C" void re4_randomizer_item_override(int room_id, int pl_type, int omake, int area_no, int waiting_type, int ctrl_flag, unsigned char* mark_byte, unsigned short* item_id, unsigned short* item_num, unsigned char* eff_type);
+ extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
++extern "C" int re4_randomizer_jump_override(int room_id, int target_room, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+ 
+ // Scenario trigger areas: the room's AEV (areas) and ITA (items) records plus the areas created at
+ // run time, checked against the player, the partner and the enemies every frame. Each record is a
+@@ -2609,6 +2610,19 @@
+ void SceAtExecRoomJump(u16 room, Vec* pos, Vec* rot, int a)
+ {
+     SCE_AT_DATA w;
++    unsigned char jump_stage = room >> 8;
++    unsigned char jump_room = (unsigned char) room;
++    unsigned char jump_part = (unsigned char) a;
++    float jump_x = pos->x;
++    float jump_y = pos->y;
++    float jump_z = pos->z;
++    float jump_ang = rot->y;
++
++    /* PORT (patch 0320): anchor shuffle. A scripted room jump from an anchor source (r221,
++       r225 lift, r30a/r316 lift, r30b crane) lands on the destination the deal gave that anchor
++       (doors.txt row with area ff); when no row exists the vanilla call runs unchanged. */
++    re4_randomizer_jump_override(pG->room_id, room, &jump_stage, &jump_room, &jump_part,
++        &jump_x, &jump_y, &jump_z, &jump_ang);
+ 
+     /* PORT (patch 0101): the original fills only the destination: key_id, key_flg, key_se,
+        open_se, fade_eff and the rest came from the stack. On the GameCube that was harmless; in
+@@ -2617,13 +2631,13 @@
+        22.10.2026). An unlocked door with the default fade and door sound now. */
+     memset(&w, 0, sizeof(w));
+     w.country.reset();
+-    w.door.next_stage_no = room >> 8;
+-    w.door.next_room_no = room;
+-    w.door.next_pos.x = pos->x;
+-    w.door.next_pos.y = pos->y;
+-    w.door.next_pos.z = pos->z;
+-    w.door.next_ang_y = rot->y;
+-    w.door.next_part_no = a;
++    w.door.next_stage_no = jump_stage;
++    w.door.next_room_no = jump_room;
++    w.door.next_pos.x = jump_x;
++    w.door.next_pos.y = jump_y;
++    w.door.next_pos.z = jump_z;
++    w.door.next_ang_y = jump_ang;
++    w.door.next_part_no = jump_part;
+     w.door.pExitFunc = 0;
+     sceAtFunc_door(&w, 0);
+ }
+
+--- a/src/game/sce_com.cpp
++++ b/src/game/sce_com.cpp
+@@ -21,6 +21,7 @@
+ extern "C" int re4_capture_on(void);
+ extern "C" void re4_capture_count_alive(int lo, int hi, int matched, int counted);
+ extern "C" void re4_capture_destroy(int lo, int hi, int matched_count);
++extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned char* stage, unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y);
+ #include "obj.h"
+ #include "player.h"
+ #include "pl_sub.h"
+@@ -804,15 +805,27 @@
+         room = pG->room_id;
+         x4F9E = pG->Part;
+         if (SceAtPtr(SceSys.m_chapter_door)->id == 1) {
+-            pPL->pos.x = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.x;
+-            pPL->pos.y = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.y;
+-            pPL->pos.z = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.z;
+-            pPL->ang.y = SceAtPtr(SceSys.m_chapter_door)->door.next_ang_y;  // the pG load of room_id_prev waits for the store
++            /* PORT (patch 0320): anchor shuffle. The chapter-end door payload goes through the
++               doors.txt door override (runtime/randomizer_doors.cpp) so the chapter save and the
++               player position record the dealt landing, not the vanilla one. */
++            unsigned char chap_stage = SceAtPtr(SceSys.m_chapter_door)->door.next_stage_no;
++            unsigned char chap_room = SceAtPtr(SceSys.m_chapter_door)->door.next_room_no;
++            unsigned char chap_part = SceAtPtr(SceSys.m_chapter_door)->door.next_part_no;
++            float chap_x = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.x;
++            float chap_y = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.y;
++            float chap_z = SceAtPtr(SceSys.m_chapter_door)->door.next_pos.z;
++            float chap_ang = SceAtPtr(SceSys.m_chapter_door)->door.next_ang_y;
++            re4_randomizer_door_override(pG->room_id, SceSys.m_chapter_door, &chap_stage,
++                &chap_room, &chap_part, &chap_x, &chap_y, &chap_z, &chap_ang);
++            pPL->pos.x = chap_x;
++            pPL->pos.y = chap_y;
++            pPL->pos.z = chap_z;
++            pPL->ang.y = chap_ang;  // the pG load of room_id_prev waits for the store
+             (pG->room_id_prev = pG->room_id);
+             pG->Part_old = pG->Part;
+-            pG->stage_no = SceAtPtr(SceSys.m_chapter_door)->door.next_stage_no;
+-            pG->room_no = SceAtPtr(SceSys.m_chapter_door)->door.next_room_no;
+-            pG->Part = SceAtPtr(SceSys.m_chapter_door)->door.next_part_no;
++            pG->stage_no = chap_stage;
++            pG->room_no = chap_room;
++            pG->Part = chap_part;
+             pG->JumpPoint = 0;
+             pG->r_continue_cnt = 0;
+         } else {

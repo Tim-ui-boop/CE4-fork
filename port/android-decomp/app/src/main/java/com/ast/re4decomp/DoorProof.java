@@ -18,7 +18,9 @@ import java.util.Set;
  * The deal is read as a destination map:
  * - links are two-way: kept catalog pairs, drawn pairs, and a 176 leftover self-link;
  * - vanillaEdges are the PC-blocked partner ends: one-way vanilla destination only;
- * - DoorParity.TRANSITIONS are the fixed scripted jumps and one-way door records.
+ * - DoorParity.TRANSITIONS are the fixed scripted jumps and one-way door records. The anchor
+ *   shuffle (deal.anchorDest, DoorAnchors.ALL) permutes their destination rooms among the
+ *   sources; the source rooms and their chapter-end scripts never move.
  * Reachability is compared against the vanilla catalog component, so a one-way edge that
  * strands or isolates a room fails here instead of in play.
  */
@@ -109,10 +111,27 @@ final class DoorProof {
     }
     Map<Integer, Set<Integer>> old = DoorShuffle.buildAdj(base);
     Map<Integer, Set<Integer>> actual = DoorShuffle.buildDirected(deal.links, deal.vanillaEdges);
-    for (int[] t : DoorParity.TRANSITIONS) {
+    // Anchor shuffle: source anchor i lands at anchor anchorDest[i]'s destination room.
+    // null (PC pipeline deals) keeps the vanilla transitions.
+    int[] anchors = deal.anchorDest;
+    if (anchors != null) {
+      if (anchors.length != DoorParity.TRANSITIONS.length)
+        throw new DoorShuffle.InvalidRoute("Anchor table size");
+      boolean[] placed = new boolean[anchors.length];
+      for (int j : anchors) {
+        if (j < 0 || j >= anchors.length || placed[j])
+          throw new DoorShuffle.InvalidRoute("Anchor permutation");
+        placed[j] = true;
+      }
+    }
+    for (int i = 0; i < DoorParity.TRANSITIONS.length; i++) {
+      int[] t = DoorParity.TRANSITIONS[i];
+      if (DoorAnchors.ALL[i].srcRoom != t[0] || DoorAnchors.ALL[i].dstRoom != t[1])
+        throw new DoorShuffle.InvalidRoute("Anchor table order r" + Integer.toHexString(t[0]));
       DoorShuffle.addEdge(old, t[0], t[1]);
       DoorShuffle.addEdge(old, t[1], t[0]);
-      DoorShuffle.addEdge(actual, t[0], t[1]);
+      int dst = anchors == null ? t[1] : DoorAnchors.ALL[anchors[i]].dstRoom;
+      DoorShuffle.addEdge(actual, t[0], dst);
     }
     Set<Integer> rooms = new HashSet<>();
     for (DoorShuffle.Socket s : sockets.values()) rooms.add(s.room);

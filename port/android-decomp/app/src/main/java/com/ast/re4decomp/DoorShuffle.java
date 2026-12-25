@@ -56,6 +56,9 @@ final class DoorShuffle {
     final List<Link> links = new ArrayList<>();
     final List<VanillaEdge> vanillaEdges = new ArrayList<>();
     final List<String> roomSwaps = new ArrayList<>();
+    /** Anchor shuffle (DoorAnchors.ALL order): source anchor i takes the destination payload of
+     * anchor anchorDest[i]. null = vanilla transitions (the PC pipeline deals no anchors). */
+    int[] anchorDest;
     // Keep both directions of the locked crossing closed during this search.
     Set<Integer> beforeGate(int room, int area) {
       List<Link> open = new ArrayList<>();
@@ -403,6 +406,7 @@ final class DoorShuffle {
     final List<Segment> segments = new ArrayList<>();
     final java.util.Random random;
     final java.util.Random entranceRoll;
+    final java.util.Random anchorRoll;
     final boolean local;
     final int requestedPaths;
 
@@ -410,6 +414,7 @@ final class DoorShuffle {
       local = o.sameStageOnly;
       random = new java.util.Random(randBound(seed, 802, 100000000));
       entranceRoll = new java.util.Random(randBound(seed, 803, 100000000));
+      anchorRoll = new java.util.Random(randBound(seed, 804, 100000000));
       for (DoorCatalog.Pair p : DoorCatalog.PAIRS) {
         Socket a = new Socket(p.roomA,p.areaA,p.partToA,p.xToA,p.yToA,p.zToA,p.angToA);
         Socket b = new Socket(p.roomB,p.areaB,p.partToB,p.xToB,p.yToB,p.zToB,p.angToB);
@@ -854,10 +859,24 @@ final class DoorShuffle {
       // reciprocal pairs may never be rewritten (r211:0 is the documented exception).
       DoorParity.checkLinks(deal.links);
       deal.blockedDoors = deal.vanillaEdges.size();
-      // Shared CE4 safety inspector (DoorProof): socket coverage, PC link rule, the
+      // Anchor shuffle: permute the 15 fixed one-way destinations (11 disc door records, the
+      // 4 SceAtExecRoomJump script jumps and the r225 lift jump) among the anchors. The source
+      // and its SceSetChapterEnd trigger stay where they are. Redraw the permutation until the
+      // shared CE4 safety inspector (DoorProof: socket coverage, PC link rule, the
       // destination-map reachability proof, the r100 walk, the key inventory walk and the
-      // PC 182 segment targets. The same gate the PC Build B pipeline answers to.
-      DoorProof.validate(deal);
+      // PC 182 segment targets) accepts the room graph.
+      deal.anchorDest = DoorAnchors.draw(anchorRoll, local);
+      for (int redraw = 0; ; redraw++) {
+        try {
+          if (DoorAnchors.selfLanding(deal.anchorDest))
+            throw new InvalidRoute("Anchor lands back in its own room");
+          DoorProof.validate(deal);
+          break;
+        } catch (InvalidRoute ex) {
+          if (redraw == 31) throw ex;
+          deal.anchorDest = DoorAnchors.draw(anchorRoll, local);
+        }
+      }
       // Legacy route-only story ordering (the hand-written Campaign's own contract; the
       // PC pipeline attaches required rooms in 175 instead).
       String bypass = null;
@@ -1243,22 +1262,40 @@ final class DoorShuffle {
 
   static byte[] formatDoorsFile(Deal d) {
     StringBuilder b = new StringBuilder();
-    b.append("# True Randomizer Stage 4 door overrides (route-checked 2-way pairs)\n");
+    b.append("# True Randomizer Stage 4 door overrides (route-checked 2-way pairs + anchor shuffle)\n");
     b.append("# Format: src_room area dst_stage dst_room part x y z ang_y\n");
+    b.append("# area ff: script-jump anchor (SceAtExecRoomJump inside src_room lands at this point)\n");
     for (Link l : d.links) {
       if (!l.changed) continue;
       appendEnd(b, l.a, l.b);
       appendEnd(b, l.b, l.a);
     }
+    if (d.anchorDest != null) {
+      for (int i = 0; i < d.anchorDest.length; i++) {
+        int j = d.anchorDest[i];
+        if (j == i) continue;
+        DoorAnchors.Anchor src = DoorAnchors.ALL[i], dst = DoorAnchors.ALL[j];
+        if (src.hasDoor()) appendAnchor(b, src.srcRoom, src.srcArea, dst);
+        if (src.hasJump()) appendAnchor(b, src.srcRoom, DoorAnchors.JUMP_AREA, dst);
+      }
+    }
     return b.toString().getBytes(StandardCharsets.UTF_8);
   }
 
   private static void appendEnd(StringBuilder b, Socket src, Socket dst) {
-    int dstStage = (dst.room >> 8) & 0xFF;
-    int dstRoom = dst.room & 0xFF;
+    appendRow(b, src.room, src.area, dst.room >> 8, dst.room, dst.arrPart,
+        dst.arrX, dst.arrY, dst.arrZ, dst.arrAng);
+  }
+
+  private static void appendAnchor(StringBuilder b, int srcRoom, int srcArea, DoorAnchors.Anchor dst) {
+    appendRow(b, srcRoom, srcArea, dst.dstRoom >> 8, dst.dstRoom, dst.dstPart,
+        dst.x, dst.y, dst.z, dst.ang);
+  }
+
+  private static void appendRow(StringBuilder b, int srcRoom, int srcArea, int dstStage,
+      int dstRoom, int dstPart, float x, float y, float z, float ang) {
     b.append(String.format(Locale.ROOT, "%03x %02x %02x %02x %d %.2f %.2f %.2f %.5f\n",
-        src.room, src.area, dstStage, dstRoom, dst.arrPart,
-        dst.arrX, dst.arrY, dst.arrZ, dst.arrAng));
+        srcRoom, srcArea, dstStage & 0xFF, dstRoom & 0xFF, dstPart, x, y, z, ang));
   }
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
@@ -1281,6 +1318,17 @@ final class DoorShuffle {
       if (!l.changed) continue;
       sl.append(String.format(Locale.ROOT, "  - r%03x (area 0x%02x) <-> r%03x (area 0x%02x)\n",
           l.a.room, l.a.area, l.b.room, l.b.area));
+    }
+    if (d.anchorDest != null) {
+      sl.append("Shuffled anchors (source keeps its chapter trigger):\n");
+      for (int i = 0; i < d.anchorDest.length; i++) {
+        int j = d.anchorDest[i];
+        if (j == i) continue;
+        DoorAnchors.Anchor s = DoorAnchors.ALL[i], t = DoorAnchors.ALL[j];
+        sl.append(String.format(Locale.ROOT, "  - %s -> r%03x (vanilla r%03x)\n",
+            s.hasDoor() ? String.format(Locale.ROOT, "r%03x area %d", s.srcRoom, s.srcArea)
+                : String.format(Locale.ROOT, "r%03x jump", s.srcRoom), t.dstRoom, s.dstRoom));
+      }
     }
     sl.append('\n');
   }

@@ -12,7 +12,10 @@ This file checks the shipped door data against that disc evidence:
 - the disc sockets outside DoorCatalog are the recorded non-campaign sockets (extra-mode
   r4xx rooms, one-way doors, scripted self-teleports);
 - DoorParity.TRANSITIONS matches the disc one-way door records and the rows without a disc
-  door record are the scripted room jumps.
+  door record are the scripted room jumps;
+- DoorAnchors.ALL (the anchor-shuffle table) follows TRANSITIONS in order and each anchor's
+  arrival payload is the disc door record (11 door anchors) or the room code's
+  SceAtExecRoomJump constants (4 script jumps, plus the r225 lift jump).
 """
 import json
 import pathlib
@@ -23,6 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp"
 CATALOG = APP / "DoorCatalog.java"
 PARITY = APP / "DoorParity.java"
+ANCHORS = APP / "DoorAnchors.java"
 FIXTURE = pathlib.Path(__file__).resolve().parent / "gc_door_returns.json"
 
 EPS_POS = 0.05
@@ -89,6 +93,24 @@ def parity_table(name):
         raise AssertionError("missing DoorParity table " + name)
     return [[int(v, 0) for v in re.findall(r"0x[0-9A-Fa-f]+|\b\d+\b", row)]
             for row in re.findall(r"\{([^{}]*)\}", m.group(1))]
+
+
+def anchor_rows():
+    """DoorAnchors.ALL rows: srcRoom, srcArea (-1 = script jump only), jumpTarget (0 =
+    none), dstRoom, dstPart, x, y, z, ang."""
+    text = ANCHORS.read_text()
+    m = re.search(r"\bALL\s*=\s*\{(.*?)\n\s*\};", text, re.S)
+    if not m:
+        raise AssertionError("missing DoorAnchors.ALL")
+    rows = []
+    for row in re.findall(r"new Anchor\((.*?)\)", m.group(1)):
+        vals = []
+        for field in row.split(","):
+            field = field.strip().rstrip("f")
+            vals.append(int(field, 0) if re.fullmatch(r"-?(0x[0-9A-Fa-f]+|\d+)", field)
+                        else float(field))
+        rows.append(vals)
+    return rows
 
 
 class DoorReturnRecords(unittest.TestCase):
@@ -166,6 +188,64 @@ class DoorReturnRecords(unittest.TestCase):
                 self.assertNotIn((src, dst), transitions, "arena exit is not a campaign jump")
             else:
                 self.assertIn((src, dst), transitions)
+
+    def test_anchor_table_follows_transitions(self):
+        transitions = parity_table("TRANSITIONS")
+        anchors = anchor_rows()
+        self.assertEqual(len(anchors), len(transitions))
+        for i, (row, t) in enumerate(zip(anchors, transitions)):
+            src, area, jump, dst, part, x, y, z, ang = row
+            with self.subTest(anchor=i):
+                self.assertEqual(src, t[0], "anchor source order")
+                self.assertEqual(dst, t[1], "anchor destination")
+                if (src, dst) in SCRIPT_JUMPS:
+                    self.assertEqual(area, -1, "script jump anchor has no door record")
+                    self.assertEqual(jump, dst, "script jump target")
+                else:
+                    if (src, area) not in ONE_WAY:
+                        self.fail("anchor source is not a disc one-way door: r%03x:%d" % (src, area))
+                    if jump:
+                        self.assertEqual(src, 0x225, "only the r225 lift has both door and jump")
+                        self.assertEqual(jump, dst)
+
+    def test_anchor_door_payloads_match_the_disc(self):
+        anchors = anchor_rows()
+        doors = [row for row in anchors if row[1] >= 0]
+        self.assertEqual(len(doors), 11)
+        for src, area, jump, dst, part, x, y, z, ang in doors:
+            with self.subTest(anchor="r%03x:%d" % (src, area)):
+                rec = self.rows[(src, area)]
+                self.assertEqual(dest_room(rec), dst)
+                self.assertEqual(rec["dest_part"], part)
+                self.assertAlmostEqual(rec["x"], x, delta=0.006)
+                self.assertAlmostEqual(rec["y"], y, delta=0.006)
+                self.assertAlmostEqual(rec["z"], z, delta=0.006)
+                self.assertAlmostEqual(rec["ang"], ang, delta=0.00001)
+
+    def test_anchor_jump_payloads_match_source_constants(self):
+        expected = {
+            (0x221, 0x22B): (0.0, 0.0, 0.0, 0.0),
+            (0x30B, 0x310): (-6200.0, 0.0, -26100.0, 0.0),
+            (0x30A, 0x316): (12717.0, 2000.0, 7351.0, 1.466),
+            (0x316, 0x30A): (0.0, 0.0, 0.0, 0.0),
+        }
+        anchors = anchor_rows()
+        jumps = {row[0]: row for row in anchors if row[1] < 0}
+        self.assertEqual(set(jumps), {key[0] for key in expected})
+        for (src, dst), (x, y, z, ang) in expected.items():
+            row = jumps[src]
+            self.assertEqual((row[3], row[4]), (dst, 0))
+            self.assertEqual((row[5], row[6], row[7], row[8]), (x, y, z, ang))
+        # The calls the payloads come from are still in the room source.
+        src = ROOT / "src"
+        for rel, call in (
+                ("st2/r221.cpp", "SceAtExecRoomJump(0x22B"),
+                ("st3/r30a.cpp", "SceAtExecRoomJump(0x316"),
+                ("st3/r30b.cpp", "SceAtExecRoomJump(0x310"),
+                ("st3/r316.cpp", "SceAtExecRoomJump(0x30A")):
+            self.assertIn(call, (src / rel).read_text(), rel)
+        self.assertIn("SceAtExecRoomJump(d->roomNo", (src / "st2/r225.cpp").read_text())
+        self.assertIn("0x226};", (src / "st2/r225.cpp").read_text())
 
     def test_no_return_sockets_are_disc_sockets_outside_the_catalog(self):
         catalog = {s for pair in self.pairs for s in (pair[0], pair[1])}

@@ -28,6 +28,20 @@ public class RouteHarness {
     return false;
   }
 
+  // Anchor rows: source room + area (0xff for a script jump) landing on the dealt anchor's
+  // destination payload. Unchanged anchors write nothing (the disc record stays).
+  private static void checkAnchorRow(Map<String,String[]> rows, String key, DoorAnchors.Anchor dst) {
+    String[] p = rows.remove(key);
+    if (p == null || p.length != 9 || (Integer.parseInt(p[2],16)*256+Integer.parseInt(p[3],16))!=dst.dstRoom
+        || Integer.parseInt(p[4]) != dst.dstPart) throw new AssertionError("Wrong anchor destination row: " + key);
+    float[] values = {dst.x,dst.y,dst.z,dst.ang};
+    for (int i=0;i<values.length;i++) {
+      double actual = Double.parseDouble(p[5+i]);
+      if (!Double.isFinite(actual) || Math.abs(actual-values[i]) > (i==3 ? 0.000006 : 0.006))
+        throw new AssertionError("Wrong anchor landing point: " + key);
+    }
+  }
+
   private static void checkSavedDoors(DoorShuffle.Deal deal, boolean local) {
     Map<String,String[]> rows = new HashMap<>();
     for (String line : new String(DoorShuffle.formatDoorsFile(deal), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
@@ -36,7 +50,24 @@ public class RouteHarness {
       String k = Integer.parseInt(p[0],16) + ":" + Integer.parseInt(p[1],16);
       if (rows.put(k,p)!=null) throw new AssertionError("Duplicate door row " + k);
     }
-    if (rows.size()!=deal.swappedPairs*2 || rows.size()>256) throw new AssertionError("Door file capacity");
+    int anchorRows = 0;
+    if (deal.anchorDest == null) throw new AssertionError("Campaign deal without anchor shuffle");
+    if (deal.anchorDest.length != DoorAnchors.ALL.length) throw new AssertionError("Anchor table size");
+    for (int i = 0; i < DoorAnchors.ALL.length; i++) {
+      DoorAnchors.Anchor src = DoorAnchors.ALL[i];
+      boolean moved = deal.anchorDest[i] != i;
+      if (src.hasDoor()) {
+        String k = src.srcRoom + ":" + src.srcArea;
+        if (moved) { checkAnchorRow(rows, k, DoorAnchors.ALL[deal.anchorDest[i]]); anchorRows++; }
+        else if (rows.containsKey(k)) throw new AssertionError("Unchanged anchor wrote a door row " + k);
+      }
+      if (src.hasJump()) {
+        String k = src.srcRoom + ":" + DoorAnchors.JUMP_AREA;
+        if (moved) { checkAnchorRow(rows, k, DoorAnchors.ALL[deal.anchorDest[i]]); anchorRows++; }
+        else if (rows.containsKey(k)) throw new AssertionError("Unchanged anchor wrote a jump row " + k);
+      }
+    }
+    if (rows.size()!=deal.swappedPairs*2 || rows.size()+anchorRows>256) throw new AssertionError("Door file capacity");
     // A blocked partner keeps its vanilla destination: it must never appear in doors.txt.
     for (DoorShuffle.VanillaEdge e : deal.vanillaEdges) {
       if (rows.containsKey(e.from.key()))
@@ -157,6 +188,55 @@ public class RouteHarness {
     if (starts.size()<4 || sideOwners.size()<4 || galleryOrigins.size()<3 || islandOrigins.size()<3
         || !islandPeers.contains("0>781") || islandPeers.size()<8 || drawnIslands.contains(0))
       throw new AssertionError("Routes still depend on fixed entrance pairs");
+  }
+
+  // Anchor shuffle: every deal carries a destination permutation of the 15 fixed one-way
+  // transitions; each anchor sees several landings across seeds and the proof still passes.
+  private static void testAnchorShuffle() {
+    Set<Integer>[] seen = new Set[DoorAnchors.ALL.length];
+    Set<Integer>[] seenLocal = new Set[DoorAnchors.ALL.length];
+    for (int i = 0; i < seen.length; i++) { seen[i] = new TreeSet<>(); seenLocal[i] = new TreeSet<>(); }
+    int moved = 0, deals = 0;
+    for (boolean local : new boolean[]{false, true}) {
+      for (int n = 0; n < 120; n++) {
+        DoorShuffle.Options o = new DoorShuffle.Options();
+        o.sameStageOnly = local;
+        DoorShuffle.Deal d = DoorShuffle.generate(n, o);
+        if (!d.proven) throw new AssertionError("Anchor shuffle deal unproven seed=" + n);
+        int[] dest = d.anchorDest;
+        if (dest == null) throw new AssertionError("No anchor permutation seed=" + n);
+        boolean[] got = new boolean[dest.length];
+        for (int i = 0; i < dest.length; i++) {
+          if (dest[i] < 0 || dest[i] >= dest.length || got[dest[i]])
+            throw new AssertionError("Anchor permutation broken seed=" + n);
+          got[dest[i]] = true;
+          // No room transition into its own room (r226/r22b/r30a/r316/r30f self landings).
+          if (DoorAnchors.ALL[dest[i]].dstRoom == DoorAnchors.ALL[i].srcRoom)
+            throw new AssertionError("Anchor lands back in its own room seed=" + n + " anchor " + i);
+          // Same-stage doors: an anchor keeps landing in its vanilla destination stage.
+          if (local && (DoorAnchors.ALL[dest[i]].dstRoom >> 8) != (DoorAnchors.ALL[i].dstRoom >> 8))
+            throw new AssertionError("Same-stage anchor crossed a stage seed=" + n + " anchor " + i);
+          if (dest[i] != i) {
+            moved++;
+            seen[i].add(dest[i]);
+            if (local) seenLocal[i].add(dest[i]);
+          }
+        }
+        deals++;
+      }
+    }
+    for (int i = 0; i < seen.length; i++)
+      if (seen[i].size() < 2)
+        throw new AssertionError("Anchor holds still: index " + i + " seen " + seen[i]);
+    for (int i = 0; i < seenLocal.length; i++)
+      if (seenLocal[i].size() < 2)
+        throw new AssertionError("Same-stage anchor holds still: index " + i + " seen " + seenLocal[i]);
+    if (moved < deals * 8) throw new AssertionError("Anchor shuffle too quiet: " + moved + "/" + deals);
+    int[] first = DoorShuffle.generate(7, new DoorShuffle.Options()).anchorDest;
+    int[] again = DoorShuffle.generate(7, new DoorShuffle.Options()).anchorDest;
+    if (!Arrays.equals(first, again)) throw new AssertionError("Anchor shuffle not deterministic");
+    System.out.println("Anchor shuffle: " + deals + " deals, " + moved + " moved anchors, per-anchor variety "
+        + seen[0].size() + "+ (same-stage " + seenLocal[0].size() + "+)");
   }
 
   public static void main(String[] args) {
@@ -625,6 +705,7 @@ public class RouteHarness {
     }
     testOpeningDoor();
     testCampaignVariety();
+    testAnchorShuffle();
     if (!EnemyRooms.keep(0x11D, 0xE6) || !EnemyRooms.keep(0x11F, 0xF9)
         || !EnemyRooms.keep(0x206, 0x67) || !EnemyRooms.keep(0x209, 0x7D)
         || !EnemyRooms.keep(0x309, 0x34) || !EnemyRooms.keep(0x309, 0x66)

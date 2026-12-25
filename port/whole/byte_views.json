@@ -539,28 +539,28 @@
  },
  {
   "file": "src/game/sce_com.cpp",
-  "line": 843,
+  "line": 884,
   "text": "(u32*) &c0",
   "use": "deref",
   "type": "u32",
   "element": 1,
   "object": "GXColor",
   "sites": [
-   "src/game/sce_com.cpp:843"
+   "src/game/sce_com.cpp:884"
   ],
   "action": "be",
   "reason": "word over byte fields: bytes in GameCube order"
  },
  {
   "file": "src/game/sce_com.cpp",
-  "line": 844,
+  "line": 885,
   "text": "(u32*) &c1",
   "use": "deref",
   "type": "u32",
   "element": 1,
   "object": "GXColor",
   "sites": [
-   "src/game/sce_com.cpp:844"
+   "src/game/sce_com.cpp:885"
   ],
   "action": "be",
   "reason": "word over byte fields: bytes in GameCube order"

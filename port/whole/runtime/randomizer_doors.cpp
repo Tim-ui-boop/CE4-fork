@@ -1,11 +1,15 @@
 /* True Randomizer Stage 4: Door & Room runtime sidecar.
  *
  * Reads <data>/randomizer/doors.txt (generated & reachability-proven by DoorShuffle.java)
- * and overrides door destination payloads cleanly inside sceAtFunc_door() without touching
- * compiled SceAtExecRoomJump calls or repacking .das archives.
+ * and overrides door destination payloads cleanly inside sceAtFunc_door() without repacking
+ * .das archives. The anchor shuffle rows (11 one-way door records + the 4 SceAtExecRoomJump
+ * script jumps with area ff) also answer SceAtExecRoomJump (patch 0320) and the chapter-end
+ * door payload read in SceChapterEnd (patch 0320), so a shuffled anchor lands everywhere it
+ * used to go (door record, chapter screen save, chapter-end door, script jump).
  *
  * Line format:
  *   <src_room_hex> <area_no_hex> <dst_stage_hex> <dst_room_hex> <part_dec> <x> <y> <z> <ang_y>
+ * area ff marks a script-jump anchor; regular door rows use the door area number (<= 0x21).
  *
  * Zero heap allocations; all overrides live in a fixed static array.
  */
@@ -30,6 +34,7 @@ struct DoorOverride {
 };
 
 const int kMaxDoors = 256;
+const unsigned char kJumpArea = 0xFF;
 DoorOverride g_doors[kMaxDoors];
 int g_door_count = 0;
 int g_loaded = 0;
@@ -118,6 +123,32 @@ extern "C" int re4_randomizer_door_override(int room_id, int area_no, unsigned c
             if (ang_y) *ang_y = g_doors[i].ang_y;
             re4_log("randomizer: door r%03x[0x%02x] -> r%x%02x (part %d)",
                 room_id, area_no, (unsigned)g_doors[i].dst_stage,
+                (unsigned)g_doors[i].dst_room, (int)g_doors[i].part);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Anchor shuffle script-jump override (patch 0320, in SceAtExecRoomJump): a doors.txt row with
+ * area ff for the source room replaces the jump's landing (room, part, point, angle). 1 when
+ * overridden; vanilla jumps (no row) return 0. */
+extern "C" int re4_randomizer_jump_override(int room_id, int target_room, unsigned char* stage,
+    unsigned char* room, unsigned char* part, float* x, float* y, float* z, float* ang_y)
+{
+    if (re4_randomizer_config_int("doors", 0) == 0) return 0;
+    ensureLoaded();
+    for (int i = 0; i < g_door_count; i++) {
+        if (g_doors[i].area_no == kJumpArea && g_doors[i].src_room == (unsigned short)room_id) {
+            if (stage) *stage = g_doors[i].dst_stage;
+            if (room) *room = g_doors[i].dst_room;
+            if (part) *part = g_doors[i].part;
+            if (x) *x = g_doors[i].x;
+            if (y) *y = g_doors[i].y;
+            if (z) *z = g_doors[i].z;
+            if (ang_y) *ang_y = g_doors[i].ang_y;
+            re4_log("randomizer: jump r%03x (vanilla r%03x) -> r%x%02x (part %d)",
+                room_id, target_room, (unsigned)g_doors[i].dst_stage,
                 (unsigned)g_doors[i].dst_room, (int)g_doors[i].part);
             return 1;
         }
