@@ -62,8 +62,13 @@ chain green; those were not re-run in this handoff run.
    chapter ends (`r106`, `r10b`, `r225`, `r22a`, `r22b`), because some destinations are now
    chapters/stages other than the source's own; the chapter number and flags stay the
    source's, but a destination room may expect different script state.
-2. **Corridor-pool decision before wiring the PC pipeline**: hybrid pool vs. filtered pool
-   (see `port/docs/pc-route-generator-replacement.md`). Stages 1-4 remain code-only and
+2. **Owner decision (2026-12-25): FILTERED pool, then wire, then seed/spoiler log update.**
+   Use the PC route generator (174/175/176) with a CE4-filtered US room pool (keeps the CE4
+   holds: sewer pin, r31a/b wing, r215 pit, key-door rooms, scripted transitions, mandatory
+   story sequence). Order: (a) build the filtered US pool, (b) wire `PcDoorRoute` into
+   `DoorShuffle.generate` in place of the legacy `Campaign`, (c) update the seed/spoiler log.
+   Stage 5 (item side) follows after the door generator is wired. Plan notes:
+   `port/docs/pc-route-generator-replacement.md`. Stages 1-4 are code-only and
    `test_pc_route_sources.py` still guards that `DoorShuffle` does not reference
    `PcDoorRoute`. The active planner is still the legacy `Campaign` (now with anchors).
 3. If anchor shuffle proves unstable on the phone, the redraw cap (32) and the same-stage
