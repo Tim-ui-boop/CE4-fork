@@ -4,7 +4,7 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 ## Current verified state
 
-The latest verified code/build commit is **`599ea6852`** (`Verify US door return records from disc and share the door safety proof`); documentation-only commits may be ahead. Its build is [GitHub Actions run 51651771415](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51651771415) with artifact **`CubeEvil4-core-debug-apk`** id `17795031875` (26,230,784 bytes, expires 2026-12-31). That commit only adds disc-verified door return data (3 corrected arrival payloads) and moves the proof into the shared `DoorProof`; playable door behavior is unchanged from `4dbede3a0`, which remains the last build that changed gameplay ([run 51388179018](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51388179018), artifact `17686657508`, 26,210,049 bytes, expires 2026-12-30). Earlier: `4b4ef82f9`, run 51091207877. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
+The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed door anchors among themselves (patch 0320)`); documentation-only commits may be ahead. Its build is [GitHub Actions run 51796163332](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51796163332) with artifact **`CubeEvil4-core-debug-apk`** (id `17852493718`, 26,234,735 bytes, expires 2027-01-01). That commit adds the anchor shuffle — the 15 fixed one-way transitions (11 disc one-way doors + the `SceAtExecRoomJump` script jumps) permute their landing among themselves inside the active `DoorShuffle.Campaign` planner, with native patch 0320 — so it changes door play when Doors & Rooms is on even though the PC route-generator stages 1-4 are still code-only and unwired. Not phone-tested. Previous build: `599ea6852`, run 51651771415 (26,230,784 bytes); before that `4dbede3a0`, run 51388179018. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
 ### What is implemented now
 
@@ -207,6 +207,31 @@ The latest verified code/build commit is **`599ea6852`** (`Verify US door return
   `RouteHarness`, `CampaignStress` 120 seeds per mode (100 distinct tables, 0 refusals),
   `check_true_fixes` (106/106 rooms), the focused randomizer checks and `check_path_case`
   (4811 paths). Behaviour unchanged; not CI-built or phone-tested.
+- **Anchor shuffle (2026-12-25, `3e2f3259d`, patch 0320; live in the active planner).** The 15 fixed one-way
+  transitions the campaign graph relied on as fixed edges now shuffle their landing among
+  themselves: 11 US disc one-way door records (`r106:3`, `r108:0`, `r10b:6`, `r215:2`,
+  `r225:1`, `r226:1`, `r22a:1`, `r22b:0`, `r30f:0`, `r312:0`, `r312:1`) and the 4
+  `SceAtExecRoomJump` script jumps (`r221 -> r22B`, `r30B -> r310`, `r30A <-> r316`); the
+  r225 lift jump (`SceElevator_r225`, `d->roomNo = 0x226`) follows the same anchor as its
+  chapter-end door. `DoorAnchors.java` is the table (same order as `DoorParity.TRANSITIONS`):
+  source room, door area (`ff` in `doors.txt` = script jump), vanilla jump target, destination
+  room/part/arrival point+angle (disc door records for the door anchors, room-code constants
+  for the jumps). Each deal draws a destination permutation (own RNG salt 804, redraw up to
+  32 until `DoorProof.validate` accepts the graph, never a self-room landing); same-stage mode
+  permutes only inside the vanilla destination stage (village 3 / castle 5 / island 7
+  anchors). The source room and its `SceSetChapterEnd` trigger never move, so the chapter
+  screen/number and room flags stay the source's own - only the landing changes. Native patch
+  0320 adds `re4_randomizer_jump_override` in `SceAtExecRoomJump` and routes `SceChapterEnd`'s
+  direct door payload read (chapter save snapshot, player position) through
+  `re4_randomizer_door_override`; `sceAtFunc_door` already uses that override (patch 0287).
+  Changed anchors write rows to `doors.txt` (`src_room area ...`; `ff` area for script jumps);
+  unchanged anchors write nothing. Checks at `3e2f3259d`: full 13-set, `RouteHarness` (with
+  `testAnchorShuffle`), `CampaignStress` 200 seeds/mode 0 refusals, `check_true_fixes` 106/106
+  rooms, `test_door_returns_sources` 9 tests, `test_pc_route_sources` 10,
+  `test_door_state_sources` 10, full `whole_prepare.py` patch chain. Not phone-tested; CI run
+  `51796163332` green. The shuffle runs inside the active `DoorShuffle.Campaign` planner
+  (`EnemyShuffle.java` calls `DoorShuffle.generate` when Doors & Rooms is on), so it ships in
+  this build; the PC pipeline stages 1-4 stay code-only.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;

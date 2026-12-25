@@ -189,20 +189,53 @@ models disagree about what a door is.
    follow the PC lists.
 6. **Test rewrite, 13-check set, CI build, phone test.**
 
-## Open owner decision after `599ea6852` (2026-12-25): shuffle the anchors too
+## Anchor shuffle implemented (`3e2f3259d`, 2026-12-25)
 
-The owner asked to randomize the fixed anchors among themselves, not only the corridor
-stretches between them. Of the 15 `DoorParity.TRANSITIONS` rows, **11 are real one-way door
-records** with disc-verified arrival payloads (`r106:3`, `r108:0`, `r10b:6`, `r215:2`,
-`r225:1`, `r226:1`, `r22a:1`, `r22b:0`, `r30f:0`, `r312:0`, `r312:1`) and **4 are
-`SceAtExecRoomJump` script jumps** with no door record (`r221->r22b`, `r30b->r310`,
-`r30a<->r316`) that need a native hook to redirect. A chapter end carries
-`SceSetChapterEnd(chapter, door_at_no)` and writes `pG->chapter` from `m_chapter_no` in
-`SceChapterEnd()` (sce_com.cpp ~700), so swapping chapter exits across chapters is unsafe;
-same-chapter / same-component groups are the safe class to try first (the island truck-block
-group is the obvious pilot). Nothing is wired or scheduled until the owner picks the anchor
-definition (same-chapter groups, all door anchors, or also script jumps). Resume notes:
-`docs/superpowers/handoffs/2026-12-25-anchor-shuffle-handoff.md`.
+The owner chose the third anchor definition — **all 15 fixed one-way transitions shuffle their
+landing among themselves, the `SceAtExecRoomJump` script jumps included**, and each source keeps
+its own chapter trigger. Implemented in the active `Campaign` planner (not the PC pipeline):
+
+- **`DoorAnchors.java`** is the anchor table, in `DoorParity.TRANSITIONS` order (test-enforced).
+  Each row holds the source room, source door area (`-1` = script-jump-only anchor), the vanilla
+  `SceAtExecRoomJump` target (`jumpTarget`, 0 = none), the destination room, arrival part, point
+  and angle. The 11 door anchors use the US disc door records; the 4 jump anchors use the room
+  code constants (`r221 -> r22B` (0,0,0), `r30B -> r310` (-6200,0,-26100), `r30A -> r316`
+  (12717,2000,7351, ang 1.466), `r316 -> r30A` (0,0,0)). `r225 -> r226` is both a chapter-end
+  door (`r225:1`) and the `SceElevator_r225` jump to `d->roomNo = 0x226`; both follow the anchor.
+- **`DoorShuffle.Campaign.build()`** draws a destination permutation per deal (own RNG salt 804)
+  and redraws it (max 32) until `DoorProof.validate` accepts the graph; a source may never land
+  back in its own room (`DoorAnchors.selfLanding`). Same-stage mode permutes only within each
+  vanilla destination stage (village 3 / castle 5 / island 7 anchors). `Deal.anchorDest` carries
+  the permutation (`null` = vanilla transitions, as PC-pipeline deals).
+- **`DoorProof.validate`** adds the dealt edge `source -> DoorAnchors.ALL[anchorDest[i]].dstRoom`
+  to the directed graph (the vanilla reference graph keeps `TRANSITIONS` both ways) and rejects a
+  broken permutation or table order.
+- **Chapter trigger stays on the source.** `SceSetChapterEnd(chapter, door_at_no)` stays in the
+  source room script, so the chapter screen, `pG->chapter` and the room flags stay the source's
+  own: the chapter number never moves, only the landing does.
+- **`doors.txt` anchor rows.** Changed door-record anchors write ordinary rows
+  (`src_room area dst_stage dst_room part x y z ang_y`); changed script-jump anchors write a row
+  with area `ff` (disc door areas reach 0x21). Unchanged anchors write nothing.
+- **Native patch 0320** (`src/game/sce_at.cpp`, `src/game/sce_com.cpp`,
+  `port/whole/runtime/randomizer_doors.cpp`): `SceAtExecRoomJump` consults
+  `re4_randomizer_jump_override()` (source room + `ff` row) before building the door record;
+  `SceChapterEnd`'s direct door payload read (chapter save snapshot and player position before
+  the prompt) goes through `re4_randomizer_door_override()` so the chapter save records the dealt
+  landing; `sceAtFunc_door` already goes through the same override (patch 0287).
+- **Tests**: `test_door_returns_sources.py` (anchor table order, disc payloads, jump constants;
+  9 tests), `RouteHarness.checkSavedDoors` (anchor rows) and `testAnchorShuffle` (permutation,
+  no self-landing, same-stage buckets, variety, determinism), `check_true_fixes.py` (106/106
+  rooms with jump overrides).
+
+Checks run at `3e2f3259d` (2026-12-25): `check_ui_java`, `RouteHarness` (both modes),
+`CampaignStress` 200 seeds per mode (0 refusals), `DoorStateHarness`, `PcRouteHarness`,
+`test_door_returns_sources` (9), `test_pc_route_sources` (10), `test_door_state_sources` (10),
+`check_true_fixes` (106/106 rooms), `check_current_mode_audit`, `check_reliability_ui`,
+`check_reliability_native`, `check_loot_options`, `check_briefcase_pools`,
+`check_merchant_parity`, `check_merchant_save_signal`, `check_merchant_resale_once`,
+`check_experimental_motion`, `check_weapon_motion_randomizer`, `test_weapon_motion_sources`,
+`check_path_case` (4817 paths) and the full `whole_prepare.py` patch chain. Not phone-tested.
+CI run `51796163332` green (path case, ARM32+ARM64 native, APK assembly, upload).
 
 ## Non-goals
 
