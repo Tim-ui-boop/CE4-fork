@@ -237,6 +237,61 @@ Checks run at `3e2f3259d` (2026-12-25): `check_ui_java`, `RouteHarness` (both mo
 `check_path_case` (4817 paths) and the full `whole_prepare.py` patch chain. Not phone-tested.
 CI run `51796163332` green (path case, ARM32+ARM64 native, APK assembly, upload).
 
+## Filtered US pool first cut (2026-12-26, code only, planner still not switched)
+
+Owner decision (2026-12-25): use the PC 174/175/176 pipeline with a **CE4-filtered US room
+pool** that keeps the CE4 holds, then wire it, then update the seed/spoiler log. This first
+cut builds the pool side.
+
+**Two blockers found and fixed before any filtering:**
+
+1. **`r21A` crosswalk bug.** `DoorParity.ONEWAY` carried PC event 14 (`EligibleSourceEvents`)
+   as a US area; the US room has only `r21a:0` and `r21a:1` (`r21a:1 -> r21b:0`), and PC's
+   event 14 is a duplicate `Return/r21a_14_return.txt` of the same door. The 174 walk filters
+   a room's exit sockets through `oneWaySourceAreas`, so every walk entering `r21a` found no
+   exit and dead-ended: **56 of 60 seeds stopped there** (main path 2-8 rooms). The row is
+   now `{0x21A, 0, -1, 1}`. `port/tests/test_door_parity_areas.py` pins the whole US area
+   crosswalk (REGULAR/SINGLE/ONEWAY/US_SINGLE against the `DoorCatalog` sockets, with the
+   known PC-only events listed).
+2. **Quarantined seams.** `DoorState.fromCatalogPool` blocks every socket whose partner room
+   is outside the pool, so the 21 catalog rooms outside the 82-room PC-row list (`r10f`,
+   `r117`, `r11b`, `r30c` …) turned into one-door dead ends. The filtered state is built from
+   the full 103-room catalog instead (`DoorState.fromCatalog(true)`), with no quarantined
+   seams; holds are applied explicitly.
+
+**The filtered pool (`PcDoorRoute.filteredState()`, `holdPair`)**
+
+- Full catalog state (103 rooms, 206 sockets), `DoorState.usSingles` mode.
+- `DoorParity.US_SINGLE` (12 rows): catalog leaf rooms missing from PC `SingleDoorRooms`
+  (`r10b`, `r222`, `r227`, `r22a`, `r300`, `r30a`, `r30f`, `r310`, `r315`, `r318`, `r31a`) plus
+  `r331`, which has one usable socket once the Saddler bypass pair is held. Only the filtered
+  state reads these rows (`singleAreaFor`), the legacy Campaign roles never do.
+- Held vanilla pairs (both ends blocked): every PC ignored-source and no-return socket that
+  exists as a US socket, and the Saddler bypass pair `r332:0` / `r331:1` (PC's
+  `CreateTwoWayLink` return bypass writes only the source side there, which the two-way Deal
+  and `doors.txt` writer cannot express yet).
+- In filtered mode `DoorParity.isSecondary` is ignored so `r214` and `r327`
+  (`SecondaryOnlyOneWayRooms`) draw as ordinary one-way rooms — otherwise the model never
+  covers them.
+- **Measured** (`.harness/analysis/PcFilterExp.java`, 30 seeds, 174 `mainPathLength=-1`, 176
+  four straight paths): the walk covers **68-73 rooms** (70.8 average) and changes **87
+  pairs** on average. The CE4 gate still refused **all 30** deals (`Lost room`). Uncovered
+  rooms, in frequency order:
+  - `r10e`, `r112` (29/30 each): PC `SingleDoorRooms` rooms with several US sockets — the
+    model treats them as single-door (excluded from the 174 path) but they never satisfy
+    `termini` (`available.size() == 1`), so nothing draws them;
+  - about five leaf termini per seed (`r106`, `r10b`, `r216`, `r318`, `r31a`, `r308`,
+    `r312`, `r11f`…): the 176 single-door cleanup budget is
+    `min(cleanupPool.size(), termini.size())` and covers only ~14 of ~20 termini;
+  - the occasional 174 swap-out (`multiDoorAnchors` swap removes one room from
+    `availablePathRooms`; e.g. `r101`), `anchor recovery` room or skipped destination.
+
+**What remains before wiring (in order):** cover the leaf termini and the `r10e`/`r112`
+class, decide how the story-sequence checks and `ItemShuffle`'s `beforeGate`/`pathTo`/
+`beforePuzzle` sets apply to a PC-style route (stage 5), then switch `DoorShuffle.generate`
+to `PcDoorRoute` (+ anchor shuffle) and rewrite `RouteHarness`. `DoorShuffle` still does not
+reference `PcDoorRoute`; the legacy `Campaign` stays active.
+
 ## Non-goals
 
 - Seed-for-seed parity with the PC randomizer: US GameCube room data differs (area

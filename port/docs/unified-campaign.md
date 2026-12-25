@@ -6,6 +6,11 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed door anchors among themselves (patch 0320)`); documentation-only commits may be ahead. Its build is [GitHub Actions run 51796163332](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51796163332) with artifact **`CubeEvil4-core-debug-apk`** (id `17852493718`, 26,234,735 bytes, expires 2027-01-01). That commit adds the anchor shuffle — the 15 fixed one-way transitions (11 disc one-way doors + the `SceAtExecRoomJump` script jumps) permute their landing among themselves inside the active `DoorShuffle.Campaign` planner, with native patch 0320 — so it changes door play when Doors & Rooms is on even though the PC route-generator stages 1-4 are still code-only and unwired. Not phone-tested. Previous build: `599ea6852`, run 51651771415 (26,230,784 bytes); before that `4dbede3a0`, run 51388179018. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
+Code-only work after `3e2f3259d` (2026-12-26): the filtered US pool first cut (r21A
+crosswalk fix, `US_SINGLE`, `PcDoorRoute.filteredState()`, regression tests) and the seed log
+settings lines. Neither changes the active planner yet (the legacy `Campaign` still
+produces every deal); the next CI run rebuilds the APK from these commits.
+
 ### What is implemented now
 
 - **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
@@ -189,6 +194,29 @@ The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed 
   A faithful switch needs a US-specific pool/hold design first; the legacy `Campaign`,
   `DoorParity.checkLinks` and the 32-attempt retry loop are unchanged.
   **Stage-5 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
+- **Filtered US pool, first cut (2026-12-26, code-only, not wired; owner's FILTERED choice).**
+  The raw 82-room PC-row pool could not be switched on because the 174 walk died after a
+  few rooms. Two causes were found and fixed: (1) `DoorParity.ONEWAY` listed PC event 14
+  for `r21A` instead of the US socket area 1 (`r21a:1 -> r21b:0`; PC's event 14 is a
+  duplicate Return of the same door), which made every walk entering `r21a` dead-end —
+  56 of 60 seeds stopped there; (2) the pool state quarantined every socket paired with a
+  room outside the 82-room list, turning `r10f`, `r11b`, `r30c` … holes into dead ends.
+  `PcDoorRoute.filteredState()` is the filtered pool: the full 103-room catalog state (no
+  quarantined seams), `DoorParity.US_SINGLE` (12 US single-door rows: catalog leaves PC's
+  `SingleDoorRooms` does not list, plus `r331`), every ignored-source/no-return socket and
+  the Saddler bypass pair `r332:0`/`r331:1` held vanilla (`holdPair` blocks both ends), and
+  in filtered mode the `SecondaryOnlyOneWayRooms` `r214`/`r327` draw as ordinary one-way
+  rooms so the walk can cover them. Measured over 30 seeds (174 `mainPathLength=-1`, 176
+  four straight paths): the walk covers 68-73 rooms and changes 87 pairs on average; the
+  CE4 gate still refused all 30: rooms with no drawn door stay unreachable — most often
+  `r10e`/`r112` (PC single-door rooms with several sockets, never a terminus), about five
+  single-door termini each seed (the cleanup single-door budget is
+  `min(cleanupPool, termini)` and covers only ~14 of ~20), and the occasional room 174
+  swapped out or skipped. The legacy `Campaign` remains the active planner; a regression
+  `test_door_parity_areas.py` (7 tests) pins the US area crosswalk and `US_SINGLE`, and
+  `PcRouteHarness.testFilteredPool` guards the filtered state and walk coverage.
+  `DoorShuffle` still does not reference `PcDoorRoute` (wiring is the next step once the
+  gate accepts the filtered deals).
 - **US door return records and one shared safety inspector (2026-12-25, code-only).** The
   GameCube `SCE_AT` door event stores its own destination payload (`next_pos`, `next_ang_y`,
   stage/room/part, flags), so all 265 US door records were read from the discs
@@ -232,6 +260,14 @@ The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed 
   `51796163332` green. The shuffle runs inside the active `DoorShuffle.Campaign` planner
   (`EnemyShuffle.java` calls `DoorShuffle.generate` when Doors & Rooms is on), so it ships in
   this build; the PC pipeline stages 1-4 stay code-only.
+- **Seed log settings completeness (2026-12-26, code-only).** The seed log now records the
+  settings that were only in `room-debug.txt` or the launcher preferences, so a seed can be
+  reproduced from the log alone: HP range (Normal 70-135% / Low 50-100% / High 100-200%),
+  Plaga/Shield HP multipliers, Egg Surprise, Bouncy Grenades + fuse seconds, Experimental
+  Motion + knife multiplier, the weapon deal switches, "Enemies drop key items", the door
+  options (on/off, same-stage only, room target, path limit) and the enemy pool line (each
+  enabled member with its 1-in-N ratio plus the count switched off). `EnemyShuffle.
+  writeConfigAndSeedLog` now receives the dealt ratios array.
 - **Integrated campaign milestone** (`d0273ac62`):
   - live secondary-door pairing for the reviewed Village, dock and annex single-door termini;
   - Grail and Gallery branches compete for reversible corridors, including longer Grail routes and reversible Castle corridors;
@@ -241,6 +277,30 @@ The latest verified code/build commit is **`3e2f3259d`** (`Shuffle the 15 fixed 
   - the seed-1 prepared native death/pickup fixture exercised the randomized Storage Card carrier (`1C/07`) with ordinary drops off.
 
 ## Checks actually observed
+
+At **2026-12-26, filtered US pool first cut + seed log settings (code-only, planner not switched)**:
+
+- `python3 CE4-fork/port/tests/test_door_parity_areas.py` — 7 tests OK (US area crosswalk
+  of REGULAR/SINGLE/ONEWAY/US_SINGLE against the DoorCatalog sockets, the r21A fix, leaf
+  coverage).
+- `python3 .harness/analysis/check_ui_java.py` — clean compile.
+- `java com.ast.re4decomp.PcRouteHarness` — all stage-4 fixtures passed, including
+  `testFilteredPool` (103 rooms, 12 US single rows, held ignored/no-return + r332 pair,
+  174 walk >= 68 rooms, no dead end).
+- `java com.ast.re4decomp.DoorStateHarness` — stages 1-3 fixtures passed.
+- `python3 CE4-fork/port/tests/test_pc_route_sources.py` (10 OK),
+  `test_door_state_sources.py` (10 OK, marker updated to `singleAreaFor`),
+  `test_door_returns_sources.py` (9 OK).
+- `java com.ast.re4decomp.RouteHarness .harness/alllists/disc/files` — passed.
+- `java com.ast.re4decomp.CampaignStress "$HARNESS_SCRATCH" <fresh etc copy> 12` — 12 seeds
+  per mode, 0 refusals; the written seed log contains the new settings lines.
+- `python3 .harness/analysis/check_reliability_ui.py` — all passed.
+  `check_current_mode_audit.py` — all regressions passed.
+  `CE4-fork/port/tests/test_weapon_motion_sources.py` — 3 tests OK.
+  `python3 CE4-fork/port/tools/check_path_case.py` — 4817 paths, no case clashes.
+- Filtered-pool measurement (scratch `.harness/analysis/PcFilterExp.java`, 30 seeds,
+  174 `mainPathLength=-1`, 176 four straight paths): walk 68-73 rooms, 87 changed pairs on
+  average, gate ok=0/30 (`Lost room`), not wired.
 
 At **2026-12-24, route-generator stage 4 (bridge/gate/segments, generator not switched)**:
 
