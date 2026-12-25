@@ -4,7 +4,7 @@ Owner decision: tackle doors, items and actual randomized enemies together. Rand
 
 ## Current verified state
 
-The latest verified code/build commit is **`4dbede3a0`** (`Draw the truck-block rooms and model the scripted transitions`); documentation-only commits may be ahead. The latest verified build is [GitHub Actions run 51388179018](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51388179018) with artifact **`CubeEvil4-core-debug-apk`** id `17686657508` (26,210,049 bytes, expires 2026-12-30). Earlier verified build: `4b4ef82f9`, run 51091207877, artifact `17560159202`. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
+The latest verified code/build commit is **`599ea6852`** (`Verify US door return records from disc and share the door safety proof`); documentation-only commits may be ahead. Its build is [GitHub Actions run 51651771415](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51651771415) with artifact **`CubeEvil4-core-debug-apk`** id `17795031875` (26,230,784 bytes, expires 2026-12-31). That commit only adds disc-verified door return data (3 corrected arrival payloads) and moves the proof into the shared `DoorProof`; playable door behavior is unchanged from `4dbede3a0`, which remains the last build that changed gameplay ([run 51388179018](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51388179018), artifact `17686657508`, 26,210,049 bytes, expires 2026-12-30). Earlier: `4b4ef82f9`, run 51091207877. (Artifacts expire; re-run the workflow if GitHub reports it missing.)
 
 ### What is implemented now
 

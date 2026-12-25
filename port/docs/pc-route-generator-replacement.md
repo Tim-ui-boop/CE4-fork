@@ -189,6 +189,21 @@ models disagree about what a door is.
    follow the PC lists.
 6. **Test rewrite, 13-check set, CI build, phone test.**
 
+## Open owner decision after `599ea6852` (2026-12-25): shuffle the anchors too
+
+The owner asked to randomize the fixed anchors among themselves, not only the corridor
+stretches between them. Of the 15 `DoorParity.TRANSITIONS` rows, **11 are real one-way door
+records** with disc-verified arrival payloads (`r106:3`, `r108:0`, `r10b:6`, `r215:2`,
+`r225:1`, `r226:1`, `r22a:1`, `r22b:0`, `r30f:0`, `r312:0`, `r312:1`) and **4 are
+`SceAtExecRoomJump` script jumps** with no door record (`r221->r22b`, `r30b->r310`,
+`r30a<->r316`) that need a native hook to redirect. A chapter end carries
+`SceSetChapterEnd(chapter, door_at_no)` and writes `pG->chapter` from `m_chapter_no` in
+`SceChapterEnd()` (sce_com.cpp ~700), so swapping chapter exits across chapters is unsafe;
+same-chapter / same-component groups are the safe class to try first (the island truck-block
+group is the obvious pilot). Nothing is wired or scheduled until the owner picks the anchor
+definition (same-chapter groups, all door anchors, or also script jumps). Resume notes:
+`docs/superpowers/handoffs/2026-12-25-anchor-shuffle-handoff.md`.
+
 ## Non-goals
 
 - Seed-for-seed parity with the PC randomizer: US GameCube room data differs (area

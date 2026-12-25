@@ -1,5 +1,7 @@
 # Resume: PC route-generator replacement — stage 4 done, stage 5 blocked on a pool decision
 
+> Superseded by `docs/superpowers/handoffs/2026-12-25-anchor-shuffle-handoff.md` (after commit `599ea6852`). This page records the stage-4 work and the follow-up that landed the same day.
+
 Date: 2026-12-24. Branch `true-randomizer`. Code state: **`305c11da1`** (stage 4 bridge,
 gate, segment export; docs-only commits may be ahead). Last built APK code is still
 **`4dbede3a0`** (CI run 51388179018); nothing in stages 1-4 changes the active generator.
