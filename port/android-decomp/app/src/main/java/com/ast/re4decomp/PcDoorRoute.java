@@ -57,7 +57,11 @@ final class PcDoorRoute {
    * 174 walk cannot dead-end on a hole), US_SINGLE leaf rows, and every PC ignored-source
    * or no-return socket held vanilla (blocked) so the path draw never links one. The
    * Saddler arena socket r332:0 is held too: PC's CreateTwoWayLink return bypass writes
-   * only the source side there, which the two-way Deal and doors.txt writer cannot express. */
+   * only the source side there, which the two-way Deal and doors.txt writer cannot express.
+   * r10e's quarry doorway is one physical door with two US sockets (r10e:0 day, r10e:1
+   * night): r10e:1 stays out of the draw and the conversion mirrors r10e:0's destination
+   * onto it, so the shack draws as its two real doorways (quarry + lake). r112 draws as an
+   * ordinary two-door corridor (DoorParity.filteredSingleArea). */
   static DoorState filteredState() {
     DoorState state = DoorState.fromCatalog(true);
     for (DoorState.Door door : state.doors()) {
@@ -66,6 +70,8 @@ final class PcDoorRoute {
         holdPair(state, door.room, door.area);
     }
     holdPair(state, 0x332, 0);
+    DoorState.Door nightQuarry = state.find(0x10E, 1);
+    if (nightQuarry != null) state.markBlocked(nightQuarry);
     return state;
   }
 
@@ -130,7 +136,22 @@ final class PcDoorRoute {
     }
 
     DoorShuffle.Deal deal = new DoorShuffle.Deal();
+    deal.filteredPool = state.usSingles;
+    // r10e quarry doorway mirror (filtered pool only): r10e:1 (Quarry night) is the same
+    // physical door as the linked r10e:0 (Quarry day). It is not a link end; when the day
+    // socket moved, the night socket is rewritten to the same destination.
+    int mirrorFrom = -1, mirrorTo = -1;
+    if (state.usSingles) {
+      Integer day = dest.get(key(0x10E, 0));
+      Integer night = dest.get(key(0x10E, 1));
+      if (day != null && !day.equals(key(0x109, 3)) && day != key(0x10E, 1)
+          && night != null && night.equals(key(0x119, 6))) {
+        mirrorFrom = key(0x10E, 1);
+        mirrorTo = day;
+      }
+    }
     Set<Integer> linked = new HashSet<>();
+    if (mirrorFrom >= 0) linked.add(mirrorFrom);
     for (Map.Entry<Integer, Integer> e : moved.entrySet()) {
       int from = e.getKey(), to = e.getValue();
       if (linked.contains(from)) continue;
@@ -164,6 +185,8 @@ final class PcDoorRoute {
       }
       deal.links.add(new DoorShuffle.Link(sockets.get(ka), sockets.get(kb), false));
     }
+    if (mirrorFrom >= 0)
+      deal.mirrors.add(new DoorShuffle.Mirror(sockets.get(mirrorFrom), sockets.get(mirrorTo)));
     deal.successfulLinks = deal.links.size();
     deal.blockedDoors = deal.vanillaEdges.size();
     return deal;

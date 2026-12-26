@@ -62,20 +62,25 @@ final class DoorProof {
   /** PC link eligibility: a path-draw source-allowlisted socket into a destination-allowlisted
    * one, or the 176 leftover cleanup pairing of two source-allowlisted sockets. Reserved key
    * doors are legal (174 and 176 draw them); ignored source events and no-return sockets
-   * never are. */
-  static void checkLink(DoorShuffle.Socket a, DoorShuffle.Socket b) {
+   * never are. {@code filtered} applies the CE4 filtered-pool rows (r112/r10e are ordinary
+   * rooms there, so all of their US sockets are legal link ends). */
+  static void checkLink(DoorShuffle.Socket a, DoorShuffle.Socket b, boolean filtered) {
     if (DoorParity.ignoredSource(a.room, a.area) || DoorParity.ignoredSource(b.room, b.area))
       throw new DoorShuffle.InvalidRoute("Ignored source event " + a.key() + " - " + b.key());
     if (DoorParity.noReturn(a.room, a.area) || DoorParity.noReturn(b.room, b.area))
       throw new DoorShuffle.InvalidRoute("No-return socket " + a.key() + " - " + b.key());
-    boolean srcA = DoorParity.pcCleanupSource(a.room, a.area);
-    boolean srcB = DoorParity.pcCleanupSource(b.room, b.area);
-    boolean dstA = DoorParity.pcDestination(a.room, a.area);
-    boolean dstB = DoorParity.pcDestination(b.room, b.area);
+    boolean srcA = DoorParity.pcCleanupSource(a.room, a.area, filtered);
+    boolean srcB = DoorParity.pcCleanupSource(b.room, b.area, filtered);
+    boolean dstA = DoorParity.pcDestination(a.room, a.area, filtered);
+    boolean dstB = DoorParity.pcDestination(b.room, b.area, filtered);
     boolean path = (srcA && dstB) || (srcB && dstA);
     boolean cleanup = srcA && srcB;
     if (!path && !cleanup)
       throw new DoorShuffle.InvalidRoute("Not a PC door pair " + a.key() + " - " + b.key());
+  }
+
+  static void checkLink(DoorShuffle.Socket a, DoorShuffle.Socket b) {
+    checkLink(a, b, false);
   }
 
   /** CE4 gate for a deal: socket coverage, PC link eligibility, the reachability proof the
@@ -85,7 +90,7 @@ final class DoorProof {
   static void validate(DoorShuffle.Deal deal) {
     if (deal == null || deal.links.isEmpty())
       throw new DoorShuffle.InvalidRoute("Empty door deal");
-    for (DoorShuffle.Link l : deal.links) if (l.changed) checkLink(l.a, l.b);
+    for (DoorShuffle.Link l : deal.links) if (l.changed) checkLink(l.a, l.b, deal.filteredPool);
     Map<Integer, DoorShuffle.Socket> sockets = sockets();
     Set<Integer> ends = new HashSet<>();
     for (DoorShuffle.Link l : deal.links) {
@@ -100,6 +105,14 @@ final class DoorProof {
       if (!ends.add(k))
         throw new DoorShuffle.InvalidRoute("Duplicate blocked destination " + name(k));
     }
+    for (DoorShuffle.Mirror m : deal.mirrors) {
+      checkLink(m.from, m.to, deal.filteredPool);
+      int k = key(m.from.room, m.from.area), to = key(m.to.room, m.to.area);
+      if (!ends.add(k))
+        throw new DoorShuffle.InvalidRoute("Duplicate mirrored destination " + name(k));
+      if (!sockets.containsKey(to))
+        throw new DoorShuffle.InvalidRoute("Mirror leaves the catalog " + name(k) + " -> " + name(to));
+    }
     if (ends.size() != sockets.size() || !ends.equals(sockets.keySet())
         || deal.swappedPairs == 0 || deal.swappedPairs * 2 > 256)
       throw new DoorShuffle.InvalidRoute("Door table size");
@@ -110,7 +123,8 @@ final class DoorProof {
           sockets.get(key(p.roomB, p.areaB)), false));
     }
     Map<Integer, Set<Integer>> old = DoorShuffle.buildAdj(base);
-    Map<Integer, Set<Integer>> actual = DoorShuffle.buildDirected(deal.links, deal.vanillaEdges);
+    Map<Integer, Set<Integer>> actual = DoorShuffle.buildDirected(deal.links, deal.vanillaEdges,
+        deal.mirrors);
     // Anchor shuffle: source anchor i lands at anchor anchorDest[i]'s destination room.
     // null (PC pipeline deals) keeps the vanilla transitions.
     int[] anchors = deal.anchorDest;

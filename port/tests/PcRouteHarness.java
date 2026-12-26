@@ -286,9 +286,21 @@ public class PcRouteHarness {
         "r214 draws as a one-way room in the filtered pool");
     check(state.room(0x327).available.size() == 2 && !state.room(0x327).singleDoor,
         "r327 draws as a one-way room in the filtered pool");
+    // r112 is an ordinary two-door corridor and r10e its two real doorways (quarry + lake):
+    // the PC single-door rows for those two do not describe the US disc.
+    check(!DoorParity.isFilteredSingle(0x112) && !DoorParity.isFilteredSingle(0x10E)
+        && DoorParity.usSingleArea(0x112) == 1 && DoorParity.usSingleArea(0x10E) == 0,
+        "r112/r10e keep the PC rows but are not filtered-pool single doors");
+    DoorState.Room r112 = state.room(0x112), r10e = state.room(0x10E);
+    check(r112 != null && !r112.singleDoor && r112.available.size() == 2,
+        "r112 draws as a two-door corridor in the filtered pool");
+    check(r10e != null && !r10e.singleDoor && r10e.available.size() == 2
+        && r10e.blocked.contains(state.find(0x10E, 1)),
+        "r10e draws its two real doorways (r10e:0 quarry, r10e:2 lake)");
 
     int minPath = Integer.MAX_VALUE;
     int deadEnds = 0;
+    int orphanLinks = 0;
     for (int seed = 0; seed < 6; seed++) {
       DoorState run = PcDoorRoute.filteredState();
       java.util.Random random = new java.util.Random(seed);
@@ -298,18 +310,37 @@ public class PcRouteHarness {
       DoorState.SecondaryOptions secondary = new DoorState.SecondaryOptions(random);
       secondary.mainPathLength = -1;
       secondary.maxStraightPaths = 4;
-      run.createSecondaryPaths(secondary);
+      DoorState.SecondaryResult second = run.createSecondaryPaths(secondary);
       deadEnds += shuffledResult.failedNoAvailableDoor;
       minPath = Math.min(minPath, shuffledResult.pathRoomIds.size());
+      orphanLinks += second.orphanLinks;
+      check(second.orphanUnresolved == 0, "filtered closure attaches every orphan: seed " + seed);
       DoorShuffle.Deal deal = PcDoorRoute.toDeal(run);
       check(deal.swappedPairs > 20, "filtered pipeline shuffles the map: seed " + seed
           + " changed " + deal.swappedPairs);
+      check(deal.filteredPool, "filtered deal carries the filtered-pool flag");
+      PcDoorRoute.validate(deal);
+      int quarryDay = -1;
+      for (DoorShuffle.Link l : deal.links) {
+        if (!l.changed) continue;
+        if (l.a.room == 0x10E && l.a.area == 0) quarryDay = l.b.room;
+        if (l.b.room == 0x10E && l.b.area == 0) quarryDay = l.a.room;
+      }
+      if (quarryDay >= 0) {
+        check(deal.mirrors.size() == 1, "moved r10e:0 mirrors one row onto r10e:1: seed " + seed);
+        DoorShuffle.Mirror m = deal.mirrors.get(0);
+        check(m.from.room == 0x10E && m.from.area == 1 && m.to.room == quarryDay,
+            "mirror row r10e:1 points at the r10e:0 destination: seed " + seed);
+      } else {
+        check(deal.mirrors.isEmpty(), "vanilla r10e:0 writes no mirror row: seed " + seed);
+      }
     }
     check(deadEnds == 0, "filtered 174 walk has no dead end: " + deadEnds);
     check(minPath >= 60, "filtered 174 walk covers the map, shortest " + minPath);
+    check(orphanLinks > 0, "filtered closure attached leftover rooms: " + orphanLinks);
     System.out.println("  (filtered pool: " + state.rooms().size() + " rooms, "
         + DoorParity.US_SINGLE.length + " US leaf rows, 174 walk >= " + minPath
-        + " rooms, no dead end)");
+        + " rooms, no dead end, gate accepts 6/6, closure links " + orphanLinks + ")");
   }
 
   public static void main(String[] args) {

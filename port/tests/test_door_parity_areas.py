@@ -135,6 +135,31 @@ class DoorParityAreas(unittest.TestCase):
     def test_us_single_count(self):
         self.assertEqual(12, len(table_rows(self.parity, "US_SINGLE")))
 
+    def test_filtered_pool_drops_r112_r10e_single_rows(self):
+        # PC's SingleDoorRestrictions rows for r112 and r10e do not describe the US room
+        # (owner-confirmed 2026-12-26): r112 is an ordinary two-door corridor (r112:0 ->
+        # r111:25 night village, r112:1 -> r118:3 church) and r10e has two real doorways
+        # (quarry r10e:0 -> r109:3 / night r10e:1 -> r119:6 are one physical door, plus the
+        # lake socket r10e:2 -> r10c:2). The filtered pool treats both as unlisted rooms with
+        # every US socket usable and mirrors r10e:1 when r10e:0 moves.
+        self.assertEqual(sorted(self.areas[0x112]), [0, 1])
+        self.assertEqual(sorted(self.areas[0x10E]), [0, 1, 2])
+        body = self.parity.split("static int filteredSingleArea(int room)", 1)[1]
+        body = body.split("\n  }", 1)[0]
+        self.assertIn("if (room == 0x112 || room == 0x10E) return -1;", body)
+        listed = self.parity.split(
+            "private static boolean listedFor(int room, boolean filtered)", 1)[1]
+        listed = listed.split("\n  }", 1)[0]
+        self.assertIn("if (filtered && (room == 0x112 || room == 0x10E)) return false;", listed)
+        app = ROOT / "port/android-decomp/app/src/main/java/com/ast/re4decomp"
+        state = (app / "DoorState.java").read_text()
+        self.assertIn("room.singleDoor = DoorParity.filteredSingleArea(id) >= 0;", state)
+        self.assertIn(
+            "usSingles ? DoorParity.filteredSingleArea(room) : DoorParity.singleArea(room)", state)
+        route = (app / "PcDoorRoute.java").read_text()
+        self.assertIn("state.markBlocked(nightQuarry)", route)
+        self.assertIn("deal.mirrors.add(new DoorShuffle.Mirror(", route)
+
 
 if __name__ == "__main__":
     unittest.main()

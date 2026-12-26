@@ -52,10 +52,24 @@ final class DoorShuffle {
     VanillaEdge(Socket from, Socket to) { this.from = from; this.to = to; }
   }
 
+  /** One extra row for a socket that shares its physical doorway with a linked socket: the
+   * r10e quarry door (day socket r10e:0, night socket r10e:1). The row points at the same
+   * destination as the linked socket and is followed one-way by the reachability graph; it
+   * is not a second link end. */
+  static final class Mirror {
+    final Socket from, to;
+    Mirror(Socket from, Socket to) { this.from = from; this.to = to; }
+  }
+
   static final class Deal {
     final List<Link> links = new ArrayList<>();
     final List<VanillaEdge> vanillaEdges = new ArrayList<>();
+    final List<Mirror> mirrors = new ArrayList<>();
     final List<String> roomSwaps = new ArrayList<>();
+    /** CE4 filtered US pool deal (the stage-4 bridge sets this for its filtered state): the
+     * DoorParity filtered rows apply (r112 and r10e draw as ordinary rooms and every US
+     * socket of theirs is a legal link end). */
+    boolean filteredPool;
     /** Anchor shuffle (DoorAnchors.ALL order): source anchor i takes the destination payload of
      * anchor anchorDest[i]. null = vanilla transitions (the PC pipeline deals no anchors). */
     int[] anchorDest;
@@ -63,6 +77,7 @@ final class DoorShuffle {
     Set<Integer> beforeGate(int room, int area) {
       List<Link> open = new ArrayList<>();
       List<VanillaEdge> edges = new ArrayList<>();
+      List<Mirror> mirrorOpen = new ArrayList<>();
       boolean found = false;
       for (Link link : links) {
         if ((link.a.room == room && link.a.area == area)
@@ -74,15 +89,20 @@ final class DoorShuffle {
             || (e.to.room == room && e.to.area == area)) found = true;
         else edges.add(e);
       }
+      for (Mirror m : mirrors) {
+        if ((m.from.room == room && m.from.area == area)
+            || (m.to.room == room && m.to.area == area)) found = true;
+        else mirrorOpen.add(m);
+      }
       if (!found) return java.util.Collections.emptySet();
-      Set<Integer> seen = reachableFrom(buildDirected(open, edges), 0x100);
+      Set<Integer> seen = reachableFrom(buildDirected(open, edges, mirrorOpen), 0x100);
       return seen.contains(room) ? seen : java.util.Collections.emptySet();
     }
 
     // Interior puzzles have no matching exit number. Stop expansion at the puzzle
     // room; do not infer that its far side is accessible from the entrance.
     Set<Integer> beforePuzzle(int room) {
-      Map<Integer, Set<Integer>> adj = buildDirected(links, vanillaEdges);
+      Map<Integer, Set<Integer>> adj = buildDirected(links, vanillaEdges, mirrors);
       adj.remove(room);
       Set<Integer> seen = reachableFrom(adj, 0x100);
       return seen.contains(room) ? seen : java.util.Collections.emptySet();
@@ -116,6 +136,7 @@ final class DoorShuffle {
       while (true) {
         List<Link> open = new ArrayList<>();
         List<VanillaEdge> edges = new ArrayList<>();
+        List<Mirror> mirrorOpen = new ArrayList<>();
         for (Link link : links) {
           if (unlocked(link.a, held, freezerOpen, wasteOpen)
               && unlocked(link.b, held, freezerOpen, wasteOpen)) open.add(link);
@@ -124,7 +145,11 @@ final class DoorShuffle {
           if (unlocked(e.from, held, freezerOpen, wasteOpen)
               && unlocked(e.to, held, freezerOpen, wasteOpen)) edges.add(e);
         }
-        Set<Integer> seen = reachableFrom(buildDirected(open, edges), 0x100);
+        for (Mirror m : mirrors) {
+          if (unlocked(m.from, held, freezerOpen, wasteOpen)
+              && unlocked(m.to, held, freezerOpen, wasteOpen)) mirrorOpen.add(m);
+        }
+        Set<Integer> seen = reachableFrom(buildDirected(open, edges, mirrorOpen), 0x100);
         seen.add(0x100);
         int previous = held.size();
         for (Map.Entry<Integer, Integer> key : locations.entrySet()) {
@@ -182,6 +207,9 @@ final class DoorShuffle {
       }
       for (VanillaEdge e : vanillaEdges) {
         exits.computeIfAbsent(e.from.room, k -> new ArrayList<>()).add(e.to.room);
+      }
+      for (Mirror m : mirrors) {
+        exits.computeIfAbsent(m.from.room, k -> new ArrayList<>()).add(m.to.room);
       }
       Map<Integer, Integer> previous = new HashMap<>();
       Queue<Integer> queue = new ArrayDeque<>();
@@ -320,12 +348,24 @@ final class DoorShuffle {
   /** Reciprocal links plus PC-style blocked vanilla directions (one way only). */
   static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
       List<VanillaEdge> edges) {
+    return buildDirected(links, edges, java.util.Collections.<Mirror>emptyList());
+  }
+
+  /** As above plus the shared-doorway mirror rows (r10e quarry door, one way only). */
+  static Map<Integer, Set<Integer>> buildDirected(List<Link> links,
+      List<VanillaEdge> edges, List<Mirror> mirrors) {
     Map<Integer, Set<Integer>> adj = buildAdj(links);
     for (VanillaEdge e : edges) {
       Set<Integer> s = adj.get(e.from.room);
       if (s == null) { s = new HashSet<>(); adj.put(e.from.room, s); }
       s.add(e.to.room);
       if (!adj.containsKey(e.to.room)) adj.put(e.to.room, new HashSet<Integer>());
+    }
+    for (Mirror m : mirrors) {
+      Set<Integer> s = adj.get(m.from.room);
+      if (s == null) { s = new HashSet<>(); adj.put(m.from.room, s); }
+      s.add(m.to.room);
+      if (!adj.containsKey(m.to.room)) adj.put(m.to.room, new HashSet<Integer>());
     }
     return adj;
   }
@@ -1270,6 +1310,7 @@ final class DoorShuffle {
       appendEnd(b, l.a, l.b);
       appendEnd(b, l.b, l.a);
     }
+    for (Mirror m : d.mirrors) appendEnd(b, m.from, m.to);
     if (d.anchorDest != null) {
       for (int i = 0; i < d.anchorDest.length; i++) {
         int j = d.anchorDest[i];
@@ -1318,6 +1359,10 @@ final class DoorShuffle {
       if (!l.changed) continue;
       sl.append(String.format(Locale.ROOT, "  - r%03x (area 0x%02x) <-> r%03x (area 0x%02x)\n",
           l.a.room, l.a.area, l.b.room, l.b.area));
+    }
+    for (Mirror m : d.mirrors) {
+      sl.append(String.format(Locale.ROOT, "  - r%03x (area 0x%02x) same doorway -> r%03x (area 0x%02x)\n",
+          m.from.room, m.from.area, m.to.room, m.to.area));
     }
     if (d.anchorDest != null) {
       sl.append("Shuffled anchors (source keeps its chapter trigger):\n");

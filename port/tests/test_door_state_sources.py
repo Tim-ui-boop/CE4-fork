@@ -115,10 +115,11 @@ class DoorStateSourceTest(unittest.TestCase):
             "boolean createTwoWayLink(Door source, Door destination)", 1)[1]
         link_section = link_section.split("void markUsed", 1)[0]
         self.assertNotIn("KEY_LOCKED", link_section)
-        source_body = self.parity.split("static boolean pcSource(int room, int area)", 1)[1]
-        source_body = source_body.split("}", 1)[0]
-        cleanup_body = self.parity.split("static boolean pcCleanupSource(int room, int area)", 1)[1]
-        cleanup_body = cleanup_body.split("}", 1)[0]
+        source_body = self.parity.split("static boolean pcSource(int room, int area, boolean filtered)", 1)[1]
+        source_body = source_body.split("\n  }", 1)[0]
+        cleanup_body = self.parity.split(
+            "static boolean pcCleanupSource(int room, int area, boolean filtered)", 1)[1]
+        cleanup_body = cleanup_body.split("\n  }", 1)[0]
         self.assertIn("KEY_LOCKED", source_body)
         self.assertIn("IGNORED_SOURCE", cleanup_body)
         self.assertNotIn("KEY_LOCKED", cleanup_body)
@@ -216,6 +217,7 @@ class DoorStateSourceTest(unittest.TestCase):
         # Source filtering follows the PC restriction dictionaries, not the older
         # pcSource/pcCleanupSource draw helpers.
         stage3 = self.state.split("ShuffledResult createShuffledPath", 1)[1]
+        stage3 = stage3.split("static final class SecondaryOptions", 1)[0]
         self.assertNotIn("pcSource(", stage3)
         self.assertNotIn("pcCleanupSource(", stage3)
         # The closing-loop flag local 0x3d is initialised to zero and never written; the

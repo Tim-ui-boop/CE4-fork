@@ -83,7 +83,8 @@ final class DoorState {
   final Set<Integer> guaranteedEndRoomIds = new LinkedHashSet<>();
   int mainPathFinalRoomId = -1;
   /** CE4 filtered-pool mode: catalog leaf rooms missing from PC SingleDoorRooms carry a
-   * US_SINGLE row (DoorParity.usSingleArea) and count as single-door termini, and the
+   * US_SINGLE row (DoorParity.filteredSingleArea) and count as single-door termini; r112 and
+   * r10e are ordinary rooms here (see DoorParity.filteredSingleArea), and the
    * SecondaryOnlyOneWayRooms (r214, r327) draw as ordinary one-way rooms so the 174 walk
    * can cover them. */
   boolean usSingles;
@@ -196,16 +197,17 @@ final class DoorState {
       room = new Room(id, oneWay, oneWay,
           oneWay ? DoorParity.oneWaySourceAreas(id) : null,
           oneWay ? DoorParity.oneWayDestinationAreas(id) : null);
-      if (usSingles && DoorParity.isUsSingle(id)) room.singleDoor = true;
+      if (usSingles) room.singleDoor = DoorParity.filteredSingleArea(id) >= 0;
       rooms.put(id, room);
     }
     return room;
   }
 
   /** Single-door area for the branch terminus and cleanup links: PC SingleDoorRestrictions,
-   * plus the US_SINGLE rows in CE4 filtered-pool mode. */
+   * plus the US_SINGLE rows in CE4 filtered-pool mode (without r112/r10e, see
+   * DoorParity.filteredSingleArea). */
   private int singleAreaFor(int room) {
-    return usSingles ? DoorParity.usSingleArea(room) : DoorParity.singleArea(room);
+    return usSingles ? DoorParity.filteredSingleArea(room) : DoorParity.singleArea(room);
   }
 
   private void register(Room room, Door door) {
@@ -1248,6 +1250,9 @@ final class DoorState {
     int cleanupSingleDoorLinks;
     int cleanupPairLinks;
     int cleanupSelfLinks;
+    int orphanRooms;
+    int orphanLinks;
+    int orphanUnresolved;
     MandatoryResult mandatory;
   }
 
@@ -1633,6 +1638,182 @@ final class DoorState {
       if (!room.used.contains(leftover)) room.used.add(leftover);
       result.cleanupSelfLinks++;
     }
+    if (usSingles) {
+      OrphanResult orphans = closeOrphans(random);
+      result.orphanRooms = orphans.foundRooms;
+      result.orphanLinks = orphans.links;
+      result.orphanUnresolved = orphans.unresolved;
+    }
     return result;
+  }
+
+  static final class OrphanResult {
+    int foundRooms;
+    int links;
+    int unresolved;
+  }
+
+  /** CE4 filtered-pool closure (usSingles only).
+   *
+   * PC 176 leaves rooms unattached whenever its branch and cleanup draws run out (PC's
+   * shipped sample loses 24 rooms) and CE4's shared gate (DoorProof) needs every US room on
+   * one strongly connected door graph. This step runs after the PC passes and only spends
+   * still-available doors: it finds each room that cannot reach r100 or be reached from it
+   * in the dealt door graph (plus the scripted transitions) and links one of its remaining
+   * sockets two-way to a remaining socket of a room that is already connected, using only
+   * pairs the PC link rule accepts (source <-> destination, or source <-> source for 176's
+   * leftover pairing). Reserved key doors stay legal here; ignored-source and no-return
+   * sockets are never used. PC's own draws are unchanged. */
+  OrphanResult closeOrphans(Random random) {
+    OrphanResult result = new OrphanResult();
+    Set<Integer> reported = new LinkedHashSet<>();
+    for (int pass = 0; pass <= rooms.size(); pass++) {
+      Set<Integer> safeIds = safeRooms();
+      List<Room> unsafe = new ArrayList<>();
+      for (Room room : rooms.values()) if (!safeIds.contains(room.id)) unsafe.add(room);
+      if (unsafe.isEmpty()) return result;
+      if (unsafe.size() > result.foundRooms) result.foundRooms = unsafe.size();
+      boolean progress = false;
+      for (Room orphan : unsafe) {
+        List<Door> targets = orphanSockets(orphan);
+        if (targets.isEmpty()) continue;
+        List<Door> donors = new ArrayList<>();
+        for (Room room : rooms.values()) {
+          if (!safeIds.contains(room.id)) continue;
+          for (Door door : room.available) {
+            if (!returnable(door) || DoorParity.ignoredSource(door.room, door.area)) continue;
+            donors.add(door);
+          }
+        }
+        if (donors.isEmpty()) break;
+        java.util.Collections.shuffle(donors, random);
+        for (Door target : targets) {
+          for (Door donor : donors) {
+            if (!legalFilteredLink(donor, target)) continue;
+            Door oldDonor = destinations.get(donor), oldTarget = destinations.get(target);
+            createTwoWayLink(donor, target);
+            Set<Integer> after = safeRooms();
+            // The link must keep every connected room connected and pull at least one more
+            // room into the component (the donor might be a room's last connection).
+            if (after.containsAll(safeIds) && after.size() > safeIds.size()) {
+              Room donorRoom = rooms.get(donor.room);
+              usedDoors.add(donor);
+              usedDoors.add(target);
+              donorRoom.available.remove(donor);
+              if (!donorRoom.used.contains(donor)) donorRoom.used.add(donor);
+              orphan.available.remove(target);
+              if (!orphan.used.contains(target)) orphan.used.add(target);
+              result.links++;
+              progress = true;
+              reported.add(orphan.id);
+              break;
+            }
+            destinations.put(donor, oldDonor);
+            destinations.put(target, oldTarget);
+          }
+          if (progress) break;
+        }
+        if (progress) break;
+      }
+      if (!progress) {
+        for (Room orphan : unsafe) if (reported.add(orphan.id)) result.unresolved++;
+        return result;
+      }
+    }
+    result.unresolved = Math.max(result.unresolved, 1);
+    return result;
+  }
+
+  /** Rooms reachable from r100 and able to reach it in the dealt door graph plus the
+   * scripted transitions. */
+  private Set<Integer> safeRooms() {
+    Map<Integer, Set<Integer>> adj = dealtGraph();
+    Set<Integer> forward = reachableIn(adj, 0x100);
+    Map<Integer, Set<Integer>> back = new LinkedHashMap<>();
+    for (Room room : rooms.values()) back.put(room.id, new LinkedHashSet<Integer>());
+    for (Map.Entry<Integer, Set<Integer>> e : adj.entrySet())
+      for (int to : e.getValue()) {
+        Set<Integer> set = back.get(to);
+        if (set == null) { set = new LinkedHashSet<>(); back.put(to, set); }
+        set.add(e.getKey());
+      }
+    Set<Integer> reverse = reachableIn(back, 0x100);
+    Set<Integer> safe = new LinkedHashSet<>();
+    for (Room room : rooms.values())
+      if (forward.contains(room.id) && reverse.contains(room.id)) safe.add(room.id);
+    return safe;
+  }
+
+  /** The sockets of an unattached room the closure may link: still available, returnable,
+   * destination areas first (entered like a 174 destination), then source areas (176
+   * cleanup pairing). */
+  private List<Door> orphanSockets(Room room) {
+    List<Door> dest = new ArrayList<>();
+    List<Door> src = new ArrayList<>();
+    for (Door door : room.available) {
+      if (!returnable(door) || DoorParity.ignoredSource(door.room, door.area)) continue;
+      if (DoorParity.pcDestination(door.room, door.area, true)) dest.add(door);
+      else if (DoorParity.pcCleanupSource(door.room, door.area, true)) src.add(door);
+    }
+    dest.addAll(src);
+    return dest;
+  }
+
+  /** The filtered-pool PC link rule (same predicate as DoorProof.checkLink). */
+  private static boolean legalFilteredLink(Door a, Door b) {
+    if (!returnable(a) || !returnable(b)) return false;
+    if (DoorParity.ignoredSource(a.room, a.area) || DoorParity.ignoredSource(b.room, b.area))
+      return false;
+    boolean srcA = DoorParity.pcCleanupSource(a.room, a.area, true);
+    boolean srcB = DoorParity.pcCleanupSource(b.room, b.area, true);
+    boolean dstA = DoorParity.pcDestination(a.room, a.area, true);
+    boolean dstB = DoorParity.pcDestination(b.room, b.area, true);
+    return (srcA && dstB) || (srcB && dstA) || (srcA && srcB);
+  }
+
+  /** Directed door graph of the current destination map plus the scripted transitions: every
+   * socket points at its destination room (vanilla partner, linked partner or self), which
+   * is the same graph toDeal converts for DoorProof. In the filtered pool the r10e night
+   * quarry socket r10e:1 follows r10e:0's destination (PcDoorRoute mirror row), not its
+   * vanilla r119:6 partner. */
+  private Map<Integer, Set<Integer>> dealtGraph() {
+    Map<Integer, Set<Integer>> adj = new LinkedHashMap<>();
+    for (Room room : rooms.values()) adj.put(room.id, new LinkedHashSet<Integer>());
+    Door quarryDay = find(0x10E, 0);
+    Door quarryNight = find(0x10E, 1);
+    boolean mirrored = false;
+    if (usSingles && quarryDay != null && quarryNight != null) {
+      Door dayDest = destinations.get(quarryDay), nightDest = destinations.get(quarryNight);
+      mirrored = dayDest != null && dayDest != quarryDay.vanilla && dayDest != quarryNight
+          && nightDest == quarryNight.vanilla;
+    }
+    for (Door door : doors) {
+      Door dest = destinations.get(door);
+      if (mirrored && door == quarryNight) dest = destinations.get(quarryDay);
+      if (dest == null || dest.room == door.room) continue;
+      Set<Integer> out = adj.get(door.room);
+      if (out == null) { out = new LinkedHashSet<>(); adj.put(door.room, out); }
+      out.add(dest.room);
+    }
+    for (int[] t : DoorParity.TRANSITIONS) {
+      Set<Integer> out = adj.get(t[0]);
+      if (out == null) { out = new LinkedHashSet<>(); adj.put(t[0], out); }
+      out.add(t[1]);
+    }
+    return adj;
+  }
+
+  private static Set<Integer> reachableIn(Map<Integer, Set<Integer>> adj, int start) {
+    Set<Integer> seen = new LinkedHashSet<>();
+    java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+    seen.add(start);
+    queue.add(start);
+    while (!queue.isEmpty()) {
+      Integer here = queue.remove();
+      Set<Integer> next = adj.get(here);
+      if (next == null) continue;
+      for (int to : next) if (seen.add(to)) queue.add(to);
+    }
+    return seen;
   }
 }

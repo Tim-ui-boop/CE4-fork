@@ -60,8 +60,9 @@ final class DoorParity {
    *   night village, r112:1 -> r118:3 church). PC's {r112: 1} matches the staged
    *   AllFiles/Extra/r112/r112_015_single_door.txt template, which rewrites event 0 into a
    *   self-loop back into r112 (so only the church door stays usable).
-   * The CE4 filtered pool should drop the single-door class for r112 and model r10e as its
-   * two real doorways. The legacy Campaign roles keep reading this table unchanged. */
+   * The CE4 filtered pool drops the single-door class for r112 and models r10e as its two
+   * real doorways (see {@link #filteredSingleArea}); the legacy Campaign roles keep reading
+   * this table unchanged. */
   static final int[][] SINGLE = {
     {0x10D, 0}, {0x10E, 0}, {0x11F, 0}, {0x20E, 0}, {0x40E, 0}, {0x100, 0},
     {0x104, 0}, {0x106, 0}, {0x212, 0}, {0x215, 0}, {0x216, 0}, {0x229, 2},
@@ -265,6 +266,57 @@ final class DoorParity {
     return usSingleArea(room) >= 0;
   }
 
+  /** Filtered-pool single-door area (DoorState.usSingles): {@link #usSingleArea} without the
+   * two PC rows that do not describe the US GameCube room (owner-confirmed 2026-12-26).
+   * - r112 (night tunnel) is an ordinary two-door corridor: r112:0 <-> r111:25 (night
+   *   village) and r112:1 <-> r118:3 (church), the same as PC's default r112_015 template.
+   * - r10e (lake shack) has two real doorways: the quarry door (r10e:0 -> r109:3 Quarry day
+   *   and r10e:1 -> r119:6 Quarry night are the same physical door) and the lake door
+   *   (r10e:2 -> r10c:2). The generator draws it as r10e:0 + r10e:2; when r10e:0 moves, the
+   *   PcDoorRoute conversion mirrors the destination onto r10e:1. */
+  static int filteredSingleArea(int room) {
+    if (room == 0x112 || room == 0x10E) return -1;
+    return usSingleArea(room);
+  }
+
+  static boolean isFilteredSingle(int room) {
+    return filteredSingleArea(room) >= 0;
+  }
+
+  /** Restriction listing for the filtered pool: r112 and r10e count as unlisted, so every
+   * US socket of theirs is a legal source and destination like the US-only seam rooms. */
+  private static boolean listedFor(int room, boolean filtered) {
+    if (filtered && (room == 0x112 || room == 0x10E)) return false;
+    return pcListed(room);
+  }
+
+  static boolean pcSource(int room, int area, boolean filtered) {
+    if (!listedFor(room, filtered)) return true;
+    if (listed(IGNORED_SOURCE, room, area) || listed(KEY_LOCKED, room, area)) return false;
+    return pcSourceAllowlisted(room, area);
+  }
+
+  static boolean pcCleanupSource(int room, int area, boolean filtered) {
+    if (!listedFor(room, filtered)) return true;
+    if (listed(IGNORED_SOURCE, room, area)) return false;
+    return pcSourceAllowlisted(room, area);
+  }
+
+  static boolean pcDestination(int room, int area, boolean filtered) {
+    if (!listedFor(room, filtered)) return true;
+    int[] r = row(REGULAR, room);
+    if (r != null) return contains(r, 1, r.length, area);
+    r = row(SINGLE, room);
+    if (r != null) return r[1] == area;
+    r = row(ONEWAY, room);
+    if (r != null) {
+      int end = 1;
+      while (end < r.length && r[end] != -1) end++;
+      return contains(r, 1, end, area);
+    }
+    return false;
+  }
+
   /** True when KeyItemRequiredSourceDoors has at least one reserved event for the room. */
   static boolean hasKeyLocked(int room) {
     for (int[] r : KEY_LOCKED) if (r[0] == room) return true;
@@ -393,33 +445,18 @@ final class DoorParity {
 
   /** Path-draw EligibleSourceEvents: reserved key doors stay out of ordinary source draws. */
   static boolean pcSource(int room, int area) {
-    if (!pcListed(room)) return true;
-    if (listed(IGNORED_SOURCE, room, area) || listed(KEY_LOCKED, room, area)) return false;
-    return pcSourceAllowlisted(room, area);
+    return pcSource(room, area, false);
   }
 
   /** Cleanup/required source bypass: PC links reserved key doors; it only excludes the
    * self-teleport events that never enter the parsed door pool. */
   static boolean pcCleanupSource(int room, int area) {
-    if (!pcListed(room)) return true;
-    if (listed(IGNORED_SOURCE, room, area)) return false;
-    return pcSourceAllowlisted(room, area);
+    return pcCleanupSource(room, area, false);
   }
 
   /** PC EligibleDestinationEvents for a socket (unlisted seam rooms allow every socket). */
   static boolean pcDestination(int room, int area) {
-    if (!pcListed(room)) return true;
-    int[] r = row(REGULAR, room);
-    if (r != null) return contains(r, 1, r.length, area);
-    r = row(SINGLE, room);
-    if (r != null) return r[1] == area;
-    r = row(ONEWAY, room);
-    if (r != null) {
-      int end = 1;
-      while (end < r.length && r[end] != -1) end++;
-      return contains(r, 1, end, area);
-    }
-    return false;
+    return pcDestination(room, area, false);
   }
 
   /** PC Build B link rule: a changed pair is legal when one socket is an eligible source

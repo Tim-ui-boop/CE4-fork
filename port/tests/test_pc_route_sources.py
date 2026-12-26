@@ -47,6 +47,7 @@ class PcRouteSources(unittest.TestCase):
                 "final class PcDoorRoute",
                 "static Set<Integer> poolRooms()",
                 "static DoorState poolState()",
+                "static DoorState filteredState()",
                 "static DoorShuffle.Deal toDeal(DoorState state)",
                 "static void validate(DoorShuffle.Deal deal)",
                 "static List<Integer> segmentTo(DoorShuffle.Deal deal, int target)",
@@ -74,7 +75,7 @@ class PcRouteSources(unittest.TestCase):
     def test_gate_keeps_ce4_proof(self):
         gate = self.proof.split("static void validate", 1)[1]
         for marker in ("!ends.equals(sockets.keySet())", "DoorParity.TRANSITIONS",
-                       "DoorShuffle.buildDirected(deal.links, deal.vanillaEdges)",
+                       "DoorShuffle.buildDirected(deal.links, deal.vanillaEdges,",
                        "DoorShuffle.buildAdj(base)", "Lost room r",
                        "DoorShuffle.keysReachableBeforeLockedDoors(fromStart)",
                        "for (int target : segmentTargets())", "deal.proven = true"):
