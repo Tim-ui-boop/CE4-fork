@@ -228,6 +228,34 @@ lines. Neither changes the active planner (the legacy `Campaign` still produces 
   `PcRouteHarness.testFilteredPool` guards the filtered state and walk coverage.
   `DoorShuffle` still does not reference `PcDoorRoute` (wiring is the next step once the
   gate accepts the filtered deals).
+- **Filtered US pool closure (2026-12-27, code-only `f7fbf35b2`, not wired).** The filtered
+  pool now passes the shared gate: **196 of 200 seeds** (98 %) at 176 four straight paths,
+  and 98/100 at one, two or ten straight paths (before: 0/30). Three changes:
+  1. `DoorParity.filteredSingleArea` drops the PC single-door class for `r112` (ordinary
+     two-door corridor) and `r10e` (two real doorways); `listedFor(room, filtered)` treats
+     both as unlisted, so every US socket of theirs is a legal source/destination (the
+     filtered overloads `pcSource`/`pcCleanupSource`/`pcDestination(room, area, filtered)`;
+     two-arg methods keep legacy/PC-pool behaviour).
+  2. `r10e` quarry doorway: `PcDoorRoute.filteredState()` holds `r10e:1` (night) out of the
+     draw, so the generator links `r10e:0` (quarry) and `r10e:2` (lake). When `r10e:0` moves,
+     `toDeal` adds a `DoorShuffle.Mirror` row writing `r10e:1` to the same destination
+     (same physical door day and night; no second link end). `DoorProof` validates mirror
+     rows; `formatDoorsFile`/`appendSeedLog` write them; `Deal.mirrors`/`Deal.filteredPool`.
+  3. `DoorState.closeOrphans` (filtered mode only, after PC 174/175/176): finds every room
+     not in the strongly connected r100 component and links one of its still-available
+     sockets (destination area first, then source area) to a still-available socket of a
+     connected room, using only PC-legal pairs (source↔destination or source↔source;
+     ignored-source/no-return never). Each candidate is simulated and kept only when no
+     connected room loses its connection and the component grows. It only spends leftover
+     doors — PC's draws are unchanged — and covers leaf termini, skipped one-way rooms
+     (`r101`, `r118`, `r214`), the two protected key-source rooms and anchor swap-outs.
+  The 174 walk covers 65-75 rooms (72.4 average of 76 eligible), ~94 changed pairs, ~6
+  closure links per seed. The four refusals in 200 are PC's own unfiltered source draws
+  (174 anchor recovery and the 174 final-link source from a one-way final room, e.g.
+  `r101:1`, `r220:0`); the gate keeps rejecting those pairs and the planned 32-attempt
+  retry loop redraws. Tests: `PcRouteHarness.testFilteredPool` (r112/r10e state, 6/6 gate
+  acceptance, mirror row), `test_door_parity_areas.py` (8 tests). The legacy `Campaign`
+  stays active; `DoorShuffle` still does not reference `PcDoorRoute`.
 - **US door return records and one shared safety inspector (2026-12-25, code-only).** The
   GameCube `SCE_AT` door event stores its own destination payload (`next_pos`, `next_ang_y`,
   stage/room/part, flags), so all 265 US door records were read from the discs

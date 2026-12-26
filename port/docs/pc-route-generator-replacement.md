@@ -273,19 +273,43 @@ cut builds the pool side.
 - In filtered mode `DoorParity.isSecondary` is ignored so `r214` and `r327`
   (`SecondaryOnlyOneWayRooms`) draw as ordinary one-way rooms — otherwise the model never
   covers them.
-- **Measured** (`.harness/analysis/PcFilterExp.java`, 30 seeds, 174 `mainPathLength=-1`, 176
-  four straight paths): the walk covers **68-73 rooms** (70.8 average) and changes **87
-  pairs** on average. The CE4 gate still refused **all 30** deals (`Lost room`). Uncovered
-  rooms, in frequency order:
-  - `r10e`, `r112` (29/30 each): listed in `DoorParity.SINGLE` (PC `SingleDoorRestrictions`)
-    so the model treats them as single-door (excluded from the 174 path), but their US
-    socket count is > 1 so they never satisfy `termini` (`available.size() == 1`) and nothing
-    draws them. See "Why r10e and r112 are not really single-door" below;
-  - about five leaf termini per seed (`r106`, `r10b`, `r216`, `r318`, `r31a`, `r308`,
-    `r312`, `r11f`…): the 176 single-door cleanup budget is
-    `min(cleanupPool.size(), termini.size())` and covers only ~14 of ~20 termini;
-  - the occasional 174 swap-out (`multiDoorAnchors` swap removes one room from
-    `availablePathRooms`; e.g. `r101`), `anchor recovery` room or skipped destination.
+- **r112 and r10e are not single-door in the filtered pool** (`DoorParity.filteredSingleArea`,
+  owner-confirmed 2026-12-26, see below). `r112` draws as an ordinary two-door corridor
+  (`r112:0 <-> r111:25`, `r112:1 <-> r118:3`). `r10e` draws its two real doorways: the state
+  holds the night quarry socket `r10e:1` out of the draw (`markBlocked`), so the generator
+  links only `r10e:0` (quarry) and `r10e:2` (lake). When `r10e:0` moves, `PcDoorRoute.toDeal`
+  adds a `DoorShuffle.Mirror` row that writes `r10e:1` to the same destination (the same
+  physical quarry door day and night, no second link end); a vanilla `r10e:0` leaves both
+  quarry sockets on disc. `DoorParity.listedFor(room, filtered)` treats both rooms as
+  unlisted, so every US socket of theirs is a legal source and destination (the filtered
+  overloads `pcSource`/`pcCleanupSource`/`pcDestination(room, area, filtered)`; the two-arg
+  methods keep the unfiltered PC/legacy behaviour).
+- **CE4 filtered-pool closure (`DoorState.closeOrphans`, `usSingles` only).** PC 176 leaves
+  rooms unattached whenever its branch and cleanup draws run out (PC's shipped sample loses
+  24 rooms), and `DoorProof` needs every US room on one strongly connected door graph (all
+  103 rooms reachable from r100 and able to reach it, through links, intact vanilla pairs,
+  blocked partner ends, mirror rows and the scripted transitions). After the PC 174/175/176
+  passes, the closure finds every room not in that component and links one of its still
+  available sockets (destination area first, then source area) two-way to a still available
+  socket of a connected room, using only the PC link rule (source <-> destination, or
+  source <-> source for 176's leftover pairing; ignored-source and no-return sockets never
+  used). Each candidate is simulated: it is kept only when no connected room loses its
+  connection and the component grows (otherwise the destination map is restored). It only
+  spends leftover doors — PC's own draws are unchanged — and covers leaf termini, one-way
+  rooms the 174/176 passes skipped (e.g. `r101`, `r118`, `r214`), the two protected
+  key-source rooms and any anchor swap-out.
+- **Measured** (`.harness/analysis/PcFilterExp.java`, 174 `mainPathLength=-1`, 176 four
+  straight paths): 30 seeds before the fix: gate **0/30**; after: **30/30** accepted,
+  **196/200** over 200 seeds (**98 %**). Same rate at 176 one, two and ten straight paths
+  (98/100, 98/100, 98/100). The 174 walk covers **65-75 rooms** on the path (72.4 average of
+  76 eligible rooms), changes **~94 pairs** on average, and the closure adds **~6 links** per
+  seed.
+  The only remaining refusals (4 of 200) are PC's own unfiltered source draws — 174 anchor
+  recovery (`local 0x28 = current room's available doors`) and the 174 final-link source
+  (`RegularRoomRestrictions` only, so a one-way final room can hand out an excluded socket
+  such as `r101:1`, `r220:0`). The CE4 gate keeps rejecting those pairs ("Not a PC door
+  pair"); the 32-attempt retry loop simply draws another attempt. Acceptance is high enough
+  for that loop.
 
 **Why r10e and r112 are not really single-door (2026-12-26 follow-up, owner-confirmed)**
 
@@ -310,15 +334,19 @@ cut builds the pool side.
   draw as an ordinary two-door corridor: church <-> night village) and **model r10e as its
   two real doorways** (quarry day/night sockets + lake socket) instead of copying the PC
   restriction row. Do not "add sockets": the US catalog already has them.
+- **Done 2026-12-27** (code-only, not wired): `filteredSingleArea`/`listedFor` in
+  `DoorParity`, the `r10e:1` shadow hold plus the quarry mirror row in `PcDoorRoute`,
+  `DoorShuffle.Mirror` + `Deal.filteredPool`, `DoorProof` mirror coverage, and the
+  `DoorState.closeOrphans` closure. See "The filtered pool" above.
 
-**What remains before wiring (in order):** fix the `r112` single-door row (normal two-door
-corridor) and the `r10e` class (two real doorways: quarry day/night sockets + lake socket);
-cover all leaf termini (the 176 single-door cleanup budget is `min(cleanupPool, termini)`);
-re-attach the 174 `multiDoorAnchors` swap-out room; decide how the story-sequence checks and
+**What remains before wiring (in order):** decide how the story-sequence checks and
 `ItemShuffle`'s `beforeGate`/`pathTo`/`beforePuzzle` sets apply to a PC-style route (stage
-5), then switch `DoorShuffle.generate` to `PcDoorRoute` (+ anchor shuffle) and rewrite
-`RouteHarness`. `DoorShuffle` still does not reference `PcDoorRoute`; the legacy `Campaign`
-stays active.
+5) — the PC route has no legacy spine, so those sets need a route-based definition (PC 182/
+183 segments); then switch `DoorShuffle.generate` to `PcDoorRoute` (+ anchor shuffle) with
+the 32-attempt retry loop, set how the launcher's "Path limit"/"Room target" options map to
+`maxStraightPaths`/`mainPathLength`, rewrite `RouteHarness`/`CampaignStress` expectations,
+run the full 13-check set, CI build, phone test. `DoorShuffle` still does not reference
+`PcDoorRoute`; the legacy `Campaign` stays active.
 
 ## Non-goals
 
