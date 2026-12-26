@@ -277,20 +277,48 @@ cut builds the pool side.
   four straight paths): the walk covers **68-73 rooms** (70.8 average) and changes **87
   pairs** on average. The CE4 gate still refused **all 30** deals (`Lost room`). Uncovered
   rooms, in frequency order:
-  - `r10e`, `r112` (29/30 each): PC `SingleDoorRooms` rooms with several US sockets — the
-    model treats them as single-door (excluded from the 174 path) but they never satisfy
-    `termini` (`available.size() == 1`), so nothing draws them;
+  - `r10e`, `r112` (29/30 each): listed in `DoorParity.SINGLE` (PC `SingleDoorRestrictions`)
+    so the model treats them as single-door (excluded from the 174 path), but their US
+    socket count is > 1 so they never satisfy `termini` (`available.size() == 1`) and nothing
+    draws them. See "Why r10e and r112 are not really single-door" below;
   - about five leaf termini per seed (`r106`, `r10b`, `r216`, `r318`, `r31a`, `r308`,
     `r312`, `r11f`…): the 176 single-door cleanup budget is
     `min(cleanupPool.size(), termini.size())` and covers only ~14 of ~20 termini;
   - the occasional 174 swap-out (`multiDoorAnchors` swap removes one room from
     `availablePathRooms`; e.g. `r101`), `anchor recovery` room or skipped destination.
 
-**What remains before wiring (in order):** cover the leaf termini and the `r10e`/`r112`
-class, decide how the story-sequence checks and `ItemShuffle`'s `beforeGate`/`pathTo`/
-`beforePuzzle` sets apply to a PC-style route (stage 5), then switch `DoorShuffle.generate`
-to `PcDoorRoute` (+ anchor shuffle) and rewrite `RouteHarness`. `DoorShuffle` still does not
-reference `PcDoorRoute`; the legacy `Campaign` stays active.
+**Why r10e and r112 are not really single-door (2026-12-26 follow-up, owner-confirmed)**
+
+- **r10e (lake save/merchant shack).** US sockets: `r10e:0 <-> r109:3` (Quarry day),
+  `r10e:1 <-> r119:6` (Quarry night), `r10e:2 <-> r10c:2` (lake / post-Del-Lago side).
+  r109 and r119 are the day and night versions of the same quarry room, so sockets 0 and 1
+  are the same physical quarry doorway seen twice: the room has **two real access points**
+  (quarry door any time + lake/boat door), not three. PC's room file has the same three door
+  events; PC's `SingleDoorRestrictions` row `r10e:[0]` only restricts its generator to event
+  0 (turning the room into a leaf off the quarry side). The row is a PC rule, not a US room
+  fact.
+- **r112 (Underground Tunnel, night).** US sockets: `r112:0 <-> r111:25` (night village) and
+  `r112:1 <-> r118:3` (church) — a normal two-way corridor, same as PC's default template
+  `AllFiles/r112_015.txt`. The `SingleDoorRestrictions` entry `r112:[1]` matches the staged
+  `AllFiles/Extra/r112/r112_015_single_door.txt` template (Assignment Leon on + Saddler off;
+  also the template PC's shipped ShuffledRooms sample uses): its event 0 destination is stage
+  1 room 0x12 = r112 itself (arrival point is r102's), i.e. the night-village door is
+  rewritten into a self-loop, leaving only event 1 (church) usable. The other staged template
+  `AllFiles/Extra/r112/r112_015_to_Saddler.txt` sends event 0 to r332 (Saddler arena)
+  instead. So "single door" is a PC template choice, not the US disc layout.
+- Consequence for the US filtered pool: **drop the single-door class for r112** (it should
+  draw as an ordinary two-door corridor: church <-> night village) and **model r10e as its
+  two real doorways** (quarry day/night sockets + lake socket) instead of copying the PC
+  restriction row. Do not "add sockets": the US catalog already has them.
+
+**What remains before wiring (in order):** fix the `r112` single-door row (normal two-door
+corridor) and the `r10e` class (two real doorways: quarry day/night sockets + lake socket);
+cover all leaf termini (the 176 single-door cleanup budget is `min(cleanupPool, termini)`);
+re-attach the 174 `multiDoorAnchors` swap-out room; decide how the story-sequence checks and
+`ItemShuffle`'s `beforeGate`/`pathTo`/`beforePuzzle` sets apply to a PC-style route (stage
+5), then switch `DoorShuffle.generate` to `PcDoorRoute` (+ anchor shuffle) and rewrite
+`RouteHarness`. `DoorShuffle` still does not reference `PcDoorRoute`; the legacy `Campaign`
+stays active.
 
 ## Non-goals
 

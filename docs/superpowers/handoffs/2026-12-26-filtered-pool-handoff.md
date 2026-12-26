@@ -34,15 +34,36 @@ shuffle from `3e2f3259d`), and the build is not phone-tested.
 ## Measurements (30 seeds, 174 mainPathLength=-1, 176 four straight paths)
 
 - Walk 68-73 rooms, 87 changed pairs on average, `toDeal` succeeds.
-- CE4 gate: ok=0/30, all `Lost room`. Uncovered rooms: `r10e`/`r112` (29/30 each — PC
-  single-door rooms with several sockets, excluded from the walk but never termini),
+- CE4 gate: ok=0/30, all `Lost room`. Uncovered rooms: `r10e`/`r112` (29/30 each),
   ~5 leaf termini per seed (176 single-door cleanup budget `min(cleanupPool, termini)`
   covers ~14 of ~20), occasional 174 swap-out (`r101`), anchor-recovery/skipped rooms.
 
+## r10e / r112: the PC single-door rows do not match the US disc (owner-confirmed)
+
+- **r10e (lake save/merchant shack)**: US sockets `r10e:0 <-> r109:3` (Quarry day),
+  `r10e:1 <-> r119:6` (Quarry night) and `r10e:2 <-> r10c:2` (lake / post-Del-Lago side).
+  r109/r119 are the day/night versions of the same quarry room, so 0 and 1 are the same
+  physical quarry doorway seen twice: **two real access points** (quarry door any time,
+  lake/boat door), not three. PC's room file has the same three door events; its
+  `SingleDoorRestrictions` row `r10e:[0]` is only a rule restricting the generator to event
+  0.
+- **r112 (Underground Tunnel, night)**: US sockets `r112:0 <-> r111:25` (night village) and
+  `r112:1 <-> r118:3` (church) — a normal two-way corridor (same as PC's default
+  `AllFiles/r112_015.txt`). PC's `SingleDoorRestrictions` entry `{r112:1}` matches the
+  staged `AllFiles/Extra/r112/r112_015_single_door.txt` (Assignment Leon on + Saddler off;
+  the template in PC's shipped sample), which rewrites event 0 into a self-loop to r112
+  (stage 1 room 0x12) so only the church door stays usable; `r112_015_to_Saddler.txt` sends
+  event 0 to r332 instead.
+- Consequence: drop the single-door class for `r112` (draw it as a normal through-room) and
+  model `r10e` as its two real doorways — do not "add sockets".
+
 ## Next steps
 
-1. Cover the leaf termini (all 20-26) and the `r10e`/`r112` class; re-measure gate
-   acceptance over 30+ seeds (target: acceptance high enough for the 32-attempt retry loop).
+1. Fix the `r112` single-door row (normal two-door corridor) and the `r10e` class (two real
+   doorways: quarry day/night sockets + lake socket) in the filtered pool; cover all leaf
+   termini (176 cleanup budget); re-attach the 174 `multiDoorAnchors` swap-out room;
+   re-measure gate acceptance over 30+ seeds (target: acceptance high enough for the
+   32-attempt retry loop).
 2. Decide the story-sequence hold and the stage-5 item side (`ItemShuffle` `beforeGate`/
    `pathTo`/`beforePuzzle` sets vs PC route segments) — a PC-style route has no legacy spine.
 3. Wire `PcDoorRoute` (+ anchor shuffle) into `DoorShuffle.generate`, then rewrite

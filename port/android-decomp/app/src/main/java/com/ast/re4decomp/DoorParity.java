@@ -49,7 +49,19 @@ final class DoorParity {
     {0x324, 0, -1, 1},
   };
 
-  /** SingleDoorRestrictions: {room, area}. */
+  /** SingleDoorRestrictions: {room, area}.
+   *
+   * Two PC rows do not describe the US GameCube room (owner-confirmed, 2026-12-26):
+   * - r10e (lake shack) has three US sockets but two real access points: r10e:0 -> r109:3
+   *   (Quarry day) and r10e:1 -> r119:6 (Quarry night) are the same quarry doorway in the
+   *   day/night quarry room, plus r10e:2 -> r10c:2 (lake/boat side). PC's row {r10e: 0}
+   *   is only a generator rule, its room file has the same three door events.
+   * - r112 (night tunnel) is a normal two-way corridor on the US disc (r112:0 -> r111:25
+   *   night village, r112:1 -> r118:3 church). PC's {r112: 1} matches the staged
+   *   AllFiles/Extra/r112/r112_015_single_door.txt template, which rewrites event 0 into a
+   *   self-loop back into r112 (so only the church door stays usable).
+   * The CE4 filtered pool should drop the single-door class for r112 and model r10e as its
+   * two real doorways. The legacy Campaign roles keep reading this table unchanged. */
   static final int[][] SINGLE = {
     {0x10D, 0}, {0x10E, 0}, {0x11F, 0}, {0x20E, 0}, {0x40E, 0}, {0x100, 0},
     {0x104, 0}, {0x106, 0}, {0x212, 0}, {0x215, 0}, {0x216, 0}, {0x229, 2},

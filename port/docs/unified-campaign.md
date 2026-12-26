@@ -208,10 +208,22 @@ lines. Neither changes the active planner (the legacy `Campaign` still produces 
   rooms so the walk can cover them. Measured over 30 seeds (174 `mainPathLength=-1`, 176
   four straight paths): the walk covers 68-73 rooms and changes 87 pairs on average; the
   CE4 gate still refused all 30: rooms with no drawn door stay unreachable — most often
-  `r10e`/`r112` (PC single-door rooms with several sockets, never a terminus), about five
-  single-door termini each seed (the cleanup single-door budget is
+  `r10e` and `r112` (PC's `SingleDoorRestrictions` lists both; the US disc does not match,
+  see below), about five single-door termini each seed (the cleanup single-door budget is
   `min(cleanupPool, termini)` and covers only ~14 of ~20), and the occasional room 174
-  swapped out or skipped. The legacy `Campaign` remains the active planner; a regression
+  swapped out or skipped. **Why r10e/r112 are not really single-door (2026-12-26 follow-up):**
+  `r10e` (lake shack) has three US sockets but only **two real access points** — `r10e:0`
+  to `r109:3` (Quarry day) and `r10e:1` to `r119:6` (Quarry night) are the same quarry
+  doorway in the day/night versions of the quarry room, plus `r10e:2` to `r10c:2` (lake/boat
+  side); PC's room file has the same three events and only its restriction row narrows r10e
+  to event 0. `r112` (night tunnel) is a **normal two-way corridor** on the US disc
+  (`r112:0 <-> r111:25` night village, `r112:1 <-> r118:3` church); PC's entry `{r112: 1}`
+  matches the staged `AllFiles/Extra/r112/r112_015_single_door.txt` template (Assignment
+  Leon on + Saddler off; also the shipped sample), which rewrites event 0 into a self-loop
+  back into r112 so only the church door stays usable (`r112_015_to_Saddler.txt` sends
+  event 0 to r332 instead). The US fix is to drop the single-door class for `r112` and model
+  `r10e` as its two real doorways — not "add sockets". The legacy `Campaign` remains the
+  active planner; a regression
   `test_door_parity_areas.py` (7 tests) pins the US area crosswalk and `US_SINGLE`, and
   `PcRouteHarness.testFilteredPool` guards the filtered state and walk coverage.
   `DoorShuffle` still does not reference `PcDoorRoute` (wiring is the next step once the
