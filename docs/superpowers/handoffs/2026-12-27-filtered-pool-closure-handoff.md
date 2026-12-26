@@ -1,9 +1,10 @@
 # Handoff: filtered US pool closure — the gate accepts (code only, planner not switched)
 
-Date: 2026-12-27. Branch `true-randomizer`. Code commit `f7fbf35b2` (+ this docs commit).
-Not built by CI at handoff time (see the build note at the end).
-The active planner is still the legacy `Campaign` (with the anchor shuffle from `3e2f3259d`);
-`PcDoorRoute` is still unwired; the build is not phone-tested.
+Date: 2026-12-27. Branch `true-randomizer`. Code commit `f7fbf35b2` + docs `29d43fe5a`,
+built by [CI run 51986945756](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51986945756),
+artifact `CubeEvil4-core-debug-apk` (id `17927586818`, 26,239,126 bytes, expires 2027-01-02).
+The commits are code-only: the active planner is still the legacy `Campaign` (with the anchor
+shuffle from `3e2f3259d`), `PcDoorRoute` is still unwired, and the build is not phone-tested.
 
 ## What landed
 
@@ -82,6 +83,10 @@ The active planner is still the legacy `Campaign` (with the anchor shuffle from 
 
 ## Checks that ran for this commit
 
+- [GitHub Actions run 51986945756](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/51986945756)
+  (`ci/true-randomizer` at `29d43fe5a`, commit `f7fbf35b2` + docs): path cases, ARM32 +
+  ARM64 native builds, core APK assembly and artifact upload all succeeded; artifact
+  `CubeEvil4-core-debug-apk` id `17927586818`, 26,239,126 bytes, expires 2027-01-02.
 - `python3 .harness/analysis/check_ui_java.py` — clean compile.
 - `DoorStateHarness` — all stage-1/2/3 fixtures passed.
 - `PcRouteHarness` — all stage-4 fixtures passed (filtered pool: gate accepts 6/6, closure
