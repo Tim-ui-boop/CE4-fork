@@ -55,22 +55,97 @@ Rooms all ON. No crash; feedback was about route shape, not a refusal:
   keyed socket's outbound direction waits for the key), but it still requires every reward and
   the freezer/waste/crest/emergency chains to resolve on the strongly connected graph.
 
-## Next chat (agreed direction, to refine with the owner first)
+## Owner's model (2026-12-27, the agreed direction)
 
-1. Decide the progression/loop model from first principles: the game's real one-way structure
-   (chapter ends, script jumps, one-way drops) vs. the generated two-way links; stop forcing
-   "every room returnable"; only prevent genuine softlocks (key locked behind its own door, a
-   one-way drop that strands a required item/room, etc.).
-2. Cross-reference PC Build B (`Rnd_April_11_B`): confirm which links it creates (176 cleanup,
-   self-link leftovers), whether it ever adds closure links (it does not), and what its
-   reachability assumptions are; stop any CE4-only link creation that invents return points.
-3. Decide the anchor shuffle scope: vanilla one-way landings, same-chapter/same-stage only, or
-   global (current). Explain the effect on chapter order and route length.
-4. Length feel: `Room target` Auto draws PC `Next(3, N/2)` with N=76 (3..37 rooms); the distance
+Owner's words: "make the door and items randomizer abandon about making return points/making sure
+every rooms is returnable for the player, just keep it vanilla, BUT key items must still be in any
+room before the door it unlocks." Example: rooms 1-10; room 4 has a locked door that means you
+cannot return to rooms 1-4; room 7 has a locked door too. The room-4 key may be in rooms 1-4, but
+the room-7 key must NOT be in rooms 1-4 (the player could cross room 4's door first, lose rooms
+1-4, and softlock). This is the model to implement; do not keep the current strong-connectivity
+design.
+
+### A. Door side
+
+- Remove the "every room returnable" requirement from `DoorProof.validate` (the lost-room /
+  strong-connectivity loop and the vanilla-component comparison). Keep only: PC link rule, socket
+  coverage, no duplicate destination, the key inventory check, and PC 182 target reachability.
+- Stop creating return links: do not run `DoorState.closeOrphans` (or anything else that adds
+  links to reconnect orphan rooms) on the PC route. Keep PC 174/175/176 output as PC produces it
+  (176 leftover two-way pairs and the final leftover self-link are PC behaviour; confirm with the
+  owner whether a self-loop door should be refused).
+- Keep the vanilla one-way structure: the 15 `DoorParity.TRANSITIONS` (chapter ends, script jumps,
+  one-way door records) stay one-way and on their vanilla landings -> the anchor shuffle
+  (`DoorAnchors` landings, `Deal.anchorDest`, `doors.txt` anchor rows, patch 0320 runtime hooks)
+  should be turned off / left inert for the new route (assumed; flag to the owner if the same-
+  stage/any-anchor option should stay).
+- Keep a trap check instead of strong connectivity: from every room reachable from r100 (with all
+  locks open) the endgame goal must still be reachable, so no one-way edge can strand the run.
+  (PC never checks this; CE4 keeps it as the "no softlock" gate.)
+
+### B. Item side — the key-room rule (formal)
+
+Model: directed graph `G` of the deal = both directions of every `Link`; one-way `VanillaEdge`
+(blocked vanilla partner end) and `Mirror` (r10e quarry) from -> to; one-way `TRANSITIONS`
+(vanilla landings) source -> destination. Locks: `Deal.unlocked()` per socket (only the keyed
+socket's outbound direction waits for its key; other locks assumed open for room sets, as
+`beforeGate` does today).
+
+For key `K` of lock `L` (gate direction leaves the keyed socket, room `u_L` = the room where the
+key is used; `beforeGate(L)` = rooms reachable from r100 with L's gate shut):
+
+- `A_L` = { `v` : `v` is reachable from r100 in `G` with L shut, and `u_L` is reachable from `v`
+  in `G` with L shut } (every room the player can stand in while still able to reach L's door).
+- **Allowed rooms for K** = `{ X in beforeGate(L) : for every v in A_L, X is reachable from v in
+  G with L shut }` = `beforeGate(L)` intersected over all `v in A_L` of the forward-reachable
+  set of `v`. (Equivalently: a room is forbidden when some route from the start to L's door can
+  cross an edge after which the room is unreachable while L's door is still reachable.)
+
+Check against the owner's example: L4 (door in room 4, no return after it): `A_L4` = {1,2,3,4};
+allowed = 1-4. L7: `A_L7` = {1..7}; rooms 1-4 are not reachable from v=5 (after the room-4 one-way
+door) so the intersection drops them; allowed = {5,6,7}. Exactly the owner's rule.
+
+Notes / edge cases to keep:
+- Applies to ANY irreversible edge, not only locked ones: an unlocked one-way drop before a lock
+  also forbids placing that lock's key before the drop.
+- The lock's own gate is handled naturally: crossing L's gate usually leaves `u_L` behind, so
+  the key's own pre-lock region stays allowed.
+- Fixed-chain items must obey the same rule for their locks: `0x84` Freezer Card (lock r306:4,
+  rooms r307/r305 candidates), crests `0x85/0x86/0x87` (lock r31C:0, room r31C), `0x74` (lock
+  r327:1), and the freezer/waste (`0x92` at r308) chain; re-express `Deal.closure` /
+  `canCollect` in this directed model instead of the strong-connectivity closure.
+- The existing re-draw contract stays: if a route admits no safe placement after 32 salted key
+  draws, `ItemShuffle.RouteDeadlock` makes `EnemyShuffle` redraw the door route.
+
+### C. Next chat implementation order
+
+1. `DoorProof`: drop strong connectivity; add the "goal reachable from every reachable room"
+   trap check; stop calling `closeOrphans`; disable the anchor-shuffle landings (keep vanilla
+   transitions) unless the owner says otherwise.
+2. `Deal`: replace the strong-connectivity `closure`/`canCollect` proof with the directed safety
+   model (key-room rule B, trap condition A, fixed chains); keep per-socket `unlocked()`.
+3. `ItemShuffle`: intersect each key's `accessible` set with the rule-B safe set; handle fixed
+   chains the same way; keep the RouteDeadlock redraw.
+4. Update `RouteHarness`/`CampaignStress`/source tests for the new contract; re-run the 13-check
+   set, `whole_prepare`, CI, phone test.
+5. Length feel (still open): the short route to the final arena comes from where r331's single
+   door lands (measured avg 14 rooms, <=10 in 28 %); with returnability dropped the map will
+   already feel different — re-measure r100 -> r332 and decide with the owner whether the
+   endgame chain needs to sit at the end of the main route / a longer Auto room target.
+
+## Open questions for the next chat
+
+1. Confirm that "keep it vanilla" also turns OFF the anchor shuffle (the 15 one-way transition
+   landings stay vanilla, so chapter ends can no longer teleport across stages); leave patch 0320
+   runtime code in place (inert with no anchor rows in `doors.txt`).
+2. PC Build B cross-check (`Rnd_April_11_B`) before changing `DoorState`: 176 cleanup pairs,
+   leftover self-link (a door returning to its own room - keep or refuse?), and PC's reachability
+   assumptions.
+3. Length feel: `Room target` Auto draws PC `Next(3, N/2)` with N=76 (3..37 rooms); the distance
    to the final arena is driven by where r331's single door lands, not by the main path length.
-   Options to agree: force the r329/r330/r331 endgame chain onto the end of the main path, keep
-   the arena behind a fixed end-game tail, and/or re-check the Auto default.
-5. Re-run `RouteHarness`, `CampaignStress`, the 13-check set, CI and a phone test after the
+   Re-measure r100 -> r332 under the new model and decide with the owner whether the endgame
+   chain needs to sit at the end of the main route / a longer Auto room target.
+4. Re-run `RouteHarness`, `CampaignStress`, the 13-check set, CI and a phone test after the
    rework; the current build `475f34bae` is the last verified stage-5 build.
 
 ## Read first next time
