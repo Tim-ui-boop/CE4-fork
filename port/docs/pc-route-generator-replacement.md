@@ -87,7 +87,7 @@ models disagree about what a door is.
 | Blocked-partner `VanillaEdge` model | Mostly retired: 176 cleanup relinks leftovers two-way (and self-links a lone leftover). A door still "blocked" by quarantine keeps its vanilla destination. The proof must handle a self-link without trapping the player. |
 | `hasMandatorySegments`, `pathTo(...).contains(...)`, `beforeGate`, `beforePuzzle` | Retired for the shared proof; the legacy `Campaign` still runs its own story-order checks until the PC generator replaces it. Re-derive required stops from 175's required-room list and from the 183 segment exporter (BFS from r100 over used doors, excluding r332). |
 | `keysReachableBeforeLockedDoors` | Keep as a validator, re-expressed on the destination map and the 183 segments. |
-| `ItemShuffle` route sets (`beforeGate`, `pathTo`, `beforePuzzle`, `mainCorridors`) | Replace with the exported segment lists and PC's 260/282 accessible-room rules. The item source side is done (2026-12-27): `allowedKeyRooms` collects the allowed rooms once and every obtainable source in them (pickups, containers, shoot-down/dropped items, enemy slots) is a candidate; what still needs route-based definitions is the legacy `villagePath`/`mainCorridors` 0x3B branch and the `beforeGate`/`beforePuzzle` sets. |
+| `ItemShuffle` route sets (`beforeGate`, `pathTo`, `beforePuzzle`) | Replace with the exported segment lists and PC's 260/282 accessible-room rules. With doors on the only room rule is the `beforeGate`/`beforePuzzle` accessible set (2026-12-27, no per-key room lists); every obtainable source in those rooms is a candidate. `villagePath`/`mainCorridors` are no longer used by `ItemShuffle`. |
 | `sameStageOnly` | CE4-only option, kept as a generator constraint (room picks restricted by stage). |
 | `RouteHarness` | Rewrite around the new invariants: the PC fixtures below, the shipped-sample facts (16 unlinkable events, 13 untouched rooms, 70 two-way pairs) and the CE4 safety checks. |
 
@@ -184,13 +184,16 @@ models disagree about what a door is.
    note above). Behaviour unchanged: `PcRouteHarness`, `DoorStateHarness`, `RouteHarness`,
    `CampaignStress` 120 seeds per mode (100 distinct tables), `check_true_fixes` 106/106 rooms
    and the focused 13-set checks pass. Still not wired and not CI-built.
-5. **Item side switch.** Done 2026-12-27 for the any-source half: `ItemShuffle.allowedKeyRooms`
-   keeps the per-key room rules and every obtainable record in those rooms is a candidate
+5. **Item side switch.** Done 2026-12-27 for the any-source half: with doors on the only
+   room rule is the key's `beforeGate`/`beforePuzzle` accessible set (no per-key room lists
+   or use-room pins) and every obtainable record in those rooms is a candidate
    (`keyPickups`/`keyContainers` from `.harness/analysis/gen_key_sources.py`, plus vetted
-   safe slots and enemy slots from any allowed room when the enemy-key option is on).
-   Still open for the PC route: consume exported segments (`PcDoorRoute.exportSegments`) and
-   PC 260/269/282 accessible sets instead of the legacy `beforeGate`/`pathTo`/`beforePuzzle`
-   and `villagePath`/`mainCorridors` fields; doors-off target lists follow the PC lists.
+   safe slots and enemy slots from any accessible room when the enemy-key option is on; a
+   deadlocked draw is re-drawn with a salted seed until `canCollect` accepts). `ItemShuffle`
+   no longer reads `villagePath`/`mainCorridors`. Still open for the PC route: consume
+   exported segments (`PcDoorRoute.exportSegments`) and PC 260/269/282 accessible sets instead
+   of the legacy `beforeGate`/`pathTo`/`beforePuzzle` sets; doors-off target lists follow the
+   PC lists.
 6. **Test rewrite, 13-check set, CI build, phone test.**
 
 ## Anchor shuffle implemented (`3e2f3259d`, 2026-12-25)
@@ -346,8 +349,9 @@ cut builds the pool side.
 **What remains before wiring (in order):** decide how the story-sequence checks and
 `ItemShuffle`'s `beforeGate`/`pathTo`/`beforePuzzle` sets apply to a PC-style route (stage
 5) — the PC route has no legacy spine, so those sets need a route-based definition (PC 182/
-183 segments), and the 0x3B branch still reads the legacy-only `villagePath`/`mainCorridors`
-(the any-source item tables and `allowedKeyRooms` are done, 2026-12-27); then switch
+183 segments); the any-source item tables and the "any room reachable before the key's own
+door" rule are done (2026-12-27) and `ItemShuffle` no longer reads the legacy-only
+`villagePath`/`mainCorridors`. Then switch
 `DoorShuffle.generate` to `PcDoorRoute` (+ anchor shuffle) with
 the 32-attempt retry loop, set how the launcher's "Path limit"/"Room target" options map to
 `maxStraightPaths`/`mainPathLength`, rewrite `RouteHarness`/`CampaignStress` expectations,

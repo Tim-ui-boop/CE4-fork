@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -464,7 +463,7 @@ final class ItemShuffle {
       case 0x305: return new int[] {0x80, 0x81, 0x83, 0x86};
       case 0x306: return new int[] {0x80, 0x83, 0x84, 0x89};
       case 0x307: return new int[] {0x81, 0x84, 0x86};
-      case 0x308: return new int[] {0x81, 0x83, 0x84};
+      case 0x308: return new int[] {0x81, 0x84};
       case 0x309: return new int[] {0x81, 0x82, 0x84, 0x85, 0x86, 0x88, 0x89};
       case 0x30A: return new int[] {0x80, 0x81};
       case 0x30B: return new int[] {0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87};
@@ -578,65 +577,9 @@ final class ItemShuffle {
   }
   // END KEY SOURCES
 
-  /** Rooms a key may use on a doors-enabled deal: the route room rule (PC 269 use rooms
-   * included) intersected with the key's accessible set, i.e. rooms reachable while the
-   * key's gate or puzzle is still closed. */
-  private static Set<Integer> allowedKeyRooms(DoorShuffle.Deal route, KeySpec ks,
-      Set<Integer> accessible) {
-    Set<Integer> allowed = new LinkedHashSet<>();
-    switch (ks.itemId) {
-      case 0x3B:
-        // Keep the starting pickup and side trip, plus only the opening corridors on
-        // the actual approach to the locked Village square.
-        allowed.add(0x100);
-        allowed.addAll(route.villagePath);
-        for (int room : route.pathTo(0x101)) {
-          if (route.mainCorridors.contains(room)) allowed.add(room);
-        }
-        break;
-      case 0x3C: {
-        // The merchant cave beyond the church is not a guaranteed pre-rescue pickup.
-        List<Integer> church = route.pathTo(0x118);
-        if (church.isEmpty()) throw new IllegalStateException("No route to the church");
-        allowed.addAll(church);
-        break;
-      }
-      case 0xA7: allowed.add(0x203); break; // PC 269 use room: the locked gate room.
-      case 0x7B: allowed.add(0x21A); break; // PC 269 use room.
-      case 0x8D: allowed.add(0x223); break; // Build B 269 Dynamite use room.
-      case 0x82: {
-        // Mine approach: r220 (chapter 4-1 arrival) to r225 through the mine.
-        // Walk from r220 directly and ignore the shooting-range side door r22c.
-        List<Integer> mine = route.pathFrom(0x220, 0x225, 0x22C);
-        if (mine.isEmpty()) throw new IllegalStateException("Missing mine approach");
-        allowed.addAll(mine);
-        break;
-      }
-      case 0x74: {
-        List<Integer> approach = route.pathTo(0x327);
-        int start = approach.indexOf(0x326);
-        if (start < 0) throw new IllegalStateException("Missing Emergency Lock approach");
-        allowed.addAll(approach.subList(start + 1, approach.size()));
-        break;
-      }
-      case 0xA3: allowed.add(0x209); break; // PC 269 use room: the Gallery (salon).
-      case 0x83: allowed.add(0x30C); break; // PC 269 use room: the storage room.
-      case 0x8B: allowed.add(0x11E); break; // PC 269 use room.
-      case 0x6E: case 0x6F: {
-        // Both grails share the approach and the same occupied pickup set.
-        List<Integer> path = route.pathTo(0x211);
-        int entry = path.indexOf(0x219);
-        if (entry < 0) throw new IllegalStateException("Missing paired grail approach");
-        allowed.addAll(path.subList(entry, path.size()));
-        // The grail chambers earlier on the path keep their vetted safe slots.
-        for (int[] sp : ks.safeSpots) if (path.contains(sp[0])) allowed.add(sp[0]);
-        break;
-      }
-      default: break;
-    }
-    if (accessible != null) allowed.retainAll(accessible);
-    return allowed;
-  }
+  // Owner rule (2026-12-27): with Doors & Rooms on, a key may go in ANY room (and any
+  // obtainable item source there) that is reachable BEFORE the door/puzzle the key opens —
+  // the key's accessible set below. There are no per-key room lists or use-room pins.
 
   // Both pieces must fit as one transaction. Only exchange the two real
   // rewards: the combined item is produced by the inventory, not a third drop.
@@ -671,7 +614,26 @@ final class ItemShuffle {
     return generate(seed, opts, discFiles, null);
   }
 
+  private static final class KeyDeadlock extends RuntimeException {
+    KeyDeadlock() { super("A required key is blocked by another lock"); }
+  }
+
   static Deal generate(long seed, Options opts, File discFiles, DoorShuffle.Deal route) {
+    // With the any-room-before-its-door rule, a random draw can occasionally place two keys
+    // behind each other's locks. Re-draw deterministically until the route.canCollect proof
+    // accepts the placement (same retry contract as the door generator).
+    for (int attempt = 0; attempt < 32; attempt++) {
+      long attemptSeed = seed + attempt * 0x9E3779B1L;
+      try {
+        return generateOnce(attemptSeed, opts, discFiles, route);
+      } catch (KeyDeadlock ex) {
+        if (attempt == 31) throw new IllegalStateException(ex.getMessage());
+      }
+    }
+    throw new AssertionError();
+  }
+
+  private static Deal generateOnce(long seed, Options opts, File discFiles, DoorShuffle.Deal route) {
     if (route != null && !route.proven) throw new IllegalArgumentException("Invalid door route");
     Options o = opts != null ? opts : new Options();
     Deal d = new Deal();
@@ -708,35 +670,25 @@ final class ItemShuffle {
 
         Set<Integer> accessible = null;
         if (route != null) {
+          // Rooms reachable from r100 while this key's own door/puzzle is still closed:
+          // the only room restriction for doors-enabled key placement (owner rule).
           switch (ks.itemId) {
             case 0x3B: accessible = route.beforeGate(0x101, 25); break;
             case 0x3C: accessible = route.beforeGate(0x118, 4); break;
-            case 0x8B:
-              accessible = new HashSet<>(route.beforeGate(0x11E, 1));
-              // Build B 269: the Old Key's use room overrides its general pool.
-              accessible.retainAll(java.util.Collections.singleton(0x11E));
-              break;
+            case 0x8B: accessible = route.beforeGate(0x11E, 1); break;
             case 0xA7: accessible = route.beforeGate(0x203, 1); break;
             case 0xA3: accessible = route.beforePuzzle(0x209); break;
-            case 0x7B:
-              accessible = route.beforePuzzle(0x21A);
-              accessible = new HashSet<>(accessible);
-              accessible.retainAll(route.pathTo(0x21A));
-              break;
+            case 0x7B: accessible = route.beforePuzzle(0x21A); break;
             case 0x82: accessible = route.beforePuzzle(0x225); break;
             case 0x8D: accessible = route.beforePuzzle(0x223); break;
-            case 0x83:
-              accessible = route.beforePuzzle(0x30C);
-              accessible = new HashSet<>(accessible);
-              accessible.retainAll(route.pathTo(0x30C));
-              break;
+            case 0x83: accessible = route.beforePuzzle(0x30C); break;
             case 0x74: accessible = route.beforePuzzle(0x327); break;
             case 0x6E: case 0x6F: accessible = route.beforeGate(0x211, 0); break;
           }
         }
-        // Doors-enabled deals use the whole allowed room set as enemy carriers too; a
+        // Doors-enabled deals use the whole accessible room set as enemy carriers too; a
         // doors-off deal keeps the original per-key carrier rooms.
-        Set<Integer> allowed = route != null ? allowedKeyRooms(route, ks, accessible) : null;
+        Set<Integer> allowed = accessible;
         boolean placedOnEnemy = false;
         int[] gateCarriers = ks.enemyRooms;
         if (route != null && ks.itemId == 0x3C) gateCarriers = new int[]{0x101,0x103,0x107,0x10A,0x111,0x11A};
@@ -777,13 +729,13 @@ final class ItemShuffle {
 
         List<int[]> avail = new ArrayList<>();
         if (route != null) {
-          // Owner rule (2026-12-27): inside the per-key allowed rooms every obtainable item
-          // source may carry the key — loose floor/script-triggered/shoot-down/dropped
-          // pickups, breakable containers, the vetted safe spots and fixed special slots.
-          // Enemy-held items join through the DROP path above when the option is on.
+          // Owner rule (2026-12-27): inside the accessible rooms (reachable before this key's
+          // own door/puzzle) every obtainable item source may carry the key — loose floor/
+          // script-triggered/shoot-down/dropped pickups, breakable containers, the vetted
+          // safe spots and fixed special slots. Enemy-held items join through the DROP path
+          // above when the option is on.
           Set<String> candidates = new HashSet<>(usedIta);
           for (int[] sp : ks.safeSpots) {
-            if (ks.itemId == 0x8D && o.pcLoot && sp[0] != 0x220 && sp[0] != 0x223) continue;
             if (allowed.contains(sp[0]) && candidates.add(sp[0] + ":" + sp[1]))
               avail.add(new int[] {sp[0], sp[1]});
           }
@@ -941,7 +893,7 @@ final class ItemShuffle {
       if (locations.put(0x86, 0x31C) != null || !EnemyRooms.keep(0x31C, 0x13))
         throw new IllegalStateException("Serpent crest carrier not reserved");
       if (locations.size() != KEY_SPECS.length + 16 || !route.canCollect(locations))
-        throw new IllegalStateException("A required key is blocked by another lock");
+        throw new KeyDeadlock();
     }
 
     // 2. Bonus enemy weapon/treasure drops on verified live ESL slots.

@@ -227,6 +227,10 @@ room list — with the PC route, define them from `pathTo(0x101)` / the access p
 
 ## Implementation status (2026-12-27 follow-up)
 
+**Note:** the per-key room lists / PC 269 use-room pins described in the first three bullets
+were removed in the "Rule correction" section below; the tables, enemy extension and tests
+remain.
+
 Implemented as designed above:
 
 - `.harness/analysis/gen_key_sources.py` builds `keyPickups` (waiting_type 0: floor,
@@ -264,6 +268,55 @@ Implemented as designed above:
 - Next: the paused stage-5 work from "Next steps" item 2 (story-sequence hold, `PcDoorRoute`
   + anchor shuffle wiring with the 32-attempt retry loop, route-based 0x3B room sets,
   `RouteHarness`/`CampaignStress` rewrite, full 13-check set, CI build, phone test).
+
+## Rule correction (2026-12-27, after the first cut)
+
+The owner clarified that the per-key room lists above were NOT the requirement:
+"a key item can be in any room within any item sources as long as it's placed BEFORE the
+door the key used". The first cut (`99353fe28`) had kept the old per-key room rules and PC 269
+use-room pins; that was wrong for CE4.
+
+What changed in the rework (same-day follow-up commit):
+
+- `ItemShuffle.allowedKeyRooms` and every per-key room rule were removed. The only room
+  restriction for doors-enabled key placement is the accessible set already computed from
+  the route: rooms reachable from r100 while that key's own door or puzzle is still closed
+  (`beforeGate(0x101,25)`, `beforeGate(0x118,4)`, `beforeGate(0x11E,1)`, `beforeGate(0x203,1)`,
+  `beforePuzzle(0x209)`, `beforePuzzle(0x21A)`, `beforePuzzle(0x225)`, `beforePuzzle(0x223)`,
+  `beforePuzzle(0x30C)`, `beforePuzzle(0x327)`, `beforeGate(0x211,0)`). The extra `retainAll`
+  use-room restrictions for the Old Key, Key to the Mine and Storage Card Key are gone;
+  `ItemShuffle` no longer reads `villagePath` or `mainCorridors`.
+- Inside those rooms every obtainable source is a candidate as before (`keyPickups`,
+  `keyContainers`, vetted `safeSpots`, the 0x100:0x81 / 0x219:0x84 specials, enemy DROP
+  slots from any accessible room when `enemiesDropKeyItems` is on).
+- The script-owned r308 record (item id 0x92, the Waste Disposal / Encoder slot) was added
+  to the key-source exclusions; with whole-game accessible sets a key could otherwise land
+  on it (`RouteHarness` caught it: "Encoder overwritten").
+- A broad draw can occasionally put two keys behind each other's locks. `ItemShuffle.generate`
+  now catches a `KeyDeadlock` from the `route.canCollect` proof and re-draws the deal
+  deterministically with a salted seed (`seed + attempt * 0x9E3779B1L`, 32 attempts, the
+  same retry contract as `DoorShuffle.generate`). Measured single-draw deadlock rate: 2–4 per
+  1,000 generations (local cross-stage and same-stage, enemy keys on/off); 0 refusals in
+  2,400 generations after the retry.
+- PC cross-check: PC Build B method 270 does pick any free ITA entry after choosing a room
+  and merges `EnemyKeyItemEntries` only when `enemiesDropKeyItems` is on, but method 269
+  actually narrows keys when the door randomizer is enabled (KeyUsedAtRoom pins such as
+  r203/r209/r11E/r21A/r223/r30C and main-path prefix lists for the rest). The owner chose the
+  simpler "any room reachable before the key's own door" rule for CE4; this is broader than
+  PC Build B for the pinned keys.
+- Measurements (60 legacy-route seeds, real ESLs, enemy keys on): 477 ITA key placements =
+  344 pickups (9 shoot-down items), 133 containers, plus 243 enemy-held keys — all 12 keys
+  can now be enemy-held (~1/3 roll each); 92 rooms used for keys (vs 33 before).
+- Tests: `test_key_sources.py` now asserts the accessible-set-only rule (no `allowedKeyRooms`,
+  no use-room pins); `RouteHarness` checks every placement against the matching
+  `beforeGate`/`beforePuzzle` set and drops the old use-room equality and single-carrier-room
+  assertions.
+- Checks after the rework: `check_ui_java.py`, `test_key_sources.py`,
+  `test_crate_key_placement.py`, `RouteHarness` (real lists), `CampaignStress` 30 seeds per
+  mode, `check_true_fixes.py`, `check_current_mode_audit.py`, `check_loot_options.py`,
+  `check_reliability_ui.py`, `check_enemy_java.py`, `check_path_case.py` (CE4-fork tool),
+  `test_pc_route_sources.py`, `test_door_state_sources.py`, `test_door_parity_areas.py`,
+  `test_door_pool_vet.py`. Not CI-built or phone-tested at the time of this note.
 
 ## Next steps (in order)
 

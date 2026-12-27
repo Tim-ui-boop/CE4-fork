@@ -11,38 +11,50 @@ r10e quarry mirror, `DoorState.closeOrphans`, regression tests). The active plan
 the legacy `Campaign` (with the anchor shuffle), so the shipped APK's door play is unchanged
 from `98bde6966`.
 
-**2026-12-27 item-side change (commit `99353fe28`, CI run `52075663571` green, artifact
-`CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03):** the
-owner's any-source key placement rule is implemented (first bullet under "What is
-implemented now"). Next is the paused stage-5 wiring: story-sequence hold, `PcDoorRoute` +
-anchor shuffle in `DoorShuffle.generate` with the 32-attempt retry loop, launcher option
-mapping, rewritten `RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
+**2026-12-27 item-side change (first cut `99353fe28`, CI run `52075663571` green, artifact
+`CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03).** The
+owner then corrected the room rule: with Doors & Rooms on a key may go in ANY room reachable
+BEFORE the door/puzzle that key opens (the `beforeGate`/`beforePuzzle` accessible set), in
+any obtainable item source — there are no per-key room lists and no PC 269 use-room pins
+(the rework is in the commit after the first cut; CI build pending). Next is the paused
+stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle in
+`DoorShuffle.generate` with the 32-attempt retry loop, launcher option mapping, rewritten
+`RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
 
 ### What is implemented now
 
-- **Any obtainable item source for route keys (2026-12-27).** With Doors & Rooms on, each
-  key's allowed rooms are computed once by `ItemShuffle.allowedKeyRooms` (the previous
-  per-key route room rules, PC 269 use rooms and the `beforeGate`/`beforePuzzle` accessible
-  set), and every obtainable record in those rooms may carry the key: loose/script-triggered/
-  shoot-down/dropped pickups (`keyPickups`), breakable dynamic and fixed-item containers
-  (`keyContainers`), the vetted `safeSpots` and the two fixed special slots (0x100:0x81,
-  0x219:0x84). Enemy-held keys use any allowed room with an `EnemyRooms`-eligible ESL slot
-  when **Enemies drop key items** is on (`scanLiveByRoom` now scans every room; the post-key
-  bonus weapon pass still iterates its original 13 rooms via `BONUS_ROOMS`). Tables are
-  generated from `.harness/analysis/gc_survey.json` plus decomp `SceAtItemModelPtr` literals
-  by `.harness/analysis/gen_key_sources.py`; reserved areas, script-referenced areas, empty
-  records, progression ids and the script-checked treasures 0x89/0x8A/0xA2 are excluded.
-  Doors-off deals keep the old safe-spot pools unchanged. Measured over 60 seeds with a
-  legacy route and real ESLs: 629 ITA key placements = 407 pickups (25 shoot-down items),
-  211 containers, 11 safe-slot specials, plus 91 enemy-held keys (Insignia 21, Round
-  Insignia 16, Stone of Sacrifice 25, King Grail 3, Queen Grail 4, Emergency Lock Card 22).
-  PC comparison: PC method 270 picks a room and then any free ITA entry there and merges
-  `EnemyKeyItemEntries` only when `enemiesDropKeyItems` is on; CE4 now matches that model
-  while keeping its stricter per-key room restrictions and `canCollect` proof. `RouteHarness`,
-  `CampaignStress` (40 seeds per mode), `check_true_fixes`, `check_current_mode_audit`,
-  `check_ui_java`, `test_key_sources`, `test_crate_key_placement` pass. CI run `52075663571`
-  built commit `99353fe28` (artifact `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820
-  bytes, expires 2027-01-03); not phone-tested.
+- **Any obtainable item source for route keys (2026-12-27, room rule corrected).** With
+  Doors & Rooms on the only room restriction is the key's accessible set: every room reachable
+  from r100 while that key's own door or puzzle is still closed (`beforeGate`/`beforePuzzle`:
+  Insignia r101:25, Round Insignia r118:4, Old Key r11E:1, Castle Gate r203:1, Gallery puzzle
+  r209, Mine puzzle r21A, Stone r225, Dynamite r223, Storage r30C, Emergency card r327, grail
+  pair r211:0). Every obtainable record in those rooms may carry the key: loose floor,
+  script-triggered, shoot-down and dropped pickups (`keyPickups`), breakable dynamic and
+  fixed-item containers (`keyContainers`), the vetted `safeSpots` and the two fixed special
+  slots (0x100:0x81, 0x219:0x84). Enemy-held keys use any accessible room with an
+  `EnemyRooms`-eligible ESL slot when **Enemies drop key items** is on (`scanLiveByRoom`
+  scans every room; the post-key bonus weapon pass still iterates its original 13 rooms via
+  `BONUS_ROOMS`). Tables are generated from `.harness/analysis/gc_survey.json` plus decomp
+  `SceAtItemModelPtr` literals by `.harness/analysis/gen_key_sources.py`; reserved areas,
+  script-referenced areas, empty records, progression ids, the script-owned r308 record
+  (id 0x92) and the script-checked treasures 0x89/0x8A/0xA2 are excluded. A random draw can
+  occasionally put two keys behind each other's locks; `ItemShuffle.generate` then re-draws
+  with a salted seed (32 attempts, same contract as the door retry loop) until
+  `route.canCollect` accepts (single-draw deadlock rate measured at 2–4 per 1,000; 0 refusals
+  in 2,400 generations after the retry). Doors-off deals keep the old safe-spot pools
+  unchanged. Measured over 60 legacy-route seeds with real ESLs and enemy keys on: 477 ITA
+  key placements = 344 pickups (9 shoot-down items), 133 containers, plus 243 enemy-held keys
+  (all 12 keys appear, ~1/3 roll each); 92 rooms were used for keys (vs 33 before). PC
+  comparison: PC Build B method 270 picks a room and then any free ITA entry there, merges
+  `EnemyKeyItemEntries` only when `enemiesDropKeyItems` is on, and method 269 actually
+  narrows some keys (KeyUsedAtRoom pins such as r203/r209/r11E/r21A/r223/r30C and main-path
+  prefix lists for the rest); CE4 now uses the owner's simpler rule "any room reachable
+  before the key's own door", keeping only the `canCollect` proof. Checks after the rework:
+  `RouteHarness` (real ESL lists), `CampaignStress` 30 seeds per mode, `check_true_fixes`,
+  `check_current_mode_audit`, `check_loot_options`, `check_reliability_ui`, `check_enemy_java`,
+  `check_ui_java`, `test_key_sources`, `test_crate_key_placement`, `check_path_case` pass. The
+  first cut is built in CI run `52075663571`; the corrected rule is not CI-built or
+  phone-tested yet.
 - **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
   (`<data>/randomizer-capture.txt`, packed into the error report) now covers the features
   added since it was written. The header copies every line of `randomizer/config.txt` as
@@ -157,7 +169,9 @@ mapping, rewritten `RouteHarness`/`CampaignStress`, full 13-check set, CI build,
   Key to the Mine in r21a and Storage Room Card Key in r30c (new verified r209/r30c floor
   slots from the US survey). Old Key (r11e), Dynamite (r223), Old/Camp/False Eye, emblem
   pair, moonstones, tablet, Salazar rewards, crests and cards were already on their PC use
-  rooms. The items-only (doors off) mode keeps the legacy pre-gate safe-spot pools.
+  rooms. The items-only (doors off) mode keeps the legacy pre-gate safe-spot pools. (The
+  doors-on use-room pins were superseded on 2026-12-27: a key may now be in any room
+  reachable before its own door/puzzle — see the top section.)
 - **PC route generator replacement, stage 1 (2026-12-24, not wired into Campaign yet).**
   `DoorState.java` implements the PC Build B per-room door model (ordered
   `available`/`used`/`blocked`, vanilla-initialised destination map), `SelectEligibleDoor`
@@ -519,15 +533,16 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    the mapped pool (PC template `Index` is the GC door area).
 2. **Non-door transitions and the sewer pool bug (2026-12-22 audit).** [Scripted transitions](pc-build-b-scripted-transitions.md) now inventories every US main-campaign transition that is not a reciprocal two-way door pair: 12 one-way door records (including the `r215:02 -> r229` pit drop and the chapter-end doors), 7 `SceAtExecRoomJump` script jumps, 5 self-destination door records, 9 locked door records, 4 door exit hooks, non-zero arrival `Part` doors, duplicate door events and 29 arrival-dependent room scripts — plus how the PC randomizer handles each (category allowlists, `IgnoredSourceEvents`, `KeyItemRequiredSourceDoors`, `GuaranteedReciprocalPairings`, out-of-pool rooms left vanilla).
    **Sewer bug (owner report) — fixed 2026-12-23.** `r229:2 <-> r221:0` is pinned unchanged in `DoorShuffle` and `r221:0`/`r229` left the side pool, so the pit-drop sewer path is vanilla again; `r106`'s hidden chapter-1-1 exit was reviewed and stays vanilla like the PC. Remaining next step from this audit: bring the PC parity tables (per-room allowed events, `IgnoredSourceEvents`, reserved key doors, `GuaranteedReciprocalPairings`, categories) into the campaign model to replace hand-written anchors.
-3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards,
-   pins the PC `KeyUsedAtRoom` keys to their use rooms with doors active and (since
-   2026-12-27) allows any obtainable item source inside the allowed rooms, including
-   enemy-held keys wherever an `EnemyRooms`-eligible ESL slot exists (30 US rooms; the PC 269
-   single use rooms r203/r21a/r30c have no eligible enemy slot). Still open: PC's enemy-key
-   entry pipeline (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller
-   target lists of method 260 (the items-only mode still uses the legacy safe-spot pools),
-   the remaining conditional-key group details (Salazar/tablet path files, ornament/grail path
-   lists) and route-based `villagePath`/`mainCorridors` replacements for the PC door route.
+3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards
+   and (since 2026-12-27) with doors active allows a key in ANY room reachable before its own
+   door/puzzle, in any obtainable item source, including enemy-held keys wherever an
+   `EnemyRooms`-eligible ESL slot exists in those rooms (30 US rooms have slots; all 12 keys
+   can be enemy-held). Doors off keeps the legacy pre-gate safe-spot pools. The owner's rule
+   is broader than PC Build B, whose method 269 still pins `KeyUsedAtRoom` keys to their use
+   room and uses main-path prefix lists for the rest. Still open: PC's enemy-key entry
+   pipeline (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller target
+   lists of method 260, the remaining conditional-key group details (Salazar/tablet path
+   files, ornament/grail path lists) and the stage-5 door-route wiring.
 4. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
 5. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports. The owner's sewer report above is the only 2026-12-22 gameplay feedback on record.
 

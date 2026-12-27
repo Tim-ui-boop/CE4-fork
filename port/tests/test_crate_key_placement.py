@@ -72,7 +72,7 @@ class CrateSupplyTable(unittest.TestCase):
         self.assertIn("isCrateSlot", self.text)
         self.assertIn("for (int index : keyContainers(room))", self.text)
         self.assertIn("for (int index : keyPickups(room))", self.text)
-        self.assertIn("allowedKeyRooms(route, ks, accessible)", self.text)
+        self.assertIn("Set<Integer> allowed = accessible;", self.text)
 
 
 if __name__ == "__main__":

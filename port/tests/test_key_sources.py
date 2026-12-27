@@ -29,7 +29,7 @@ EXCLUDED_IDS = {
     0x3B, 0x3C, 0x8B, 0xA7, 0xA3, 0x6F, 0x6E, 0x7B, 0x82, 0x8D, 0x83, 0x74,
     0xA4, 0xA5, 0x69, 0x3A, 0x1D, 0x0F, 0x39, 0x1E, 0x1F,
     0xC3, 0x84, 0x85, 0x86, 0x87, 0x88, 0x8C, 0x3D, 0xC4, 0x80,
-    0x89, 0x8A, 0xA2,
+    0x89, 0x8A, 0xA2, 0x92,
 }
 
 
@@ -124,7 +124,12 @@ class KeySourceTables(unittest.TestCase):
                                  "floor r%03x missing from keyPickups" % room)
 
     def test_route_key_loop_uses_all_sources_and_enemy_rooms(self):
-        self.assertIn("allowedKeyRooms(route, ks, accessible)", self.text)
+        # Owner rule: the only room restriction is the key's accessible set (rooms reachable
+        # before its own door/puzzle); there are no per-key room lists or use-room pins.
+        self.assertNotIn("allowedKeyRooms", self.text)
+        self.assertIn("Set<Integer> allowed = accessible;", self.text)
+        self.assertIn("case 0x8B: accessible = route.beforeGate(0x11E, 1); break;", self.text)
+        self.assertIn("case 0x7B: accessible = route.beforePuzzle(0x21A); break;", self.text)
         self.assertIn("for (int index : keyPickups(room))", self.text)
         self.assertIn("for (int index : keyContainers(room))", self.text)
         # Enemy-held keys draw from the allowed room set, not fixed carrier lists.
@@ -132,6 +137,9 @@ class KeySourceTables(unittest.TestCase):
         # The ESL scan keeps every eligible room, not only the bonus pass rooms.
         self.assertIn("Route key placement may use any allowed room", self.text)
         self.assertIn("for (int room : BONUS_ROOMS)", self.text)
+        # Use-room pins from the earlier PC 269 reading must stay removed.
+        self.assertNotIn("allowed.add(0x203)", self.text)
+        self.assertNotIn("allowed.add(0x11E)", self.text)
 
 
 if __name__ == "__main__":
