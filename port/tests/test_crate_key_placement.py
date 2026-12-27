@@ -66,10 +66,13 @@ class CrateSupplyTable(unittest.TestCase):
                 self.assertEqual(it["ctrl"] & 0xD0, 0)
 
     def test_key_placement_uses_crate_slots(self):
+        # Route key placement now uses the any-source tables; every dynamic container is a
+        # keyContainers area too, and the old crate helper stays for door-free callers.
         self.assertIn("crateSupplies(room)", self.text)
         self.assertIn("isCrateSlot", self.text)
-        self.assertIn("Breakable crates and barrels on the route are valid key carriers too",
-                      self.text)
+        self.assertIn("for (int index : keyContainers(room))", self.text)
+        self.assertIn("for (int index : keyPickups(room))", self.text)
+        self.assertIn("allowedKeyRooms(route, ks, accessible)", self.text)
 
 
 if __name__ == "__main__":

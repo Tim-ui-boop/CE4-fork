@@ -11,8 +11,36 @@ r10e quarry mirror, `DoorState.closeOrphans`, regression tests). The active plan
 the legacy `Campaign` (with the anchor shuffle), so the shipped APK's door play is unchanged
 from `98bde6966`.
 
+**2026-12-27 item-side change (on `true-randomizer`, CI build pending):** the owner's
+any-source key placement rule is implemented (first bullet under "What is implemented
+now"). Next is the paused stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle
+in `DoorShuffle.generate` with the 32-attempt retry loop, launcher option mapping, rewritten
+`RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
+
 ### What is implemented now
 
+- **Any obtainable item source for route keys (2026-12-27).** With Doors & Rooms on, each
+  key's allowed rooms are computed once by `ItemShuffle.allowedKeyRooms` (the previous
+  per-key route room rules, PC 269 use rooms and the `beforeGate`/`beforePuzzle` accessible
+  set), and every obtainable record in those rooms may carry the key: loose/script-triggered/
+  shoot-down/dropped pickups (`keyPickups`), breakable dynamic and fixed-item containers
+  (`keyContainers`), the vetted `safeSpots` and the two fixed special slots (0x100:0x81,
+  0x219:0x84). Enemy-held keys use any allowed room with an `EnemyRooms`-eligible ESL slot
+  when **Enemies drop key items** is on (`scanLiveByRoom` now scans every room; the post-key
+  bonus weapon pass still iterates its original 13 rooms via `BONUS_ROOMS`). Tables are
+  generated from `.harness/analysis/gc_survey.json` plus decomp `SceAtItemModelPtr` literals
+  by `.harness/analysis/gen_key_sources.py`; reserved areas, script-referenced areas, empty
+  records, progression ids and the script-checked treasures 0x89/0x8A/0xA2 are excluded.
+  Doors-off deals keep the old safe-spot pools unchanged. Measured over 60 seeds with a
+  legacy route and real ESLs: 629 ITA key placements = 407 pickups (25 shoot-down items),
+  211 containers, 11 safe-slot specials, plus 91 enemy-held keys (Insignia 21, Round
+  Insignia 16, Stone of Sacrifice 25, King Grail 3, Queen Grail 4, Emergency Lock Card 22).
+  PC comparison: PC method 270 picks a room and then any free ITA entry there and merges
+  `EnemyKeyItemEntries` only when `enemiesDropKeyItems` is on; CE4 now matches that model
+  while keeping its stricter per-key room restrictions and `canCollect` proof. `RouteHarness`,
+  `CampaignStress` (40 seeds per mode), `check_true_fixes`, `check_current_mode_audit`,
+  `check_ui_java`, `test_key_sources`, `test_crate_key_placement` pass. Not CI-built or
+  phone-tested.
 - **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
   (`<data>/randomizer-capture.txt`, packed into the error report) now covers the features
   added since it was written. The header copies every line of `randomizer/config.txt` as
@@ -194,6 +222,8 @@ from `98bde6966`.
   A faithful switch needs a US-specific pool/hold design first; the legacy `Campaign`,
   `DoorParity.checkLinks` and the 32-attempt retry loop are unchanged.
   **Stage-5 resume handoff:** `docs/superpowers/handoffs/2026-12-24-route-generator-stage5-handoff.md`.
+  The item-side prerequisite (any-source route key placement) is done as of 2026-12-27; stage
+  5 is the next step.
 - **Filtered US pool, first cut (2026-12-26, code-only, not wired; owner's FILTERED choice).**
   The raw 82-room PC-row pool could not be switched on because the 174 walk died after a
   few rooms. Two causes were found and fixed: (1) `DoorParity.ONEWAY` listed PC event 14
@@ -488,11 +518,14 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
 2. **Non-door transitions and the sewer pool bug (2026-12-22 audit).** [Scripted transitions](pc-build-b-scripted-transitions.md) now inventories every US main-campaign transition that is not a reciprocal two-way door pair: 12 one-way door records (including the `r215:02 -> r229` pit drop and the chapter-end doors), 7 `SceAtExecRoomJump` script jumps, 5 self-destination door records, 9 locked door records, 4 door exit hooks, non-zero arrival `Part` doors, duplicate door events and 29 arrival-dependent room scripts — plus how the PC randomizer handles each (category allowlists, `IgnoredSourceEvents`, `KeyItemRequiredSourceDoors`, `GuaranteedReciprocalPairings`, out-of-pool rooms left vanilla).
    **Sewer bug (owner report) — fixed 2026-12-23.** `r229:2 <-> r221:0` is pinned unchanged in `DoorShuffle` and `r221:0`/`r229` left the side pool, so the pit-drop sewer path is vanilla again; `r106`'s hidden chapter-1-1 exit was reviewed and stays vanilla like the PC. Remaining next step from this audit: bring the PC parity tables (per-room allowed events, `IgnoredSourceEvents`, reserved key doors, `GuaranteedReciprocalPairings`, categories) into the campaign model to replace hand-written anchors.
 3. **More key placement and carrier freedom.** The current build models 28 mandatory rewards,
-   pins the PC `KeyUsedAtRoom` keys to their use rooms with doors active and moves selected
-   keys to verified pickups or eligible enemies. Still open: PC's enemy-key entry pipeline
-   (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller target lists of
-   method 260 (the items-only mode still uses the legacy safe-spot pools) and the remaining
-   conditional-key group details (Salazar/tablet path files, ornament/grail path lists).
+   pins the PC `KeyUsedAtRoom` keys to their use rooms with doors active and (since
+   2026-12-27) allows any obtainable item source inside the allowed rooms, including
+   enemy-held keys wherever an `EnemyRooms`-eligible ESL slot exists (30 US rooms; the PC 269
+   single use rooms r203/r21a/r30c have no eligible enemy slot). Still open: PC's enemy-key
+   entry pipeline (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller
+   target lists of method 260 (the items-only mode still uses the legacy safe-spot pools),
+   the remaining conditional-key group details (Salazar/tablet path files, ornament/grail path
+   lists) and route-based `villagePath`/`mainCorridors` replacements for the PC door route.
 4. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
 5. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports. The owner's sewer report above is the only 2026-12-22 gameplay feedback on record.
 

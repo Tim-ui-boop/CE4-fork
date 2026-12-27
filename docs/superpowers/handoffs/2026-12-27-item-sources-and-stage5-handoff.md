@@ -3,8 +3,9 @@
 Date: 2026-12-27. Branch `true-randomizer`, HEAD `f85526520` (code `f7fbf35b2` /
 `29d43fe5a`; CI run 51986945756 green, artifact `CubeEvil4-core-debug-apk` id 17927586818,
 26,239,126 bytes, expires 2027-01-02). **No code changed in this session** — research only.
-The working tree is clean; nothing needs restore. The new owner requirement below is
-pending implementation and takes priority over the paused stage-5 wiring.
+The working tree is clean; nothing needs restore. The new owner requirement below was
+implemented in the same-day follow-up (see "Implementation status" at the end); the paused
+stage-5 wiring is the remaining work.
 
 ## Owner's new item-side requirement (2026-12-27, verbatim intent)
 
@@ -222,12 +223,48 @@ already requires all 182 segment targets with a US socket to be reachable); and 
 (when the allowed-room model above lands, the branch rooms are only used to widen 0x3B's
 room list — with the PC route, define them from `pathTo(0x101)` / the access path).
 
+## Implementation status (2026-12-27 follow-up)
+
+Implemented as designed above:
+
+- `.harness/analysis/gen_key_sources.py` builds `keyPickups` (waiting_type 0: floor,
+  script-triggered, shoot-down, dropped) and `keyContainers` (waiting_type 2: dynamic and
+  fixed-item breakable containers) from `gc_survey.json` + literal `SceAtItemModelPtr` calls
+  in `CE4-fork/src/st*/r*.cpp`; reserved areas, script-referenced areas, empty (id 0)
+  records, progression ids and the script-checked treasures are excluded. 102 pickup rooms /
+  73 container rooms.
+- `ItemShuffle.allowedKeyRooms(route, ks, accessible)` expresses each key's route room rule
+  once (including the PC 269 use rooms and the `beforeGate`/`beforePuzzle` accessible set).
+  The route key loop now collects `keyPickups`/`keyContainers` for those rooms plus the
+  vetted `safeSpots` and the 0x100:0x81 / 0x219:0x84 special slots, keeping the Build B 270
+  room-first pick. Doors-off deals keep the old safe-spot path.
+- Enemy-held keys draw from the same allowed room set when `enemiesDropKeyItems` is on;
+  `scanLiveByRoom` scans every room (30 US rooms have `EnemyRooms`-eligible slots after
+  `dropEligibleEnemy`; the PC 269 use rooms r203/r21a/r30c have none, so those keys never
+  become enemy drops). The post-key bonus weapon pass keeps its original 13-room order via
+  `BONUS_ROOMS`.
+- `port/tests/test_key_sources.py` rebuilds both tables from the survey; `RouteHarness`
+  assertions were updated to the new contract (use-room equality, Dynamite via
+  `ItemShuffle.isKeySource`, allowed-room enemy carriers, no mine/storage/castle carrier
+  requirement).
+- Measurements (60 legacy-route seeds, real ESLs): 629 ITA key placements = 407 pickups
+  (25 shoot-down items), 211 containers, 11 safe-slot specials + 91 enemy-held keys
+  (0x3B 21, 0x3C 16, 0x82 25, 0x6E 3, 0x6F 4, 0x74 22).
+- Checks run and passed: `check_ui_java.py`, `test_key_sources.py`,
+  `test_crate_key_placement.py`, `RouteHarness` (real lists), `CampaignStress` 40 seeds per
+  mode, `check_true_fixes.py`, `check_current_mode_audit.py`, `check_loot_options.py`,
+  `check_reliability_ui.py`, `check_reliability_native.py`, `check_enemy_java.py`,
+  `check_path_case.py` (CE4-fork tool), `test_pc_route_sources.py`,
+  `test_door_state_sources.py`, `test_door_parity_areas.py`, `test_pc_regular_loot.py`,
+  `test_door_pool_vet.py`. Not CI-built or phone-tested.
+- Next: the paused stage-5 work from "Next steps" item 2 (story-sequence hold, `PcDoorRoute`
+  + anchor shuffle wiring with the 32-attempt retry loop, route-based 0x3B room sets,
+  `RouteHarness`/`CampaignStress` rewrite, full 13-check set, CI build, phone test).
+
 ## Next steps (in order)
 
-1. Implement the item-side requirement (tables + allowed-room candidate collection + enemy
-   extension + tests); run `check_ui_java.py`, `test_crate_key_placement.py`,
-   `test_key_sources.py`, `check_true_fixes.py` (needs `.harness/alllists/disc/files`),
-   `check_current_mode_audit.py`, `check_path_case.py`, and the focused deal checks.
+1. ~~Implement the item-side requirement (tables + allowed-room candidate collection + enemy
+   extension + tests)~~ — done 2026-12-27, see "Implementation status" above.
 2. Then resume the paused stage-5 wiring: decide the story-sequence hold (retire legacy
    checks on the PC route; document the replacement), wire `PcDoorRoute` + anchor shuffle
    into `DoorShuffle.generate` with the 32-attempt retry loop (filtered pool), map "Room

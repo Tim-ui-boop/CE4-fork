@@ -1056,16 +1056,19 @@ public class RouteHarness {
           boolean church = drop.itemId == 0x3C;
           int gate = church ? 0x118 : 0x203;
           List<Integer> carrierApproach = d.pathTo(gate);
+          // Doors-on room rule: the Round Insignia uses the church path, the Castle Gate
+          // Key its PC 269 use room r203 only.
           if (!io.enemiesDropKeyItems || !io.enemyDrops || !carrierApproach.contains(drop.room)
               || !d.beforeGate(gate,church ? 4 : 1).contains(drop.room)
-              || (!church && (!carrierApproach.contains(0x200)
-                  || carrierApproach.indexOf(drop.room) < carrierApproach.indexOf(0x200)))
+              || (!church && drop.room != 0x203)
               || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
             throw new AssertionError("Invalid gate carrier seed=" + seed);
           (church ? roundRooms : castleKeyRooms).add(Integer.toHexString(drop.room));
         }
         if (drop.itemId == 0x3B) {
-          if (!io.enemiesDropKeyItems || !d.pathTo(0x101).contains(drop.room)
+          boolean routeRoom = drop.room == 0x100 || d.villagePath.contains(drop.room)
+              || (d.mainCorridors.contains(drop.room) && d.pathTo(0x101).contains(drop.room));
+          if (!io.enemiesDropKeyItems || !routeRoom
               || !d.beforeGate(0x101,25).contains(drop.room)
               || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
             throw new AssertionError("Invalid Insignia carrier seed=" + seed);
@@ -1075,58 +1078,79 @@ public class RouteHarness {
           throw new AssertionError("Existing r107 enemy item overwritten");
         if (drop.room == 0x207 && drop.index == 0xD3) throw new AssertionError("Occupied Castle carrier");
         if (drop.itemId == 0x7B) {
-          if (!d.beforePuzzle(0x21A).contains(drop.room) || !d.pathTo(0x21A).contains(drop.room))
+          // PC 269 use room r21a only.
+          if (drop.room != 0x21A || !d.beforePuzzle(0x21A).contains(drop.room)
+              || !d.pathTo(0x21A).contains(drop.room))
             throw new AssertionError("Invalid Mine Key carrier seed=" + seed);
           mineRooms.add(Integer.toHexString(drop.room));
         }
         if ((drop.room == 0x11D && drop.index == 0xE6)
             || (drop.room == 0x11F && (drop.index == 0xF8 || drop.index == 0xF9)))
           throw new AssertionError("Story carrier assigned a second drop");
-        if (drop.itemId == 0x8B && !d.beforeGate(0x11E,1).contains(drop.room))
-          throw new AssertionError("Old Key carrier behind lock");
-        if (drop.itemId == 0x7B && !d.pathTo(0x21A).contains(drop.room))
-          throw new AssertionError("Mine key carrier off route seed=" + seed);
-        if (drop.itemId == 0x7B && !d.beforePuzzle(0x21A).contains(drop.room))
-          throw new AssertionError("Mine Key carrier behind lock");
+        if (drop.itemId == 0x8B && (drop.room != 0x11E || !d.beforeGate(0x11E,1).contains(drop.room)))
+          throw new AssertionError("Old Key carrier outside its use room");
         if (drop.itemId == 0x83) {
           List<Integer> approach = d.pathTo(0x30C);
           if (!io.enemiesDropKeyItems || !io.enemyDrops || !approach.contains(0x305)
-              || approach.indexOf(drop.room) < approach.indexOf(0x305)
-              || (drop.room != 0x305 && drop.room != 0x30B)
+              || drop.room != 0x30C
               || EnemyRooms.keep(drop.room,drop.index) || EnemyRooms.driven(drop.room,drop.index))
             throw new AssertionError("Invalid Storage carrier seed=" + seed);
           storageRooms.add(Integer.toHexString(drop.room));
           if (!d.beforePuzzle(0x30C).contains(drop.room)) throw new AssertionError("Storage carrier behind puzzle");
         }
-        if (drop.itemId == 0x83 && !d.pathTo(0x30C).contains(drop.room))
-          throw new AssertionError("Off-route Storage carrier seed=" + seed);
+        if (drop.itemId == 0x82
+            && (!d.pathFrom(0x220, 0x225, 0x22C).contains(drop.room)
+                || !d.beforePuzzle(0x225).contains(drop.room)))
+          throw new AssertionError("Invalid Stone carrier seed=" + seed);
+        if (drop.itemId == 0x8D
+            && (drop.room != 0x223 || !d.beforePuzzle(0x223).contains(drop.room)))
+          throw new AssertionError("Invalid Dynamite carrier seed=" + seed);
+        if (drop.itemId == 0x74
+            && (drop.room == 0x326 || !d.pathTo(0x327).contains(drop.room)
+                || !d.beforePuzzle(0x327).contains(drop.room)))
+          throw new AssertionError("Invalid Emergency card carrier seed=" + seed);
+        if ((drop.itemId == 0x6E || drop.itemId == 0x6F)
+            && (!d.pathTo(0x211).contains(drop.room) || !d.beforeGate(0x211,0).contains(drop.room)))
+          throw new AssertionError("Invalid Grail carrier seed=" + seed);
+        if (drop.itemId == 0xA3
+            && (drop.room != 0x209 || !d.beforePuzzle(0x209).contains(drop.room)))
+          throw new AssertionError("Invalid Gallery carrier seed=" + seed);
       }
       for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
-        if (e.itemId == 0x3C && !d.pathTo(0x118).contains(e.room))
+        if (e.itemId == 0x3B) {
+          boolean routeRoom = e.room == 0x100 || d.villagePath.contains(e.room)
+              || (d.mainCorridors.contains(e.room) && d.pathTo(0x101).contains(e.room));
+          if (!routeRoom || !d.beforeGate(0x101,25).contains(e.room))
+            throw new AssertionError("Insignia Key outside the generated Village route");
+        }
+        if (e.itemId == 0x3C && (!d.pathTo(0x118).contains(e.room)
+            || !d.beforeGate(0x118,4).contains(e.room)))
           throw new AssertionError("Round Insignia off route");
         if (e.itemId == 0x8B && e.room != 0x11E)
           throw new AssertionError("Old Key outside its Build B use room, seed=" + seed);
         if (e.itemId == 0x8B && !d.beforeGate(0x11E,1).contains(e.room))
           throw new AssertionError("Old Key behind door");
-        if (e.itemId == 0xA7 && !d.beforeGate(0x203,1).contains(e.room))
-          throw new AssertionError("Castle Key behind door");
-        if (e.itemId == 0xA3 && !d.beforePuzzle(0x209).contains(e.room))
+        if (e.itemId == 0xA7 && (e.room != 0x203 || !d.beforeGate(0x203,1).contains(e.room)))
+          throw new AssertionError("Castle Key outside its use room");
+        if (e.itemId == 0xA3 && (e.room != 0x209 || !d.beforePuzzle(0x209).contains(e.room)))
           throw new AssertionError("Gallery Key behind room puzzle");
-        if (e.itemId == 0x6E && !d.beforeGate(0x211,0).contains(e.room))
-          throw new AssertionError("King Grail behind lock");
-        if (e.itemId == 0x6F && !d.beforeGate(0x211,0).contains(e.room))
-          throw new AssertionError("Queen Grail behind lock");
-        if (e.itemId == 0x7B && !d.pathTo(0x21A).contains(e.room))
+        if ((e.itemId == 0x6E || e.itemId == 0x6F)
+            && (!d.pathTo(0x211).contains(e.room) || !d.beforeGate(0x211,0).contains(e.room)))
+          throw new AssertionError("Grail behind lock");
+        if (e.itemId == 0x7B && (e.room != 0x21A || !d.pathTo(0x21A).contains(e.room)
+            || !d.beforePuzzle(0x21A).contains(e.room)))
           throw new AssertionError("Mine Key off route");
-        if (e.itemId == 0x83 && !d.pathTo(0x30C).contains(e.room))
+        if (e.itemId == 0x83 && (e.room != 0x30C || !d.pathTo(0x30C).contains(e.room)))
           throw new AssertionError("Storage Key off route");
-        if (e.itemId == 0x74 && !d.pathTo(0x327).contains(e.room))
+        if (e.itemId == 0x74 && (e.room == 0x326 || !d.pathTo(0x327).contains(e.room)
+            || !d.beforePuzzle(0x327).contains(e.room)))
           throw new AssertionError("Emergency Card off route");
-        if (e.itemId == 0x8D && (e.room != 0x223 || e.index < 0x82 || e.index > 0x84))
+        if (e.itemId == 0x8D && (e.room != 0x223 || !ItemShuffle.isKeySource(0x223, e.index)))
           throw new AssertionError("Dynamite outside Build B use-room pool");
         if (e.itemId == 0x8D && !d.pathTo(0x223).contains(e.room))
           throw new AssertionError("Dynamite beyond the mine blockage");
-        if (e.itemId == 0x82 && !d.pathFrom(0x220, 0x225, 0x22C).contains(e.room))
+        if (e.itemId == 0x82 && (!d.pathFrom(0x220, 0x225, 0x22C).contains(e.room)
+            || !d.beforePuzzle(0x225).contains(e.room)))
           throw new AssertionError("Stone beyond the sacrifice door");
       }
       if (!d.pathTo(0x306).contains(0x305)) throw new AssertionError("Missing Island approach");
@@ -1286,9 +1310,9 @@ public class RouteHarness {
       for (ItemShuffle.OverrideEntry e : items.itaOverrides) {
         if (e.itemId == 0x3C && !d.pathTo(0x118).contains(e.room))
           throw new AssertionError("Round Insignia off route");
-        if (e.itemId == 0x6E && !d.beforeGate(0x211,0).contains(e.room))
+        if (e.itemId == 0x6E && (!d.pathTo(0x211).contains(e.room) || !d.beforeGate(0x211,0).contains(e.room)))
           throw new AssertionError("King Grail behind the paired lock");
-        if (e.itemId == 0x6F && !d.beforeGate(0x211,0).contains(e.room))
+        if (e.itemId == 0x6F && (!d.pathTo(0x211).contains(e.room) || !d.beforeGate(0x211,0).contains(e.room)))
           throw new AssertionError("Queen Grail behind the paired lock");
         if (e.itemId == 0x3C && d.mainCorridors.contains(e.room)) roundMoved=true;
         if (e.itemId==0xA3) {
@@ -1327,7 +1351,8 @@ public class RouteHarness {
     if (args.length>0 && (!roundRooms.contains("11a") || roundRooms.size()<2))
       throw new AssertionError("Missing Build B Village carriers: " + roundRooms);
     System.out.println("Mine carriers=" + mineRooms);
-    if (args.length > 0 && mineRooms.size()<2) throw new AssertionError("Mine carriers not exercised");
+    if (!mineRooms.isEmpty() && !mineRooms.equals(new TreeSet<>(Arrays.asList("21a"))))
+      throw new AssertionError("Mine carriers must be the r21a use room: " + mineRooms);
     if (directional.size()<4)
       throw new AssertionError("Directional rooms absent from main path: " + directional);
     System.out.println("Directional main-path rooms: " + directional);
@@ -1402,10 +1427,15 @@ public class RouteHarness {
     System.out.println("Gallery ornaments=" + galleryOrnaments);
     if (galleryOrnaments.size()!=2) throw new AssertionError("Fixed ornament order");
     System.out.println("Round Insignia=" + roundRooms + " Castle Gate=" + castleKeyRooms);
-    if (args.length > 0 && (roundRooms.isEmpty() || castleKeyRooms.isEmpty()))
-      throw new AssertionError("Missing church or castle carriers");
+    if (args.length > 0 && roundRooms.isEmpty())
+      throw new AssertionError("Missing church carriers");
+    // Use-room keys (r203/r30c) have no EnemyRooms-eligible carrier slot; if one is ever
+    // made eligible the key must still stay inside its use room.
+    if (!castleKeyRooms.isEmpty() && !castleKeyRooms.equals(new TreeSet<>(Arrays.asList("203"))))
+      throw new AssertionError("Castle Gate carriers must be r203: " + castleKeyRooms);
     System.out.println("Storage carriers=" + storageRooms);
-    if (args.length > 0 && storageRooms.isEmpty()) throw new AssertionError("No Storage carriers");
+    if (!storageRooms.isEmpty() && !storageRooms.equals(new TreeSet<>(Arrays.asList("30c"))))
+      throw new AssertionError("Storage carriers must be r30c: " + storageRooms);
     System.out.println("Valley first box halves: " + firstBox);
     System.out.println("Opening Insignia Keys cross/local: " + Arrays.toString(openingKeys));
     if (openingKeys[0]==0 || openingKeys[1]==0) throw new AssertionError("Missing opening Insignia Key");
@@ -1413,7 +1443,7 @@ public class RouteHarness {
     if (!galleryMoved || !storageMoved) throw new AssertionError("Use-room keys never placed");
     System.out.println("Start to village terminus: " + mainLengths);
     System.out.println("Insignia carriers=" + carriers + " Mine carriers=" + mineRooms);
-    if (!carriers.isEmpty() && carriers.size()<2 || !mineRooms.isEmpty() && mineRooms.size()<2) throw new AssertionError("Carrier variety collapsed");
+    if (!carriers.isEmpty() && carriers.size()<2) throw new AssertionError("Carrier variety collapsed");
     if (mainLengths.size()<3) throw new AssertionError("Main path still fixed");
     if(lengths.size()<2) throw new AssertionError("Fixed village path: "+lengths);
     if (castle.size()<2 || island.size()<2) throw new AssertionError("Fixed branches: "+castle+island);
