@@ -64,6 +64,16 @@ Rooms all ON. No crash; feedback was about route shape, not a refusal:
 
 ## Owner's model v2 (2026-12-27) — progression-ordered long route (extends v1; the model to build)
 
+**Confirmed by the owner again on 2026-12-27 (same wording):** "the randomizer must guarantee
+that the player can get every single key items and able to use those key items on their
+respective doors to make the randomized map as close to the amount of rooms the player can go to
+in the vanilla game's main route and side branches as possible... the randomizer *must* make sure
+the player obtain every single key items and able to use it on their respective locked doors.
+As for r331 and r332, those paired room must only be attached after the randomized map is
+complete. because it's the final boss arena after all. Again, the point here is the long
+playthrough with big map, like the vanilla game, but randomized." No coding in this chat; v1 +
+v2 together are the model to implement next chat.
+
 Owner's words: "the whole door and items randomizer logic needs another working: I think, the
 randomizer must follow how the vanilla game key items progression works to make the randomized
 map as close to the amount of rooms the player can go to in the vanilla game's main route and
