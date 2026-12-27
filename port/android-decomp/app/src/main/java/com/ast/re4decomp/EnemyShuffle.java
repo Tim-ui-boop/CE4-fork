@@ -751,20 +751,49 @@ final class EnemyShuffle {
           return r;
         }
       }
-      DoorShuffle.Deal dDeal = cfg.enableDoors ? DoorShuffle.generate(seed, cfg.doors) : null;
+      // Inspect the actual staged enemies before replacing any active files.
+      File itemSource = new File(stage, "etc/emleon00.esl").isFile() ? stage : discFiles;
+      DoorShuffle.Deal dDeal = null;
+      ItemShuffle.Deal iDeal = null;
+      String routeFailure = null;
+      // A PC-route door deal whose key placement cannot be proven (every salted key draw
+      // puts a key behind another lock) or that strands the vanilla items when the item
+      // randomizer is off is discarded: draw the next salted route, deterministically from
+      // the user's seed, exactly like the door planner's own redraws.
+      int routeAttempts = cfg.enableDoors ? 32 : 1;
+      for (int attempt = 0; attempt < routeAttempts; attempt++) {
+        long attemptSeed = seed + attempt * 0x9E3779B1L;
+        DoorShuffle.Deal candidate = cfg.enableDoors
+            ? DoorShuffle.generate(attemptSeed, cfg.doors) : null;
+        if (candidate != null && !candidate.proven) {
+          dDeal = candidate;
+          break;
+        }
+        if (candidate != null && !cfg.enableItems && !ItemShuffle.vanillaSolvable(candidate)) {
+          if (attempt == routeAttempts - 1) routeFailure = "the door route strands the vanilla key items";
+          continue;
+        }
+        try {
+          iDeal = cfg.enableItems
+              ? ItemShuffle.generate(attemptSeed, cfg.items, itemSource, candidate) : null;
+          dDeal = candidate;
+          break;
+        } catch (ItemShuffle.RouteDeadlock ex) {
+          if (attempt == routeAttempts - 1) routeFailure = ex.getMessage();
+        } catch (IllegalStateException ex) {
+          deleteTree(stage);
+          r.message = "Key placement refused: " + ex.getMessage() + ". Previous seed unchanged.";
+          return r;
+        }
+      }
+      if (routeFailure != null) {
+        deleteTree(stage);
+        r.message = "Key placement refused: " + routeFailure + ". Previous seed unchanged.";
+        return r;
+      }
       if (dDeal != null && !dDeal.proven) {
         r.message = "Door route refused. Previous seed unchanged.";
         deleteTree(stage);
-        return r;
-      }
-      // Inspect the actual staged enemies before replacing any active files.
-      File itemSource = new File(stage, "etc/emleon00.esl").isFile() ? stage : discFiles;
-      ItemShuffle.Deal iDeal;
-      try {
-        iDeal = cfg.enableItems ? ItemShuffle.generate(seed, cfg.items, itemSource, dDeal) : null;
-      } catch (IllegalStateException ex) {
-        deleteTree(stage);
-        r.message = "Key placement refused: " + ex.getMessage() + ". Previous seed unchanged.";
         return r;
       }
       marker(dataRoot).delete();

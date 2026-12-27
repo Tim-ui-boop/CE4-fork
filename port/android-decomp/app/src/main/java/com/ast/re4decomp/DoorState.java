@@ -813,6 +813,16 @@ final class DoorState {
    * earlier links. Remaining dependency-dependent rooms can be quarantined, required rooms
    * are appended, and the final link joins the last room to the chosen end room, whose
    * remaining doors move to used without links. No hardcoded-path entry exists in Build B. */
+  /** PC 360's "Eligible rooms for main path: N." count: every room that can join the 174
+   * main-path pool (not a single-door leaf, not secondary-only in the legacy pool model).
+   * Same predicate as the allEligibleRooms list createShuffledPath builds. */
+  int eligiblePathRoomCount() {
+    int n = 0;
+    for (Room room : rooms.values())
+      if (!room.singleDoor && !secondaryOnly(room.id)) n++;
+    return n;
+  }
+
   ShuffledResult createShuffledPath(ShuffledOptions options) {
     if (options == null) throw new IllegalArgumentException("Missing options");
     Random random = options.random;

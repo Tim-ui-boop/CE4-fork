@@ -70,9 +70,26 @@ final class DoorShuffle {
      * DoorParity filtered rows apply (r112 and r10e draw as ordinary rooms and every US
      * socket of theirs is a legal link end). */
     boolean filteredPool;
+    /** PC Build B pipeline deal (PcDoorRoute.toDeal): the fixed DoorParity.TRANSITIONS script
+     * jumps and one-way door records (landing on the shuffled anchor destination when
+     * anchorDest is set) belong to the room graph used by beforeGate, beforePuzzle, pathTo,
+     * pathFrom and canReachRewards. The legacy Campaign deal already wires every room through
+     * its own links, so it keeps the plain link graph. */
+    boolean pcRoute;
     /** Anchor shuffle (DoorAnchors.ALL order): source anchor i takes the destination payload of
      * anchor anchorDest[i]. null = vanilla transitions (the PC pipeline deals no anchors). */
     int[] anchorDest;
+    /** Fixed transition edges of a PC-route deal: one edge per DoorParity.TRANSITIONS row, to
+     * its vanilla destination or to the shuffled anchor landing. */
+    private void addTransitions(Map<Integer, Set<Integer>> adj) {
+      if (!pcRoute) return;
+      for (int i = 0; i < DoorParity.TRANSITIONS.length; i++) {
+        int to = anchorDest == null ? DoorParity.TRANSITIONS[i][1]
+            : DoorAnchors.ALL[anchorDest[i]].dstRoom;
+        addEdge(adj, DoorParity.TRANSITIONS[i][0], to);
+      }
+    }
+
     // Keep both directions of the locked crossing closed during this search.
     Set<Integer> beforeGate(int room, int area) {
       List<Link> open = new ArrayList<>();
@@ -95,14 +112,21 @@ final class DoorShuffle {
         else mirrorOpen.add(m);
       }
       if (!found) return java.util.Collections.emptySet();
-      Set<Integer> seen = reachableFrom(buildDirected(open, edges, mirrorOpen), 0x100);
-      return seen.contains(room) ? seen : java.util.Collections.emptySet();
+      Map<Integer, Set<Integer>> adj = buildDirected(open, edges, mirrorOpen);
+      addTransitions(adj);
+      Set<Integer> seen = reachableFrom(adj, 0x100);
+      // Legacy Campaign deals keep their gate-room guard: the hand-written spine enters the
+      // keyed room before its gate. A PC-route deal can make the keyed door the room's only
+      // entry: the rooms reachable from r100 with the gate shut are then the rooms before it.
+      if (!pcRoute && !seen.contains(room)) return java.util.Collections.emptySet();
+      return seen;
     }
 
     // Interior puzzles have no matching exit number. Stop expansion at the puzzle
     // room; do not infer that its far side is accessible from the entrance.
     Set<Integer> beforePuzzle(int room) {
       Map<Integer, Set<Integer>> adj = buildDirected(links, vanillaEdges, mirrors);
+      addTransitions(adj);
       adj.remove(room);
       Set<Integer> seen = reachableFrom(adj, 0x100);
       return seen.contains(room) ? seen : java.util.Collections.emptySet();
@@ -127,30 +151,46 @@ final class DoorShuffle {
       return canReachRewards(locations);
     }
 
-    boolean canReachRewards(Map<Integer, Integer> locations) {
-      Set<Integer> held = new HashSet<>();
+    /** Lock-model fixpoint: which items of {@code locations} the player can collect from r100
+     * and the final reachable room set. A door lock lives on the keyed socket's own room event
+     * (e.g. r306:4, r101:25), so only the direction leaving that socket waits for its key; the
+     * other end of the same physical link stays walkable (PC Build B rewires destinations, the
+     * scripts' lock events never move). Vanilla partner directions and the r10e mirror are one
+     * way; PC-route deals add the fixed transitions. */
+    static final class Closure {
+      final Set<Integer> held = new HashSet<>();
+      final Set<Integer> seen = new HashSet<>();
+      boolean complete;
+    }
+
+    Closure closure(Map<Integer, Integer> locations) {
+      Closure out = new Closure();
+      Set<Integer> held = out.held;
       // Track permanent unlocks separately: the encoder consumes 0x84 and
       // the waste door consumes 0x92, but both crossings remain open.
-      if (locations.containsKey(0x92)) return false;
+      if (locations.containsKey(0x92)) return out;
       boolean freezerOpen = false, encoded = false, wasteOpen = false;
       while (true) {
-        List<Link> open = new ArrayList<>();
-        List<VanillaEdge> edges = new ArrayList<>();
-        List<Mirror> mirrorOpen = new ArrayList<>();
+        Map<Integer, Set<Integer>> adj = new LinkedHashMap<>();
         for (Link link : links) {
-          if (unlocked(link.a, held, freezerOpen, wasteOpen)
-              && unlocked(link.b, held, freezerOpen, wasteOpen)) open.add(link);
+          if (unlocked(link.a, held, freezerOpen, wasteOpen))
+            addEdge(adj, link.a.room, link.b.room);
+          if (unlocked(link.b, held, freezerOpen, wasteOpen))
+            addEdge(adj, link.b.room, link.a.room);
         }
         for (VanillaEdge e : vanillaEdges) {
-          if (unlocked(e.from, held, freezerOpen, wasteOpen)
-              && unlocked(e.to, held, freezerOpen, wasteOpen)) edges.add(e);
+          if (unlocked(e.from, held, freezerOpen, wasteOpen))
+            addEdge(adj, e.from.room, e.to.room);
         }
         for (Mirror m : mirrors) {
-          if (unlocked(m.from, held, freezerOpen, wasteOpen)
-              && unlocked(m.to, held, freezerOpen, wasteOpen)) mirrorOpen.add(m);
+          if (unlocked(m.from, held, freezerOpen, wasteOpen))
+            addEdge(adj, m.from.room, m.to.room);
         }
-        Set<Integer> seen = reachableFrom(buildDirected(open, edges, mirrorOpen), 0x100);
+        addTransitions(adj);
+        Set<Integer> seen = reachableFrom(adj, 0x100);
         seen.add(0x100);
+        out.seen.clear();
+        out.seen.addAll(seen);
         int previous = held.size();
         for (Map.Entry<Integer, Integer> key : locations.entrySet()) {
           if (seen.contains(key.getValue())) held.add(key.getKey());
@@ -168,13 +208,19 @@ final class DoorShuffle {
           continue;
         }
         if (held.size() == locations.size()) {
-          if (locations.containsKey(0x84) && (!wasteOpen || !seen.contains(0x30B))) return false;
+          if (locations.containsKey(0x84) && (!wasteOpen || !seen.contains(0x30B))) return out;
           // Walk again with the final pickup. Never bypass other locks.
           if (previous < held.size()) continue;
-          return !locations.containsKey(0x74) || (seen.contains(0x327) && seen.contains(0x329));
+          if (!locations.containsKey(0x74) || (seen.contains(0x327) && seen.contains(0x329)))
+            out.complete = true;
+          return out;
         }
-        if (previous == held.size()) return false;
+        if (previous == held.size()) return out;
       }
+    }
+
+    boolean canReachRewards(Map<Integer, Integer> locations) {
+      return closure(locations).complete;
     }
 
     private boolean unlocked(Socket end, Set<Integer> held, boolean freezerOpen, boolean wasteOpen) {
@@ -210,6 +256,13 @@ final class DoorShuffle {
       }
       for (Mirror m : mirrors) {
         exits.computeIfAbsent(m.from.room, k -> new ArrayList<>()).add(m.to.room);
+      }
+      if (pcRoute) {
+        for (int i = 0; i < DoorParity.TRANSITIONS.length; i++) {
+          int to = anchorDest == null ? DoorParity.TRANSITIONS[i][1]
+              : DoorAnchors.ALL[anchorDest[i]].dstRoom;
+          exits.computeIfAbsent(DoorParity.TRANSITIONS[i][0], k -> new ArrayList<>()).add(to);
+        }
       }
       Map<Integer, Integer> previous = new HashMap<>();
       Queue<Integer> queue = new ArrayDeque<>();
@@ -321,7 +374,7 @@ final class DoorShuffle {
     return x;
   }
 
-  private static int randBound(long seed, int salt, int bound) {
+  static int randBound(long seed, int salt, int bound) {
     return (int) Math.floorMod(mix(seed * 0x9E3779B1L + salt * 0x85EBCA6BL), bound);
   }
 
@@ -938,6 +991,16 @@ final class DoorShuffle {
 
   static Deal generate(long seed, Options opts) {
     Options o = opts == null ? new Options() : opts;
+    // Same-Stage Doors Only keeps the legacy segment planner: the PC Build B route
+    // generator has no stage restriction of its own. Every other doors-enabled deal uses
+    // the PC route generator on the CE4 filtered US pool (PC 174 -> 175 -> 176), with the
+    // anchor shuffle and the shared DoorProof gate.
+    if (o.sameStageOnly) return generateLegacy(seed, o);
+    return generatePc(seed, o);
+  }
+
+  /** Legacy segment Campaign planner (same-stage mode). Redraws up to 32 times. */
+  private static Deal generateLegacy(long seed, Options o) {
     for (int attempt=0; attempt<32; attempt++) {
       try {
         Campaign plan = new Campaign(seed + attempt*0x9E3779B1L,o);
@@ -956,6 +1019,47 @@ final class DoorShuffle {
     }
     throw new AssertionError();
   }
+
+  /** PC Build B route generator (PC 174 -> 175 -> 176 on the filtered US pool), the anchor
+   * shuffle and the shared gate. Each attempt uses its own salted seed; a refused attempt
+   * discards the whole state and redraws, like the legacy planner. The legacy route-only
+   * story-order checks do not apply here: the PC route has no fixed spine, so the deal is
+   * proven by DoorProof (link legality, socket coverage, lost-room/strong-connectivity,
+   * the r100 walk, the key inventory walk and the PC 182 segment targets), PC 175's
+   * required-room links and the 176 branch/cleanup passes. */
+  private static Deal generatePc(long seed, Options o) {
+    for (int attempt=0; attempt<32; attempt++) {
+      long attemptSeed = seed + attempt*0x9E3779B1L;
+      try {
+        Deal deal = PcDoorRoute.attemptFiltered(attemptSeed, o.minimumRooms, o.straightPaths);
+        java.util.Random anchorRoll = new java.util.Random(
+            randBound(attemptSeed, 804, 100000000));
+        deal.anchorDest = DoorAnchors.draw(anchorRoll, false);
+        for (int redraw = 0; ; redraw++) {
+          try {
+            if (DoorAnchors.selfLanding(deal.anchorDest))
+              throw new InvalidRoute("Anchor lands back in its own room");
+            DoorProof.validate(deal);
+            break;
+          } catch (InvalidRoute ex) {
+            if (redraw == 31) throw ex;
+            deal.anchorDest = DoorAnchors.draw(anchorRoll, false);
+          }
+        }
+        deal.refusedLinks = attempt;
+        return deal;
+      } catch (InvalidRoute ex) {
+        if (attempt==31) {
+          Deal failed = new Deal();
+          failed.refusedLinks = attempt+1;
+          failed.failure = ex.getMessage();
+          return failed;
+        }
+      }
+    }
+    throw new AssertionError();
+  }
+
 
   private static void permuteGroup(int[] groupRooms, boolean sameStageOnly, long seed, int saltBase,
       Map<Integer, List<Socket>> socketsByRoom, Map<String, Socket> socketMap,
@@ -1341,13 +1445,23 @@ final class DoorShuffle {
 
   static void appendSeedLog(StringBuilder sl, Deal d) {
     sl.append("=== Door & Room Randomizer ===\n");
+    if (d.pcRoute) {
+      sl.append("Planner: PC Build B route generator (174 main path, 175 required rooms, 176 side branches) on the CE4 filtered US pool\n");
+      sl.append("Main path target: ").append(d.pathBudget).append(" | Rooms on main path: ")
+          .append(d.selectedRoomCount).append(" of ").append(d.eligibleRoomCount)
+          .append(" eligible | Required-room links: ").append(d.mandatorySegmentCount)
+          .append(" | Side branches: ").append(d.secondaryBranchCount).append('\n');
+    } else {
+      sl.append("Planner: legacy segment Campaign")
+          .append(d.anchorDest != null ? " (anchor shuffle on)" : "").append('\n');
+      sl.append("Vetted room pool: ").append(SAFE_DEG2_ROOMS.length)
+          .append(" degree-2 + ").append(SAFE_DEG3_ROOMS.length)
+          .append(" degree-3 rooms (PC Build B door pool)\n");
+    }
     sl.append("Proof: ").append(d.proven ? "Two-way route checked" : "REFUSED")
         .append(" | Rewired 2-way pairs: ").append(d.swappedPairs)
         .append(" / ").append(d.links.size())
         .append(" (story events not simulated)\n");
-    sl.append("Vetted room pool: ").append(SAFE_DEG2_ROOMS.length)
-        .append(" degree-2 + ").append(SAFE_DEG3_ROOMS.length)
-        .append(" degree-3 rooms (PC Build B door pool)\n");
     if (!d.roomSwaps.isEmpty()) {
       sl.append("Initial room swaps before route changes:\n");
       for (String rs : d.roomSwaps) {

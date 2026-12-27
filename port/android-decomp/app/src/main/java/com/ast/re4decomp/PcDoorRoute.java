@@ -10,13 +10,15 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/** Route-generator stage 4: bridge between the PC Build B door state model (DoorState) and
+/** Route-generator stage 4 bridge: converts the PC Build B door state model (DoorState) into
  * the campaign Deal written to doors.txt.
  *
- * The PC pipeline (174/175/176) lives in DoorState; this class builds the US pool state,
- * converts a finished destination map into a Deal, runs the CE4 gate and exposes the PC
- * 182/183 route-segment export. It is not the active generator yet: DoorShuffle.generate
- * still runs the legacy Campaign planner. See port/docs/pc-route-generator-replacement.md.
+ * The PC pipeline (174/175/176) lives in DoorState; this class builds the filtered US pool
+ * state, converts a finished destination map into a Deal, runs the CE4 gate and exposes the
+ * PC 182/183 route-segment export. Since stage 5 it is the active door generator (through
+ * DoorShuffle.generate, which adds the anchor shuffle and the 32-attempt retry loop); the
+ * legacy segment Campaign stays reachable through the same-stage option. See
+ * port/docs/pc-route-generator-replacement.md.
  *
  * Conversion rules (PC marks the unused partner end of a half-drawn vanilla pair blocked):
  * - changed two-way doors become Link(a, b, true) and are the only lines written to
@@ -137,6 +139,7 @@ final class PcDoorRoute {
 
     DoorShuffle.Deal deal = new DoorShuffle.Deal();
     deal.filteredPool = state.usSingles;
+    deal.pcRoute = true;
     // r10e quarry doorway mirror (filtered pool only): r10e:1 (Quarry night) is the same
     // physical door as the linked r10e:0 (Quarry day). It is not a link end; when the day
     // socket moved, the night socket is rewritten to the same destination.
@@ -215,8 +218,48 @@ final class PcDoorRoute {
     return out;
   }
 
+  /** One PC Build B pipeline attempt (PC 174 -> 176) on the CE4 filtered US pool for the
+   * active door generator, from one attempt seed and the launcher's Room target / Path limit.
+   *
+   * PC 360 option mapping: Room target 0 = Auto draws Next(3, N/2) with N = the eligible
+   * main-path room count (DoorState.eligiblePathRoomCount), otherwise min(roomTarget, N);
+   * Path limit 0 = Auto uses the PC default length/3 + 1, otherwise the given limit. The
+   * branch cap is min(length, cap) and at least 1 (PC SetMaxStraightPaths). The anchor
+   * permutation and the final gate run in DoorShuffle.generate. */
+  static DoorShuffle.Deal attemptFiltered(long seed, int roomTarget, int pathLimit) {
+    DoorState state = filteredState();
+    int eligible = state.eligiblePathRoomCount();
+    int length;
+    if (roomTarget > 0) length = Math.min(roomTarget, eligible);
+    else length = 3 + DoorShuffle.randBound(seed, 801, Math.max(1, eligible / 2 - 3));
+    int branches;
+    if (pathLimit > 0) branches = Math.min(length, pathLimit);
+    else branches = Math.min(length, length / 3 + 1);
+    branches = Math.max(1, branches);
+    Random random = new Random(DoorShuffle.randBound(seed, 802, 100000000));
+    DoorState.ShuffledOptions shuffled = new DoorState.ShuffledOptions(random);
+    shuffled.enableKeyItemRequired = true;
+    shuffled.mainPathLength = length;
+    DoorState.ShuffledResult main = state.createShuffledPath(shuffled);
+    DoorState.SecondaryOptions secondary = new DoorState.SecondaryOptions(random);
+    secondary.enableKeyItemRequired = true;
+    secondary.mainPathLength = length;
+    secondary.maxStraightPaths = branches;
+    DoorState.SecondaryResult branchResult = state.createSecondaryPaths(secondary);
+    DoorShuffle.Deal deal = toDeal(state);
+    deal.pathBudget = length;
+    deal.eligibleRoomCount = main.eligibleRoomCount;
+    deal.selectedRoomCount = main.pathRoomIds.size();
+    deal.mandatorySegmentCount = branchResult.mandatory == null ? 0
+        : branchResult.mandatory.completedBranches;
+    deal.secondaryBranchCount = branchResult.branchesCompleted;
+    deal.routePoolSize = branchResult.reservedDoorPoolSize;
+    validate(deal);
+    return deal;
+  }
+
   /** One full PC pipeline attempt (174 -> 176) from a seed, converted and validated.
-   * Not wired into DoorShuffle.generate; used by harnesses to measure the replacement. */
+   * Harness helper for the raw US pool state; the active generator uses attemptFiltered. */
   static DoorShuffle.Deal attempt(long seed, int straightPaths) {
     DoorState state = poolState();
     Random random = new Random(seed);

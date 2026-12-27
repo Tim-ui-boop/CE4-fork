@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source and PC-package regression for route-generator stage 4.
+"""Source and PC-package regression for the PC Build B route generator.
 
 The bridge that converts the PC Build B door state model into the campaign Deal, the PC
 182/183 segment export and the shared CE4 safety inspector (DoorProof, used by both door
@@ -9,7 +9,9 @@ evidence they were built from:
 - the link rule allows reserved key doors (174/176 draw them) but never ignored source
   events or no-return sockets, and the legacy checkLinks rule is not reused;
 - the PC 182 export target list matches the shipped PathSegments files;
-- the active generator is unchanged: DoorShuffle must not reference PcDoorRoute yet.
+- stage 5: DoorShuffle.generate uses the filtered-pool PC pipeline (+ anchor shuffle, shared
+  gate, 32-attempt retry) unless the same-stage option keeps the legacy segment planner;
+- the item side runs on the PC deal's lock model and the route-level retry.
 """
 import pathlib
 import re
@@ -113,9 +115,56 @@ class PcRouteSources(unittest.TestCase):
         expected -= {0x30D, 0x31B, 0x31C}
         self.assertEqual(sorted("r%03x" % room for room in expected), files)
 
-    def test_generator_not_wired_yet(self):
-        self.assertNotIn("PcDoorRoute", self.shuffle)
+    def test_pc_route_generator_wired(self):
+        self.assertIn("if (o.sameStageOnly) return generateLegacy(seed, o);", self.shuffle)
+        self.assertIn("return generatePc(seed, o);", self.shuffle)
+        self.assertIn("PcDoorRoute.attemptFiltered(attemptSeed, o.minimumRooms, o.straightPaths)",
+                      self.shuffle)
+        pc = self.shuffle.split("private static Deal generatePc", 1)[1]
+        for marker in ("DoorAnchors.draw(anchorRoll, false)", "DoorAnchors.selfLanding",
+                       "DoorProof.validate(deal);", "attempt<32", "refusedLinks = attempt",
+                       "randBound(attemptSeed, 804, 100000000)"):
+            self.assertIn(marker, pc)
+        # The PC pipeline never runs the legacy fixed-spine story checks.
+        self.assertNotIn("Required story segment bypassed", pc)
         self.assertIn("static DoorState fromCatalogPool(Set<Integer> pool)", self.state)
+        self.assertIn("int eligiblePathRoomCount()", self.state)
+        self.assertIn("deal.pcRoute = true;", self.route)
+        self.assertIn("boolean pcRoute;", self.shuffle)
+
+    def test_pc_option_mapping_matches_pc_360(self):
+        attempt = self.route.split("static DoorShuffle.Deal attemptFiltered", 1)[1]
+        for marker in (
+                "state.eligiblePathRoomCount()",
+                "if (roomTarget > 0) length = Math.min(roomTarget, eligible);",
+                "else length = 3 + DoorShuffle.randBound(seed, 801, Math.max(1, eligible / 2 - 3));",
+                "if (pathLimit > 0) branches = Math.min(length, pathLimit);",
+                "else branches = Math.min(length, length / 3 + 1);",
+                "branches = Math.max(1, branches);",
+                "new Random(DoorShuffle.randBound(seed, 802, 100000000))",
+                "shuffled.mainPathLength = length;",
+                "secondary.mainPathLength = length;",
+                "secondary.maxStraightPaths = branches;"):
+            self.assertIn(marker, attempt)
+
+    def test_pc_route_lock_model_and_item_retry(self):
+        # Per-socket lock gating (the keyed socket's own room event) and transition edges.
+        closure = self.shuffle.split("Closure closure(", 1)[1]
+        for marker in ("if (unlocked(link.a, held, freezerOpen, wasteOpen))",
+                       "if (unlocked(link.b, held, freezerOpen, wasteOpen))",
+                       "addTransitions(adj);", "out.complete = true;"):
+            self.assertIn(marker, closure)
+        item = (APP / "ItemShuffle.java").read_text()
+        self.assertIn("static final class RouteDeadlock", item)
+        self.assertIn("static boolean vanillaSolvable(DoorShuffle.Deal route)", item)
+        self.assertIn("route.beforeGate(0x101, 25)", item)
+        self.assertNotIn("villagePath", item)
+        self.assertNotIn("mainCorridors", item)
+        enemy = (APP / "EnemyShuffle.java").read_text()
+        self.assertIn("ItemShuffle.vanillaSolvable(candidate)", enemy)
+        self.assertIn("catch (ItemShuffle.RouteDeadlock ex)", enemy)
+        self.assertIn("ItemShuffle.generate(attemptSeed, cfg.items, itemSource, candidate)",
+                      enemy)
 
     def test_helpers_shared_with_legacy(self):
         for name in ("buildAdj", "addEdge", "buildDirected", "reachableFrom"):

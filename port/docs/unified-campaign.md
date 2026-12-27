@@ -11,16 +11,40 @@ r10e quarry mirror, `DoorState.closeOrphans`, regression tests). The active plan
 the legacy `Campaign` (with the anchor shuffle), so the shipped APK's door play is unchanged
 from `98bde6966`.
 
+**2026-12-27 stage-5 door-generator wiring (code + docs; CI build and phone test pending —
+see `docs/superpowers/handoffs/2026-12-27-stage5-wiring-handoff.md`).** `DoorShuffle.generate`
+now runs the PC Build B route generator on the filtered US pool (PC 174 -> 176 + anchor
+shuffle + shared `DoorProof` gate, 32-attempt salted retry) whenever Same-Stage Doors Only is
+off; Same-Stage keeps the legacy segment `Campaign`. Launcher Room target maps to PC
+`mainPathLength` (Auto = `Next(3, N/2)`, 7..25 = `min(value, N)`), Path limit to
+`maxStraightPaths` (Auto = `length/3 + 1`, explicit capped at length, min 1). The legacy
+fixed-spine story checks are retired for the PC route (replaced by DoorProof + PC 175
+required rooms + the 182/183 segments). `Deal.closure` now models locks per socket (the
+keyed room's own door event): only the direction leaving the keyed socket waits for its key,
+and PC-route deals include the fixed transitions (with the shuffled anchors) in
+`beforeGate`/`beforePuzzle`/`pathTo`/`canReachRewards`. `beforeGate` on a PC deal returns the
+r100-reachable set with the gate shut; the Village event block only needs r11D/r10F
+reachable. A route whose key placement cannot be proven after 32 salted key draws raises
+`ItemShuffle.RouteDeadlock`; `EnemyShuffle.dealRooms` redraws the door+item deal with the
+next salted seed (32 attempts, deterministic from the user seed); with items off the deal
+must pass `ItemShuffle.vanillaSolvable`. `RouteHarness` was rewritten (PC-route section +
+legacy same-stage section; mirror rows and the 256-row native cap checked) and
+`test_pc_route_sources.py` asserts the wiring and option mapping. Measured: 2,200 PC deals
+across option sets with 0 refusals; PC doors.txt max 216 rows (< 256 native cap);
+`CampaignStress` 150 seeds per mode 0 refusals; `RouteHarness`/`PcRouteHarness`/
+`DoorStateHarness` pass; the 13-check set passes except `check_merchant_resale_once` (needs a
+prepared audit tree) and the pre-existing `check_enemy_sound_plan` OFF-baseline failures.
+Not yet CI-built or phone-tested.
+
 **2026-12-27 item-side change (first cut `99353fe28`, CI run `52075663571` green, artifact
 `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03).** The
 owner then corrected the room rule: with Doors & Rooms on a key may go in ANY room reachable
 BEFORE the door/puzzle that key opens (the `beforeGate`/`beforePuzzle` accessible set), in
 any obtainable item source — there are no per-key room lists and no PC 269 use-room pins
 (the corrected rule is commit `c13a186e0`, CI run `52080441879` green, artifact
-`CubeEvil4-core-debug-apk` id `17964607866`, 26,241,048 bytes, expires 2027-01-03). Next is the paused
-stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle in
-`DoorShuffle.generate` with the 32-attempt retry loop, launcher option mapping, rewritten
-`RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
+`CubeEvil4-core-debug-apk` id `17964607866`, 26,241,048 bytes, expires 2027-01-03). Stage 5
+wiring is done in code (2026-12-27, see above); next are the CI build and the phone test of
+the door generator.
 
 ### What is implemented now
 
@@ -519,8 +543,10 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    cleanup pairs, pool rooms PC leaves untouched, and 24 rooms that sample leaves unreachable).
    The remaining
    anchors and their reasons are listed in `DoorParity`'s drawable-pool comment.
-   **Stages 1-2 of that replacement are implemented in `DoorState.java` (2026-12-24, tested
-   but not wired into `DoorShuffle.Campaign` yet); stages 3-6 remain.**
+   **Stage 5 wired 2026-12-27:** `DoorShuffle.generate` runs `PcDoorRoute` on the filtered US
+   pool (+ anchor shuffle + `DoorProof` gate + 32-attempt retry) unless Same-Stage Doors Only
+   is on, which keeps the legacy `Campaign`; see
+   [pc-route-generator-replacement.md](pc-route-generator-replacement.md) "Stage 5 wired".
    **Detached components 2026-12-23.** `DoorParity.TRANSITIONS` now models the script jumps
    and one-way doors, so `{r30d,r30f,r310,r311,r312}` joins the campaign (r30d/r311 drawn,
    r312 kept reachable as a single-door terminus). Two clusters still stay anchored because
@@ -544,9 +570,14 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
    room and uses main-path prefix lists for the rest. Still open: PC's enemy-key entry
    pipeline (its pre-generated `EnemyKeyItemEntries` positions), the doors-off caller target
    lists of method 260, the remaining conditional-key group details (Salazar/tablet path
-   files, ornament/grail path lists) and the stage-5 door-route wiring.
+   files, ornament/grail path lists), and PC 260/269/282 main-path prefix sets instead of
+   CE4's `beforeGate`/`beforePuzzle` sets on the PC route (stage-5 lock model and route
+   redraw are done).
 4. **Progression completeness.** The current model checks pickups, enemy rewards, selected transformations/locks and script-bound puzzle locations. It does not establish physical geometry, all scripts, Ashley chapters, chapter transitions, save/revisit behavior or full-game playability.
-5. **Phone testing.** The latest launcher layout and the new opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled options, room, new-game/save state and exact symptom on gameplay reports. The owner's sewer report above is the only 2026-12-22 gameplay feedback on record.
+5. **Phone testing.** The latest launcher layout, the PC route door generator and the new
+   opening-door behavior have not been tested on the owner's phone. Ask for seed, enabled
+   options, room, new-game/save state and exact symptom on gameplay reports. The owner's
+   sewer report above is the only 2026-12-22 gameplay feedback on record.
 
 ## References and reproduction
 

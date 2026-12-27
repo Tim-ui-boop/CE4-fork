@@ -190,11 +190,12 @@ models disagree about what a door is.
    (`keyPickups`/`keyContainers` from `.harness/analysis/gen_key_sources.py`, plus vetted
    safe slots and enemy slots from any accessible room when the enemy-key option is on; a
    deadlocked draw is re-drawn with a salted seed until `canCollect` accepts). `ItemShuffle`
-   no longer reads `villagePath`/`mainCorridors`. Still open for the PC route: consume
-   exported segments (`PcDoorRoute.exportSegments`) and PC 260/269/282 accessible sets instead
-   of the legacy `beforeGate`/`pathTo`/`beforePuzzle` sets; doors-off target lists follow the
-   PC lists.
-6. **Test rewrite, 13-check set, CI build, phone test.**
+   no longer reads `villagePath`/`mainCorridors`. See "Stage 5 wired" below for the PC-route
+   lock model and the route redraw. Still open: consume PC 260/269/282 main-path prefix sets
+   instead of CE4's `beforeGate`/`pathTo`/`beforePuzzle` sets; doors-off target lists follow
+   the PC lists.
+6. **Test rewrite, 13-check set, CI build, phone test.** Harnesses and source tests are
+   rewritten; CI build and phone test are tracked in the stage-5 handoff.
 
 ## Anchor shuffle implemented (`3e2f3259d`, 2026-12-25)
 
@@ -346,17 +347,66 @@ cut builds the pool side.
   `DoorShuffle.Mirror` + `Deal.filteredPool`, `DoorProof` mirror coverage, and the
   `DoorState.closeOrphans` closure. See "The filtered pool" above.
 
-**What remains before wiring (in order):** decide how the story-sequence checks and
-`ItemShuffle`'s `beforeGate`/`pathTo`/`beforePuzzle` sets apply to a PC-style route (stage
-5) — the PC route has no legacy spine, so those sets need a route-based definition (PC 182/
-183 segments); the any-source item tables and the "any room reachable before the key's own
-door" rule are done (2026-12-27) and `ItemShuffle` no longer reads the legacy-only
-`villagePath`/`mainCorridors`. Then switch
-`DoorShuffle.generate` to `PcDoorRoute` (+ anchor shuffle) with
-the 32-attempt retry loop, set how the launcher's "Path limit"/"Room target" options map to
-`maxStraightPaths`/`mainPathLength`, rewrite `RouteHarness`/`CampaignStress` expectations,
-run the full 13-check set, CI build, phone test. `DoorShuffle` still does not reference
-`PcDoorRoute`; the legacy `Campaign` stays active.
+**Stage 5 wired (2026-12-27, code; CI build and phone test tracked in the handoff):**
+
+- **`DoorShuffle.generate` now runs the PC Build B route generator** unless Same-Stage Doors
+  Only is on: `generatePc` calls `PcDoorRoute.attemptFiltered(attemptSeed, minimumRooms,
+  straightPaths)` (filtered US pool, PC 174 -> 176), draws the anchor permutation
+  (`DoorAnchors.draw`, own salt 804) and redraws it up to 32 times until `DoorProof.validate`
+  accepts; `DoorShuffle.generate` keeps a 32-attempt outer loop with the salted attempt seed
+  `seed + attempt*0x9E3779B1` and returns the same refused `Deal` (proven=false, `failure`)
+  after 32 refusals. The `sameStageOnly` option keeps the legacy `Campaign` planner (the PC
+  pipeline has no stage restriction of its own); the legacy planner's story-order checks only
+  run there.
+- **Option mapping (PC 360).** `PcDoorRoute.attemptFiltered`: eligible count
+  `DoorState.eligiblePathRoomCount()` (the 174 pool size, 76 in the filtered state); Room
+  target 0 = Auto draws `3 + randBound(seed, 801, eligible/2 - 3)` (`Next(3, N/2)`), otherwise
+  `min(roomTarget, eligible)`; Path limit 0 = Auto is `length/3 + 1`, otherwise the given
+  limit; branches are `min(length, cap)` and at least 1 (`SetMaxStraightPaths`); the door RNG
+  seed is `randBound(seed, 802, 1e8)` (the legacy Campaign salts). The launcher cycles Room
+  target 0, 7..25 (PC's numeric range) and Path limit 0..10; 1 skips side branches.
+- **Story-sequence hold.** The legacy fixed-spine checks (`hasMandatorySegments`, village/
+  castle visit order, gallery/grail/bridge/emergency/card/locked-room approaches, main
+  corridor and mandatory room order) are retired for the PC route: they failed on 98/98
+  filtered PC deals by design. The PC route is proven by `DoorProof.validate` (PC link rule,
+  socket coverage, every room strongly connected through links, blocked vanilla ends, the
+  r10e mirror and the anchor-shuffled transitions, the r100 walk, the key inventory walk and
+  the PC 182 segment targets), PC 175's required-room links and the 176 branch/cleanup/
+  closure passes. `RouteHarness` asserts the PC 182/183 segment export reaches every target
+  that has a US socket and `pathTo` reaches every catalog room except the avoided r332.
+- **Item-side lock model (`Deal.closure`).** A door lock lives on the keyed socket's own room
+  event, so only the direction leaving that socket waits for its key; the other end of the
+  same physical link stays walkable. `canReachRewards` uses that per-socket model and, for
+  PC-route deals, the fixed transitions (landing on the shuffled anchors). `beforeGate` on a
+  PC deal returns every room reachable from r100 with the gate link shut (the legacy planner
+  keeps its gate-room guard), and the Village event block only requires the use rooms
+  (r11D/r10F) to be reachable on a PC route instead of the legacy r10F-before-r11F spine.
+- **Route-level redraw for the item proof.** After 32 salted key draws a route whose key
+  placement still cannot pass `canCollect` raises `ItemShuffle.RouteDeadlock` instead of
+  refusing the seed; `EnemyShuffle.dealRooms` redraws the door + item deal with the next
+  salted attempt seed (32 attempts, deterministic from the user seed). With the item
+  randomizer off, the deal must pass `ItemShuffle.vanillaSolvable(route)` (the closure over
+  the 12 vanilla key rooms and the 16 fixed reward rooms). Measured on the first route draw:
+  ~95 % of PC deals accept a key placement on the first item draw; ~3-5 % are placement-trapped
+  or fixed-chain deadlocked and are recovered by the route redraw; 0 refusals in 150 full
+  deals per mode (`CampaignStress`).
+- **doors.txt size.** PC deals rewrite ~35-100 pairs -> up to 220 rows + 1 mirror + 16 anchor
+  rows; measured maximum 216 rows over 2,200 deals, absolute bound 237 < the native reader's
+  `kMaxDoors = 256` (`randomizer_doors.cpp`), asserted in `RouteHarness.checkSavedDoors`
+  together with the row/mirror/anchor counts.
+- **Test rewrite.** `RouteHarness.checkSavedDoors` counts mirror rows and the native cap;
+  `RouteHarness` has a PC-route section (6 option sets x 10 seeds, flags, anchor table,
+  `secondaryBranchCount == 0` at Path limit 1, saved doors, PC 182 segments, `pathTo` over
+  every room, 12-key accessible-set placement, `RouteDeadlock` redraw recovery) and the
+  legacy campaign checks now run for Same-Stage only; `testCampaignVariety`, `testOpeningDoor`
+  and a few legacy branch-length assertions were brought in line with the two planners.
+  `test_pc_route_sources.py` asserts the wiring, the option mapping and the lock model instead
+  of "not wired yet".
+
+**Still open:** phone test of the new planner; CE4's item placement still uses the
+`beforeGate`/`beforePuzzle` sets instead of PC 260/269/282 main-path prefix lists; PC's
+enemy-key entry pipeline; doors-off method 260 target lists; the same-stage legacy planner
+remains the old `Campaign`.
 
 ## Non-goals
 

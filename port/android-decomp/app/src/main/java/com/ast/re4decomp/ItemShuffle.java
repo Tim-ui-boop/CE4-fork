@@ -618,16 +618,41 @@ final class ItemShuffle {
     KeyDeadlock() { super("A required key is blocked by another lock"); }
   }
 
+  /** A door route whose key placement cannot be proven after every salted key draw: the
+   * caller draws the next salted door route instead of refusing the seed. */
+  static final class RouteDeadlock extends RuntimeException {
+    RouteDeadlock() { super("A required key is blocked by another lock"); }
+  }
+
+  /** Doors on, item randomizer off: the vanilla key and fixed-reward placements still have to
+   * pass the shared lock model on this route (every reward collectible, freezer/waste and
+   * emergency-lock chains intact), or the deal strands the campaign. */
+  static boolean vanillaSolvable(DoorShuffle.Deal route) {
+    Map<Integer, Integer> loc = new LinkedHashMap<>();
+    for (KeySpec ks : KEY_SPECS) loc.put(ks.itemId, ks.origRoom);
+    loc.put(0xA4, 0x104); loc.put(0xA5, 0x104);
+    loc.put(0x69, 0x20B); loc.put(0x3A, 0x20B);
+    loc.put(0x1D, 0x20D);
+    loc.put(0x0F, 0x20E); loc.put(0x39, 0x20E);
+    loc.put(0xC3, 0x201);
+    loc.put(0x84, 0x307);
+    loc.put(0x85, 0x31C); loc.put(0x86, 0x31C); loc.put(0x87, 0x31C);
+    loc.put(0x1E, 0x209); loc.put(0x1F, 0x222);
+    loc.put(0x8C, 0x11D); loc.put(0x3D, 0x10F);
+    return route.closure(loc).complete;
+  }
+
   static Deal generate(long seed, Options opts, File discFiles, DoorShuffle.Deal route) {
     // With the any-room-before-its-door rule, a random draw can occasionally place two keys
     // behind each other's locks. Re-draw deterministically until the route.canCollect proof
-    // accepts the placement (same retry contract as the door generator).
+    // accepts the placement (same retry contract as the door generator). A route that fails
+    // every draw is handed back to the caller as RouteDeadlock so the door route redraws.
     for (int attempt = 0; attempt < 32; attempt++) {
       long attemptSeed = seed + attempt * 0x9E3779B1L;
       try {
         return generateOnce(attemptSeed, opts, discFiles, route);
       } catch (KeyDeadlock ex) {
-        if (attempt == 31) throw new IllegalStateException(ex.getMessage());
+        if (attempt == 31) throw new RouteDeadlock();
       }
     }
     throw new AssertionError();
@@ -849,8 +874,15 @@ final class ItemShuffle {
         int source = camp ? 0x11D : 0x11F;
         int target = camp ? 0x11D : 0x10F;
         int[] slots = camp ? new int[]{0x89,0x94,0x95} : new int[]{0x81,0x84,0x89};
-        if (route != null && !route.pathTo(source).contains(target))
-          throw new IllegalStateException("Missing Village key approach");
+        // Legacy Campaign deal: the hand-written spine visits r10F before r11F. A PC-route
+        // deal has no fixed spine; the Camp Key sits in r11D and the False Eye in r10F, the
+        // rooms where each is used, so the route only has to reach both rooms.
+        if (route != null) {
+          boolean ok = route.pcRoute
+              ? route.pathTo(source).contains(source) && route.pathTo(target).contains(target)
+              : route.pathTo(source).contains(target);
+          if (!ok) throw new IllegalStateException("Missing Village key approach");
+        }
         List<Integer> free = new ArrayList<>();
         for (int slot : slots) if (!usedIta.contains(target + ":" + slot)) free.add(slot);
         if (free.isEmpty() || !usedIta.add(source + ":" + 0x80))

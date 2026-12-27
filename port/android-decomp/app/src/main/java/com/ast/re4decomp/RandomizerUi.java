@@ -1423,7 +1423,8 @@ final class RandomizerUi {
       paths.setText("Path limit: " + (pc.doors.straightPaths == 0 ? "Auto" : String.valueOf(pc.doors.straightPaths)));
     };
     rooms.setOnClickListener(v -> {
-      pc.doors.minimumRooms = pc.doors.minimumRooms == 0 ? 3 : (pc.doors.minimumRooms + 1) % 26;
+      // PC "Set minimum room amount" numeric range: 7-25, 0 = Auto.
+      pc.doors.minimumRooms = pc.doors.minimumRooms == 0 ? 7 : (pc.doors.minimumRooms + 1) % 26;
       refreshRoutes.run();
       savePc.run();
     });
@@ -1435,17 +1436,22 @@ final class RandomizerUi {
     refreshRoutes.run();
     box.addView(rooms);
     box.addView(paths);
-    box.addView(helperNote(act, "Tap to cycle back to Auto. The room target guides route length, not an exact count. "
-        + "One path is mandatory. The remaining allowance can extend side routes, including the King’s and Queen’s Grail trials, when compatible rooms are available."));
+    box.addView(helperNote(act, "Tap to cycle back to Auto. Room target follows the PC randomizer's minimum room "
+        + "amount (7-25) and guides the main route length, not an exact count. Path limit is PC's branch cap and "
+        + "includes the main path, so 1 skips optional extensions; Auto rolls PC's random length and one side path "
+        + "per three main rooms."));
 
     box.addView(helperNote(act,
         "How the door graph is checked:\n"
-        + "• Connects compatible doors in both directions and keeps required story stops in order on the checked routes.\n"
-        + "• Village, Castle and Island paths can vary in length. With key items on, look for the Insignia Key "
-        + "on the opening route or as an enabled enemy drop.\n"
+        + "• Off Same-Stage, the PC Build B route generator builds one long main route, required-room links and "
+        + "side branches from every door, then shuffles the 15 fixed one-way transitions (chapter exits and the "
+        + "scripted jumps).\n"
+        + "• The proof checks that doors pair both ways, every room stays reachable, the starting walk covers the "
+        + "map and each key can be collected before its lock.\n"
+        + "• Same-Stage Doors Only keeps the older segment planner inside the Village, Castle or Island.\n"
         + "• Disc 1 <-> Disc 2 switches silently in the background when crossing between Village/Castle and Island.\n"
         + "• You can walk through doors without Ashley waiting right beside you.\n"
-        + "• Key Item Randomizer uses the same progression model. Full-game phone testing is still needed for scripts, arrivals, and geometry."));
+        + "• Full-game phone testing is still needed for scripts, arrivals, and geometry."));
 
     showPage(act, "Doors & Rooms Settings", box);
   }
@@ -1489,8 +1495,8 @@ final class RandomizerUi {
         + "• Enemy Drops / Drop Chance: Controls ordinary eligible enemy drops. A declined roll now drops nothing; scripted key-item overrides are preserved. Turning the randomizer off keeps vanilla drop behavior.\n"
         + "• Crate Snakes, Start-Gun Ammo Boost, Peseta Ratio & Ammo Amount: Additional loot controls adapted to this port, not a seed-for-seed PC implementation.\n\n"
         + "6. DOORS & ROOMS SETTINGS\n"
-        + "• Room target guides route length. Path limit includes the main path, so choose 1 to skip optional extensions.\n"
-        + "• Same-Stage Doors Only keeps shuffled connections within the Village, Castle or Island. Turn it off to mix areas.\n"
+        + "• Room target follows the PC randomizer's minimum room amount (7-25) for the length of the main route; Auto rolls a random length like PC. Path limit is PC's branch cap including the main path, so choose 1 to skip optional extensions.\n"
+        + "• Off Same-Stage, the PC Build B route generator rebuilds the whole door graph (main path, required rooms, side branches) and shuffles the 15 fixed one-way transitions. Same-Stage Doors Only uses the older segment planner and keeps shuffled connections within the Village, Castle or Island.\n"
         + "• The door-graph test checks two-way links and modelled key progression; it cannot prove every script, arrival, or geometry case. Full-game phone testing is still needed.");
     box.addView(tv);
     showPage(act, "True Randomizer Guide", box);
