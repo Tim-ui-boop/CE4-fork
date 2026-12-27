@@ -11,7 +11,9 @@ r10e quarry mirror, `DoorState.closeOrphans`, regression tests). The active plan
 the legacy `Campaign` (with the anchor shuffle), so the shipped APK's door play is unchanged
 from `98bde6966`.
 
-**2026-12-27 stage-5 door-generator wiring (code + docs; CI build and phone test pending —
+**2026-12-27 stage-5 door-generator wiring (commit `475f34bae`, built green by
+[GitHub Actions run 52100989664](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/52100989664),
+artifact `CubeEvil4-core-debug-apk` id `17972926959`, 26,244,929 bytes, expires 2027-01-03;
 see `docs/superpowers/handoffs/2026-12-27-stage5-wiring-handoff.md`).** `DoorShuffle.generate`
 now runs the PC Build B route generator on the filtered US pool (PC 174 -> 176 + anchor
 shuffle + shared `DoorProof` gate, 32-attempt salted retry) whenever Same-Stage Doors Only is
@@ -34,7 +36,7 @@ across option sets with 0 refusals; PC doors.txt max 216 rows (< 256 native cap)
 `CampaignStress` 150 seeds per mode 0 refusals; `RouteHarness`/`PcRouteHarness`/
 `DoorStateHarness` pass; the 13-check set passes except `check_merchant_resale_once` (needs a
 prepared audit tree) and the pre-existing `check_enemy_sound_plan` OFF-baseline failures.
-Not yet CI-built or phone-tested.
+Not phone-tested.
 
 **2026-12-27 item-side change (first cut `99353fe28`, CI run `52075663571` green, artifact
 `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03).** The
@@ -43,8 +45,9 @@ BEFORE the door/puzzle that key opens (the `beforeGate`/`beforePuzzle` accessibl
 any obtainable item source — there are no per-key room lists and no PC 269 use-room pins
 (the corrected rule is commit `c13a186e0`, CI run `52080441879` green, artifact
 `CubeEvil4-core-debug-apk` id `17964607866`, 26,241,048 bytes, expires 2027-01-03). Stage 5
-wiring is done in code (2026-12-27, see above); next are the CI build and the phone test of
-the door generator.
+wiring is done and built as `475f34bae` (CI run 52100989664, artifact `CubeEvil4-core-debug-apk`
+id `17972926959`, 26,244,929 bytes, expires 2027-01-03); next is the phone test of the door
+generator.
 
 ### What is implemented now
 

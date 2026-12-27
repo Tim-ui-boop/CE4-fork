@@ -347,7 +347,8 @@ cut builds the pool side.
   `DoorShuffle.Mirror` + `Deal.filteredPool`, `DoorProof` mirror coverage, and the
   `DoorState.closeOrphans` closure. See "The filtered pool" above.
 
-**Stage 5 wired (2026-12-27, code; CI build and phone test tracked in the handoff):**
+**Stage 5 wired (2026-12-27, commit `475f34bae`; CI run 52100989664 green, artifact
+`CubeEvil4-core-debug-apk` id 17972926959, 26,244,929 bytes; not phone-tested):**
 
 - **`DoorShuffle.generate` now runs the PC Build B route generator** unless Same-Stage Doors
   Only is on: `generatePc` calls `PcDoorRoute.attemptFiltered(attemptSeed, minimumRooms,

@@ -1,7 +1,10 @@
 # Handoff: stage 5 — PC route generator wired into DoorShuffle.generate
 
-Date: 2026-12-27. Branch `true-randomizer`. Code + docs commit on top of `d8a85384e`
-(item-side rule correction). CI build and phone test are the remaining steps (see below).
+Date: 2026-12-27. Branch `true-randomizer`. Code + docs commit `475f34bae` on top of
+`d8a85384e` (item-side rule correction). Built by [GitHub Actions run 52100989664](https://github.com/Tim-ui-boop/CE4-fork/actions/runs/52100989664):
+path cases, ARM32 + ARM64 native builds, core APK assembly and artifact upload succeeded;
+artifact `CubeEvil4-core-debug-apk` id `17972926959`, 26,244,929 bytes, expires 2027-01-03.
+Not phone-tested yet.
 
 ## What changed
 
@@ -91,13 +94,10 @@ Date: 2026-12-27. Branch `true-randomizer`. Code + docs commit on top of `d8a853
 
 ## Next steps
 
-1. CI build: mirror this commit to `ci/true-randomizer`, confirm the `Android core APK`
-   workflow (path cases, ARM32+ARM64 native, core APK, artifact upload) and record the run
-   and artifact (`CubeEvil4-core-debug-apk`).
-2. Phone test of Doors & Rooms with the PC route (seed, options, room, new-game/save state
+1. Phone test of Doors & Rooms with the PC route (seed, options, room, new-game/save state
    and exact symptom on reports). Especially: chapter transitions (anchor shuffle), the
    island lab/freezer/waste chain, and whether Same-Stage Doors Only still behaves.
-3. Still open for PC parity: PC 260/269/282 main-path prefix accessible sets instead of
+2. Still open for PC parity: PC 260/269/282 main-path prefix accessible sets instead of
    CE4's `beforeGate`/`beforePuzzle` sets, PC enemy-key entry pipeline, doors-off method 260
    target lists.
 
