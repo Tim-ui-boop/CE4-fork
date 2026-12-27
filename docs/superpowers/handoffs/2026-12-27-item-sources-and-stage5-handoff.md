@@ -316,7 +316,9 @@ What changed in the rework (same-day follow-up commit):
   mode, `check_true_fixes.py`, `check_current_mode_audit.py`, `check_loot_options.py`,
   `check_reliability_ui.py`, `check_enemy_java.py`, `check_path_case.py` (CE4-fork tool),
   `test_pc_route_sources.py`, `test_door_state_sources.py`, `test_door_parity_areas.py`,
-  `test_door_pool_vet.py`. Not CI-built or phone-tested at the time of this note.
+  `test_door_pool_vet.py`. The corrected rule is commit `c13a186e0`; CI run
+  `52080441879` built it green (artifact `CubeEvil4-core-debug-apk` id `17964607866`,
+  26,241,048 bytes, expires 2027-01-03); not phone-tested.
 
 ## Next steps (in order)
 

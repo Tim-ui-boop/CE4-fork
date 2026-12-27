@@ -16,7 +16,8 @@ from `98bde6966`.
 owner then corrected the room rule: with Doors & Rooms on a key may go in ANY room reachable
 BEFORE the door/puzzle that key opens (the `beforeGate`/`beforePuzzle` accessible set), in
 any obtainable item source — there are no per-key room lists and no PC 269 use-room pins
-(the rework is in the commit after the first cut; CI build pending). Next is the paused
+(the corrected rule is commit `c13a186e0`, CI run `52080441879` green, artifact
+`CubeEvil4-core-debug-apk` id `17964607866`, 26,241,048 bytes, expires 2027-01-03). Next is the paused
 stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle in
 `DoorShuffle.generate` with the 32-attempt retry loop, launcher option mapping, rewritten
 `RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
@@ -53,8 +54,9 @@ stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle in
   `RouteHarness` (real ESL lists), `CampaignStress` 30 seeds per mode, `check_true_fixes`,
   `check_current_mode_audit`, `check_loot_options`, `check_reliability_ui`, `check_enemy_java`,
   `check_ui_java`, `test_key_sources`, `test_crate_key_placement`, `check_path_case` pass. The
-  first cut is built in CI run `52075663571`; the corrected rule is not CI-built or
-  phone-tested yet.
+  first cut is built in CI run `52075663571`; the corrected rule is built by CI run
+  `52080441879` (artifact id `17964607866`, 26,241,048 bytes, expires 2027-01-03); not
+  phone-tested.
 - **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
   (`<data>/randomizer-capture.txt`, packed into the error report) now covers the features
   added since it was written. The header copies every line of `randomizer/config.txt` as
