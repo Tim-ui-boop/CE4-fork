@@ -30,7 +30,14 @@ Rooms all ON. No crash; feedback was about route shape, not a refusal:
 - Why r332 can be close: r332:0 is held vanilla with r331:1; r331 is a single-door room whose only
   drawable socket (r331:0) is attached by the 176 single-door terminus/cleanup pass to any source
   door. Example seed 1 (main target 3): r100 -> r203 -> r301 -> r306 -> r225 -> r20c -> r331 ->
-  r332 = 7 hops. r329/r330/r331/r332's other sockets are rewired like any other room.
+  r332 = 7 hops. **Worst case in 200 seeds: seed 63 = 3 hops — r100:0 <-> r204:3 (changed),
+  r204:0 <-> r331:0 (changed), r331:1 <-> r332:0 (kept vanilla pair) => r100 -> r204 -> r331 ->
+  r332 (4 rooms from the start house to the Saddler arena).** r100's only door is always the first
+  main-path link, so r331 can be the second room but not the first. Entering r332 runs R332Init ->
+  the Saddler boss event (`SCF_R332_BOSS_DIE` check, `R332EventS00`); how early entry behaves
+  (fight/ending/cutscene) is a script question, not phone-tested. r329/r330/r331/r332's other
+  sockets are rewired like any other room. Next chat: keep r331 / the r329-r331 chain off the
+  start (end of the main route or a minimum-distance rule), not only drop the closure/anchor hops.
 - Loops: every Link is two-way; 176 pairs leftover sockets two-way and self-links a final leftover
   (Link(a,a,true) - self-loop; 1 occurrence in 200 Auto deals = 0.5 %); room pairs joined by two
   separate doors: 210 in 200 Auto seeds (~1/seed), 51 in 200 seeds at Room target 25. The CE4
