@@ -62,7 +62,83 @@ Rooms all ON. No crash; feedback was about route shape, not a refusal:
   keyed socket's outbound direction waits for the key), but it still requires every reward and
   the freezer/waste/crest/emergency chains to resolve on the strongly connected graph.
 
-## Owner's model (2026-12-27, the agreed direction)
+## Owner's model v2 (2026-12-27) — progression-ordered long route (extends v1; the model to build)
+
+Owner's words: "the whole door and items randomizer logic needs another working: I think, the
+randomizer must follow how the vanilla game key items progression works to make the randomized
+map as close to the amount of rooms the player can go to in the vanilla game's main route and
+side branches as possible. What I mean by this is that the randomizer *must* make sure the player
+obtain every single key items. (in vanilla progression order of course not placement since we're
+randomizing item placement). As for r331 and r332, those paired room must only be attached after
+the randomized map is complete. Again, the point here is the full vanilla game key items
+progression order and long playthrough with big map BUT with different items placement and of
+course door randomizer."
+
+v2 requirements (on top of v1 below):
+
+1. **Progression-ordered route.** The randomized map must follow the vanilla game's key-item
+   progression order: the player must be able to obtain every key item, and the order in which
+   keys/locks are passed must match the vanilla order (placement rooms are still randomized;
+   the *order* is vanilla). Build the map from a vanilla progression blueprint: start r100 ->
+   the vanilla stage/lock sequence (village: Insignia Key -> Round Insignia -> ... -> Old Key /
+   Camp Key / False Eye -> castle: Castle Gate Key -> Gallery Key -> King's/Queen's Grail ->
+   Mine Key -> Stone of Sacrifice -> Dynamite -> island: Storage Room Card -> Freezer/Waste ->
+   Emergency Lock Card -> crests -> ... -> Saddler), with each stage's key obtainable before its
+   lock and the lock order matching vanilla.
+2. **Map scale like vanilla.** The randomized map should put the player through roughly the same
+   number of rooms as the vanilla main route + side branches ("long playthrough with big map"),
+   not a free global shuffle skippable in 3-15 rooms. Measure the vanilla main-route and
+   side-branch room counts from the US disc map and use them as the target shape (main route
+   length, number of side branches and their lengths).
+3. **r331/r332 attached last.** The arena pair (r331 -> r332, the held vanilla pair
+   r331:1 <-> r332:0 with r331:0 as its only drawable socket) must only be attached after the
+   rest of the randomized map is complete: it is the final tail/endpoint of the route, never part
+   of the shuffled middle.
+4. **Still a door randomizer**: rooms/doors are still shuffled within that progression-ordered
+   structure (the legacy `Campaign` planner was the closest CE4 design: fixed segment order +
+   shuffled corridor rooms + story-order checks); the v1 key-room rule replaces the old fixed
+   safe-spot limits.
+
+Implication: this is no longer PC Build B's free shuffle (the stage-5 PC route's global shuffle
+is what produced the 3-15 room route to r332). Next chat: either rebuild the route planner on the
+vanilla progression blueprint (legacy `Campaign` segments/order extended with the wider key
+sources and the v1 rule) or constrain the PC pipeline with the progression order — agree which
+before coding.
+
+Vanilla key/progression reference (from `KEY_SPECS`/`KEY_LOCKED`/`DoorParity.TRANSITIONS` + the
+legacy Campaign segments; verify the exact order against the US discs):
+- 12 randomized keys (item -> lock -> vanilla room): 0x3B -> r101:25 (r105), 0x3C -> r118:4
+  (r10C), 0x8B -> r11E:1 (r11E), 0xA7 -> r203:1 (r203), 0xA3 -> r209 puzzle (r206),
+  0x6E+0x6F -> r211:0 (r216, r212), 0x7B -> r21A puzzle (r21A), 0x82 -> r225 puzzle (r21B),
+  0x8D -> r223 puzzle (r223), 0x83 -> r30C puzzle (r309), 0x74 -> r327:1 (r327).
+- Fixed chain: emblem 0xA4+0xA5 (r104) -> r107 valley; moonstone 0x69+0x3A (r20B); tablet 0x1D
+  (r20D) -> r20E; statues 0x0F/0x39 (r20E); ornaments 0x1E/0x1F (r209/r222); prison key 0xC3
+  (r201); freezer card 0x84 (r307) -> r306:4 -> r308 (0x92) -> r306:5; crests 0x85/0x86/0x87
+  (r31C) -> r31C:0; camp key 0x8C (r11D); false eye 0x3D (r10F).
+- One-way order (DoorParity.TRANSITIONS with vanilla landings, which stay vanilla): r106->r104
+  (1-1 end), r108->r117, r10B->r11B (1-3 end), r215->r229, r221->r22B, r225->r226 (4-3 end),
+  r226->r227, r22A->r300 (4-4 end), r22B->r220, r30B->r310, r30A<->r316, r30F->r315,
+  r312->r311/r30F.
+- Legacy story-order checks that encode the vanilla order (in `Campaign.build`):
+  `hasMandatorySegments` (pathTo r11F visits 0x100,0x101,0x118,0x112,0x10F,0x11F; pathTo r203
+  visits 0x200,0x202,0x207,0x203), gallery approach (0x204 before 0x209), grail approach (0x219
+  before 0x211), island bridge (0x320 before 0x321), holy beast gate (`beforeGate(0x31C,0)`),
+  waste disposal approach (0x30B before 0x30C), emergency lock approach (0x327 before 0x329),
+  emergency lock (`beforeGate(0x327,1)`), card lock approach (0x326 before 0x327), locked door
+  room approach (0x305 before 0x306).
+
+Next-chat checklist for v2:
+1. Write down the vanilla progression blueprint table (ordered stages/locks/rooms) and measure
+   vanilla main-route and side-branch room counts from the US disc map.
+2. Route planner: progression-ordered route with vanilla-like shape; r331/r332 attached last;
+   no return-point forcing; vanilla transitions fixed; anchor shuffle off.
+3. Item placement: v1 rule (any obtainable source in rooms reachable before the lock and not lost
+   behind an irreversible point), keys obtained in vanilla progression order.
+4. Replace the strong-connectivity gate with a progression-order proof (lock order = vanilla
+   order, every key obtainable before its lock, route/branch shape within target, arena last).
+5. Harness, source tests, 13-check set, CI, phone test.
+
+## Owner's model v1 (2026-12-27) — no return points + key-room rule
 
 Owner's words: "make the door and items randomizer abandon about making return points/making sure
 every rooms is returnable for the player, just keep it vanilla, BUT key items must still be in any
