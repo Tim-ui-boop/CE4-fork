@@ -11,11 +11,12 @@ r10e quarry mirror, `DoorState.closeOrphans`, regression tests). The active plan
 the legacy `Campaign` (with the anchor shuffle), so the shipped APK's door play is unchanged
 from `98bde6966`.
 
-**2026-12-27 item-side change (on `true-randomizer`, CI build pending):** the owner's
-any-source key placement rule is implemented (first bullet under "What is implemented
-now"). Next is the paused stage-5 wiring: story-sequence hold, `PcDoorRoute` + anchor shuffle
-in `DoorShuffle.generate` with the 32-attempt retry loop, launcher option mapping, rewritten
-`RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
+**2026-12-27 item-side change (commit `99353fe28`, CI run `52075663571` green, artifact
+`CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03):** the
+owner's any-source key placement rule is implemented (first bullet under "What is
+implemented now"). Next is the paused stage-5 wiring: story-sequence hold, `PcDoorRoute` +
+anchor shuffle in `DoorShuffle.generate` with the 32-attempt retry loop, launcher option
+mapping, rewritten `RouteHarness`/`CampaignStress`, full 13-check set, CI build, phone test.
 
 ### What is implemented now
 
@@ -39,8 +40,9 @@ in `DoorShuffle.generate` with the 32-attempt retry loop, launcher option mappin
   `EnemyKeyItemEntries` only when `enemiesDropKeyItems` is on; CE4 now matches that model
   while keeping its stricter per-key room restrictions and `canCollect` proof. `RouteHarness`,
   `CampaignStress` (40 seeds per mode), `check_true_fixes`, `check_current_mode_audit`,
-  `check_ui_java`, `test_key_sources`, `test_crate_key_placement` pass. Not CI-built or
-  phone-tested.
+  `check_ui_java`, `test_key_sources`, `test_crate_key_placement` pass. CI run `52075663571`
+  built commit `99353fe28` (artifact `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820
+  bytes, expires 2027-01-03); not phone-tested.
 - **Room Capture v2 (patch 0292, updated 2026-12-21).** The read-only test journal
   (`<data>/randomizer-capture.txt`, packed into the error report) now covers the features
   added since it was written. The header copies every line of `randomizer/config.txt` as

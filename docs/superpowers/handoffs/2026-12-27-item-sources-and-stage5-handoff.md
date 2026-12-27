@@ -1,9 +1,11 @@
 # Handoff: item-source audit for key placement + stage-5 / story-hold measurements
 
-Date: 2026-12-27. Branch `true-randomizer`, HEAD `f85526520` (code `f7fbf35b2` /
-`29d43fe5a`; CI run 51986945756 green, artifact `CubeEvil4-core-debug-apk` id 17927586818,
-26,239,126 bytes, expires 2027-01-02). **No code changed in this session** — research only.
-The working tree is clean; nothing needs restore. The new owner requirement below was
+Date: 2026-12-27. Branch `true-randomizer`, HEAD `99353fe28` (item-side implementation;
+previous verified build `29d43fe5a` / code `f7fbf35b2`, CI run 51986945756 green, artifact
+`CubeEvil4-core-debug-apk` id 17927586818, 26,239,126 bytes). The item-side change was built
+by CI run `52075663571` (artifact `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820
+bytes, expires 2027-01-03). The working tree is clean; nothing needs restore. The new owner
+requirement below was
 implemented in the same-day follow-up (see "Implementation status" at the end); the paused
 stage-5 wiring is the remaining work.
 
@@ -256,7 +258,9 @@ Implemented as designed above:
   `check_reliability_ui.py`, `check_reliability_native.py`, `check_enemy_java.py`,
   `check_path_case.py` (CE4-fork tool), `test_pc_route_sources.py`,
   `test_door_state_sources.py`, `test_door_parity_areas.py`, `test_pc_regular_loot.py`,
-  `test_door_pool_vet.py`. Not CI-built or phone-tested.
+  `test_door_pool_vet.py`. CI run `52075663571` built commit `99353fe28` green (artifact
+  `CubeEvil4-core-debug-apk` id `17962467082`, 26,241,820 bytes, expires 2027-01-03); not
+  phone-tested.
 - Next: the paused stage-5 work from "Next steps" item 2 (story-sequence hold, `PcDoorRoute`
   + anchor shuffle wiring with the 32-attempt retry loop, route-based 0x3B room sets,
   `RouteHarness`/`CampaignStress` rewrite, full 13-check set, CI build, phone test).
