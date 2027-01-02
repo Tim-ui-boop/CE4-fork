@@ -82,6 +82,7 @@ Whenever we want more freedom to change enemies/scripts/events **without crashin
 | **3. Hard-coded kill/alive count gates** | 60 `SceCountEmAlive` call sites across `src/st1..st3`; already partially solved by `patches/0280-count-alias.patch` (aliases `0x2B,0x2C,0x36,0x39,0x3C` into `(0x10,0x20)` checks) | Changing an enemy's `id` makes a room's wave/door/bell check never reach its threshold, soft-locking progression | **Track "logical slot / original row" or general room-count alias.** Extend the `0280-count-alias` pattern (or track original-vs-replacement ID / per-row group tags at spawn time) so scripts ask "are the enemies from this wave dead?" rather than "is id `0x10` dead?" — works for **any** enemy class, including single-id gates (`0x1D`, `0x36`, `0x2B`). |
 | **4. Hand-built / code-spawned enemies (`EmSetEvent`)** | 36 `EmSetEvent(` call sites across `src/st1..st3` (e.g. `r100.cpp:164-185`, `r106.cpp:187-233,555-638`) | Bypass `etc/emleonNN.esl` entirely, so offline ESL sidecars can never touch them | **Intercept `EmSetEvent` at runtime** (or hook room spawn wrappers) keyed by `(room, tag/call-site/index)` from a sidecar, skipping cutscene/story-flagged calls explicitly. |
 | **5. Slot/budget exhaustion & side-effect bugs** | `EmReadModule[4]` (no eviction), `readEm()` blank-room `Disp_flg` bug (fixed in `0258`), ARAM `0x700000` / MRAM `0x10000` sound overflows (`0289`) | Even a valid enemy choice silently disappears (`Em set failed`), mutes, or crashes sound synth | Expand module slots (Goal A) + sound budgets (Goal B) and keep fail-safe runtime guards (restore flags, null-check allocations, fall back to silent/default instead of crashing). |
+| **6. One-shot room flags (`Rsf`/`Scf`) & route-driven jump/door desync** | Confirmed on build `838e11851` at the Verdugo elevator (`r221` ↔ `r220`). `r221.cpp:1065` checks `RsfCheck(G_ROOM_ID, 6)` before unlocking/showing the elevator (`0x41`); entering `r221` backwards from a shuffled room leaves bit 6 (and power bit 5) unset so the gate stays locked. On the first ride down, `r221.cpp:526-531` sets bit 10 and calls `SceAtExecRoomJump(0x22B, ...)` (area `0xFF` jump override), while later rides call `SceAtExecute(0xF)` (the normal `r221:0F` door override). Because Stage 6 picks the `r221` jump row and the `r221:0F` door row independently, the **first ride down** goes to one room and **every later ride down** goes to a different room. Across RE4, rooms also gate props, models, doors, and item pickups on `Rsf`/`Scf` flags set in earlier vanilla rooms (or on `room_id_prev`, e.g. `r220.cpp:172` and `r221.cpp:1078`). | Skipping vanilla order leaves doors/elevators locked, models hidden, and items missing; independent `area 0xFF` jump rows vs. paired door rows split one physical elevator into two different destinations. | **Two-part fix:** (1) Keep `r221` jump (`0xFF`) and `r221:0F` synced (same rule for any dual door+jump transition like `r225:01` + `r225` jump); (2) add a **global/per-room progression-flag unlock layer** — audit `RsfCheck`/`Scf` gates that hide geometry, unlock elevators/doors, or spawn items when entered out of order (and `room_id_prev` checks on elevators/animations), then either seed those non-cutscene/non-key-lock state bits or add a runtime unlock helper so shuffled rooms behave consistently regardless of visit order. |
 
 ### Practical mental model: "Decoupled Randomizer Layer"
 
@@ -93,6 +94,29 @@ Rather than rewriting RE4's 108 room scripts one by one or stripping out the Dol
 - Failures degrade cleanly (log + safe fallback) instead of crashing or blanking a room.
 
 > **Important caveat (from `2026-11-28-special-field-protection-and-phase2.md`):** a generic `cEmGanado` dispatcher alone does **not** fake missing Ganado-only work fields (`St_pos`, `St_set`, `Reset_enable`, `R11c_in_ck`, `evtMot`). Keep those genuinely script-owned actors protected or decoupled at the **spawn/event boundary** rather than pretending a chainsaw/boss/spider object *is* a `cEmGanado`.
+
+### Progression flags & missing models/items when rooms are visited out of order (added 2027-01-02)
+
+Real phone test on Stage 6 (`838e11851`) exposed a **sixth** engine-freedom category that door randomization hits immediately: **hidden progression state (`Rsf` room flags, `Scf` scenario flags, and `room_id_prev` checks)**.
+
+**Confirmed example — Verdugo elevator (`r221` ↔ `r220`):**
+
+1. **Why the elevator gate was locked in `r221`:** In `src/st2/r221.cpp:1065-1093`, the elevator cage (`0x41`) stays hidden and the gate stays shut (`r221_moveElevatoDoor(0, 1)`) until `RsfCheck(G_ROOM_ID, 6)` is set (which normally happens only after throwing the switchboard power lever — bit 5 — and surviving the elevator arrival countdown). Entering `r221` from `r220` out of order skips those triggers, so the gate is locked.
+2. **Why going down went to a *different* room than the merchant room (`r220`):** `r221.cpp:526-531` switches destinations based on a one-shot flag:
+   - First ride down (`RsfCheck(G_ROOM_ID, 10) == 0`): sets bit 10 and calls `SceAtExecRoomJump(0x22B, ...)` (which reads the `r221` **`area 0xFF` jump override** in `doors.txt`).
+   - Every later ride down (`bit 10 == 1`): calls `SceAtExecute(0xF)` (which reads the normal **`r221:0F` door override** in `doors.txt`).
+   - In `838e11851`, `PcDoorRoute.assignTransitionLandings` picks the `r221` jump row independently from the `r221:0F` link, so the same physical elevator can take you to **room A on the first ride** and **room B on the second ride**. (`r225`'s lift has the same dual door + `SceAtExecRoomJump` pattern in `src/st2/r225.cpp:579`.)
+3. **Why models and items can vanish elsewhere too:** RE4 scripts don't just lock elevators on `Rsf`/`Scf` flags — they also hide props, barriers, doors, and item pickups (and check `pG->room_id_prev`, e.g. `r220.cpp:172` and `r221.cpp:1078`) assuming you arrived along the vanilla story path.
+
+**Planned engine-side direction (audit before changing code):**
+
+- **Keep dual door+jump transitions in sync** (`r221:0F` + `r221` jump; `r225:01` + `r225` jump) so a single elevator always leads to the same room on the first ride and every repeat ride (and check whether the `r221` first-ride chapter-end jump `r22B` should be skipped or always routed to `r221:0F`'s partner).
+- **Survey all `RsfCheck`, `ScfFlagChk`/`ScfCheck`, and `room_id_prev` gates across `src/st1..st3`** that control:
+  - door/elevator/shutter open state & visibility;
+  - item/pickup spawn visibility;
+  - required-room entry state (`r220`/`r221`/`r225`, etc.).
+- **Separate "should be unlocked when randomized" from "real progression locks":** never blindly flip every flag (that would skip key-item doors, puzzles, or break boss events/cutscenes). Instead, target a curated/runtime-gated set — similar to how PC randomizers set safe quality-of-life progression flags or bypass one-shot `room_id_prev` checks when doors are shuffled.
+- **Keep `doors.txt` arrival/animation behavior sane:** when `room_id_prev` isn't vanilla (e.g. entering `r220` or `r221` from a random room), decide whether elevator animations should auto-skip to "doors open at landing" instead of leaving the player trapped or confused.
 
 ---
 
@@ -153,7 +177,7 @@ Rather than rewriting RE4's 108 room scripts one by one or stripping out the Dol
 
 1. **Keep the Dolphin SDK shim layer as-is.** Treat `dolphin_os`, `gx_*`, `vi`, `pad`, `memcard`, `exi`, and `os_link` as a stable floor.
 2. **Finish Stage 6 door/route rework first** (`docs/superpowers/handoffs/2026-12-27-stage6-prep-handoff.md`) — highest immediate gameplay payoff, unrelated to SDK limits.
-3. **Build engine-freedom seams incrementally (Section 3)** — start with general wave/count-alias tracking (extending `0280-count-alias.patch`), null-safe `MotionSetCore` fallback, and optional `EmSetEvent` interception; keep cutscene/story-owned actors decoupled rather than forcing raw `cEmGanado` casts.
+3. **Build engine-freedom seams incrementally (Section 3)** — prioritize the **progression-flag (`Rsf`/`Scf`/`room_id_prev`) and dual door+jump transition audit** (starting with `r221`/`r220` and `r225`, plus missing models/items when rooms are visited out of order), then general wave/count-alias tracking (extending `0280-count-alias.patch`), null-safe `MotionSetCore` fallback, and optional `EmSetEvent` interception; keep cutscene/story-owned actors decoupled rather than forcing raw `cEmGanado` casts.
 4. **Goal B (enemy sounds: ARAM + `snd.cpp` MRAM/ARAM budgets)** — smallest capacity win with immediate audible benefit, once real-phone testing confirms which sound failures are pure budget pressure.
 5. **Goal A (>4 enemy kinds: `EmReadModule` expansion)** — biggest enemy-variety unlock; do after (or alongside) Goal B and verify room heap 4 headroom.
 6. **Goal D (MEM1 beyond 48 MB)** — defer unless room heap 4 actually overflows after Goals A and B; reclaim the 9 MB of port-only slots first before extending `RE4_MEM1_END`.

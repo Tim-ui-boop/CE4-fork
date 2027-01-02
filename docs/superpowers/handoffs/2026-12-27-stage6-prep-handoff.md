@@ -6,9 +6,7 @@ Date: 2026-12-27. Extends
 session; last verified code/build commit is still **`475f34bae`** (CI run `52100989664`,
 artifact `CubeEvil4-core-debug-apk` id `17972926959`, 26,244,929 bytes, expires 2027-01-03).
 
-**Status: ready to code stage 6.** All owner decisions on the anchor rework and transitions
-are locked in and the vanilla-scale target is measured. Next chat can begin implementing
-immediately without re-asking these questions.
+**Status: stage 6 committed, pushed, and CI APK build succeeded (`838e11851`).** GitHub Actions run `53352157103` uploaded `CubeEvil4-core-debug-apk` (id `18488441012`, `26,246,792` bytes, expires `2027-01-09T20:24:33Z`). Not yet phone-tested.
 
 ## Locked owner decisions (2026-12-27)
 
