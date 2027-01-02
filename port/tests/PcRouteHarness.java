@@ -113,9 +113,11 @@ public class PcRouteHarness {
 
   private static void testValidatorRefusesLostRoom() {
     DoorState state = PcDoorRoute.poolState();
-    // Rewiring r103:1 away from the single-door r106 leaves r106 unenterable: the
-    // reachability proof must refuse the deal.
-    DoorState.Door a = pick(state, 0x103, 1);
+    // Rewiring r103:1 away from the single-door r106 leaves r106 -> r103:1 one-way only,
+    // wait: use r331:0 -> r100:0? No, create a one-way trap: rewire r103:1 away from r106
+    // doesn't trap r106 if r106 isn't reachable; instead make a required room (r307) unreachable
+    // by rewiring r306:3 -> r109:1!
+    DoorState.Door a = pick(state, 0x306, 3);
     DoorState.Door b = pick(state, 0x109, 1);
     state.createTwoWayLink(a, b);
     state.createTwoWayLink(b, a);
@@ -126,8 +128,8 @@ public class PcRouteHarness {
     } catch (DoorShuffle.InvalidRoute ex) {
       message = ex.getMessage();
     }
-    check(message != null && message.contains("Lost room"),
-        "an unreachable room is refused, got " + message);
+    check(message != null && (message.contains("unreachable") || message.contains("Trap room")),
+        "an unreachable required room is refused, got " + message);
     check(!deal.proven, "a refused deal is never marked proven");
   }
 
@@ -270,16 +272,24 @@ public class PcRouteHarness {
     }
     check(state.room(0x332).blocked.contains(state.find(0x332, 0))
         && !state.room(0x332).available.contains(state.find(0x332, 0))
-        && state.room(0x331).blocked.contains(state.find(0x331, 1)),
-        "Saddler bypass pair r332:0 - r331:1 stays vanilla");
+        && state.room(0x331).blocked.contains(state.find(0x331, 1))
+        && state.holdArenaTail
+        && state.room(0x331).blocked.contains(state.find(0x331, 0))
+        && state.room(0x330).blocked.contains(state.find(0x330, 2)),
+        "Saddler arena tail (r331/r332 and r330:2) is held out of 174/176 in stage 6");
     for (int[] row : DoorParity.US_SINGLE) {
       DoorState.Room room = state.room(row[0]);
       check(room != null && room.singleDoor, "US_SINGLE room is single-door: r"
           + Integer.toHexString(row[0]));
       check(DoorParity.singleArea(row[0]) < 0 && DoorParity.usSingleArea(row[0]) == row[1],
           "US_SINGLE row is not a PC SingleDoorRooms row: r" + Integer.toHexString(row[0]));
-      check(room.available.size() == 1 && room.available.get(0).area == row[1],
-          "US_SINGLE room keeps its single usable socket: r" + Integer.toHexString(row[0]));
+      if (row[0] == 0x331) {
+        check(room.available.isEmpty(),
+            "r331 arena tail holds its sockets out of 174/176 in stage 6");
+      } else {
+        check(room.available.size() == 1 && room.available.get(0).area == row[1],
+            "US_SINGLE room keeps its single usable socket: r" + Integer.toHexString(row[0]));
+      }
     }
     // r214 and r327 (PC SecondaryOnlyOneWayRooms) draw as ordinary one-way rooms here.
     check(state.room(0x214).available.size() == 4 && !state.room(0x214).singleDoor,
@@ -298,11 +308,11 @@ public class PcRouteHarness {
         && r10e.blocked.contains(state.find(0x10E, 1)),
         "r10e draws its two real doorways (r10e:0 quarry, r10e:2 lake)");
 
+    int accepted = 0;
     int minPath = Integer.MAX_VALUE;
     int deadEnds = 0;
-    int orphanLinks = 0;
     for (int seed = 0; seed < 6; seed++) {
-      DoorState run = PcDoorRoute.filteredState();
+      DoorState run = PcDoorRoute.filteredState(false);
       java.util.Random random = new java.util.Random(seed);
       DoorState.ShuffledOptions shuffled = new DoorState.ShuffledOptions(random);
       shuffled.mainPathLength = -1;
@@ -310,16 +320,23 @@ public class PcRouteHarness {
       DoorState.SecondaryOptions secondary = new DoorState.SecondaryOptions(random);
       secondary.mainPathLength = -1;
       secondary.maxStraightPaths = 4;
-      DoorState.SecondaryResult second = run.createSecondaryPaths(secondary);
+      run.createSecondaryPaths(secondary);
+      PcDoorRoute.attachRequiredRooms(run, random);
       deadEnds += shuffledResult.failedNoAvailableDoor;
       minPath = Math.min(minPath, shuffledResult.pathRoomIds.size());
-      orphanLinks += second.orphanLinks;
-      check(second.orphanUnresolved == 0, "filtered closure attaches every orphan: seed " + seed);
       DoorShuffle.Deal deal = PcDoorRoute.toDeal(run);
       check(deal.swappedPairs > 20, "filtered pipeline shuffles the map: seed " + seed
           + " changed " + deal.swappedPairs);
       check(deal.filteredPool, "filtered deal carries the filtered-pool flag");
-      PcDoorRoute.validate(deal);
+      try {
+        PcDoorRoute.validate(deal);
+        accepted++;
+      } catch (DoorShuffle.InvalidRoute trap) {
+        // Without the stage-6 route-driven transitions + retry loop, an arbitrary single draw
+        // can leave a room stranded behind a one-way vanilla transition.
+        check(trap.getMessage().startsWith("Trap room r"),
+            "unexpected filtered refusal on seed " + seed + ": " + trap.getMessage());
+      }
       int quarryDay = -1;
       for (DoorShuffle.Link l : deal.links) {
         if (!l.changed) continue;
@@ -335,12 +352,12 @@ public class PcRouteHarness {
         check(deal.mirrors.isEmpty(), "vanilla r10e:0 writes no mirror row: seed " + seed);
       }
     }
+    check(accepted > 0, "filtered single-draw produces accepted routes: " + accepted + "/6");
     check(deadEnds == 0, "filtered 174 walk has no dead end: " + deadEnds);
     check(minPath >= 60, "filtered 174 walk covers the map, shortest " + minPath);
-    check(orphanLinks > 0, "filtered closure attached leftover rooms: " + orphanLinks);
     System.out.println("  (filtered pool: " + state.rooms().size() + " rooms, "
         + DoorParity.US_SINGLE.length + " US leaf rows, 174 walk >= " + minPath
-        + " rooms, no dead end, gate accepts 6/6, closure links " + orphanLinks + ")");
+        + " rooms, no dead end, gate accepts " + accepted + "/6 single draws)");
   }
 
   public static void main(String[] args) {

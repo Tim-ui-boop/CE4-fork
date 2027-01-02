@@ -9,8 +9,10 @@ evidence they were built from:
 - the link rule allows reserved key doors (174/176 draw them) but never ignored source
   events or no-return sockets, and the legacy checkLinks rule is not reused;
 - the PC 182 export target list matches the shipped PathSegments files;
-- stage 5: DoorShuffle.generate uses the filtered-pool PC pipeline (+ anchor shuffle, shared
-  gate, 32-attempt retry) unless the same-stage option keeps the legacy segment planner;
+- stage 5/6: DoorShuffle.generate uses the filtered-pool PC pipeline (route-driven one-way
+  transitions, r331/r332 arena tail attached last, vanilla-scale Auto route, directed trap
+  check, shared gate, 32-attempt retry) unless the same-stage option keeps the legacy segment
+  planner;
 - the item side runs on the PC deal's lock model and the route-level retry.
 """
 import pathlib
@@ -77,11 +79,17 @@ class PcRouteSources(unittest.TestCase):
     def test_gate_keeps_ce4_proof(self):
         gate = self.proof.split("static void validate", 1)[1]
         for marker in ("!ends.equals(sockets.keySet())", "DoorParity.TRANSITIONS",
+                       "deal.transitionLandings",
                        "DoorShuffle.buildDirected(deal.links, deal.vanillaEdges,",
-                       "DoorShuffle.buildAdj(base)", "Lost room r",
+                       "Trap room r",
                        "DoorShuffle.keysReachableBeforeLockedDoors(fromStart)",
-                       "for (int target : segmentTargets())", "deal.proven = true"):
+                       "for (int target : segmentTargets())",
+                       "PcDoorRoute.REQUIRED_CAMPAIGN_ROOMS",
+                       "deal.transitionRowCount()", "deal.proven = true"):
             self.assertIn(marker, gate)
+        # Stage 6 dropped strong connectivity / anchor permutation in favor of the directed trap check.
+        self.assertNotIn("DoorShuffle.buildAdj(base)", gate)
+        self.assertNotIn("deal.anchorDest", gate)
 
     def test_gate_is_shared_by_both_planners(self):
         self.assertIn("DoorProof.validate(deal);", self.route)
@@ -121,30 +129,48 @@ class PcRouteSources(unittest.TestCase):
         self.assertIn("PcDoorRoute.attemptFiltered(attemptSeed, o.minimumRooms, o.straightPaths)",
                       self.shuffle)
         pc = self.shuffle.split("private static Deal generatePc", 1)[1]
-        for marker in ("DoorAnchors.draw(anchorRoll, false)", "DoorAnchors.selfLanding",
-                       "DoorProof.validate(deal);", "attempt<32", "refusedLinks = attempt",
-                       "randBound(attemptSeed, 804, 100000000)"):
+        for marker in ("PcDoorRoute.AUTO_MIN_ARENA_HOPS",
+                       "attempt + 1 >= maxAttempts", "refusedLinks = attempt",
+                       "bestShallow"):
             self.assertIn(marker, pc)
+        self.assertIn("DoorProof.validate(deal);", self.route)
+        self.assertIn("filterReachableBeforeLock", self.shuffle)
+        # Stage 6 removed anchor permutation completely.
+        self.assertNotIn("DoorAnchors.draw", pc)
+        self.assertNotIn("DoorAnchors.selfLanding", pc)
         # The PC pipeline never runs the legacy fixed-spine story checks.
         self.assertNotIn("Required story segment bypassed", pc)
         self.assertIn("static DoorState fromCatalogPool(Set<Integer> pool)", self.state)
         self.assertIn("int eligiblePathRoomCount()", self.state)
+        self.assertIn("boolean holdArenaTail;", self.state)
         self.assertIn("deal.pcRoute = true;", self.route)
         self.assertIn("boolean pcRoute;", self.shuffle)
+        self.assertIn("Socket[] transitionLandings;", self.shuffle)
+        self.assertIn("assignTransitionLandings(", self.route)
+        self.assertIn("attachArenaTailLast(", self.route)
+        self.assertIn("attachRequiredRooms(", self.route)
+        self.assertIn("closeShortcutVanillaEdges(", self.route)
+        self.assertNotIn("closeOrphans(", self.state)
 
     def test_pc_option_mapping_matches_pc_360(self):
         attempt = self.route.split("static DoorShuffle.Deal attemptFiltered", 1)[1]
         for marker in (
+                "filteredState(true)",
                 "state.eligiblePathRoomCount()",
                 "if (roomTarget > 0) length = Math.min(roomTarget, eligible);",
-                "else length = 3 + DoorShuffle.randBound(seed, 801, Math.max(1, eligible / 2 - 3));",
+                "int lo = Math.min(eligible, 52);",
+                "int hi = Math.min(eligible, 68);",
                 "if (pathLimit > 0) branches = Math.min(length, pathLimit);",
                 "else branches = Math.min(length, length / 3 + 1);",
                 "branches = Math.max(1, branches);",
                 "new Random(DoorShuffle.randBound(seed, 802, 100000000))",
                 "shuffled.mainPathLength = length;",
                 "secondary.mainPathLength = length;",
-                "secondary.maxStraightPaths = branches;"):
+                "secondary.maxStraightPaths = branches;",
+                "attachRequiredRooms(",
+                "assignTransitionLandings(",
+                "attachArenaTailLast(",
+                "closeShortcutVanillaEdges("):
             self.assertIn(marker, attempt)
 
     def test_pc_route_lock_model_and_item_retry(self):
@@ -167,9 +193,9 @@ class PcRouteSources(unittest.TestCase):
                       enemy)
 
     def test_helpers_shared_with_legacy(self):
-        for name in ("buildAdj", "addEdge", "buildDirected", "reachableFrom"):
+        for name in ("addEdge", "buildDirected", "reachableFrom"):
             self.assertNotIn("private static " + ("void " if name == "addEdge" else
-                             "Map<Integer, Set<Integer>> " if name in ("buildAdj", "buildDirected")
+                             "Map<Integer, Set<Integer>> " if name == "buildDirected"
                              else "Set<Integer> ") + name + "(", self.shuffle)
             self.assertIn("DoorShuffle." + name + "(", self.proof)
         self.assertNotIn("private static boolean keysReachableBeforeLockedDoors", self.shuffle)

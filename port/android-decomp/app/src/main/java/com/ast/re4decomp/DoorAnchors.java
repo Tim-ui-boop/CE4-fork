@@ -1,11 +1,10 @@
 package com.ast.re4decomp;
 
-/** Anchor shuffle table: the 15 fixed one-way transitions the campaign door planner may
- * permute among themselves.
+/** Fixed transition metadata: the 15 one-way transitions in DoorParity.TRANSITIONS order.
  *
  * One row per DoorParity.TRANSITIONS entry, in the same order (test-enforced). Each row holds
- * the transition source, the vanilla destination room and the arrival payload written to reach
- * it (part, point, facing angle):
+ * the transition source, the vanilla destination room and the vanilla arrival payload
+ * (part, point, facing angle):
  *
  * - door-record rows: the source is a US disc door area. The payload is the door record's own
  *   arrival data from the retail disc (port/tests/gc_door_returns.json, 265 records read by
@@ -17,9 +16,11 @@ package com.ast.re4decomp;
  * - r225 -> r226 is both: the chapter-end door area 1 (first ride) and the SceElevator_r225
  *   SceAtExecRoomJump to d->roomNo = 0x226 on later rides (jumpTarget).
  *
- * The shuffle only permutes the destination payloads among the rows: a source room keeps its
- * script and its SceSetChapterEnd(chapter, door_at) call, so the chapter that ends, the chapter
- * screen shown and the room flags stay attached to the source. Chapter numbers never move.
+ * Stage 6 dropped the anchor landing permutation: source rooms keep their script and
+ * SceSetChapterEnd trigger, and on the normal PC route 13 of these transitions (all except
+ * the r30A <-> r316 pair, which stays vanilla for now) land at a route-chosen destination
+ * room's arrival point instead of permuting among the 15 anchors. Same-Stage Doors Only keeps
+ * all 15 vanilla.
  */
 final class DoorAnchors {
   /** doors.txt area value that marks a SceAtExecRoomJump anchor (disc door areas reach 0x21). */
@@ -84,48 +85,11 @@ final class DoorAnchors {
 
   private DoorAnchors() {}
 
-  /** Destination permutation for one deal: element i is the anchor index whose destination
-   * payload source anchor i takes (Fisher-Yates; identity gives the vanilla transitions).
-   * In same-stage mode the draw stays inside the vanilla destination stage of each group
-   * (village / castle / island), so stage travel stays as vanilla. */
-  static int[] draw(java.util.Random roll, boolean sameStageOnly) {
-    int[] p = new int[ALL.length];
-    for (int i = 0; i < p.length; i++) p[i] = i;
-    if (!sameStageOnly) {
-      shuffle(p, roll);
-      return p;
-    }
-    java.util.Map<Integer, java.util.List<Integer>> byStage = new java.util.LinkedHashMap<>();
-    for (int i = 0; i < p.length; i++) {
-      Integer stage = ALL[i].dstRoom >> 8;
-      java.util.List<Integer> bucket = byStage.get(stage);
-      if (bucket == null) { bucket = new java.util.ArrayList<>(); byStage.put(stage, bucket); }
-      bucket.add(i);
-    }
-    for (java.util.List<Integer> bucket : byStage.values()) {
-      int[] idx = new int[bucket.size()];
-      for (int k = 0; k < idx.length; k++) idx[k] = bucket.get(k);
-      shuffle(idx, roll);
-      for (int k = 0; k < idx.length; k++) p[bucket.get(k)] = idx[k];
-    }
-    return p;
-  }
-
-  private static void shuffle(int[] a, java.util.Random roll) {
-    for (int i = a.length - 1; i > 0; i--) {
-      int j = roll.nextInt(i + 1);
-      int t = a[i];
-      a[i] = a[j];
-      a[j] = t;
-    }
-  }
-
-  /** True when a source would land back in its own room (e.g. the r226 door taking r226's own
-   * destination, the r30a/r316/r30f pairs): a room transition into itself. Redrawn. */
-  static boolean selfLanding(int[] dest) {
-    for (int i = 0; i < dest.length; i++) {
-      if (ALL[dest[i]].dstRoom == ALL[i].srcRoom) return true;
-    }
-    return false;
+  /** True when the transition at {@code index} stays vanilla on the normal PC route.
+   * Currently only the r30A <-> r316 script-jump pair (indices 10 and 11). */
+  static boolean fixedVanilla(int index) {
+    Anchor a = ALL[index];
+    return (a.srcRoom == 0x30A && a.dstRoom == 0x316)
+        || (a.srcRoom == 0x316 && a.dstRoom == 0x30A);
   }
 }

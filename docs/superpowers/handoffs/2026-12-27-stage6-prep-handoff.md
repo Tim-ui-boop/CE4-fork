@@ -260,3 +260,61 @@ re-scanning the codebase.
 - Local `javac 17.0.21.1` and `Python 3.14.10` work inside the shell.
 - The scratch probe files live in `$HARNESS_SCRATCH/stage6_probe/` (not in the repo).
 - `CE4-fork` working tree is clean on `true-randomizer` (HEAD `f35125583`).
+
+## Stage-6 implementation progress (uncommitted on `true-randomizer` over `8d19568de`)
+
+6 core Java files + 2 test harnesses are edited in `CE4-fork` (uncommitted). `python3 .harness/analysis/check_ui_java.py` passes (0 warnings, 0 errors), and `DoorStateHarness` passes all stage-1..3 fixtures. **Not yet done:** fix the one remaining assertion in `PcRouteHarness.testFilteredPool` (line 286: `r331` intentionally has 0 available sockets when `holdArenaTail=true`), run `RouteHarness` and `CampaignStress`, update `test_pc_route_sources.py`, run the full check suite, commit/push, and trigger the CI APK build.
+
+### Files modified (9 files, `738 insertions, 413 deletions`)
+
+1. **`DoorAnchors.java`** — removed `draw`, `shuffle`, `selfLanding`; kept `ALL` (15 rows in `DoorParity.TRANSITIONS` order) and `JUMP_AREA`; added `fixedVanilla(int)` (`r30A <-> r316`, indices 10 and 11).
+2. **`DoorState.java`** — added `holdArenaTail` (keeps `r331`/`r332` out of 174/176); removed `OrphanResult`, `closeOrphans`, `safeRooms`, `orphanSockets`, and `orphan*` fields from `SecondaryResult`; added `setOneWayDestination(Door, Door)` (used when reverting a tentative self-link on a half-drawn vanilla partner); exposed `dealtGraph()`, `dealtGraph(int[])`, `legalFilteredLink`, `reachableIn`.
+3. **`DoorProof.java`** — removed anchor permutation & strong-connectivity checks; added `transitionLandings` validation (length + no self-landing); added **directed trap check** (`r332` reachable from `r100` with all locks open, every room in `fromStart` reaches `r332` in the reverse graph); added **required campaign room reachability check** for `pcRoute` deals (`PcDoorRoute.REQUIRED_CAMPAIGN_ROOMS`); enforced native `kMaxDoors = 256` cap including mirrors and transitions; added transition rooms (`t[0]`, `t[1]`) to `rooms`.
+4. **`DoorShuffle.java`** — replaced `Deal.anchorDest` with `Deal.transitionLandings` (`Socket[]`) + `transitionRowCount()`; updated `addTransitions`/`pathFrom`/`formatDoorsFile`/`appendSeedLog`; added `filterReachableBeforeLock` for the directed v1 key-room rule in `beforeGate`/`beforePuzzle` on `pcRoute` deals; removed anchor shuffle loops from `Campaign.build` (Same-Stage keeps all 15 transitions vanilla) and `generatePc`; **`generatePc` Auto hop floor**: on Auto (`minimumRooms <= 0`) tries up to 12 attempts looking for `r100 -> r332 >= AUTO_MIN_ARENA_HOPS (24)` and falls back to the deepest valid deal found (up to 32 attempts if none valid yet).
+5. **`PcDoorRoute.java`** — `filteredState()` defaults to `filteredState(true)` (`holdArenaTail=true`, holds `r331:0 <-> r330:2` and `r332:0 <-> r331:1`); added:
+   - `REQUIRED_CAMPAIGN_ROOMS` (29 fixed progression/key/puzzle/event rooms) + `attachRequiredRooms(state, random)`: attaches any required room left disconnected after 174/176 (since `closeOrphans` was removed) via one legal two-way link, without imposing strong connectivity on the whole graph.
+   - `closeShortcutVanillaEdges(state, landings)`: tentatively self-links leftover legal half-drawn `VanillaEdge` doors (never touching `r330:2`, `r331`, `r332`) to stop old vanilla partners from collapsing the map into random one-way teleports; reverts with `setOneWayDestination` if removing the edge would disconnect any room reachable from `r100` (with transitions).
+   - `AUTO_MIN_ARENA_HOPS = 24`, `distancesFrom`, `arrivalSocketFor`, `assignTransitionLandings` (13 route-driven landings, `r312` exits distinct, `r226`/`r22b` fallback, `r30A <-> r316` vanilla), `attachArenaTailLast` (`r331:0` linked last to a deep room).
+   - `attemptFiltered`: Auto `mainPathLength` in `[52, 68]`, order: `createShuffledPath` -> `createSecondaryPaths` -> `attachRequiredRooms` -> `assignTransitionLandings` -> `attachArenaTailLast` -> `closeShortcutVanillaEdges` -> `toDeal` -> `validate`.
+6. **`EnemyShuffle.java`** — in the 32-attempt `dealRooms` retry loop, also retries on `IllegalStateException` for `pcRoute` deals (so rare `Missing lab approach` / `No pickup for ...` cases redraw the door route instead of failing immediately).
+7. **`port/tests/RouteHarness.java`** — updated `checkSavedDoors` (`checkTransitionRow` instead of `checkAnchorRow`, `transitionLandings`, `kMaxDoors = 256`), `testAnchorShuffle` (verifies 13 route-driven transitions, `r312` distinct exits, `r30A <-> r316` vanilla, Same-Stage all 15 vanilla, determinism), `testPcRoute` (required campaign rooms + directed trap check). **Not yet executed** (blocked right before running it in the shell batch).
+8. **`port/tests/PcRouteHarness.java`** — updated `testValidatorRefusesLostRoom`, `testFilteredPool` (`holdArenaTail` assertion, removed `orphanLinks`/`orphanUnresolved`, passes `filteredState(false)` + `attachRequiredRooms` for the 6-seed loop). **Stopped at line 286** (`US_SINGLE room keeps its single usable socket: r331` — needs `if (row[0] == 0x331) continue;` or checking `filteredState(false)` for that loop).
+
+### Verified measurements (200 Auto seeds, `$HARNESS_SCRATCH/stage6_measure/Stage6Measure.java`)
+
+**Before fixes (initial 5-file stage 6):**
+- `DoorShuffle.generate`: `200/200` ok (`single attemptFiltered`: `98/200`), retries avg `1.1`, max `8`.
+- `r100 -> r332` hops (links+VE+tr): min `3`, p10 `6`, p50 `12`, p90 `17`, max `28`, avg `11.8` (`<=10: 81`, `<=15: 163`).
+- `ItemShuffle` (`enemiesDropKeyItems=true`): **`58/200` ok, `142` failed!** Root causes: `Missing lab approach=68` (`r307` unreachable in `61/200`), `RouteDeadlock=48`, `Missing Village key approach=19` (`r11f` unreachable in `31/200`), `No pickup for ...=7` (`r308` unreachable in `77/200`).
+- `vanillaSolvable`: `26/200` (single draw).
+- Manual options (`[7,3]`, `[10,2]`, `[15,4]`, `[25,1]`, `[3,10]`, `[0,1]`, `[0,4]`): high failure rates because short paths left `KEYED_DOOR_ROOMS` unattached.
+- Unreachable rooms: avg `9.4/105` (`r22b: 199/200`, `r226: 197/200` lose their only vanilla transition entrance when `assignTransitionLandings` moves `r221`/`r225`, plus `r308: 77`, `r307: 61`, `r11f: 31`).
+- Why `r100 -> r332` collapsed: `maxDist` across the whole graph (excluding `r331`/`r332`) was only p50 `17`, `>=24` only `16/200`! On the same seeds, `linksOnly` was avg `47.8` hops and `noVE` was `27–33` hops (vanilla is `30`), while half-drawn `VanillaEdge` shortcuts (`r225:8->r21b:1`, `r204:1->r205:1`, `r214:0/2`, `r118:0`, `r101:1`, `r210:0`, plus ~17 legal src VE doors) collapsed it to `17` hops.
+
+**After fixes (`attachRequiredRooms` + `closeShortcutVanillaEdges` + `generatePc` 12-attempt Auto hop floor + `DoorProof` required-room check + `EnemyShuffle` `IllegalStateException` retry):**
+- `DoorShuffle.generate`: **`200/200` ok**, `0` fail (`single attemptFiltered`: `99/200`), retries avg `12.3`, max `19` (due to 12-attempt hop search).
+- `r100 -> r332` hops (links+VE+tr): min `9`, p10 `14`, p50 `18`, p90 `23`, max `29`, avg `18.2` (`<=10: 6/200`, `<=15: 54/200`). (`links only` p50 `24`, p90 `38`, max `56`.)
+- `doors.txt` rows: min `181`, p10 `193`, p50 `197`, p90 `202`, max `208`, avg `197.4` (well under `kMaxDoors = 256`).
+- `r100Reachable`: min `92`, p50 `97`, max `101` (avg `96.5`).
+- `r331:0`: `22` distinct parents, `32/200` vanilla fallback.
+- `ItemShuffle` (single door deal, no route retry, `enemiesDropKeyItems=true`): **`178/200` ok, `22` failed** (up from `58/200`! Remaining `22`: `Missing lab approach=9`, `RouteDeadlock=9`, `No pickup=4` — handled by `EnemyShuffle`'s 32-attempt retry loop).
+- Manual options (`[7,3]`, `[10,2]`, `[15,4]`, `[25,1]`, `[3,10]`, `[0,1]`, `[0,4]` x 20 seeds): **`135/140` ok** (5 fails in `[10,2]`/`[25,1]`).
+- Note: `Stage6Measure`'s `EnemyShuffle.dealRooms` test failed only because it passed the raw ISO folder `Resident Evil 4 (USA) (Disc 1)` instead of an imported `etc/emleon00.esl` tree.
+
+### Source test status (last run)
+
+- `test_door_returns_sources.py`: **9/9 OK**
+- `test_door_state_sources.py`: **10/10 OK**
+- `test_key_sources.py`: **4/4 OK**
+- `test_pc_route_sources.py`: **4/12 FAILED** (old assertions checking `DoorShuffle.buildAdj(base)`, `DoorAnchors.draw`, `selfLanding`, `"Lost room"` — needs updating for stage-6 markers)
+- `DoorStateHarness`: **PASS** (all stage-1..3 fixtures)
+- `PcRouteHarness`: **stopped at line 286** (`r331` held in `filteredState(true)`)
+- `RouteHarness`: **compiles cleanly, not yet run**
+
+### Exact next-chat checklist (resume directly here)
+
+1. **Fix `PcRouteHarness.java:286`** (skip `0x331` in the `US_SINGLE` available-socket check since `holdArenaTail=true` holds `r331:0` and `r331:1`), then compile & run `PcRouteHarness`, `RouteHarness`, and `CampaignStress` (e.g. 150 seeds/mode using the real imported/prepared disc fixture; note `$HARNESS_SCRATCH` needs `etc/emleon00.esl` extracted or find the existing extracted disc fixture in `.harness/`).
+2. **Update `CE4-fork/port/tests/test_pc_route_sources.py`** for stage-6 markers (`transitionLandings`, `attachArenaTailLast`, `holdArenaTail`, `attachRequiredRooms`, `closeShortcutVanillaEdges`, `Trap room r`, `filterReachableBeforeLock`, `REQUIRED_CAMPAIGN_ROOMS`).
+3. **Optional polish check:** inspect the 5/140 manual failures (`[10,2]`/`[25,1]`) and note whether `r331` vanilla fallback (`32/200`) or `attachRequiredRooms` picking `r330` as a donor happens often (it can be tested in `Stage6Measure`).
+4. **Run full verification suite:** `DoorStateHarness`, `PcRouteHarness`, `RouteHarness`, `CampaignStress`, `test_pc_route_sources.py`, `test_door_returns_sources.py`, `test_door_state_sources.py`, `test_key_sources.py`, `check_path_case.py`, `whole_prepare.py`, and the `.harness/analysis/check_*.py` suite (known pre-existing failures: `check_enemy_sound_plan` OFF baseline and `test_runtime_sources`).
+5. **Commit, push, CI build:** commit stage-6 code + updated tests on `true-randomizer`, mirror exact commit to `ci/true-randomizer`, wait for `Android core APK` workflow (`CubeEvil4-core-debug-apk`), update `AGENTS.md` and `CE4-fork/port/docs/unified-campaign.md`, and report run ID/artifact/link + unverified phone-test status.

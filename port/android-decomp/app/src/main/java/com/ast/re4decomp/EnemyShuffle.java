@@ -781,6 +781,9 @@ final class EnemyShuffle {
         } catch (ItemShuffle.RouteDeadlock ex) {
           if (attempt == routeAttempts - 1) routeFailure = ex.getMessage();
         } catch (IllegalStateException ex) {
+          if (candidate != null && candidate.pcRoute && attempt < routeAttempts - 1) {
+            continue;
+          }
           deleteTree(stage);
           r.message = "Key placement refused: " + ex.getMessage() + ". Previous seed unchanged.";
           return r;

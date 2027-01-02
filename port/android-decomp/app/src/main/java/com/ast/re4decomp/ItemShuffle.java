@@ -780,7 +780,7 @@ final class ItemShuffle {
           // Build B method 270 chooses a room before choosing a pickup.
           List<Integer> rooms = new ArrayList<>();
           for (int[] spot : avail) if (!rooms.contains(spot[0])) rooms.add(spot[0]);
-          if (rooms.isEmpty()) throw new IllegalStateException("No pickup for " + ks.name);
+          if (rooms.isEmpty()) throw new KeyDeadlock();
           int target = rooms.get((int) Math.floorMod(mix(seed + 1301L * k), rooms.size()));
           avail.removeIf(spot -> spot[0] != target);
         } else {
@@ -839,14 +839,16 @@ final class ItemShuffle {
       // r308 consumes the Freezer card and issues the Waste Disposal card itself.
       // Leave a collectible on the lab terminal so its pickup flag still starts the encounter.
       List<Integer> freezer = new ArrayList<>();
-      freezer.add(0x80);
       Set<Integer> approach = route == null ? null : route.beforeGate(0x306, 4);
-      if (approach != null && !approach.contains(0x307))
-        throw new IllegalStateException("Missing lab approach");
+      if (approach == null || approach.contains(0x307)) {
+        freezer.add(0x80);
+      }
       if (approach == null || approach.contains(0x305)) {
         for (int slot : new int[]{0x84, 0x85})
           if (!usedIta.contains(0x305 + ":" + slot)) freezer.add(slot);
       }
+      if (freezer.isEmpty())
+        throw new KeyDeadlock();
       int cardSlot = freezer.get(Math.floorMod(mix(seed ^ 0x30784L), freezer.size()));
       int cardRoom = cardSlot == 0x80 ? 0x307 : 0x305;
       if (!usedIta.add(0x307 + ":" + 0x80)) throw new IllegalStateException("Occupied terminal");
