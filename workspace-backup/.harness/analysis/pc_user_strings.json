@@ -1,0 +1,9758 @@
+[
+[
+1,
+"{{ Offset = {0}, RowData = {1} }}"
+],
+[
+69,
+"DoubleBuffered"
+],
+[
+99,
+"# Door Way (Room Change)"
+],
+[
+149,
+"# Event "
+],
+[
+167,
+"# Event (\\d+)"
+],
+[
+195,
+"DestinationPoint_X"
+],
+[
+233,
+"DestinationPoint_Y"
+],
+[
+271,
+"DestinationPoint_Z"
+],
+[
+309,
+"DestinationFacingAngle"
+],
+[
+355,
+"DestinationStage"
+],
+[
+389,
+"DestinationRoom"
+],
+[
+421,
+"0x"
+],
+[
+427,
+""
+],
+[
+429,
+"Starting file processing and repacking..."
+],
+[
+513,
+"\\ShuffledRooms"
+],
+[
+543,
+".\\..\\..\\..\\BIO4\\Data\\"
+],
+[
+587,
+"Moving .txt files into individual folders..."
+],
+[
+677,
+"*.txt"
+],
+[
+689,
+"Executing AEV Tool. Please wait..."
+],
+[
+759,
+"RE4UHD_AEV_Tool.exe"
+],
+[
+799,
+" -p"
+],
+[
+807,
+"*.AEV"
+],
+[
+819,
+"AEV processing has finished and the window is closed."
+],
+[
+927,
+"Error running batch file: "
+],
+[
+981,
+"Organizing generated AEV files..."
+],
+[
+1049,
+"0000.AEV"
+],
+[
+1067,
+"All tasks completed successfully!"
+],
+[
+1135,
+"OK ("
+],
+[
+1145,
+")"
+],
+[
+1149,
+"okButton"
+],
+[
+1167,
+"Ok"
+],
+[
+1173,
+"messageLabel"
+],
+[
+1199,
+"Seed generated correctly. Good luck!"
+],
+[
+1273,
+"Microsoft JhengHei UI"
+],
+[
+1317,
+"AutoClosingMessageBox"
+],
+[
+1361,
+"Doors.txt"
+],
+[
+1381,
+"--- Door Swapper Log Started: "
+],
+[
+1443,
+"yyyy-MM-dd HH:mm:ss"
+],
+[
+1483,
+" ---\n"
+],
+[
+1495,
+"Debug:"
+],
+[
+1509,
+"Info:"
+],
+[
+1521,
+".txt correctly loaded"
+],
+[
+1565,
+"[LOGGING ERROR] Could not write to file: "
+],
+[
+1649,
+"Copying seedlog file to general folder"
+],
+[
+1727,
+"-Original log:"
+],
+[
+1757,
+"-General folder:"
+],
+[
+1791,
+"/Doors.txt"
+],
+[
+1813,
+"Error: couldn't copy door randomizer seedlog file."
+],
+[
+1915,
+"Couldn't copy door randomizer seedlog file."
+],
+[
+2003,
+"r101"
+],
+[
+2013,
+"r118"
+],
+[
+2023,
+"r201"
+],
+[
+2033,
+"r211"
+],
+[
+2043,
+"r306"
+],
+[
+2053,
+"r208"
+],
+[
+2063,
+"r20d"
+],
+[
+2073,
+"r31b"
+],
+[
+2083,
+"r31c"
+],
+[
+2093,
+"r30d"
+],
+[
+2103,
+"r316"
+],
+[
+2113,
+"r10e"
+],
+[
+2123,
+"r206"
+],
+[
+2133,
+"r214"
+],
+[
+2143,
+"r217"
+],
+[
+2153,
+"r210"
+],
+[
+2163,
+"r219"
+],
+[
+2173,
+"r204:1"
+],
+[
+2187,
+"r204:3"
+],
+[
+2201,
+"r117:0"
+],
+[
+2215,
+"r117:11"
+],
+[
+2231,
+"r206:6"
+],
+[
+2245,
+"r20d:16"
+],
+[
+2261,
+"r210:3"
+],
+[
+2275,
+"r214:2"
+],
+[
+2289,
+"r214:3"
+],
+[
+2303,
+"r219:2"
+],
+[
+2317,
+"r219:4"
+],
+[
+2331,
+"r329:1"
+],
+[
+2345,
+"r329:2"
+],
+[
+2359,
+"r10a"
+],
+[
+2369,
+"r11a"
+],
+[
+2379,
+"r20c"
+],
+[
+2389,
+"r20f"
+],
+[
+2399,
+"r30b"
+],
+[
+2409,
+"r30e"
+],
+[
+2419,
+"r31d"
+],
+[
+2429,
+"r103"
+],
+[
+2439,
+"r107"
+],
+[
+2449,
+"r109"
+],
+[
+2459,
+"r111"
+],
+[
+2469,
+"r119"
+],
+[
+2479,
+"r205"
+],
+[
+2489,
+"r207"
+],
+[
+2499,
+"r303"
+],
+[
+2509,
+"r304"
+],
+[
+2519,
+"r309"
+],
+[
+2529,
+"r317"
+],
+[
+2539,
+"r318"
+],
+[
+2549,
+"r321"
+],
+[
+2559,
+"r325"
+],
+[
+2569,
+"r326"
+],
+[
+2579,
+"r330"
+],
+[
+2589,
+"r11d"
+],
+[
+2599,
+"r11e"
+],
+[
+2609,
+"r203"
+],
+[
+2619,
+"r209"
+],
+[
+2629,
+"r21a"
+],
+[
+2639,
+"r223"
+],
+[
+2649,
+"r225"
+],
+[
+2659,
+"r10b"
+],
+[
+2669,
+"r10c"
+],
+[
+2679,
+"r11c"
+],
+[
+2689,
+"r20a"
+],
+[
+2699,
+"r20b"
+],
+[
+2709,
+"r21d"
+],
+[
+2719,
+"r105"
+],
+[
+2729,
+"r202"
+],
+[
+2739,
+"r204"
+],
+[
+2749,
+"r213"
+],
+[
+2759,
+"r218"
+],
+[
+2769,
+"r220"
+],
+[
+2779,
+"r224"
+],
+[
+2789,
+"r301"
+],
+[
+2799,
+"r305"
+],
+[
+2809,
+"r311"
+],
+[
+2819,
+"r320"
+],
+[
+2829,
+"r331"
+],
+[
+2839,
+"r113"
+],
+[
+2849,
+"r327"
+],
+[
+2859,
+"r228"
+],
+[
+2869,
+"r324"
+],
+[
+2879,
+"r10d"
+],
+[
+2889,
+"r11f"
+],
+[
+2899,
+"r20e"
+],
+[
+2909,
+"r40e"
+],
+[
+2919,
+"r100"
+],
+[
+2929,
+"r104"
+],
+[
+2939,
+"r106"
+],
+[
+2949,
+"r212"
+],
+[
+2959,
+"r215"
+],
+[
+2969,
+"r216"
+],
+[
+2979,
+"r229"
+],
+[
+2989,
+"r307"
+],
+[
+2999,
+"r308"
+],
+[
+3009,
+"r312"
+],
+[
+3019,
+"r112"
+],
+[
+3029,
+"r221"
+],
+[
+3039,
+"r332:0"
+],
+[
+3053,
+"^(Destination(Point_.)|DestinationFacingAngle|DestinationStage|DestinationRoom)\\s*=\\s*(.*)$"
+],
+[
+3238,
+"DestinationPoint_X = "
+],
+[
+3282,
+"DestinationPoint_Y = "
+],
+[
+3326,
+"DestinationPoint_Z = "
+],
+[
+3370,
+"DestinationFacingAngle = "
+],
+[
+3422,
+"DestinationStage = "
+],
+[
+3462,
+"DestinationRoom = "
+],
+[
+3500,
+"r\\w{3}"
+],
+[
+3514,
+"Error: File not found at "
+],
+[
+3566,
+"# Event"
+],
+[
+3582,
+"Door Way (Room Change)"
+],
+[
+3628,
+"\nInfo: Post-Main Path Dependency & Pool Pruning ---"
+],
+[
+3732,
+"ERROR: Invalid DoorIdToBlock format: "
+],
+[
+3808,
+". Skipping dependency check."
+],
+[
+3866,
+"INFO: Dependency Blocked: "
+],
+[
+3920,
+" (Door removed from AvailableDoors pool) because dependent room "
+],
+[
+4051,
+" was unused."
+],
+[
+4077,
+"\nInfo: Pool Pruning for Main Path Only Rooms ---"
+],
+[
+4175,
+"WARNING: Room "
+],
+[
+4205,
+" skipped pruning: Designated as a mandatory reserved room."
+],
+[
+4323,
+"INFO: Pruned room "
+],
+[
+4361,
+". It was unused by Main Path. Removed "
+],
+[
+4439,
+" doors from AvailableDoors (Pruned to Zero-Door State)."
+],
+[
+4551,
+"\nInfo: "
+],
+[
+4567,
+" dependency doors blocked. "
+],
+[
+4623,
+" Main Path Only rooms pruned from pools."
+],
+[
+4705,
+"Room ID "
+],
+[
+4723,
+" from "
+],
+[
+4737,
+" correctly loaded"
+],
+[
+4773,
+"Error: Room ID "
+],
+[
+4805,
+" is not defined as a single door room. File skipped."
+],
+[
+4911,
+" is not defined as a 'secondary only one way room'. File skipped."
+],
+[
+5044,
+" is not defined as a one way room. File skipped."
+],
+[
+5142,
+" is not defined as a regular room. File skipped."
+],
+[
+5240,
+"Warning: Room ID "
+],
+[
+5276,
+" already loaded. Skipping."
+],
+[
+5330,
+"Debug: Applying Forced Mirror Links ---"
+],
+[
+5410,
+"ERROR: Cannot apply mirror link. Room '"
+],
+[
+5490,
+"' is not loaded. Ensure 'LoadFiles()' runs before this method."
+],
+[
+5616,
+"Warning: Mirror link skipped. Door "
+],
+[
+5688,
+":Event "
+],
+[
+5704,
+" is not available (already used or does not exist)."
+],
+[
+5808,
+"Return"
+],
+[
+5822,
+"_"
+],
+[
+5826,
+"_return.txt"
+],
+[
+5850,
+"ERROR: Cannot force mirror link for "
+],
+[
+5924,
+". Required return file not found at: "
+],
+[
+6000,
+"SUCCESS: Forced mirror link applied: "
+],
+[
+6076,
+" -> "
+],
+[
+6086,
+" (Self-Link using Return Data)."
+],
+[
+6150,
+"SingleDoorRooms"
+],
+[
+6182,
+"r*.txt"
+],
+[
+6196,
+"Debug: Loading "
+],
+[
+6228,
+" files from "
+],
+[
+6254,
+"."
+],
+[
+6258,
+"Warning: Single door room directory not found: SingleDoorRooms. Skipping."
+],
+[
+6407,
+"SecondaryOnlyOneWayRooms"
+],
+[
+6457,
+"Warning: Secondary only room directory not found: SecondaryOnlyOneWayRooms. Skipping."
+],
+[
+6630,
+"TwoDoorOneWayRooms"
+],
+[
+6668,
+"Warning: One-way room directory not found: TwoDoorOneWayRooms. Skipping."
+],
+[
+6815,
+"RegularRooms"
+],
+[
+6841,
+"Warning: Primary room directory not found: RegularRooms. Skipping."
+],
+[
+6976,
+"Successfully loaded a total of "
+],
+[
+7040,
+" unique rooms for the shuffle pool."
+],
+[
+7112,
+"0"
+],
+[
+7116,
+"r"
+],
+[
+7120,
+":"
+],
+[
+7124,
+"Created directory: "
+],
+[
+7164,
+"Skipping ignored event: "
+],
+[
+7214,
+"Skipping return file creation for critical door: "
+],
+[
+7314,
+"Skipping loop in line 357"
+],
+[
+7366,
+"Hardcoded match used: "
+],
+[
+7412,
+" successfully paired with "
+],
+[
+7466,
+"ERROR: Hardcoded reciprocal event "
+],
+[
+7536,
+" for "
+],
+[
+7548,
+" NOT FOUND in "
+],
+[
+7578,
+". Falling back to dynamic search."
+],
+[
+7646,
+"# Return File for "
+],
+[
+7684,
+" Event "
+],
+[
+7700,
+" to "
+],
+[
+7710,
+"# Original Door Trigger Destination Data"
+],
+[
+7792,
+"# Return Door Trigger Destination Data"
+],
+[
+7870,
+"Created return file: "
+],
+[
+7914,
+"Warning: No unique reciprocal door found for "
+],
+[
+8006,
+" in "
+],
+[
+8016,
+". Skipping return file creation."
+],
+[
+8082,
+" = "
+],
+[
+8090,
+"Error: One of the rooms ("
+],
+[
+8142,
+" or "
+],
+[
+8152,
+") was not found."
+],
+[
+8186,
+"Error: One or both triggers not found."
+],
+[
+8264,
+"Error: Required return file not found for source door: "
+],
+[
+8376,
+"Error: Required return file not found for destination door: "
+],
+[
+8498,
+"Info: Required return file not found for destination door: "
+],
+[
+8618,
+" (bypassed return)."
+],
+[
+8658,
+"Offset[52] = 0x9"
+],
+[
+8692,
+"Offset[52] = 0x7"
+],
+[
+8726,
+"ShuffledRooms"
+],
+[
+8754,
+"INFO: Critical Room "
+],
+[
+8796,
+" protected from main path pool to guarantee a branch segment link."
+],
+[
+8931,
+"INFO: Anchor room "
+],
+[
+8969,
+" added to guarantee list (was not selected for secondary path protection)."
+],
+[
+9120,
+"INFO: Forced multi-door anchor room "
+],
+[
+9194,
+" into main path via swap to guarantee stability."
+],
+[
+9292,
+"WARNING: Could not guarantee multi-door anchor; path too short or only anchors remain."
+],
+[
+9467,
+"Room "
+],
+[
+9479,
+" was chosen as end room for main path."
+],
+[
+9557,
+"Info: Event not valid or not found:"
+],
+[
+9629,
+" for room:"
+],
+[
+9651,
+"Info: Room not found/loaded: "
+],
+[
+9711,
+"Debug: Forced room "
+],
+[
+9751,
+" into main path due to hardcoded link with "
+],
+[
+9839,
+"\n--- Main Path Creation Log ---"
+],
+[
+9903,
+"Info: Target Path Length: "
+],
+[
+9957,
+" of "
+],
+[
+9967,
+" eligible rooms."
+],
+[
+10001,
+"Fixed link: "
+],
+[
+10027,
+"Error: Event "
+],
+[
+10055,
+" for Room "
+],
+[
+10077,
+" was not found."
+],
+[
+10109,
+"Debug: Anchor "
+],
+[
+10139,
+" found in available pool and linked from "
+],
+[
+10223,
+" to guarantee placement."
+],
+[
+10273,
+"RECOVERY FAILED: "
+],
+[
+10309,
+" has no available doors left to link to anchor. Breaking path."
+],
+[
+10435,
+"DEBUG: ONE-WAY room. Selected incoming door Event "
+],
+[
+10537,
+"DEBUG: ONE-WAY room. Door Event "
+],
+[
+10603,
+" is unavailable or missing. Skipping."
+],
+[
+10679,
+"Path link: "
+],
+[
+10703,
+"Debug: Path completed. Last room ("
+],
+[
+10773,
+") cannot find a destination room in the filtered pool. Linking last remaining room ("
+],
+[
+10944,
+") later. Breaking loop."
+],
+[
+10992,
+"- Room "
+],
+[
+11008,
+" has no unblocked path destinations left. Continuing:"
+],
+[
+11116,
+"DEBUG: ONE-WAY source room "
+],
+[
+11172,
+". Filtering doors to EligibleSourceEvents."
+],
+[
+11258,
+"Error: Room "
+],
+[
+11284,
+" has no available doors based on restrictions. Path creation failed."
+],
+[
+11423,
+"DEBUG: Checking destination room "
+],
+[
+11491,
+". IsOneWayRoom: "
+],
+[
+11525,
+"DEBUG: ONE-WAY room. Forcing selection of incoming door Event "
+],
+[
+11651,
+"DEBUG: REGULAR room. Randomly selected door Event "
+],
+[
+11753,
+"Debug: Dependent room "
+],
+[
+11799,
+" was not used in main path, quarantined from secondary shuffle pool."
+],
+[
+11938,
+"- Adding required room "
+],
+[
+11986,
+" to path extension due to "
+],
+[
+12040,
+"ERROR: Required room "
+],
+[
+12084,
+" (for "
+],
+[
+12098,
+") is not eligible to be inserted (0 doors or inappropriate room type). Path integrity compromised."
+],
+[
+12297,
+") not found in Rooms collection. Cannot fulfill dependency."
+],
+[
+12417,
+"Debug: Inserting "
+],
+[
+12453,
+" required rooms to path end ---"
+],
+[
+12517,
+"Error: Last room "
+],
+[
+12553,
+" has no available doors left to link required room "
+],
+[
+12657,
+". Path creation failed."
+],
+[
+12705,
+"Error: Required room "
+],
+[
+12749,
+" has no eligible destination doors. Cannot link it."
+],
+[
+12853,
+"Path link (required): "
+],
+[
+12899,
+"Error: The final room "
+],
+[
+12945,
+" has no available doors to link to the end."
+],
+[
+13033,
+"Error: The end room "
+],
+[
+13075,
+" has no available doors."
+],
+[
+13125,
+"Path link (final): "
+],
+[
+13165,
+"---Main/Safe Path end---"
+],
+[
+13215,
+"Info: Quarantined remaining door "
+],
+[
+13283,
+" on terminus room "
+],
+[
+13321,
+"Debug: Quarantining Unused Hardcoded Link: "
+],
+[
+13409,
+" ---"
+],
+[
+13419,
+"Debug: Quarantine - Hardcoded destination room "
+],
+[
+13515,
+" removed from secondary pool (inaccessible)."
+],
+[
+13605,
+"Info: Quarantine - Consumed "
+],
+[
+13663,
+" available door(s) on "
+],
+[
+13709,
+" to prevent secondary use."
+],
+[
+13763,
+"Quarantine: Blocked source door "
+],
+[
+13829,
+" leading to unused destination."
+],
+[
+13893,
+"Info: Exporting Main Path Room List ---"
+],
+[
+13973,
+"ERROR: Global room collections (Rooms) are not accessible in this scope."
+],
+[
+14120,
+"MainPathRooms.txt"
+],
+[
+14156,
+"Info: Exported "
+],
+[
+14188,
+" rooms to "
+],
+[
+14210,
+". (Chronological Order, Includes r100 and "
+],
+[
+14296,
+"ERROR: Failed to write "
+],
+[
+14344,
+". "
+],
+[
+14350,
+"\nSkipping Mandatory Branches: Key Item Required is OFF or no reserved doors are available."
+],
+[
+14533,
+"\n--- Starting Mandatory Priority Branch Creation ---"
+],
+[
+14639,
+"INFO: AssignmentLeon is FALSE. Room r40e removed from singleDoorRooms pool."
+],
+[
+14792,
+"DEBUG: Available Segment Pool Size: "
+],
+[
+14866,
+" rooms."
+],
+[
+14882,
+"INFO: Mandatory paths completed. No remaining key item doors available for linking."
+],
+[
+15051,
+"WARNING: Mandatory destination room "
+],
+[
+15125,
+" is unavailable or already linked. Skipping."
+],
+[
+15215,
+"WARNING: Segment pool is empty for "
+],
+[
+15287,
+". Creating direct link."
+],
+[
+15335,
+"Branch "
+],
+[
+15351,
+" FINAL LINK (Direct): "
+],
+[
+15397,
+" (Terminus)"
+],
+[
+15421,
+"FATAL ERROR: No eligible start doors available for "
+],
+[
+15525,
+". Aborting path."
+],
+[
+15559,
+" START: Branching from "
+],
+[
+15607,
+"WARNING: Skipping One-Way room "
+],
+[
+15671,
+" lacking restriction data."
+],
+[
+15725,
+" has no suitable ENTRY door available based on restrictions or availability. Stopping segment."
+],
+[
+15916,
+" has no suitable EXIT door available based on restrictions or availability. Stopping segment."
+],
+[
+16105,
+" segment link: "
+],
+[
+16137,
+"FATAL ERROR: Reserved room "
+],
+[
+16193,
+" has no auxiliary door available for segment connection. Path compromised."
+],
+[
+16344,
+"FATAL ERROR: Terminus room "
+],
+[
+16400,
+" has no available door for final connection. Path compromised."
+],
+[
+16526,
+" FINAL LINK: "
+],
+[
+16554,
+"r332"
+],
+[
+16564,
+" leads to r332 - Saddler Boss fight."
+],
+[
+16638,
+"Saddler boss fight was disabled for this run."
+],
+[
+16730,
+"r40e is the final room for Assignment Leon mode."
+],
+[
+16828,
+"INFO: Room "
+],
+[
+16852,
+" was not used for the main path but will be linked later, so "
+],
+[
+16976,
+" is kept in the pool."
+],
+[
+17020,
+"- Blocking all doors in "
+],
+[
+17070,
+" because its required room ("
+],
+[
+17128,
+") was not used in the main path, and not reserved."
+],
+[
+17230,
+"Warning: room "
+],
+[
+17260,
+" does not exist or was not loaded. Blocking dependent room "
+],
+[
+17380,
+" doors."
+],
+[
+17396,
+"Debug: Room r100 consumed by Main Path; removed from available single-door terminus pool."
+],
+[
+17577,
+"Info: Room "
+],
+[
+17601,
+" consumed by Main Path; removed from available single-door terminus pool."
+],
+[
+17750,
+"Info: --- Eligible Source Rooms/Doors for Branches (Post-Filter) ---"
+],
+[
+17889,
+"\u00a0 - WARNING: No rooms were eligible to start branches."
+],
+[
+17999,
+"INFO: Applying SecondaryShuffleRestrictions filter to all Regular Rooms."
+],
+[
+18146,
+"DEBUG: Initial Eligible Source Room Count: "
+],
+[
+18234,
+"- Branch Capping Factors: MaxStraightPaths="
+],
+[
+18322,
+", AvailableSourceDoors="
+],
+[
+18370,
+", AvailableTermini="
+],
+[
+18410,
+"Debug: Removed and quarantined illegal door "
+],
+[
+18500,
+" (Not in SecondaryShuffleRestrictions)."
+],
+[
+18580,
+"Debug: Applying OneWayRoomRestrictions filter to all affected rooms."
+],
+[
+18719,
+"DEBUG: Skipping OneWayRoomRestrictions filter for mandatory room "
+],
+[
+18852,
+" (Not in OneWayRoomRestrictions)."
+],
+[
+18920,
+"\n--- DEBUG: Master Secondary Door Pool Contents ---"
+],
+[
+19024,
+", "
+],
+[
+19030,
+"Debug: "
+],
+[
+19046,
+" (Master Pool Count: "
+],
+[
+19090,
+"): Events ["
+],
+[
+19114,
+"]"
+],
+[
+19118,
+" was not found in memory while trying to reserve it. Skipping."
+],
+[
+19244,
+"DEBUG: Initial Reserved Door Pool Size: "
+],
+[
+19326,
+"--- Creating Remaining Branches: ---"
+],
+[
+19400,
+"INFO: Selected "
+],
+[
+19432,
+" as the single high-priority terminus. Discarding "
+],
+[
+19534,
+" other candidates."
+],
+[
+19572,
+"INFO: Path Capping: MaxStraightPaths="
+],
+[
+19648,
+"- No more available paths for branch creation."
+],
+[
+19742,
+"- Branchs to create: "
+],
+[
+19786,
+"INFO: Assigning guaranteed exclusive terminus "
+],
+[
+19880,
+" for Path 1 (Exclusive Priority)."
+],
+[
+19948,
+"INFO: Final path is CLOSING LOOP to established map at "
+],
+[
+20060,
+"WARNING: Final path closure failed on all established rooms. Attempting single-door terminus fallback."
+],
+[
+20267,
+"WARNING: No single-door terminus available for fallback. Breaking loop."
+],
+[
+20412,
+"Error: Single door room "
+],
+[
+20462,
+" chosen but has no eligible event numbers. Skipping this path."
+],
+[
+20588,
+"DEBUG: Consumed branch-off door "
+],
+[
+20654,
+" on room object."
+],
+[
+20688,
+"WARNING: Door "
+],
+[
+20718,
+" was found in global pool but already used locally. Removing from global pool and retrying path creation."
+],
+[
+20931,
+" START (Direct): "
+],
+[
+20967,
+"DEBUG: Consumed intermediate doors on "
+],
+[
+21045,
+" FINAL LINK (LOOP CLOSED): "
+],
+[
+21101,
+"DEBUG: Consumed single-door room "
+],
+[
+21169,
+" and removed it from the available terminus pool."
+],
+[
+21269,
+"DEBUG: Consumed final straight link doors on "
+],
+[
+21361,
+" and "
+],
+[
+21373,
+"\n--- Linking Remaining Doors to Themselves or Pairs ---"
+],
+[
+21485,
+"Debug: Calculating Full Pool of Remaining Eligible Source Doors ---"
+],
+[
+21622,
+"- Found "
+],
+[
+21640,
+" doors remaining for cleanup stages."
+],
+[
+21714,
+"INFO: Priority check: Exclusive terminus "
+],
+[
+21798,
+" was unused. Forcing cleanup link."
+],
+[
+21868,
+"- Cleanup link: "
+],
+[
+21902,
+":E"
+],
+[
+21908,
+" (Priority room)"
+],
+[
+21942,
+"WARNING: Exclusive terminus "
+],
+[
+22000,
+" has no available doors. Skipping forced link."
+],
+[
+22094,
+"WARNING: No available regular doors to link to the unused exclusive terminus. Skipping forced link."
+],
+[
+22295,
+"\n--- Linking Remaining Source Doors to Single Door Rooms ---"
+],
+[
+22417,
+"- Attempting to link "
+],
+[
+22461,
+" source doors to remaining Single Door Rooms."
+],
+[
+22553,
+" chosen but has no eligible event numbers. Skipping."
+],
+[
+22659,
+"Cleanup Single Door Link: "
+],
+[
+22713,
+"DEBUG: Consumed cleanup single link doors on "
+],
+[
+22805,
+"- Completed Single Door Room Cleanup. "
+],
+[
+22883,
+" source doors remain for final pairing/self-linking."
+],
+[
+22989,
+"Cleanup pair link: "
+],
+[
+23029,
+"DEBUG: Consumed cleanup pair doors on "
+],
+[
+23107,
+"Cleanup single link: "
+],
+[
+23151,
+" (Self-Link)"
+],
+[
+23177,
+"DEBUG: Consumed cleanup self-link door on "
+],
+[
+23263,
+"\n--- Available Doors Summary (Post-Generation) ---"
+],
+[
+23365,
+"Single-Door"
+],
+[
+23389,
+"One-Way"
+],
+[
+23405,
+"Multi-Door"
+],
+[
+23427,
+" (Type: "
+],
+[
+23445,
+") | Used (Valid): ["
+],
+[
+23485,
+"] | Used (Invalid/Stale): ["
+],
+[
+23541,
+"] | Blocked (Hardcoded): ["
+],
+[
+23595,
+"] | Available (Usable): ["
+],
+[
+23647,
+"] | Available (Blocked by Restriction): ["
+],
+[
+23731,
+"\n--- SECTION 1: Used Rooms with Available Capacity (High Priority) ---"
+],
+[
+23874,
+"-> "
+],
+[
+23882,
+" used rooms still have usable doors available for linking:"
+],
+[
+24000,
+"-> All used rooms had all their usable doors correctly linked or were exhausted."
+],
+[
+24163,
+"-> No rooms were used in the generated paths."
+],
+[
+24255,
+"\n--- SECTION 2: Rooms with Invalid/Stale Door Usage (Low Priority) ---"
+],
+[
+24398,
+"WARNING: "
+],
+[
+24418,
+" rooms contain doors marked as 'Used' that violate room restrictions (potential bug/stale data):"
+],
+[
+24613,
+"-> No rooms were found with invalid/stale door usage."
+],
+[
+24721,
+"- Blocked "
+],
+[
+24743,
+" doors from room "
+],
+[
+24779,
+"\n--- List of Rooms with NO Used Doors (Unused Rooms) ---"
+],
+[
+24893,
+" unused rooms:"
+],
+[
+24923,
+" unused doors (room blocked by rando logic)"
+],
+[
+25011,
+" remaining source doors, "
+],
+[
+25063,
+" remaining destination doors"
+],
+[
+25121,
+" total available doors remaining (Missing Restriction Data)"
+],
+[
+25241,
+" unused doors (blocked)"
+],
+[
+25289,
+" available doors remaining"
+],
+[
+25343,
+"  > "
+],
+[
+25353,
+" ("
+],
+[
+25359,
+"- All loaded rooms have at least one door used in a path."
+],
+[
+25475,
+"-----------------------------------------------------"
+],
+[
+25583,
+"No doors were linked. Cannot create AllUsedRoomList.txt."
+],
+[
+25697,
+"AllUsedRoomList.txt"
+],
+[
+25737,
+"\nSuccessfully wrote "
+],
+[
+25779,
+" unique Room IDs to "
+],
+[
+25821,
+"ERROR: Could not write "
+],
+[
+25869,
+". Exception: "
+],
+[
+25897,
+"Return directory does not exist. Skipping ambiguity detection."
+],
+[
+26023,
+"*_return.txt"
+],
+[
+26049,
+"#"
+],
+[
+26053,
+"Destination"
+],
+[
+26077,
+"\n===================================="
+],
+[
+26153,
+"-Repeated return blocks detected. (AMBIGUITY)"
+],
+[
+26245,
+"======================================\n"
+],
+[
+26325,
+"[Shared Reciprocal Trigger Data]:"
+],
+[
+26393,
+"\n"
+],
+[
+26397,
+"\nSource Return Files (Ambiguous Sources):"
+],
+[
+26481,
+"- "
+],
+[
+26487,
+"\n------------------------------------------------"
+],
+[
+26587,
+"ACTION REQUIRED: Add these source door IDs (e.g., r105:4) to GuaranteedReciprocalPairings."
+],
+[
+26770,
+"------------------------------------------------"
+],
+[
+26868,
+"Debug:No ambiguous return file duplicates detected."
+],
+[
+26972,
+"PathSegments"
+],
+[
+26998,
+"\n--- Generating and Exporting Path Segments ---"
+],
+[
+27094,
+" was not used. Skipping BFS search for this room."
+],
+[
+27194,
+"--- Path Segment Generation Complete ---"
+],
+[
+27276,
+"DEBUG: Starting BFS from "
+],
+[
+27328,
+"DEBUG: Dequeuing current room: "
+],
+[
+27392,
+"DEBUG: TARGET FOUND ("
+],
+[
+27436,
+"). Returning path."
+],
+[
+27474,
+"DEBUG: Checking "
+],
+[
+27508,
+" relevant doors in "
+],
+[
+27548,
+" for next hop."
+],
+[
+27578,
+"DEBUG: Room "
+],
+[
+27604,
+" has "
+],
+[
+27616,
+" total physical doors."
+],
+[
+27662,
+"DEBUG: FULL RELEVANT DOOR LIST for "
+],
+[
+27734,
+" (Checking "
+],
+[
+27758,
+" entries): "
+],
+[
+27782,
+" > DEBUG: Checking door "
+],
+[
+27832,
+". Map Hit: "
+],
+[
+27856,
+". Map Dest: "
+],
+[
+27882,
+"NULL"
+],
+[
+27892,
+"Debug: Skipping door "
+],
+[
+27936,
+". The destination room is excluded from the BFS search ("
+],
+[
+28050,
+")."
+],
+[
+28056,
+" > DEBUG: SKIPPING door "
+],
+[
+28106,
+". Destination invalid or room missing."
+],
+[
+28184,
+". Room '"
+],
+[
+28202,
+"' already visited."
+],
+[
+28240,
+" > DEBUG: SUCCESS! Enqueuing room: "
+],
+[
+28312,
+" (via "
+],
+[
+28326,
+"WARNING: BFS queue emptied. Path not found from "
+],
+[
+28424,
+".txt"
+],
+[
+28434,
+"- Exporting empty "
+],
+[
+28472,
+".txt."
+],
+[
+28484,
+"->"
+],
+[
+28490,
+"-"
+],
+[
+28494,
+".txt: "
+],
+[
+28508,
+"\u00a0 Debug: SUCCESS! Found shuffled map destination: "
+],
+[
+28610,
+"\u00a0 Debug: Shuffled map destination not found. Falling back to raw dest: Stage="
+],
+[
+28767,
+", Room="
+],
+[
+28783,
+"  > DEBUG: Checking door "
+],
+[
+28835,
+". Raw Dest: Stage="
+],
+[
+28873,
+"  > DEBUG: Direct key match found: "
+],
+[
+28945,
+"  > DEBUG: Conversion failed. Raw Room ID '"
+],
+[
+29033,
+"' not in expected '0xNN' format."
+],
+[
+29099,
+"  > DEBUG: Conversion failed. Could not parse Stage ID '"
+],
+[
+29213,
+"' as hex or decimal."
+],
+[
+29255,
+"  > DEBUG: SUCCESS! Converted using literal mapping: "
+],
+[
+29363,
+" (Original: "
+],
+[
+29389,
+"  > DEBUG: Conversion failed. Final candidate "
+],
+[
+29483,
+" not found in Rooms dictionary (Original: "
+],
+[
+29569,
+"Debug: Saved modified file: "
+],
+[
+29627,
+"yyyy-MM-dd_HH-mm-ss"
+],
+[
+29667,
+".\\Seedlogs\\"
+],
+[
+29691,
+"\\EnemyMerchantLog.txt"
+],
+[
+29735,
+"\\FullItemLog.txt"
+],
+[
+29769,
+"\\KeyItemLog.txt"
+],
+[
+29801,
+"\\Settings.cfg"
+],
+[
+29829,
+"\\DoorLog.txt"
+],
+[
+29855,
+"Profiles/PC/"
+],
+[
+29881,
+"./Profiles/PC/"
+],
+[
+29911,
+"./Profiles/VR/"
+],
+[
+29941,
+"./../Bin32/Bio4.exe"
+],
+[
+29981,
+"./../BIO4/Etc/"
+],
+[
+30011,
+"./../BIO4/Data/"
+],
+[
+30043,
+"./../BIO4/St1/"
+],
+[
+30073,
+"./../BIO4/St2/"
+],
+[
+30103,
+"./../BIO4/St3/"
+],
+[
+30133,
+"./../BIO4/snd/"
+],
+[
+30163,
+"./../Bin32/dinput8.ini"
+],
+[
+30209,
+"./../Bin32/re4_tweaks/trainer.ini"
+],
+[
+30277,
+"./../Bin32/x3daudio1_7.ini"
+],
+[
+30331,
+"EslData/"
+],
+[
+30349,
+"./Tools/ItemRandomizerData/"
+],
+[
+30405,
+"ITA_Backup/"
+],
+[
+30429,
+"MainItaParserOutputs/"
+],
+[
+30473,
+"SecondaryItaParserOutputs/"
+],
+[
+30527,
+"ItaFinalOutput/"
+],
+[
+30559,
+"SecondaryItemNumberOffsets/"
+],
+[
+30615,
+"MainItemNumberOffsets/"
+],
+[
+30661,
+"PathSegments/"
+],
+[
+30689,
+"DefinitiveItaFiles/"
+],
+[
+30729,
+"EnemyKeyItemEntries/"
+],
+[
+30771,
+"EnemyRegularItemEntries/"
+],
+[
+30821,
+"./Tools/DoorRandomizerData/"
+],
+[
+30877,
+"doorse012.xsb"
+],
+[
+30905,
+"doorse012.xwb"
+],
+[
+30933,
+"FileAlreadyExists"
+],
+[
+30969,
+"SettingsDontMatch"
+],
+[
+31005,
+"ConfirmLoadSettings"
+],
+[
+31045,
+"SettingsLoadedSuccess"
+],
+[
+31089,
+"SettingsSavedSuccess"
+],
+[
+31131,
+"SeedGeneratedSuccess"
+],
+[
+31173,
+"FilesRestoredMessage"
+],
+[
+31215,
+"RerollEnemiesMessage"
+],
+[
+31257,
+"VrSeedGeneratedSuccess"
+],
+[
+31303,
+"EnemiesRestoredMessage"
+],
+[
+31349,
+"Il file ("
+],
+[
+31369,
+") esiste gi\u00e0. Vuoi sovrascriverlo? "
+],
+[
+31441,
+"El archivo ("
+],
+[
+31467,
+") ya existe. \u00bfDesea sobreescribirlo?"
+],
+[
+31541,
+"O arquivo ("
+],
+[
+31565,
+") j\u00e1 existe. Deseja sobrescrev\u00ea-lo?"
+],
+[
+31637,
+"\u30d5\u30a1\u30a4\u30eb ("
+],
+[
+31651,
+") \u306f\u65e2\u306b\u5b58\u5728\u3057\u307e\u3059\u3002\u4e0a\u66f8\u304d\u3057\u307e\u3059\u304b\uff1f"
+],
+[
+31691,
+"File ("
+],
+[
+31705,
+") already exists. Overwrite?"
+],
+[
+31763,
+"\"Cargar ajustes\" fue seleccionado. Presiona Ok para confirmar:"
+],
+[
+31889,
+"\"Carica impostazioni\" \u00e8 stato selezionato. Premi Ok per confermare:"
+],
+[
+32026,
+"\"Carregar configura\u00e7\u00f5es\" foi selecionado. Pressione OK para confirmar:"
+],
+[
+32169,
+"\u300c\u8a2d\u5b9a\u306e\u8aad\u307f\u8fbc\u307f\u300d\u304c\u9078\u629e\u3055\u308c\u307e\u3057\u305f\u3002OK\u3092\u62bc\u3057\u3066\u78ba\u5b9a\u3057\u3066\u304f\u3060\u3055\u3044\uff1a"
+],
+[
+32237,
+"\"Load settings\" was selected. Press Ok to confirm:"
+],
+[
+32339,
+"Ajustes cargados correctamente."
+],
+[
+32403,
+"Impostazioni caricate correttamente."
+],
+[
+32477,
+"Configura\u00e7\u00f5es carregadas com sucesso."
+],
+[
+32553,
+"\u8a2d\u5b9a\u304c\u6b63\u5e38\u306b\u8aad\u307f\u8fbc\u307e\u308c\u307e\u3057\u305f\u3002"
+],
+[
+32585,
+"Settings loaded correctly."
+],
+[
+32639,
+"Error al cargar las opciones. Se usar\u00e1n valores por defecto."
+],
+[
+32761,
+"Errore: impossibile caricare le impostazioni. Verranno utilizzate le impostazioni predefinite."
+],
+[
+32952,
+"Erro: n\u00e3o foi poss\u00edvel carregar as configura\u00e7\u00f5es. Usando configura\u00e7\u00f5es padr\u00e3o."
+],
+[
+33111,
+"\u30a8\u30e9\u30fc\uff1a\u4fdd\u5b58\u3055\u308c\u305f\u8a2d\u5b9a\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u30c7\u30d5\u30a9\u30eb\u30c8\u8a2d\u5b9a\u3092\u4f7f\u7528\u3057\u307e\u3059\u3002"
+],
+[
+33187,
+"Error: settings could not be loaded. Using default settings instead."
+],
+[
+33326,
+"Ajustes guardados correctamente ("
+],
+[
+33394,
+"Impostazioni salvate correttamente ("
+],
+[
+33468,
+"Configura\u00e7\u00f5es salvas com sucesso ("
+],
+[
+33538,
+"\u8a2d\u5b9a\u304c\u6b63\u5e38\u306b\u4fdd\u5b58\u3055\u308c\u307e\u3057\u305f ("
+],
+[
+33570,
+")\u3002"
+],
+[
+33576,
+"Settings saved correctly ("
+],
+[
+33630,
+"Listo para jugar. Buena suerte!"
+],
+[
+33694,
+"Fatto e pronto per giocare :)"
+],
+[
+33754,
+"Gera\u00e7\u00e3o conclu\u00edda. Boa sorte!"
+],
+[
+33814,
+"\u751f\u6210\u304c\u5b8c\u4e86\u3057\u307e\u3057\u305f\u3002\u3054\u6b66\u904b\u3092\uff01"
+],
+[
+33846,
+"Generation completed. Good luck!"
+],
+[
+33912,
+"Generaci\u00f3n completada. Ahora puedes copiar el archivo .obb de vuelta al dispositivo Quest y jugar. \u00a1Buena suerte!"
+],
+[
+34141,
+"Generazione completata. Ora puoi copiare il file .obb nel dispositivo Quest e giocare. Buona fortuna!"
+],
+[
+34346,
+"Gera\u00e7\u00e3o conclu\u00edda. Agora voc\u00ea pode copiar o arquivo .obb de volta para o Quest e jogar. Boa sorte!"
+],
+[
+34545,
+"\u751f\u6210\u304c\u5b8c\u4e86\u3057\u307e\u3057\u305f\u3002obb\u30d5\u30a1\u30a4\u30eb\u3092Quest\u30c7\u30d0\u30a4\u30b9\u306b\u623b\u305b\u3070\u30d7\u30ec\u30a4\u53ef\u80fd\u3067\u3059\u3002\u3054\u6b66\u904b\u3092\uff01"
+],
+[
+34635,
+"Seed generated correctly. Now you can copy the obb file back to the Quest device and play. Good luck!"
+],
+[
+34840,
+"Valores de juego restaurados por defecto."
+],
+[
+34924,
+"Valori di gioco predefiniti impostati."
+],
+[
+35002,
+"Os valores de Inimigos/Itens/Portas/Mercador foram restaurados."
+],
+[
+35130,
+"\u6575\u3001\u30a2\u30a4\u30c6\u30e0\u3001\u30c9\u30a2\u3001\u6b66\u5668\u5546\u4eba\u306e\u8a2d\u5b9a\u304c\u5fa9\u5143\u3055\u308c\u307e\u3057\u305f\u3002"
+],
+[
+35184,
+"Enemies/Items/Doors/Merchant values were restored."
+],
+[
+35286,
+"Enemigos restaurados."
+],
+[
+35330,
+"Nemici ripristinati."
+],
+[
+35372,
+"Inimigos restaurados."
+],
+[
+35416,
+"\u6575\u306e\u914d\u7f6e\u304c\u5fa9\u5143\u3055\u308c\u307e\u3057\u305f\u3002"
+],
+[
+35444,
+"Enemies restored."
+],
+[
+35480,
+"Hecho."
+],
+[
+35494,
+"Fatto."
+],
+[
+35508,
+"Conclu\u00eddo."
+],
+[
+35530,
+"\u5b8c\u4e86\u3057\u307e\u3057\u305f\u3002"
+],
+[
+35546,
+"Done."
+],
+[
+35558,
+"ERROR: Could not clear Key Item Log file: "
+],
+[
+35644,
+"ERROR: Could not write to Key Item Log file: "
+],
+[
+35736,
+"ItaParserLog.txt"
+],
+[
+35770,
+"ItemOptions.txt"
+],
+[
+35802,
+"\n[ERROR] Config file 'ItemOptions.txt' not found. Using safe default configuration."
+],
+[
+35971,
+"\n[INFO] Loading configuration from 'ItemOptions.txt'..."
+],
+[
+36083,
+"[WARNING] ItemOptions.txt appears incomplete ("
+],
+[
+36177,
+" of 6 data lines found). Using default values for missing settings."
+],
+[
+36314,
+"[INFO] Config loaded: Item IDs: "
+],
+[
+36380,
+", Amount Mode: "
+],
+[
+36412,
+", Range: "
+],
+[
+36432,
+", Aura Types: "
+],
+[
+36462,
+", Folder Mode: "
+],
+[
+36494,
+", Batch Mode: "
+],
+[
+36524,
+"[FATAL] Error loading configuration file: "
+],
+[
+36610,
+". Reverting to safe defaults."
+],
+[
+36670,
+"R"
+],
+[
+36674,
+"X"
+],
+[
+36678,
+"X2"
+],
+[
+36684,
+"\n[INFO] Exclusions file '"
+],
+[
+36736,
+"' not found. Using default exclusions."
+],
+[
+36814,
+"\n[INFO] Loading exclusions from '"
+],
+[
+36882,
+"'..."
+],
+[
+36892,
+"["
+],
+[
+36896,
+"[BYTE_00_EXCLUSION]"
+],
+[
+36936,
+"[BYTE_01]"
+],
+[
+36956,
+"[BYTE_02]"
+],
+[
+36976,
+"[TWO_BYTE_GROUPS]"
+],
+[
+37012,
+"[ROOM_WHITELIST]"
+],
+[
+37046,
+"[ERROR] Invalid hex value/format '"
+],
+[
+37116,
+"' found in section "
+],
+[
+37156,
+". Skipping."
+],
+[
+37180,
+"[INFO] Loaded "
+],
+[
+37210,
+" Byte 01, "
+],
+[
+37232,
+" Byte 02, and "
+],
+[
+37262,
+" Two-Byte exclusions."
+],
+[
+37306,
+"[INFO] Byte 00 Requirement: "
+],
+[
+37364,
+". Loaded "
+],
+[
+37384,
+" Room Whitelist entries."
+],
+[
+37434,
+"[FATAL] Error loading exclusions file: "
+],
+[
+37514,
+"Error reading "
+],
+[
+37544,
+": "
+],
+[
+37550,
+"*.esl"
+],
+[
+37562,
+"\nStarting ESL batch processing ("
+],
+[
+37628,
+" files found)..."
+],
+[
+37662,
+"\nESL processing complete."
+],
+[
+37714,
+"X4"
+],
+[
+37720,
+"-> Wrote "
+],
+[
+37740,
+" offsets to: "
+],
+[
+37768,
+"An error occurred while writing the file: "
+],
+[
+37854,
+"ETS_ID = 0x([0-9A-Fa-f]+)"
+],
+[
+37906,
+"ItemDataCount = (\\d+)"
+],
+[
+37950,
+"(DataBlockIndex|Offset\\[126\\.\\.127\\]) = 0x([0-9A-Fa-f]+)"
+],
+[
+38064,
+"AppearanceType = 0x([0-9A-Fa-f]+)"
+],
+[
+38132,
+"ItaTemplate.txt"
+],
+[
+38164,
+"FATAL: ItaTemplate.txt must contain the line 'ItemNumber = 0x{4}' exactly once to determine line offsets."
+],
+[
+38377,
+"FATAL: The required template file 'ItaTemplate.txt' was not found in the executable directory."
+],
+[
+38568,
+"FATAL: Failed to read template file 'ItaTemplate.txt'. Error: "
+],
+[
+38694,
+"Error: ITA file not found at "
+],
+[
+38754,
+"# Item Data "
+],
+[
+38780,
+"- No missing ETS_IDs found in "
+],
+[
+38842,
+". No modifications made."
+],
+[
+38892,
+"ItemDataCount = "
+],
+[
+38926,
+"-> Successfully added "
+],
+[
+38972,
+" new blocks to "
+],
+[
+39004,
+". Total blocks: "
+],
+[
+39038,
+"exclusions.txt"
+],
+[
+39068,
+"YourESLFiles"
+],
+[
+39094,
+"YourITAFiles"
+],
+[
+39120,
+"\n[ERROR] Please ensure both 'YourESLFiles' (ESL) and 'YourITAFiles' (ITA) directories exist."
+],
+[
+39307,
+"MainItaParserOutputs"
+],
+[
+39349,
+"MainItemNumberOffsets"
+],
+[
+39393,
+"SecondaryItemNumberOffsets"
+],
+[
+39447,
+"StrictEslOutputs"
+],
+[
+39481,
+"SecondaryItaParserOutputs"
+],
+[
+39533,
+"\nStarting Consolidated Parser. Output Mode: "
+],
+[
+39623,
+"Single Root Folder"
+],
+[
+39661,
+"Unique Subfolders"
+],
+[
+39697,
+". Batch Mode: "
+],
+[
+39727,
+"OFF (Manual Confirmation)"
+],
+[
+39779,
+"ON (Auto-Overwrite)"
+],
+[
+39819,
+"\n!!! WARNING !!!\nOne or more output folders are NOT empty."
+],
+[
+39937,
+"Proceeding will OVERWRITE any matching files. Continue? (Y/N): "
+],
+[
+40065,
+"Y"
+],
+[
+40069,
+"\nOperation cancelled by user. Exiting program."
+],
+[
+40163,
+"\n[INFO] Batch Mode is ON. Proceeding with automatic file overwrite."
+],
+[
+40300,
+"\n--- Primary ITA Data Generation (Deduplication) ---"
+],
+[
+40406,
+" duplicated offsets were found across different ESL files for the same room. They have been ignored."
+],
+[
+40609,
+"- No duplicate offsets detected in primary data."
+],
+[
+40707,
+"\n--- Secondary ITA Data Generation (Merging Logic) ---"
+],
+[
+40817,
+"- Total rooms with primary data considered for Secondary Output: "
+],
+[
+40950,
+"- Rooms where Strict Priority offsets were used: "
+],
+[
+41050,
+"\n--- ITA File Modification (Primary and Secondary) ---"
+],
+[
+41160,
+"\n--- Processing PRIMARY ITA file: "
+],
+[
+41230,
+" (Key: "
+],
+[
+41246,
+") ---"
+],
+[
+41258,
+"-> Saved "
+],
+[
+41278,
+" ItemNumber line offsets to "
+],
+[
+41336,
+"/"
+],
+[
+41340,
+"[ERROR] Failed to write offset file "
+],
+[
+41414,
+"\n--- Processing SECONDARY ITA file: "
+],
+[
+41488,
+"\nAll processing complete."
+],
+[
+41540,
+"r([0-9A-Fa-f])([0-9A-Fa-f]{2})_\\d+\\.txt$"
+],
+[
+41622,
+"Repacking item files..."
+],
+[
+41670,
+"ITA_Repack.bat"
+],
+[
+41700,
+"*.ITA"
+],
+[
+41712,
+"Starting Ita file repacking:"
+],
+[
+41770,
+" files processed,"
+],
+[
+41806,
+" files remaining."
+],
+[
+41842,
+"Ita repacking completed ({0} files processed.)"
+],
+[
+41936,
+"Repacking/copying: "
+],
+[
+41976,
+"Copying ITA files..."
+],
+[
+42018,
+".ITA"
+],
+[
+42028,
+"/0000.ITA"
+],
+[
+42048,
+"Copying: "
+],
+[
+42068,
+"Copied "
+],
+[
+42084,
+" ITA files correctly."
+],
+[
+42128,
+"Error: Room file not found at "
+],
+[
+42190,
+"Error: Invalid integer format found in file at "
+],
+[
+42286,
+"An unexpected error occurred while reading the file: "
+],
+[
+42394,
+"-1"
+],
+[
+42400,
+"4:"
+],
+[
+42406,
+"5:"
+],
+[
+42412,
+"Error while loading language settings from file: "
+],
+[
+42512,
+" - "
+],
+[
+42520,
+"First"
+],
+[
+42532,
+"Error while loading language settings. Using English as default."
+],
+[
+42663,
+"1"
+],
+[
+42667,
+"2"
+],
+[
+42671,
+"3"
+],
+[
+42675,
+"4"
+],
+[
+42679,
+"5"
+],
+[
+42683,
+"\""
+],
+[
+42687,
+"\"\""
+],
+[
+42693,
+"\r\n"
+],
+[
+42699,
+"\\n"
+],
+[
+42705,
+".Text = \""
+],
+[
+42725,
+".ToolTip = \""
+],
+[
+42751,
+".Text"
+],
+[
+42763,
+".ToolTip"
+],
+[
+42781,
+"^\\s*"
+],
+[
+42791,
+"\\s*=\\s*(.*?)\\s*$"
+],
+[
+42825,
+"Warning: Failed to find key '"
+],
+[
+42885,
+"'. File was not modified."
+],
+[
+42937,
+" key was found and set to: "
+],
+[
+42993,
+"Error modifying INI file: "
+],
+[
+43047,
+"="
+],
+[
+43051,
+"Key: "
+],
+[
+43063,
+" was found in x3daudio1_7.ini file and set to: "
+],
+[
+43159,
+"./../Bin32/X3DAudio1_7.dll"
+],
+[
+43213,
+"./Tools/X3DAudio/X3DAudio1_7.dll"
+],
+[
+43279,
+"./Tools/dinput8.ini"
+],
+[
+43319,
+"./Tools/trainer.ini"
+],
+[
+43359,
+"./../Bin32/re4_tweaks/dinput8.ini"
+],
+[
+43427,
+"./../BIO4/movie/adaend_m_eng.bak"
+],
+[
+43493,
+"./../BIO4/movie/adaend_m_eng.sfd"
+],
+[
+43559,
+"./../BIO4/snd/backup"
+],
+[
+43601,
+"./../BIO4/snd/backup/title.xsb"
+],
+[
+43663,
+"./../BIO4/snd/title.xsb"
+],
+[
+43711,
+"./../BIO4/snd/backup/title.xwb"
+],
+[
+43773,
+"./../BIO4/snd/title.xwb"
+],
+[
+43821,
+"0000.ITM"
+],
+[
+43839,
+"./../BIO4/ImagePackHD/0f000001.pack.lfs.bak"
+],
+[
+43927,
+"./../BIO4/ImagePackHD/0f000001.pack.lfs"
+],
+[
+44007,
+"./../BIO4/Em/em3f.udas"
+],
+[
+44053,
+"./../BIO4/Em/em32.udas"
+],
+[
+44099,
+".\\Tools\\RandoITM_Full.ITM"
+],
+[
+44151,
+"./../BIO4/ImagePack/0f000001.pack.lfs"
+],
+[
+44227,
+"./../BIO4/ImagePack/0f000001.pack.lfs.bak"
+],
+[
+44311,
+"./Tools/HDProjectTextures/0f000001.pack.lfs"
+],
+[
+44399,
+"./Tools/0f000001.pack.lfs"
+],
+[
+44451,
+"./Tools/EmUdasFiles/em3f.udas"
+],
+[
+44511,
+"./../BIO4/Em/em3f.udas.lfs"
+],
+[
+44565,
+"./Tools/EmUdasFiles/em32.udas"
+],
+[
+44625,
+"./../BIO4/Em/em32.udas.lfs"
+],
+[
+44679,
+"Tools/X3DAudio1_7.ini"
+],
+[
+44723,
+"./../Bin32/X3DAudio1_7.ini"
+],
+[
+44777,
+"./Tools/bio4106xp.dat"
+],
+[
+44821,
+"Error: can't open bio4.exe. Please check that the randomizer location is correct, and also make sure the game is closed before creating your seed.\n\n"
+],
+[
+45120,
+"./../Bin32/x3daudio1_7.dll"
+],
+[
+45174,
+"./Tools/x3daudio/x3daudio1_7.dll"
+],
+[
+45240,
+"emleon0"
+],
+[
+45256,
+".esl.lfs"
+],
+[
+45274,
+"emleon03.esl"
+],
+[
+45300,
+"omake0"
+],
+[
+45314,
+".\\..\\Bin32\\x3daudio1_7.dll"
+],
+[
+45368,
+".\\..\\Bin32\\x3daudio1_7.ini"
+],
+[
+45422,
+"r102"
+],
+[
+45432,
+"r108"
+],
+[
+45442,
+"r11b"
+],
+[
+45452,
+"r117"
+],
+[
+45462,
+"r10f"
+],
+[
+45472,
+"r200"
+],
+[
+45482,
+"r222"
+],
+[
+45492,
+"r21b"
+],
+[
+45502,
+"r226"
+],
+[
+45512,
+"r227"
+],
+[
+45522,
+"r22a"
+],
+[
+45532,
+"r300"
+],
+[
+45542,
+"r30c"
+],
+[
+45552,
+"r30a"
+],
+[
+45562,
+"r310"
+],
+[
+45572,
+"r30f"
+],
+[
+45582,
+"r315"
+],
+[
+45592,
+"r31a"
+],
+[
+45602,
+"r329"
+],
+[
+45612,
+"r328"
+],
+[
+45622,
+"r22c"
+],
+[
+45632,
+"\nINFO: Merging Original Enemy Drop Entries (Unconditional)."
+],
+[
+45752,
+"\t-> Added "
+],
+[
+45774,
+" original enemy drop slots to "
+],
+[
+45836,
+"\tWARNING: Room '"
+],
+[
+45870,
+"' found in ItaLists.OriginalEnemyItaEntries but not in roomMap."
+],
+[
+45998,
+"INFO: Total of "
+],
+[
+46030,
+" original enemy drop entries were merged."
+],
+[
+46114,
+"Regular items:"
+],
+[
+46144,
+"{0} ({1}):"
+],
+[
+46166,
+"-> WARNING: Skipping entry at line "
+],
+[
+46238,
+". Buffer size ("
+],
+[
+46270,
+") is too small to write AuraType (requires index "
+],
+[
+46370,
+"-{0} ({1}) at line {2}"
+],
+[
+46416,
+"\tDEBUG: Removing pre-occupied entry "
+],
+[
+46490,
+" from available slots in "
+],
+[
+46542,
+". (Conflict prevented)"
+],
+[
+46588,
+"Occupied Entry Conflict Detected"
+],
+[
+46654,
+"------------------------------------------"
+],
+[
+46740,
+"**Total Non-Key Items Shuffled: "
+],
+[
+46806,
+"**"
+],
+[
+46812,
+"-----"
+],
+[
+46824,
+"Key items:"
+],
+[
+46846,
+"(Any key item not listed here should be in the original location)"
+],
+[
+46979,
+"Key item log:"
+],
+[
+47007,
+"Items not listed here are either in their default location or skipped by door rando logic."
+],
+[
+47190,
+"**Items with aura = 7 are drops from regular enemies.**"
+],
+[
+47302,
+"PathSegments/r101.txt"
+],
+[
+47346,
+"PathSegments/r118.txt"
+],
+[
+47390,
+"PathSegments/r112.txt"
+],
+[
+47434,
+"PathSegments/r20d.txt"
+],
+[
+47478,
+"PathSegments/r20e.txt"
+],
+[
+47522,
+"PathSegments/r201.txt"
+],
+[
+47566,
+"PathSegments/r211.txt"
+],
+[
+47610,
+"PathSegments/r306.txt"
+],
+[
+47654,
+"PathSegments/r40e.txt"
+],
+[
+47698,
+"Info: there are less available entries ("
+],
+[
+47780,
+") for yellow herbs than the selected amount ("
+],
+[
+47872,
+"). \nThe program will continue normally."
+],
+[
+47952,
+"--Available entries for yellow herbs:"
+],
+[
+48028,
+".--"
+],
+[
+48036,
+"r???_???"
+],
+[
+48054,
+"r100_030/r100_030.txt"
+],
+[
+48098,
+"r332_025/r332_025.txt"
+],
+[
+48142,
+"Error: some .txt files from parser were not created."
+],
+[
+48248,
+"***"
+],
+[
+48256,
+"Full Item randomizer log."
+],
+[
+48308,
+"For a simplified log, please check KeyItemLog.txt file instead."
+],
+[
+48436,
+"Weapon list:"
+],
+[
+48462,
+"Weapon item drops:"
+],
+[
+48500,
+"INFO: Placing regular weapons into all available slots (Door Rando OFF)."
+],
+[
+48647,
+"ItaFinalOutput\\"
+],
+[
+48679,
+"\\"
+],
+[
+48683,
+"ERROR: Failed jewel placement. Room '"
+],
+[
+48759,
+"' not found in roomMap."
+],
+[
+48807,
+"ERROR: Failed jewel placement in '"
+],
+[
+48877,
+"'. Entry line "
+],
+[
+48907,
+" is out of bounds for dump size "
+],
+[
+48973,
+"ItemNumber = 0x"
+],
+[
+49005,
+"Amount = 0x"
+],
+[
+49029,
+"AuraType = 0x"
+],
+[
+49057,
+"MANUAL: Random jewel '"
+],
+[
+49103,
+"' placed in room "
+],
+[
+49139,
+", at entry line "
+],
+[
+49173,
+"CRITICAL ERROR: Room "
+],
+[
+49217,
+" not initialized in OccupiedItaEntries tracker."
+],
+[
+49313,
+"CRITICAL WARNING: Attempted to overwrite occupied entry at line "
+],
+[
+49444,
+". Placement SKIPPED."
+],
+[
+49486,
+"_???.txt"
+],
+[
+49504,
+"----- Path-Restricted Targets for **"
+],
+[
+49578,
+"** (Used at "
+],
+[
+49604,
+"):"
+],
+[
+49610,
+"\tCandidates: "
+],
+[
+49638,
+"--- Constraint Applied: Group "
+],
+[
+49700,
+" mandatory room set to "
+],
+[
+49748,
+". ---"
+],
+[
+49760,
+"NOTE: Key Item Group ("
+],
+[
+49806,
+") excluded from randomization."
+],
+[
+49868,
+"Reason: Target room: "
+],
+[
+49912,
+" for key group: "
+],
+[
+49946,
+" was filtered out by the Door Rando path."
+],
+[
+50030,
+"Reason: All target rooms: ("
+],
+[
+50086,
+") filtered by Door Rando setting or route."
+],
+[
+50172,
+"---"
+],
+[
+50180,
+"CRITICAL FAILURE: Cannot place key item '"
+],
+[
+50264,
+"'. All target rooms are exhausted."
+],
+[
+50334,
+" exhausted. Removing from selection pool."
+],
+[
+50418,
+"New ITA entry"
+],
+[
+50446,
+"\u27a1\ufe0f "
+],
+[
+50454,
+" placed at: "
+],
+[
+50480,
+"\tat entry line: "
+],
+[
+50514,
+" at entry line: "
+],
+[
+50548,
+", aura: "
+],
+[
+50566,
+"\tDEBUG: Removing already occupied entry "
+],
+[
+50648,
+".\\Tools\\DoorRandomizerData\\"
+],
+[
+50704,
+"ERROR reading "
+],
+[
+50734,
+"# Item Data \\d+ - New ITA entry linked to enemy offset: (0x[0-9A-Fa-f]+)"
+],
+[
+50881,
+"ItemNumber ="
+],
+[
+50907,
+"# Item Data"
+],
+[
+50931,
+"\nINFO: Generating Definitive ITA Dumps by merging Main and Secondary sources (checking for duplicate enemy offsets)."
+],
+[
+51166,
+"\tWARNING: Secondary dump not found for "
+],
+[
+51246,
+". Skipping merge."
+],
+[
+51282,
+"\tERROR: Could not find header "
+],
+[
+51344,
+" in Main dump for "
+],
+[
+51382,
+"ItemDataCount = PLACEHOLDER"
+],
+[
+51438,
+"\t-> Created Definitive Dump for "
+],
+[
+51504,
+" with "
+],
+[
+51518,
+" entries (Removed "
+],
+[
+51556,
+" duplicates)."
+],
+[
+51584,
+"\t-> Used Secondary Dump as Definitive for "
+],
+[
+51670,
+" entries)."
+],
+[
+51692,
+"\t-> Generated Regular Enemy Entries list ("
+],
+[
+51778,
+"\t-> Generated Key Enemy Entries list ("
+],
+[
+51856,
+"\tFATAL ERROR merging "
+],
+[
+51900,
+"FATAL: Definitive ITA Text Dump not found at "
+],
+[
+51992,
+"Ensure GenerateDefinitiveItaDumps ran successfully. Original error: "
+],
+[
+52131,
+"INFO: Early enemy drop merge skipped ('enemiesDropKeyItems' is off)."
+],
+[
+52270,
+"\nINFO: Merging late external item entries (Catch-all for regular items)."
+],
+[
+52417,
+"**External entry merge complete**"
+],
+[
+52485,
+"Exclusions.txt"
+],
+[
+52515,
+"ERROR: Failed manual placement. Room '"
+],
+[
+52593,
+"ERROR: Failed manual placement in '"
+],
+[
+52665,
+"MANUAL: Item '"
+],
+[
+52695,
+"' set to 0x"
+],
+[
+52719,
+" with Aura 0x"
+],
+[
+52747,
+" in room "
+],
+[
+52767,
+" at entry line "
+],
+[
+52799,
+"** Key target room "
+],
+[
+52839,
+" is not in the accessible room set (AllRooms). Skipping path restriction."
+],
+[
+52988,
+"WARNING: Key target room "
+],
+[
+53040,
+" not found in MainPath sequence. Falling back to placement in target room only."
+],
+[
+53201,
+"Handgun"
+],
+[
+53217,
+"Matilda"
+],
+[
+53233,
+"Shotgun"
+],
+[
+53249,
+"Striker"
+],
+[
+53265,
+"Red 9"
+],
+[
+53277,
+"Rifle"
+],
+[
+53289,
+"Blacktail"
+],
+[
+53309,
+"Punisher"
+],
+[
+53327,
+"Riot Gun"
+],
+[
+53345,
+"Killer 7"
+],
+[
+53363,
+"TMP"
+],
+[
+53371,
+"Broken Butterfly"
+],
+[
+53405,
+"Mine Thrower"
+],
+[
+53431,
+"Semi-auto Rifle"
+],
+[
+53463,
+"Hand Cannon"
+],
+[
+53487,
+"Chicago Typewriter"
+],
+[
+53525,
+"Villager 12"
+],
+[
+53549,
+"Villager 42"
+],
+[
+53573,
+"Villager 13"
+],
+[
+53597,
+"Villager 15"
+],
+[
+53621,
+"Villager 45"
+],
+[
+53645,
+"Villager 16"
+],
+[
+53669,
+"Villager 17"
+],
+[
+53693,
+"Villager 44"
+],
+[
+53717,
+"Cultists 14"
+],
+[
+53741,
+"Cultists 1B"
+],
+[
+53765,
+"Cultists 1C"
+],
+[
+53789,
+"Cultists 11"
+],
+[
+53813,
+"Cultists 19"
+],
+[
+53837,
+"Cultists 1A"
+],
+[
+53861,
+"Military 1D"
+],
+[
+53885,
+"Military 1E"
+],
+[
+53909,
+"Military 1F"
+],
+[
+53933,
+"Military 20"
+],
+[
+53957,
+"Em 40"
+],
+[
+53969,
+"Em 41"
+],
+[
+53981,
+"R320"
+],
+[
+53991,
+"R11D"
+],
+[
+54001,
+"R229"
+],
+[
+54011,
+"R30A"
+],
+[
+54021,
+"Ground robot"
+],
+[
+54047,
+"Merchant (enemy)"
+],
+[
+54081,
+"Gondola Mix"
+],
+[
+54105,
+"Custom Enemy"
+],
+[
+54131,
+"R103"
+],
+[
+54141,
+"R106"
+],
+[
+54151,
+"R104"
+],
+[
+54161,
+"R109"
+],
+[
+54171,
+"R10A"
+],
+[
+54181,
+"R111"
+],
+[
+54191,
+"R113"
+],
+[
+54201,
+"R10F"
+],
+[
+54211,
+"R202"
+],
+[
+54221,
+"R211"
+],
+[
+54231,
+"R213"
+],
+[
+54241,
+"R223"
+],
+[
+54251,
+"R21D"
+],
+[
+54261,
+"emleon00.esl"
+],
+[
+54287,
+"emleon01.esl"
+],
+[
+54313,
+"emleon02.esl"
+],
+[
+54339,
+"emleon04.esl"
+],
+[
+54365,
+"emleon05.esl"
+],
+[
+54391,
+"emleon06.esl"
+],
+[
+54417,
+"emleon07.esl"
+],
+[
+54443,
+"Villager"
+],
+[
+54461,
+"Cultists"
+],
+[
+54479,
+"Military"
+],
+[
+54497,
+"R100"
+],
+[
+54507,
+"R101"
+],
+[
+54517,
+"R107"
+],
+[
+54527,
+"R11C"
+],
+[
+54537,
+"R208"
+],
+[
+54547,
+"R20C"
+],
+[
+54557,
+"R216"
+],
+[
+54567,
+"R218"
+],
+[
+54577,
+"R21A"
+],
+[
+54587,
+"R226"
+],
+[
+54597,
+"R306"
+],
+[
+54607,
+"R308"
+],
+[
+54617,
+"R30C"
+],
+[
+54627,
+"R30E"
+],
+[
+54637,
+"R327"
+],
+[
+54647,
+"R330"
+],
+[
+54657,
+"R332"
+],
+[
+54667,
+"R31C"
+],
+[
+54677,
+"R203"
+],
+[
+54687,
+"R105"
+],
+[
+54697,
+"R205"
+],
+[
+54707,
+"R209"
+],
+[
+54717,
+"R30D"
+],
+[
+54727,
+"R20D"
+],
+[
+54737,
+"R31B"
+],
+[
+54747,
+"Multiple"
+],
+[
+54765,
+"R119"
+],
+[
+54775,
+"R309"
+],
+[
+54785,
+"R11E"
+],
+[
+54795,
+"R11F"
+],
+[
+54805,
+"R221"
+],
+[
+54815,
+"R224"
+],
+[
+54825,
+"Boss enemy swap:"
+],
+[
+54859,
+"-R119 (Gigante 1 boss): "
+],
+[
+54909,
+"{0}"
+],
+[
+54917,
+"-R11E (Gigante 2 boss): "
+],
+[
+54967,
+"-R11F (Mendez 1/2 boss): "
+],
+[
+55019,
+" + {0}"
+],
+[
+55033,
+"-R221 (Verdugo boss fight): "
+],
+[
+55091,
+"-R224 (Gigante at Lava room): "
+],
+[
+55153,
+"================================================="
+],
+[
+55253,
+"= ENEMY EXCLUSION CHOICES (Run-Specific)        ="
+],
+[
+55353,
+"No restrictions applied for current seed (all selected enemies are available)."
+],
+[
+55512,
+"Mixed Ganados"
+],
+[
+55540,
+"Tools/AEV_Fixes/r101/0000.AEV"
+],
+[
+55600,
+"r101/0000.AEV"
+],
+[
+55628,
+"Single"
+],
+[
+55642,
+"No enemy"
+],
+[
+55660,
+"Enemy randomizer log:"
+],
+[
+55704,
+"Snakes inside crates will be replaced by: {0}."
+],
+[
+55798,
+"R11B"
+],
+[
+55808,
+"Extra enemies for boss fights:"
+],
+[
+55870,
+"-{0}: "
+],
+[
+55884,
+"Dead enemies"
+],
+[
+55910,
+"Default"
+],
+[
+55926,
+"Bosses"
+],
+[
+55940,
+"Mercenaries"
+],
+[
+55964,
+"R20B"
+],
+[
+55974,
+"R108"
+],
+[
+55984,
+"R10C"
+],
+[
+55994,
+"Error: run out of enemies to add to room "
+],
+[
+56078,
+". Try selecting more enemies from the enemy pool, or set the max. enemy variety to a lower number."
+],
+[
+56277,
+" Don Jos\u00e9 was replaced by: {0}. "
+],
+[
+56343,
+"Tools/MDT/r100_its/0000.MDT"
+],
+[
+56399,
+"r100/0000.MDT"
+],
+[
+56427,
+"Tools/MDT/r100_she/0000.MDT"
+],
+[
+56483,
+"Tools/MDT/r100_he/0000.MDT"
+],
+[
+56537,
+"Rest of the enemies: "
+],
+[
+56581,
+"R118"
+],
+[
+56591,
+"R20F"
+],
+[
+56601,
+"R217"
+],
+[
+56611,
+"R316"
+],
+[
+56621,
+"R304"
+],
+[
+56631,
+"R305"
+],
+[
+56641,
+"R30B"
+],
+[
+56651,
+"R311"
+],
+[
+56661,
+"R206"
+],
+[
+56671,
+"Novistador (Normal)"
+],
+[
+56711,
+"Novistador (Flying)"
+],
+[
+56751,
+"Cow"
+],
+[
+56759,
+"Armadura"
+],
+[
+56777,
+"Iron Maiden"
+],
+[
+56801,
+"Regenerator"
+],
+[
+56825,
+"Wire Trap"
+],
+[
+56845,
+" + "
+],
+[
+56853,
+" ({0})"
+],
+[
+56867,
+"omake00.esl"
+],
+[
+56891,
+"emleon02"
+],
+[
+56909,
+"emleon03"
+],
+[
+56927,
+"emleon04"
+],
+[
+56945,
+"emleon05"
+],
+[
+56963,
+"emleon06"
+],
+[
+56981,
+"emleon07"
+],
+[
+56999,
+"Capacity upgrades log:"
+],
+[
+57045,
+"{0}: "
+],
+[
+57057,
+"B. Butterfly"
+],
+[
+57083,
+"S.A. Rifle"
+],
+[
+57105,
+"Chicago TW"
+],
+[
+57127,
+"{0} "
+],
+[
+57137,
+"D2"
+],
+[
+57143,
+"Firepower upgrade log:"
+],
+[
+57189,
+"{0}:"
+],
+[
+57199,
+"{0,5} |"
+],
+[
+57215,
+"F1"
+],
+[
+57221,
+"Riot gun"
+],
+[
+57239,
+"Initial upgrade for {0} -> bio4.exe offset 0x{1}"
+],
+[
+57337,
+"X6"
+],
+[
+57343,
+"Attache Case S"
+],
+[
+57373,
+"Attache Case M"
+],
+[
+57403,
+"Attache Case L"
+],
+[
+57433,
+"Merchant item log:"
+],
+[
+57471,
+"A_R104"
+],
+[
+57485,
+"B_R102"
+],
+[
+57499,
+"-{0}"
+],
+[
+57509,
+"Prices for Merchant items:"
+],
+[
+57563,
+"*Prices shown on shop for weapons will vary depending on its ammo capacity.*"
+],
+[
+57718,
+"Chicago Typewriter: {0} "
+],
+[
+57768,
+"Prices not randomized"
+],
+[
+57812,
+"Starting loadout log:"
+],
+[
+57856,
+"Starting attache case is: {0}."
+],
+[
+57918,
+"Items rolled:"
+],
+[
+57946,
+"No"
+],
+[
+57952,
+"Yes"
+],
+[
+57960,
+"Balanced Chicago Typewriter enabled: "
+],
+[
+58036,
+"GAMEPLAY"
+],
+[
+58054,
+"BalancedChicagoTypewriter"
+],
+[
+58106,
+"-Extra settings:"
+],
+[
+58140,
+"Bio4 fix for r104 Merchant skip applied."
+],
+[
+58222,
+"ESL load on retry patch activated."
+],
+[
+58292,
+"Persistent item drops fix activated."
+],
+[
+58366,
+"Patch for initial Chicago TW correct stats applied."
+],
+[
+58470,
+"Spiders and bats from R106 disabled."
+],
+[
+58544,
+"Fixes for SW Saddler activated."
+],
+[
+58608,
+"Fix to read regenerator HP from ESL activated."
+],
+[
+58702,
+"Leon starting health is: 240"
+],
+[
+58760,
+"Leon starting health is: 480"
+],
+[
+58818,
+"Leon starting health is: 720"
+],
+[
+58876,
+"Leon starting health is: 960"
+],
+[
+58934,
+"Leon starting health is: 1440"
+],
+[
+58994,
+"Leon starting health is: 1680"
+],
+[
+59054,
+"Leon starting health is: 1920"
+],
+[
+59114,
+"Leon starting health is: 2160"
+],
+[
+59174,
+"Leon starting health is: 2400"
+],
+[
+59234,
+"Leon starting health is: 1"
+],
+[
+59288,
+"Knife damage= {0} (1 is default)"
+],
+[
+59354,
+"Shield resistance: {0}/{1} hits per piece."
+],
+[
+59440,
+"Plaga health: {0} hp"
+],
+[
+59482,
+"Ground parasites live longer: enabled."
+],
+[
+59560,
+"Remake Counterattack"
+],
+[
+59602,
+"Knife parry enabled: "
+],
+[
+59646,
+"[PATCHES]"
+],
+[
+59666,
+"AllowEnterDoorsWithoutAshley"
+],
+[
+59724,
+"AllFiles/Extra/r106/r106_015_w_message.txt"
+],
+[
+59810,
+"SingleDoorRooms/r106_015.txt"
+],
+[
+59868,
+"Tools/MDT/r106_cabinet/0000.MDT"
+],
+[
+59932,
+"r106/0000.MDT"
+],
+[
+59960,
+"AllFiles/Extra/r106/r106_015_no_message.txt"
+],
+[
+60048,
+"SingleDoorRooms/r30a_015.txt"
+],
+[
+60106,
+"SingleDoorRooms/r222_015.txt"
+],
+[
+60164,
+"SingleDoorRooms/r332_015.txt"
+],
+[
+60222,
+"AllFiles/Extra/r101/NoMendezDoor_noCutscene/r101_015.txt"
+],
+[
+60336,
+"Tools/DoorRandomizerData/TwoDoorOneWayRooms/NeedKey/r101_015.txt"
+],
+[
+60467,
+"AllFiles/Extra/r101/NoMendezDoor/r101_015.txt"
+],
+[
+60559,
+"TwoDoorOneWayRooms/NeedKey/r101_015.txt"
+],
+[
+60639,
+"r228_015"
+],
+[
+60657,
+"r31c_015"
+],
+[
+60675,
+"AllFiles/"
+],
+[
+60695,
+"SecondaryOnlyOneWayRooms/ForSaddlerPathOnly/"
+],
+[
+60785,
+"AllFiles/r307_015.txt"
+],
+[
+60829,
+"SingleDoorRooms/r307_015.txt"
+],
+[
+60887,
+"AllFiles/Extra/r112/r112_015_to_Saddler.txt"
+],
+[
+60975,
+"SingleDoorRooms/Reserved/r112_015.txt"
+],
+[
+61051,
+"AllFiles/Extra/r112/r112_015_single_door.txt"
+],
+[
+61141,
+"AllFiles/Extra/r40e_015.txt"
+],
+[
+61197,
+"SingleDoorRooms/r40e_015.txt"
+],
+[
+61255,
+"AllFiles/Extra/r21d_015.txt"
+],
+[
+61311,
+"TwoDoorOneWayRooms/r21d_015.txt"
+],
+[
+61375,
+"AllFiles/Extra/r221_015.txt"
+],
+[
+61431,
+"SingleDoorRooms/r221_015.txt"
+],
+[
+61489,
+"SecondaryOnlyOneWayRooms/BreakPath/r228_015.txt"
+],
+[
+61585,
+"AllFiles/r317_015.txt"
+],
+[
+61629,
+"RegularRooms/r317_015.txt"
+],
+[
+61681,
+"AllFiles/r31b_015.txt"
+],
+[
+61725,
+"TwoDoorOneWayRooms/Special/r31b_015.txt"
+],
+[
+61805,
+"AllFiles/r320_015.txt"
+],
+[
+61849,
+"TwoDoorOneWayRooms/r320_015.txt"
+],
+[
+61913,
+"AllFiles/Extra/r324_015.txt"
+],
+[
+61969,
+"TwoDoorOneWayRooms/Special/r324_015.txt"
+],
+[
+62049,
+"AllFiles/Extra/r326_015.txt"
+],
+[
+62105,
+"RegularRooms/r326_015.txt"
+],
+[
+62157,
+"TwoDoorOneWayRooms/Special/r328_015.txt"
+],
+[
+62237,
+"Fix for lake boat applied"
+],
+[
+62289,
+"Tools/AssignmentLeonSFD/HD/adaend_m_eng.sfd"
+],
+[
+62377,
+"Tools/AssignmentLeonSFD/SD/adaend_m_eng.sfd"
+],
+[
+62465,
+"Tools/AssignmentLeonAudio/title.xsb"
+],
+[
+62537,
+"Tools/AssignmentLeonAudio/title.xwb"
+],
+[
+62609,
+".\\Tools\\DoorRandomizerData\\RegularRooms\\"
+],
+[
+62691,
+"Eligible rooms for main path: "
+],
+[
+62753,
+"Shuffling doors..."
+],
+[
+62791,
+"Starting Door Swap."
+],
+[
+62831,
+".\\ShuffledRooms\\"
+],
+[
+62865,
+"Removed old AEV files."
+],
+[
+62911,
+"Error while cleaning AEV text files: "
+],
+[
+62987,
+"Hash # = "
+],
+[
+63007,
+"\nDoor Swapping complete."
+],
+[
+63057,
+"Repacking AEV files..."
+],
+[
+63103,
+"Error when attempting to swap doors: "
+],
+[
+63179,
+"Error: game folder path seems to be incorrect. Make sure 'RE4_PC_Randomizer' folder was extracted to 'Resident Evil 4' folder. For more info you can check the guide included."
+],
+[
+63530,
+"x3daudio1_7.dll or .ini file are missing from Bin32 folder.\nYou can get it from the randomizer zip file."
+],
+[
+63741,
+"Generating..."
+],
+[
+63769,
+"Seed # {0}"
+],
+[
+63791,
+"Enemy randomization not activated."
+],
+[
+63861,
+"./../BIO4/Etc/emleon0"
+],
+[
+63905,
+".esl"
+],
+[
+63915,
+"YourESLFiles/emleon0"
+],
+[
+63957,
+"Error: door randomization failed: "
+],
+[
+64027,
+"***Doors not randomized.***"
+],
+[
+64083,
+"Swapping items..."
+],
+[
+64119,
+"Item randomization failed: "
+],
+[
+64175,
+"Item randomization not activated."
+],
+[
+64243,
+"Finished."
+],
+[
+64263,
+"Error while trying to access/open seedlog files.\n"
+],
+[
+64363,
+"A config file was not found."
+],
+[
+64421,
+"Config file was not found. A default profile will be used instead."
+],
+[
+64556,
+"LanguageIndex"
+],
+[
+64584,
+"GlobalColorIndex"
+],
+[
+64618,
+"Value for the control: "
+],
+[
+64666,
+" could not be loaded. The amount of components of the list does not coincide.\nSkipping component and continuing."
+],
+[
+64893,
+" could not be loaded. It's probably out of range.\nSkipping component and continuing."
+],
+[
+65064,
+" could not be loaded. \nSkipping component and continuing."
+],
+[
+65180,
+"The remaining settings were loaded correctly."
+],
+[
+65272,
+"\nFor new or changed options, the default value will be used."
+],
+[
+65394,
+"No settings were loaded."
+],
+[
+65444,
+"Settings mismatch or corrupted. Loading defaults...\n"
+],
+[
+65550,
+"Profiles/PC/Default"
+],
+[
+65590,
+"LanguageIndex="
+],
+[
+65620,
+"GlobalColorIndex="
+],
+[
+65656,
+"languageComboBox"
+],
+[
+65690,
+"LatestGenerated"
+],
+[
+65722,
+"Settings not saved: file does not exist ("
+],
+[
+65806,
+"Error while saving settings: "
+],
+[
+65866,
+"*"
+],
+[
+65870,
+"-VR"
+],
+[
+65878,
+"Users\\Gigabyte\\Documents\\SharpDevelop\\RE4RND_v2\\RE4RND_v2\\"
+],
+[
+65996,
+"C:\\RE4 2\\Resident Evil 4\\RE4_PC_Randomizer\\"
+],
+[
+66084,
+".\\Localization\\Default_strings.txt"
+],
+[
+66154,
+"Normal"
+],
+[
+66168,
+"%"
+],
+[
+66172,
+"1:"
+],
+[
+66178,
+"Coded by re_duke.\n\nCredits goes to:\n-All the people who tested the beta builds.\n-All the patreons and supporters of the project.\n\nTo modders of the RE4 community including:\n-Qingsheng, for his X3DAudio DLL, which applies many fixes to the game.\n-kTeo, for his guides about inventory randomization and also the Master ITM/ETM files.\n-Nipkownix, Emoose and all the people involved in RE4_tweaks development.\n-Son of Persia, creator of various RE4 modding tools.\n-Jaderlink, for his UDAS tool.\n-Hevilz, for his guides and tutorials about enemy variety.\n-Re-Play Games, for information about inventory randomization.\n-Mr.Curious, for his tutorials and information in general.\n-BIO4EXE, for showcasing the extra Merchant animations. \n-Beniox, for advice, testing and help with enemy, merchant item/price/tune up randomization.\n-Raz0r, Kreed and Futon, creators of RE4 trainers, tools and bio4.exe fixes.\n-Albert & Cris, creators of the HD Project mod.\n-Scoovy, for helping with the Saddler enemy fixes.\n-Glitch, tester/modder for the RE4 VR rando.\n-Uncledrocks, for corrections to the Portuguese translation.\n-Cami_Kyu, for her help with the Italian translation."
+],
+[
+68495,
+"RerolledEnemies.txt"
+],
+[
+68535,
+"The game may crash randomly with Novistadors on. The option was kept for testing purposes. If you still want to try, it may work better if less enemies are selected from this list."
+],
+[
+68898,
+"en_US"
+],
+[
+68910,
+"it_IT"
+],
+[
+68922,
+"es_ES"
+],
+[
+68934,
+"ja_JP"
+],
+[
+68946,
+"pt_BR"
+],
+[
+68958,
+"Custom"
+],
+[
+68972,
+"Localization/Custom.txt"
+],
+[
+69020,
+"Save as:"
+],
+[
+69038,
+"Placeholder. This can be used to load a custom localization file, translating Custom.txt strings. For more info about this you can send a message, or check the formatting by yourself taking a look at the file. \nNote that some messages may stay in English when using custom files. "
+],
+[
+69601,
+"Equal"
+],
+[
+69613,
+"+ Grenades"
+],
+[
+69635,
+"+ Healing items"
+],
+[
+69667,
+"Uguale"
+],
+[
+69681,
+"+ Granate"
+],
+[
+69701,
+"+ Oggetti curativi"
+],
+[
+69739,
+"Igual"
+],
+[
+69751,
+"+ Granadas"
+],
+[
+69773,
+"+ Curaciones"
+],
+[
+69799,
+"15:"
+],
+[
+69807,
+"Error while trying to load "
+],
+[
+69863,
+"default"
+],
+[
+69879,
+"Profile not saved: invalid file name (contains 'Default'). Please choose a different one next time."
+],
+[
+70080,
+"Error saving settings: "
+],
+[
+70128,
+".\\VR\\Unrealpak\\~mods\\newSeed_P\\"
+],
+[
+70192,
+"VR4\\Content\\BIO4\\etc\\"
+],
+[
+70236,
+"VR\\Unrealpak\\enemyfixes_P"
+],
+[
+70288,
+".\\VR\\UnrealPak\\UnrealPak-With-Compression.bat"
+],
+[
+70380,
+".\\~mods\\newSeed_P\\"
+],
+[
+70418,
+".pak"
+],
+[
+70428,
+".\\VR\\Unrealpak\\~mods\\newSeed_P.pak"
+],
+[
+70498,
+".\\VR\\Files\\OriginalObb"
+],
+[
+70544,
+"*.obb"
+],
+[
+70556,
+"No Obb files were found. Please get 'Main' obb file from your Quest headset then try again."
+],
+[
+70741,
+".\\VR\\Files\\OriginalObb\\"
+],
+[
+70789,
+".\\VR\\Unrealpak\\~mods\\"
+],
+[
+70833,
+".\\VR\\Files\\Temp\\VR4\\Content\\Paks\\~mods\\"
+],
+[
+70913,
+".\\VR\\Files\\NewObb\\"
+],
+[
+70951,
+"*.pak"
+],
+[
+70963,
+"Error. No .pak files were found."
+],
+[
+71029,
+"newSeed"
+],
+[
+71045,
+"newSeed_P.pak"
+],
+[
+71073,
+"newSeed_P.pak file was not found."
+],
+[
+71141,
+"main.203.com.Armature.VR4.oob"
+],
+[
+71201,
+".\\VR\\Files\\Temp\\VR4\\Content\\Paks\\"
+],
+[
+71269,
+"./VR/Files/Extract_obb.bat"
+],
+[
+71323,
+"Obb file extracted correctly. Press Ok to continue:"
+],
+[
+71427,
+"./VR/Files/Repack_obb.bat"
+],
+[
+71479,
+"Error while processing Obb file: "
+],
+[
+71547,
+"No Obb files were found. Please get 'Main' obb file from your Quest headset then try again. \nFor detailed instructions, please check the included guide."
+],
+[
+71854,
+".\\VR\\Files\\Temp\\VR4\\Content\\Paks\\~mods"
+],
+[
+71932,
+"Generation failed: "
+],
+[
+71972,
+"Pak creation failed: "
+],
+[
+72016,
+"./../Engine"
+],
+[
+72040,
+"Microsoft JhengHei"
+],
+[
+72078,
+"randomizeMerchantStockCheckBox"
+],
+[
+72140,
+"Randomize Merchant stock."
+],
+[
+72192,
+"Check this to swap all items available to buy. Only works on New game mode."
+],
+[
+72345,
+"randomHerbGrenadeCheckBox"
+],
+[
+72397,
+"Herbs/grenades/scopes/stocks."
+],
+[
+72457,
+"Select to change the price of healing items, scopes, stocks and grenades."
+],
+[
+72606,
+"label19"
+],
+[
+72622,
+"Chance to get new weapon/case:"
+],
+[
+72684,
+"Select how often a new merchant will have new weapons and cases available.\r\nLowest is 1/14 (7%)\r\nHighest is 1/2 (50%)\r\n\r\n\"High\" setting is recommended for Door rando."
+],
+[
+73019,
+"label30"
+],
+[
+73035,
+"Grenade/Healing item ratio:"
+],
+[
+73091,
+"Select which item should be more frequent when a weapon or case was not rolled."
+],
+[
+73252,
+"randomFirepowerCheckBox"
+],
+[
+73300,
+"Firepower upgrades."
+],
+[
+73340,
+"Basic Handgun initial firepower is always 1.0 to prevent bugs.\r\n\r\nMaximum firepower caps at 99.9. Some weapons can reach this value before their exclusive with a big increment setting."
+],
+[
+73711,
+"randomCapacityCheckBox"
+],
+[
+73757,
+"Capacity upgrades."
+],
+[
+73795,
+"Capacity upgrades cap at 250."
+],
+[
+73855,
+"label6"
+],
+[
+73869,
+"- Chance to start with 2 weapons:"
+],
+[
+73937,
+"This has effect if more than 2 weapons were selected.\r\nOtherwise, the selected weapons are used."
+],
+[
+74132,
+"forceHandgunCheckBox"
+],
+[
+74174,
+"Guaranteed handgun kind of weapon as starter."
+],
+[
+74266,
+"(When 2 weapons rolled) Use this to force the randomizer to give a random handgun, based on the selections.\r\nOtherwise, it will take any of these that were selected."
+],
+[
+74599,
+"preventSameWeaponKindRollCheckBox"
+],
+[
+74667,
+"Prevent roll of two weapons of the same kind."
+],
+[
+74759,
+"If enabled, it won't be allowed to get 2 magnums/rifles/shotguns or pistols as starting weapons.\r\nThis requires 9 weapons or more to be selected above to work."
+],
+[
+75080,
+"balancedChicagoTWCheckBox"
+],
+[
+75132,
+"Balanced Chicago Typewriter."
+],
+[
+75190,
+"balancedChicagoTWCheckBox.ToolTip"
+],
+[
+75258,
+"randomEnemyHealthCheckBox"
+],
+[
+75310,
+"Random enemy health."
+],
+[
+75352,
+"randomEnemyHealthCheckBox.ToolTip"
+],
+[
+75420,
+"label39"
+],
+[
+75436,
+"- Regular Villagers:"
+],
+[
+75478,
+"500-1000"
+],
+[
+75496,
+"label40"
+],
+[
+75512,
+"- Dr. Salvador + Bella Sisters:"
+],
+[
+75576,
+"4500"
+],
+[
+75586,
+"label41"
+],
+[
+75602,
+"- Garrador:"
+],
+[
+75626,
+"5500"
+],
+[
+75636,
+"label42"
+],
+[
+75652,
+"- JJ:"
+],
+[
+75664,
+"1600 (Leon campaign)\r\n5000 (Mercenaries)"
+],
+[
+75746,
+"label43"
+],
+[
+75762,
+"- Super Salvador:"
+],
+[
+75798,
+"5000"
+],
+[
+75808,
+"label44"
+],
+[
+75824,
+"- Colmillos:"
+],
+[
+75850,
+"1000"
+],
+[
+75860,
+"label45"
+],
+[
+75876,
+"- Armaduras:"
+],
+[
+75902,
+"2000"
+],
+[
+75912,
+"label46"
+],
+[
+75928,
+"- Regenerator + Iron Maiden:"
+],
+[
+75986,
+"3000-5000"
+],
+[
+76006,
+"label47"
+],
+[
+76022,
+"- Gigante:"
+],
+[
+76044,
+"label48"
+],
+[
+76060,
+"- Verdugo:"
+],
+[
+76082,
+"20000"
+],
+[
+76094,
+"label49"
+],
+[
+76110,
+"- Krauser (mutated):"
+],
+[
+76152,
+"7000"
+],
+[
+76162,
+"saddlerHpTabLabel"
+],
+[
+76198,
+"- Saddler (Human form):"
+],
+[
+76246,
+"label51"
+],
+[
+76262,
+"- Cows:"
+],
+[
+76278,
+"Crow: 10\r\nCow: 1000"
+],
+[
+76318,
+"label52"
+],
+[
+76334,
+"- Salazar (Boss):"
+],
+[
+76370,
+"3000"
+],
+[
+76380,
+"label53"
+],
+[
+76396,
+"- Saddler (Leon final boss):"
+],
+[
+76454,
+"8000"
+],
+[
+76464,
+"progressiveHpCheckBox"
+],
+[
+76508,
+"Progressive health."
+],
+[
+76548,
+"HP for most enemies will be increased by the selected factor in Castle and Island areas.\r\n\r\nThis option also takes effect for the door rando in the same way."
+],
+[
+76865,
+"label69"
+],
+[
+76881,
+"- Del Lago:"
+],
+[
+76905,
+"label72"
+],
+[
+76921,
+"- U3 (Boss):"
+],
+[
+76947,
+"label74"
+],
+[
+76963,
+"- Mendez:"
+],
+[
+76983,
+"1500 (First phase)\r\n700 (Second phase)"
+],
+[
+77061,
+"label80"
+],
+[
+77077,
+"- Regular Zealots:"
+],
+[
+77115,
+"Regular zealot: 1000\r\n\r\nRed robed zealot with horns: 3000-4500"
+],
+[
+77241,
+"label82"
+],
+[
+77257,
+"- Regular Island Ganados:"
+],
+[
+77309,
+"label91"
+],
+[
+77325,
+"HP Increment:"
+],
+[
+77353,
+"label91.ToolTip"
+],
+[
+77385,
+"label1"
+],
+[
+77399,
+"Regular enemy replacements pool:"
+],
+[
+77465,
+"Select which of these enemies have a chance to replace regular enemies in the whole game.\r\nA few rooms may have their own enemy pool or default enemies to prevent softlocks."
+],
+[
+77814,
+"textBox2"
+],
+[
+77832,
+"- Sub boss to regular ganados ratio:"
+],
+[
+77906,
+"textBox2.ToolTip"
+],
+[
+77940,
+"label14"
+],
+[
+77956,
+"- Shield ganado ratio:"
+],
+[
+78002,
+"Note: only regular zealots and island ganados can use shields."
+],
+[
+78128,
+"label78"
+],
+[
+78144,
+"- Ballistic helmet ratio:"
+],
+[
+78196,
+"Chance for each individual ganado to wear a bulletproof helmet.\r\nThis applies for regular zealots, island ganados, JJ and Super Salvador."
+],
+[
+78473,
+"label76"
+],
+[
+78489,
+"- Plaga ratio:"
+],
+[
+78519,
+"label76.ToolTip"
+],
+[
+78551,
+"randomizeEnemiesCheckBox"
+],
+[
+78601,
+"Randomize Enemies."
+],
+[
+78639,
+"Check this to enable enemy swap. Uncheck to play with default enemies."
+],
+[
+78782,
+"rerollEnemiesButton"
+],
+[
+78822,
+"Reroll enemies only"
+],
+[
+78862,
+"This is useful if a specific area has permanent crashes caused by a bad enemy spawn."
+],
+[
+79033,
+"safeLuisCabinCheckBox"
+],
+[
+79077,
+"Safe enemies for Luis Cabin."
+],
+[
+79135,
+"Prevents spawn of certain enemies that can kill Luis:\r\nGigante, Regenerators, Iron Maiden and Dr. Salvador."
+],
+[
+79352,
+"earlyEnemySpawnsCheckBox"
+],
+[
+79402,
+"Hidden scripted enemies spawn early."
+],
+[
+79476,
+"Makes enemies that spawn after a cutscene or event spawn immediately.\r\nExample: waves of enemies in R101 Bingo room, R20B Maze."
+],
+[
+79733,
+"randomizeDoorsCheckBox"
+],
+[
+79779,
+"Randomize doors/door destinations."
+],
+[
+79849,
+"This will make all the doors lead to different places in game."
+],
+[
+79975,
+"doorRandoHashCheckBox"
+],
+[
+80019,
+"Set exclusive hash # for door swap."
+],
+[
+80091,
+"Used mostly for testing."
+],
+[
+80141,
+"enterDoorsWithoutAshleyCheckBox"
+],
+[
+80205,
+"Allow entering doors without Ashley"
+],
+[
+80277,
+"With random doors, Ashley will follow us in places she could get stuck.\r\n\r\nEnable this option for the game to skip Ashley checks for doors."
+],
+[
+80558,
+"pathLengthCheckBox"
+],
+[
+80596,
+"Set minimum room amount:"
+],
+[
+80646,
+"Check this to set directly how long the new path should be.\r\n\r\nIf this is unchecked, the path length will be random."
+],
+[
+80881,
+"straightBranchesCheckBox"
+],
+[
+80931,
+"Set amount of branches:"
+],
+[
+80979,
+"straightBranchesCheckBox.ToolTip"
+],
+[
+81045,
+"randomLeonHealthCheckBox"
+],
+[
+81095,
+"Randomize Leon starting health."
+],
+[
+81159,
+"This increases or decreases within a range the starting hp Leon starts with.\r\nDefault starting value is 1200, being the maximum 2400."
+],
+[
+81428,
+"knifeDamageCheckBox"
+],
+[
+81468,
+"Leon's knife damage multiplier:"
+],
+[
+81532,
+"Some enemies (like el Gigante) are not affected by this setting."
+],
+[
+81663,
+"shieldResCheckBox"
+],
+[
+81699,
+"Wooden shields' resistance:"
+],
+[
+81755,
+"This makes zealot/island ganado shield more weak or resistant to all pistols and TMP."
+],
+[
+81928,
+"setPlagaCheckBox"
+],
+[
+81962,
+"Plaga type 1/2 health:"
+],
+[
+82008,
+"setPlagaCheckBox.ToolTip"
+],
+[
+82058,
+"ammoStackCheckBox"
+],
+[
+82094,
+"All ammunition types."
+],
+[
+82138,
+"All ammunition types can hold up to 250 bullets per stack."
+],
+[
+82256,
+"enableParryCheckBox"
+],
+[
+82296,
+"Enable Knife Parry"
+],
+[
+82334,
+"enableParryCheckBox.ToolTip"
+],
+[
+82390,
+"label34"
+],
+[
+82406,
+"Load profile:"
+],
+[
+82434,
+"These are pre-made profiles to make it more easy to set up.\r\n\r\nFor Permadeath, easy or normal settings are recommended."
+],
+[
+82675,
+"openLogCheckBox"
+],
+[
+82707,
+"Open seed log after generation."
+],
+[
+82771,
+"Used for testing."
+],
+[
+82807,
+"seedHashCheckBox"
+],
+[
+82841,
+"Set hash number:"
+],
+[
+82875,
+"seedHashCheckBox.ToolTip"
+],
+[
+82925,
+"randomizeKeyItemsCheckBox"
+],
+[
+82977,
+"Randomize keys/key items."
+],
+[
+83029,
+"You can choose if key items should be randomized or kept at their original locations."
+],
+[
+83202,
+"label15"
+],
+[
+83218,
+"Max. Pesetas given per drop:"
+],
+[
+83276,
+"Use this to set how much money will each drop give.\r\n"
+],
+[
+83384,
+"label38"
+],
+[
+83400,
+"Max. ammunition given per drop for:"
+],
+[
+83472,
+"Use this to set how many of these is dropped per drop."
+],
+[
+83582,
+"enemiesDropKeyItemsCheckBox"
+],
+[
+83638,
+"Enemies drop Key items."
+],
+[
+83686,
+"enemiesDropKeyItemsCheckBox.ToolTip"
+],
+[
+83758,
+"label107"
+],
+[
+83776,
+"Item/Peseta drop ratio:"
+],
+[
+83824,
+"label107.ToolTip"
+],
+[
+83858,
+"label36"
+],
+[
+83874,
+"Armored Ganado:"
+],
+[
+83906,
+"Tall Island ganado wielding a long hammer on his right hand."
+],
+[
+84028,
+"betaRoomR324ExtraEnemiesCheckBox"
+],
+[
+84094,
+"Beta room r324 (Siege tower)"
+],
+[
+84152,
+"For Door Rando only."
+],
+[
+84194,
+"safeBingoRoomSpawnsCheckBox"
+],
+[
+84250,
+"Safe enemy spawns for Bingo room."
+],
+[
+84318,
+"If enabled, the enemies close to the exit door will be moved to a safe position.\r\nIt applies for both day and night time versions of the room."
+],
+[
+84605,
+"enableSaddlerBossFightCheckBox"
+],
+[
+84667,
+"Keep Saddler boss fight."
+],
+[
+84717,
+"enableSaddlerBossFightCheckBox.ToolTip"
+],
+[
+84795,
+"setAshleyStartingHealthCheckBox"
+],
+[
+84859,
+"Ashley starting health:"
+],
+[
+84907,
+"Set directly if she starts with minimum, medium or max. health."
+],
+[
+85035,
+"label100"
+],
+[
+85053,
+"- Handcannon:"
+],
+[
+85081,
+"Handcannon Ammo"
+],
+[
+85113,
+"label89"
+],
+[
+85129,
+"- Magnums:"
+],
+[
+85151,
+"Broken Butterfly + Killer 7"
+],
+[
+85207,
+"enableRoomsLabel"
+],
+[
+85241,
+"Enable or disable specific rooms:"
+],
+[
+85309,
+"enableRoomsLabel.ToolTip"
+],
+[
+85359,
+"label22"
+],
+[
+85375,
+"Set ratios for these non-ganado enemy types:"
+],
+[
+85465,
+"label22.ToolTip"
+],
+[
+85497,
+"useCustomVoiceAudioCheckBox"
+],
+[
+85553,
+"Use custom main menu voice audio."
+],
+[
+85621,
+"Changes sound effect when selecting the difficulty at the main menu."
+],
+[
+85760,
+"vrEnemyRandoButton"
+],
+[
+85798,
+"Randomize Enemies (for VR)"
+],
+[
+85852,
+"Now, you can generate files for VR from here.\r\nNote that, for now, only enemies will be randomized.\r\n\r\nThis needs an original VR OBB file to work. For more info, please check the guide included."
+],
+[
+86243,
+"label123"
+],
+[
+86261,
+"Max. Amount:"
+],
+[
+86287,
+"Max. amount per enemy type per room."
+],
+[
+86361,
+"bonusAmmoChanceCheckBox"
+],
+[
+86409,
+"Increase drop chance for starting weapons ammunition."
+],
+[
+86517,
+"You can select below how much the ratio for these ammunition types will increase."
+],
+[
+86682,
+"label4"
+],
+[
+86696,
+"- Replace first Don Jos\u00e9 inside house by:"
+],
+[
+86780,
+"-Sub bosses: Dr. Salvador, Garrador, JJ and Super Salvador.\r\n\r\n-Bosses: Armaduras, Gigante, Iron Maiden, Krauser, Regenerator, Verdugo."
+],
+[
+87053,
+"limitEnemyVarietyLabel"
+],
+[
+87099,
+"- Max. enemy types per room:"
+],
+[
+87157,
+"limitEnemyVarietyLabel.ToolTip"
+],
+[
+87219,
+"allowMoreLoopsCheckBox"
+],
+[
+87265,
+"Allow more loops."
+],
+[
+87301,
+"If enabled, each branch may be connected by multiple doors besides their common path, making the gameplay more varied."
+],
+[
+87540,
+"saddlerEBLabel"
+],
+[
+87570,
+"-Saddler:"
+],
+[
+87590,
+"- 4500"
+],
+[
+87604,
+"grenadeStackCheckBox"
+],
+[
+87646,
+"Grenades and Rocket Launchers."
+],
+[
+87708,
+"merchantStockTab"
+],
+[
+87742,
+"Merchant"
+],
+[
+87760,
+"label18"
+],
+[
+87776,
+"Randomize:"
+],
+[
+87798,
+"label17"
+],
+[
+87814,
+"Randomize prices for:"
+],
+[
+87858,
+"label101"
+],
+[
+87876,
+"_______________________________________________________________________________________"
+],
+[
+88053,
+"label28"
+],
+[
+88069,
+"High"
+],
+[
+88079,
+"label27"
+],
+[
+88095,
+"Low"
+],
+[
+88103,
+"label29"
+],
+[
+88119,
+"Average increment:"
+],
+[
+88157,
+"firepowerIncTrackBar"
+],
+[
+88199,
+"Random, low (1k-20k)"
+],
+[
+88241,
+"Random, medium (5k-40k)"
+],
+[
+88289,
+"Random, high (10k-80k)"
+],
+[
+88335,
+"Fixed (25k)"
+],
+[
+88359,
+"Fixed (50k)"
+],
+[
+88383,
+"upgradePriceComboBox"
+],
+[
+88425,
+"label25"
+],
+[
+88441,
+"- Prices for weapon upgrades are:"
+],
+[
+88509,
+"capacityIncTrackBar"
+],
+[
+88549,
+"Higher grenade ratio"
+],
+[
+88591,
+"Higher healing item ratio"
+],
+[
+88643,
+"ghItemRatio"
+],
+[
+88667,
+"label26"
+],
+[
+88683,
+"label21"
+],
+[
+88699,
+"label20"
+],
+[
+88715,
+"newWeaponChanceTrackBar"
+],
+[
+88763,
+"1000-40000"
+],
+[
+88785,
+"1000-80000"
+],
+[
+88807,
+"1000-160000"
+],
+[
+88831,
+"attacheCasePriceComboBox"
+],
+[
+88881,
+"randomAttacheCasePriceCheckBox"
+],
+[
+88943,
+"Attache Cases."
+],
+[
+88973,
+"100-8000"
+],
+[
+88991,
+"100-15000"
+],
+[
+89011,
+"100-50000"
+],
+[
+89031,
+"herbGrenadePriceComboBox"
+],
+[
+89081,
+"1000-75000"
+],
+[
+89103,
+"weaponPriceComboBox"
+],
+[
+89143,
+"label16"
+],
+[
+89159,
+"Price range:"
+],
+[
+89185,
+"randomWeaponPriceCheckBox"
+],
+[
+89237,
+"Weapons."
+],
+[
+89255,
+"InventoryTab"
+],
+[
+89281,
+"Inventory"
+],
+[
+89301,
+"weaponPoolCheckedListBox"
+],
+[
+89351,
+"textBox3"
+],
+[
+89369,
+"- To choose directly your starting weapons, select 1 or 2 weapons from the list.\r\n- If more than 2 weapons are selected, use the slider to set the chance to start randomly with 1 or 2 of them."
+],
+[
+89756,
+"Random"
+],
+[
+89770,
+"Small"
+],
+[
+89782,
+"Medium"
+],
+[
+89796,
+"Large"
+],
+[
+89808,
+"Extra large"
+],
+[
+89832,
+"attacheCaseSizeComboBox"
+],
+[
+89880,
+"label9"
+],
+[
+89894,
+"- Starting attach\u00e9 case size is:"
+],
+[
+89960,
+"label8"
+],
+[
+89974,
+"100%"
+],
+[
+89984,
+"label7"
+],
+[
+89998,
+"0%"
+],
+[
+90004,
+"startingWeaponsChanceTrackBar"
+],
+[
+90064,
+"label5"
+],
+[
+90078,
+"Weapon pool:"
+],
+[
+90104,
+"randomInventoryCheckBox"
+],
+[
+90152,
+"Randomize starting loadout."
+],
+[
+90208,
+"enemyHpTab"
+],
+[
+90230,
+"Enemy HP"
+],
+[
+90248,
+"50 %"
+],
+[
+90258,
+"100 %"
+],
+[
+90270,
+"150 %"
+],
+[
+90282,
+"200 %"
+],
+[
+90294,
+"progressiveHpComboBox"
+],
+[
+90338,
+"numericUpDown39"
+],
+[
+90370,
+"numericUpDown40"
+],
+[
+90402,
+"label81"
+],
+[
+90418,
+"numericUpDown37"
+],
+[
+90450,
+"numericUpDown38"
+],
+[
+90482,
+"label79"
+],
+[
+90498,
+"numericUpDown35"
+],
+[
+90530,
+"label73"
+],
+[
+90546,
+"numericUpDown36"
+],
+[
+90578,
+"numericUpDown33"
+],
+[
+90610,
+"label71"
+],
+[
+90626,
+"numericUpDown34"
+],
+[
+90658,
+"numericUpDown31"
+],
+[
+90690,
+"label70"
+],
+[
+90706,
+"numericUpDown32"
+],
+[
+90738,
+"numericUpDown25"
+],
+[
+90770,
+"label66"
+],
+[
+90786,
+"numericUpDown26"
+],
+[
+90818,
+"numericUpDown27"
+],
+[
+90850,
+"numericUpDown28"
+],
+[
+90882,
+"label67"
+],
+[
+90898,
+"numericUpDown29"
+],
+[
+90930,
+"label68"
+],
+[
+90946,
+"numericUpDown30"
+],
+[
+90978,
+"humanSaddlerMaxHpNumericUpDown"
+],
+[
+91040,
+"label62"
+],
+[
+91056,
+"humanSaddlerMinHpNumericUpDown"
+],
+[
+91118,
+"numericUpDown19"
+],
+[
+91150,
+"numericUpDown20"
+],
+[
+91182,
+"label63"
+],
+[
+91198,
+"numericUpDown21"
+],
+[
+91230,
+"label64"
+],
+[
+91246,
+"numericUpDown22"
+],
+[
+91278,
+"numericUpDown23"
+],
+[
+91310,
+"numericUpDown24"
+],
+[
+91342,
+"label65"
+],
+[
+91358,
+"numericUpDown9"
+],
+[
+91388,
+"label58"
+],
+[
+91404,
+"numericUpDown10"
+],
+[
+91436,
+"numericUpDown11"
+],
+[
+91468,
+"numericUpDown12"
+],
+[
+91500,
+"label59"
+],
+[
+91516,
+"numericUpDown13"
+],
+[
+91548,
+"label60"
+],
+[
+91564,
+"numericUpDown14"
+],
+[
+91596,
+"numericUpDown15"
+],
+[
+91628,
+"numericUpDown16"
+],
+[
+91660,
+"label61"
+],
+[
+91676,
+"numericUpDown5"
+],
+[
+91706,
+"label56"
+],
+[
+91722,
+"numericUpDown6"
+],
+[
+91752,
+"numericUpDown7"
+],
+[
+91782,
+"numericUpDown8"
+],
+[
+91812,
+"label57"
+],
+[
+91828,
+"numericUpDown4"
+],
+[
+91858,
+"label55"
+],
+[
+91874,
+"numericUpDown3"
+],
+[
+91904,
+"numericUpDown2"
+],
+[
+91934,
+"numericUpDown1"
+],
+[
+91964,
+"label54"
+],
+[
+91980,
+"label37"
+],
+[
+91996,
+"Enemy HP range:"
+],
+[
+92028,
+"enemySettingsCTab"
+],
+[
+92064,
+"Enemy settings C"
+],
+[
+92098,
+"label77"
+],
+[
+92114,
+"label75"
+],
+[
+92130,
+"plagaRatioTrackBar"
+],
+[
+92168,
+"helmetRatioTrackBar"
+],
+[
+92208,
+"shieldRatioLabel"
+],
+[
+92242,
+"shieldRatioTrackBar"
+],
+[
+92282,
+"hammerManRatioLabel"
+],
+[
+92322,
+"megaRatioLabel"
+],
+[
+92352,
+"jjRatioLabel"
+],
+[
+92378,
+"garradorRatioLabel"
+],
+[
+92416,
+"salvadorRatioLabel"
+],
+[
+92454,
+"hammerManToMilitaryRatioTrackBar"
+],
+[
+92520,
+"megasToMilitaryRatioTrackBar"
+],
+[
+92578,
+"jjToMilitaryRatioTrackBar"
+],
+[
+92630,
+"garradorToZealotRatioTrackBar"
+],
+[
+92690,
+"salvadorToVillagerRatioTrackBar"
+],
+[
+92754,
+"label13"
+],
+[
+92770,
+"Super Salvador:"
+],
+[
+92802,
+"label12"
+],
+[
+92818,
+"JJ:"
+],
+[
+92826,
+"label11"
+],
+[
+92842,
+"Dr. Salvador:"
+],
+[
+92870,
+"label10"
+],
+[
+92886,
+"Garrador:"
+],
+[
+92906,
+"Villagers"
+],
+[
+92926,
+"Dr. Salvador + Bella Sisters"
+],
+[
+92984,
+"Zealots"
+],
+[
+93000,
+"Garrador"
+],
+[
+93018,
+"Island Soldiers"
+],
+[
+93050,
+"Armored Island Soldiers"
+],
+[
+93098,
+"JJ"
+],
+[
+93104,
+"Super Salvador"
+],
+[
+93134,
+"Colmillo (Wolf)"
+],
+[
+93166,
+"Gigante"
+],
+[
+93182,
+"Verdugo"
+],
+[
+93198,
+"Saddler (Human form)"
+],
+[
+93240,
+"Chicken"
+],
+[
+93256,
+"Walking/Spider Plaga"
+],
+[
+93298,
+"Krauser (Mutated)"
+],
+[
+93334,
+"Krauser (Knife)"
+],
+[
+93366,
+"Bass"
+],
+[
+93376,
+"Bear trap"
+],
+[
+93396,
+"Wire trap"
+],
+[
+93416,
+"Drone"
+],
+[
+93428,
+"Mendez (first phase type)"
+],
+[
+93480,
+"NPC Salazar (Invincible)"
+],
+[
+93530,
+"enemyPoolCheckedListBox"
+],
+[
+93578,
+"enemySettingsATab"
+],
+[
+93614,
+"Enemy settings A"
+],
+[
+93648,
+"luisCabinExtraEnemiesCheckBox"
+],
+[
+93708,
+"Luis Cabin."
+],
+[
+93732,
+"label3"
+],
+[
+93746,
+"- Add extra enemies to:"
+],
+[
+93794,
+"enemyVarietyLimitLabel"
+],
+[
+93840,
+"label2"
+],
+[
+93854,
+"- Replace Snake inside breakable crates by:"
+],
+[
+93942,
+"A regular Ganado or sub-boss"
+],
+[
+94000,
+"A random enemy (any)"
+],
+[
+94042,
+"A random boss"
+],
+[
+94070,
+"Default enemy"
+],
+[
+94098,
+"donJoseReplacementComboBox"
+],
+[
+94152,
+"Random enemy (any)"
+],
+[
+94190,
+"Cow/Chicken/Bear trap/Wire trap"
+],
+[
+94254,
+"Random boss"
+],
+[
+94278,
+"Snake (default)"
+],
+[
+94310,
+"snakeReplacementComboBox"
+],
+[
+94360,
+"saddlerBossExtraEnemiesCheckBox"
+],
+[
+94424,
+"Saddler Boss area."
+],
+[
+94462,
+"u3ExtraEnemiesCheckBox"
+],
+[
+94508,
+"U3 Boss area."
+],
+[
+94536,
+"enemyVarietyTrackBar"
+],
+[
+94578,
+"doorTab"
+],
+[
+94594,
+"Doors"
+],
+[
+94606,
+"straightBranchesNumericUpDown"
+],
+[
+94666,
+"r21d (Crushers room/Novistador cave)"
+],
+[
+94740,
+"r317 (Knife Krauser QTE boss area)"
+],
+[
+94810,
+"r31b (U3 Boss area)"
+],
+[
+94850,
+"r320 (Complex/Mike area)"
+],
+[
+94900,
+"r324 (Beta room 1 - Siege tower)"
+],
+[
+94966,
+"roomListCheckedListBox"
+],
+[
+95012,
+"label105"
+],
+[
+95030,
+"label104"
+],
+[
+95048,
+"label103"
+],
+[
+95066,
+"label103.Text"
+],
+[
+95094,
+"assignmentLeonModeCheckBox"
+],
+[
+95148,
+"Enable Assignment Leon mode."
+],
+[
+95206,
+"label96"
+],
+[
+95222,
+"numericUpDown47"
+],
+[
+95254,
+"minimumRoomsNumericUpDown"
+],
+[
+95306,
+"extraTab"
+],
+[
+95324,
+"Misc. options"
+],
+[
+95352,
+"switchColorButton"
+],
+[
+95388,
+"Switch Color"
+],
+[
+95414,
+"label106"
+],
+[
+95432,
+"Language:"
+],
+[
+95452,
+"English"
+],
+[
+95468,
+"Italian"
+],
+[
+95484,
+"Spanish"
+],
+[
+95500,
+"Japanese"
+],
+[
+95518,
+"Portuguese_BR"
+],
+[
+95546,
+"label125"
+],
+[
+95564,
+"- Set:"
+],
+[
+95578,
+"ashleyStartingHealthTrackBar"
+],
+[
+95636,
+"label102"
+],
+[
+95654,
+"- Increase maximum inventory stack size for:"
+],
+[
+95744,
+"240-960"
+],
+[
+95760,
+"1440-2400"
+],
+[
+95780,
+"720-1680"
+],
+[
+95798,
+"240-2400"
+],
+[
+95816,
+"2400 (Max.)"
+],
+[
+95840,
+"1 (Min.)"
+],
+[
+95858,
+"startingHealthComboBox"
+],
+[
+95904,
+"label35"
+],
+[
+95920,
+"HP can be between:"
+],
+[
+95958,
+"label33"
+],
+[
+95974,
+"For reference: the middle notch is the default value for these."
+],
+[
+96102,
+"plagaHealthTrackBox"
+],
+[
+96142,
+"knifeDamageTrackBar"
+],
+[
+96182,
+"label31"
+],
+[
+96198,
+"shieldResTrackBar"
+],
+[
+96234,
+"label32"
+],
+[
+96250,
+"mainTab"
+],
+[
+96266,
+"Start"
+],
+[
+96278,
+"profileTipsLabel"
+],
+[
+96312,
+"profileTipsLabel.Text"
+],
+[
+96356,
+"saveSettingsButton"
+],
+[
+96394,
+"Save"
+],
+[
+96404,
+"profileNameTextBox"
+],
+[
+96442,
+"label124"
+],
+[
+96460,
+"mainProgressBar"
+],
+[
+96492,
+"statusLabel"
+],
+[
+96516,
+"Status: Ready."
+],
+[
+96546,
+"saveSettingsCheckBox"
+],
+[
+96588,
+"Save settings after generation."
+],
+[
+96652,
+"restoreGameButton"
+],
+[
+96688,
+"Restore Game"
+],
+[
+96714,
+"aboutButton"
+],
+[
+96738,
+"Credits"
+],
+[
+96754,
+"generateSeedButton"
+],
+[
+96792,
+"Generate Seed"
+],
+[
+96820,
+"seedHashNumericBox"
+],
+[
+96858,
+"profileListComboBox"
+],
+[
+96898,
+"tabControl1"
+],
+[
+96922,
+"enemySettingsBTab"
+],
+[
+96958,
+"Enemy settings B"
+],
+[
+96992,
+"label122"
+],
+[
+97010,
+"More %"
+],
+[
+97024,
+"label121"
+],
+[
+97042,
+"Less %"
+],
+[
+97056,
+"knifeKrauserAmountNumericUpDown"
+],
+[
+97120,
+"npcSalazarAmountNumericUpDown"
+],
+[
+97180,
+"mendezAmountNumericUpDown"
+],
+[
+97232,
+"droneAmountNumericUpDown"
+],
+[
+97282,
+"wireTrapAmountNumericUpDown"
+],
+[
+97338,
+"bearTrapAmountNumericUpDown"
+],
+[
+97394,
+"spiderPlagaAmountNumericUpDown"
+],
+[
+97456,
+"groundRobotAmountNumericUpDown"
+],
+[
+97518,
+"crowChickenAmountNumericUpDown"
+],
+[
+97580,
+"cowAmountNumericUpDown"
+],
+[
+97626,
+"saddlerAmountNumericUpDown"
+],
+[
+97680,
+"mutatedKrauserAmountNumericUpDown"
+],
+[
+97748,
+"verdugoAmountNumericUpDown"
+],
+[
+97802,
+"giganteAmountNumericUpDown"
+],
+[
+97856,
+"ironMaidenAmountNumericUpDown"
+],
+[
+97916,
+"regeneratorAmountNumericUpDown"
+],
+[
+97978,
+"armaduraAmountNumericUpDown"
+],
+[
+98034,
+"dogAmountNumericUpDown"
+],
+[
+98080,
+"knifeKrauserSpawnChanceTrackBar"
+],
+[
+98144,
+"label120"
+],
+[
+98162,
+"-Knife Krauser:"
+],
+[
+98194,
+"npcSalazarSpawnChanceTrackBar"
+],
+[
+98254,
+"label119"
+],
+[
+98272,
+"-NPC Salazar:"
+],
+[
+98300,
+"mendezSpawnChanceTrackBar"
+],
+[
+98352,
+"label118"
+],
+[
+98370,
+"-Mendez:"
+],
+[
+98388,
+"droneSpawnChanceTrackBar"
+],
+[
+98438,
+"wireTrapSpawnChanceTrackBar"
+],
+[
+98494,
+"label116"
+],
+[
+98512,
+"-Drones:"
+],
+[
+98530,
+"label117"
+],
+[
+98548,
+"-Wire Traps:"
+],
+[
+98574,
+"bearTrapSpawnChanceTrackBar"
+],
+[
+98630,
+"spiderPlagaSpawnChanceTrackBar"
+],
+[
+98692,
+"label113"
+],
+[
+98710,
+"-Bear traps:"
+],
+[
+98736,
+"label114"
+],
+[
+98754,
+"-Ground Spider Plagas: "
+],
+[
+98802,
+"label115"
+],
+[
+98820,
+"-Ground Robots:"
+],
+[
+98852,
+"groundRobotSpawnChanceTrackBar"
+],
+[
+98914,
+"ironMaidenSpawnChanceTrackBar"
+],
+[
+98974,
+"label112"
+],
+[
+98992,
+"-Iron Maiden:"
+],
+[
+99020,
+"crowChickenSpawnChanceTrackBar"
+],
+[
+99082,
+"cowSpawnChanceTrackBar"
+],
+[
+99128,
+"label99"
+],
+[
+99144,
+"-Chickens:"
+],
+[
+99166,
+"label108"
+],
+[
+99184,
+"-Cows:"
+],
+[
+99198,
+"saddlerSpawnChanceTrackBar"
+],
+[
+99252,
+"mutatedKrauserSpawnChanceTrackBar"
+],
+[
+99320,
+"verdugoSpawnChanceTrackBar"
+],
+[
+99374,
+"label94"
+],
+[
+99390,
+"-Mutated Krauser:"
+],
+[
+99426,
+"label95"
+],
+[
+99442,
+"-Verdugo:"
+],
+[
+99462,
+"label98"
+],
+[
+99478,
+"-Gigante:"
+],
+[
+99498,
+"giganteSpawnChanceTrackBar"
+],
+[
+99552,
+"regeneratorChanceTrackBar"
+],
+[
+99604,
+"armaduraChanceTrackBar"
+],
+[
+99650,
+"label92"
+],
+[
+99666,
+"-Regenerator:"
+],
+[
+99694,
+"label24"
+],
+[
+99710,
+"-Armaduras:"
+],
+[
+99734,
+"label23"
+],
+[
+99750,
+"-Colmillos:"
+],
+[
+99774,
+"dogSpawnChanceTrackBar"
+],
+[
+99820,
+"itemTab"
+],
+[
+99836,
+"Item drops"
+],
+[
+99858,
+"ammoBonusChanceTrackBar"
+],
+[
+99906,
+"setExtraChanceLabel"
+],
+[
+99946,
+"Set extra chance:"
+],
+[
+99982,
+"yellowHerbAmountLabel"
+],
+[
+100026,
+"yellowHerbAmountTrackBar"
+],
+[
+100076,
+"label93"
+],
+[
+100092,
+"Amount of yellow herb drops:"
+],
+[
+100150,
+"label110"
+],
+[
+100168,
+"More Items"
+],
+[
+100190,
+"label109"
+],
+[
+100208,
+"More Peseta"
+],
+[
+100232,
+"itemPesetaDropRatioLabel"
+],
+[
+100282,
+"itemPesetaDropRatioTrackBar"
+],
+[
+100338,
+"handcannonAmmoAmountLabel"
+],
+[
+100390,
+"handCannonAmmoTrackBar"
+],
+[
+100436,
+"chicagoTwAmmoAmountLabel"
+],
+[
+100486,
+"chicagoTwAmmoTrackBar"
+],
+[
+100530,
+"label97"
+],
+[
+100546,
+"- Chicago Typewriter:"
+],
+[
+100590,
+"mineDartsAmountLabel"
+],
+[
+100632,
+"magnumAmmoAmountLabel"
+],
+[
+100676,
+"rifleAmmoAmountLabel"
+],
+[
+100718,
+"tmpAmmoAmountLabel"
+],
+[
+100756,
+"shotgunShellsAmountLabel"
+],
+[
+100806,
+"handgunAmmoAmountLabel"
+],
+[
+100852,
+"mineDartsTrackBar"
+],
+[
+100888,
+"magnumAmmoTrackBar"
+],
+[
+100926,
+"rifleAmmoTrackBar"
+],
+[
+100962,
+"tmpAmmoTrackBar"
+],
+[
+100994,
+"shotgunShellsTrackBar"
+],
+[
+101038,
+"handgunAmmoTrackBar"
+],
+[
+101078,
+"label90"
+],
+[
+101094,
+"- Minethrower:"
+],
+[
+101124,
+"label88"
+],
+[
+101140,
+"- Rifles:"
+],
+[
+101160,
+"label87"
+],
+[
+101176,
+"- TMP:"
+],
+[
+101190,
+"label86"
+],
+[
+101206,
+"- Shotguns:"
+],
+[
+101230,
+"label85"
+],
+[
+101246,
+"- Handguns:"
+],
+[
+101270,
+"pesetaAmountLabel"
+],
+[
+101306,
+"pesetaAmountTrackBar"
+],
+[
+101348,
+"randomizeItemsCheckBox"
+],
+[
+101394,
+"Randomize items."
+],
+[
+101428,
+"$this.Icon"
+],
+[
+101450,
+"MainForm"
+],
+[
+101468,
+"RE4 Randomizer - April 11th, 2026 Build B"
+],
+[
+101552,
+"en-US"
+],
+[
+101564,
+"INFO: One-Way Room "
+],
+[
+101604,
+" excluded from secondary shuffle pool (no explicit OneWayRoomRestrictions)."
+],
+[
+101757,
+"E"
+],
+[
+101761,
+"ItemNumber = 0x{4}"
+],
+[
+101799,
+"Localization"
+],
+[
+101825,
+"File not found:"
+],
+[
+101857,
+"//"
+],
+[
+101863,
+"^(.+?)\\s*=\\s*\"((?:[^\"]|\"\")*)\"$"
+],
+[
+101925,
+"Village - Game start"
+],
+[
+101967,
+"Village - Bingo room/Bingo room after Mendez house (Daytime)"
+],
+[
+102089,
+"Village - Farm (Daytime)"
+],
+[
+102139,
+"Village - The old house"
+],
+[
+102187,
+"Village - Quarry"
+],
+[
+102221,
+"Village - Factory"
+],
+[
+102257,
+"Village - Chief Mendez House"
+],
+[
+102315,
+"Village - Graveyard (Daytime)"
+],
+[
+102375,
+"Village - Underground path to Church (Daytime)"
+],
+[
+102469,
+"Village - Colliseum (Daytime)"
+],
+[
+102529,
+"Village - Swamp (Daytime)"
+],
+[
+102581,
+"Village - Lake (Daytime)"
+],
+[
+102631,
+"Village - Lake save room"
+],
+[
+102681,
+"Village - Swamp (Night)"
+],
+[
+102729,
+"Village - Waterfall"
+],
+[
+102769,
+"Village - Lake Merchant area"
+],
+[
+102827,
+"Village - Canal (Merchant before Gigante boss)"
+],
+[
+102921,
+"Village - Colliseum, night (Gigante 1 Boss fight)"
+],
+[
+103021,
+"Village - Graveyard (Night)"
+],
+[
+103077,
+"Village - Church (inside)"
+],
+[
+103129,
+"Village - Underground path to Church (Night)"
+],
+[
+103219,
+"Village - Bingo room (Night)"
+],
+[
+103277,
+"Village - Farm (Night)"
+],
+[
+103323,
+"Village - Luis cabin"
+],
+[
+103365,
+"Village - Split road, left side (Bella Sisters path)"
+],
+[
+103471,
+"Village - Split road, right side (Gigante 2 path)"
+],
+[
+103571,
+"Village - G\u00f3ndola"
+],
+[
+103607,
+"Village - Mendez Barn"
+],
+[
+103651,
+"Castle  - Truck before castle"
+],
+[
+103711,
+"Castle  - Siege area"
+],
+[
+103753,
+"Castle  - Sword room"
+],
+[
+103795,
+"Castle  - Gate (after Swords room)"
+],
+[
+103865,
+"Castle  - Entrance hall/Garrador cell"
+],
+[
+103941,
+"Castle  - Water Hall"
+],
+[
+103983,
+"Castle  - Prison/Novis 1"
+],
+[
+104033,
+"Castle  - Main corridor (after Water Hall)"
+],
+[
+104119,
+"Castle  - Reception room"
+],
+[
+104169,
+"Castle  - Hallway"
+],
+[
+104205,
+"Castle  - Maze"
+],
+[
+104235,
+"Castle  - Gallery 1/Dining room"
+],
+[
+104299,
+"Castle  - Gallery 2/Bridge"
+],
+[
+104353,
+"Castle  - Main Hall/Protect Ashley"
+],
+[
+104423,
+"Castle  - Ashley section 1"
+],
+[
+104477,
+"Castle  - Ashley section 2"
+],
+[
+104531,
+"Castle  - Trolley 1"
+],
+[
+104571,
+"Castle  - Dragons' room"
+],
+[
+104619,
+"Castle  - Trolley 2"
+],
+[
+104659,
+"Castle  - Main hall"
+],
+[
+104699,
+"Castle  - Armoury"
+],
+[
+104735,
+"Castle  - Armor room"
+],
+[
+104777,
+"Castle  - Novistador nest"
+],
+[
+104829,
+"Castle  - Clock tower, outside"
+],
+[
+104891,
+"Castle  - Clock tower, inside"
+],
+[
+104951,
+"Castle  - Gatekeeper (double Garrador room)"
+],
+[
+105039,
+"Castle  - False bottom room"
+],
+[
+105095,
+"Castle  - Spike pit"
+],
+[
+105135,
+"Castle  - Verdugo Boss area"
+],
+[
+105191,
+"Castle  - Merchant area (after Verdugo)"
+],
+[
+105271,
+"Castle  - Mine shaft"
+],
+[
+105313,
+"Castle  - Gigantes' arena"
+],
+[
+105365,
+"Castle  - Novistador ravine (Novis 3)"
+],
+[
+105441,
+"Castle  - Dungeon entrance (Ruins)"
+],
+[
+105511,
+"Castle  - Dungeon A"
+],
+[
+105551,
+"Castle  - Minecart ride"
+],
+[
+105599,
+"Castle  - Cathedral"
+],
+[
+105639,
+"Castle  - Tower"
+],
+[
+105671,
+"Castle  - Salazar fight"
+],
+[
+105719,
+"Castle  - Castle end - Merchant area"
+],
+[
+105793,
+"Island  - Island"
+],
+[
+105827,
+"Island  - Second Island level"
+],
+[
+105887,
+"Island  - Prison kitchen"
+],
+[
+105937,
+"Island  - Cellar"
+],
+[
+105971,
+"Island  - Locker room"
+],
+[
+106015,
+"Island  - Main hall"
+],
+[
+106055,
+"Island  - Operation room (First Regenerator encounter)"
+],
+[
+106165,
+"Island  - Cryo storage (Second Regenerator encounter)"
+],
+[
+106273,
+"Island  - Garbage room"
+],
+[
+106319,
+"Island  - Electrical room (Ashley cell)"
+],
+[
+106399,
+"Island  - Reading room"
+],
+[
+106445,
+"Island  - Lab"
+],
+[
+106473,
+"Island  - Communication tower"
+],
+[
+106533,
+"Island  - Garbage bottom room"
+],
+[
+106593,
+"Island  - Cooling system (wrecking ball)"
+],
+[
+106675,
+"Island  - Employee area (before bulldozer)"
+],
+[
+106761,
+"Island  - Save room (before bulldozer)"
+],
+[
+106839,
+"Island  - Truck room"
+],
+[
+106881,
+"Island  - Bulldozer crash"
+],
+[
+106933,
+"Island  - Chapel"
+],
+[
+106967,
+"Island  - First Krauser encounter/cutscene area"
+],
+[
+107063,
+"Island  - Laser room"
+],
+[
+107105,
+"Island  - After laser room - Merchant area"
+],
+[
+107191,
+"Island  - U3 Boss area"
+],
+[
+107237,
+"Island  - Pass through"
+],
+[
+107283,
+"Island  - Krauser fight"
+],
+[
+107331,
+"Island  - Complex (Mike area)"
+],
+[
+107391,
+"Island  - Mike cutscene area"
+],
+[
+107449,
+"Island  - Ada cutscene area"
+],
+[
+107505,
+"Island  - Prison"
+],
+[
+107539,
+"Island  - Courtyard (War room)"
+],
+[
+107601,
+"Island  - Saddler + Ashley electric chair"
+],
+[
+107685,
+"Island  - Leon electric chair/plaga removal"
+],
+[
+107773,
+"Island  - Last Merchant area"
+],
+[
+107831,
+"Island  - Saddler boss"
+],
+[
+107877,
+"r333"
+],
+[
+107887,
+"Island  - Jet Ski - End"
+],
+[
+107935,
+"Special - Mutated Krauser boss area (Assignment Leon final room)"
+],
+[
+108066,
+"Special - Shooting Gallery rewards."
+],
+[
+108138,
+"Special - Beta section 1 (siege tower)"
+],
+[
+108216,
+"Special - Beta section 2 (unfinished area)"
+],
+[
+108302,
+"C"
+],
+[
+108306,
+"D"
+],
+[
+108310,
+"F_R112"
+],
+[
+108324,
+"G"
+],
+[
+108328,
+"H"
+],
+[
+108332,
+"I"
+],
+[
+108336,
+"J"
+],
+[
+108340,
+"K_R200"
+],
+[
+108354,
+"L"
+],
+[
+108358,
+"M_R20F"
+],
+[
+108372,
+"N"
+],
+[
+108376,
+"O"
+],
+[
+108380,
+"P_R301"
+],
+[
+108394,
+"Q"
+],
+[
+108398,
+"Attache Case XL"
+],
+[
+108430,
+"Rocket Launcher (Single use)"
+],
+[
+108488,
+"Handcannon (Balanced)"
+],
+[
+108532,
+"PRL 412"
+],
+[
+108548,
+"Green herb"
+],
+[
+108570,
+"Red herb"
+],
+[
+108588,
+"Yellow herb"
+],
+[
+108612,
+"GG herb"
+],
+[
+108628,
+"GGG herb"
+],
+[
+108646,
+"GR herb"
+],
+[
+108662,
+"GYR herb"
+],
+[
+108680,
+"GY herb"
+],
+[
+108696,
+"RY herb"
+],
+[
+108712,
+"Chicken egg"
+],
+[
+108736,
+"Brown egg"
+],
+[
+108756,
+"Golden egg"
+],
+[
+108778,
+"Large Bass"
+],
+[
+108800,
+"FAS"
+],
+[
+108808,
+"Hand grenade"
+],
+[
+108834,
+"Incendiary grenade"
+],
+[
+108872,
+"Flash grenade"
+],
+[
+108900,
+"Red 9 stock"
+],
+[
+108924,
+"TMP stock"
+],
+[
+108944,
+"Rifle scope"
+],
+[
+108968,
+"SA Rifle scope"
+],
+[
+108998,
+"Mine Thrower scope"
+],
+[
+109036,
+"Infrared scope"
+],
+[
+109066,
+"Handgun silencer"
+],
+[
+109100,
+"Rifle ammo"
+],
+[
+109122,
+"Magnum rounds"
+],
+[
+109150,
+"Dart mines for Mine Thrower"
+],
+[
+109206,
+"TMP ammo"
+],
+[
+109224,
+"Handgun bullets"
+],
+[
+109256,
+"Shotgun shells"
+],
+[
+109286,
+"Hand Cannon ammo"
+],
+[
+109320,
+"Chicago TW ammo"
+],
+[
+109352,
+"Vest"
+],
+[
+109362,
+"Crown"
+],
+[
+109374,
+"Crown jewel"
+],
+[
+109398,
+"Crown insignia"
+],
+[
+109428,
+"Beerstein"
+],
+[
+109448,
+"Green cats eye (gem)"
+],
+[
+109490,
+"Red cats eye"
+],
+[
+109516,
+"Yellow cats eye"
+],
+[
+109548,
+"Butterfly lamp"
+],
+[
+109578,
+"Green eye"
+],
+[
+109598,
+"Red eye"
+],
+[
+109614,
+"Blue eye"
+],
+[
+109632,
+"Elegant mask"
+],
+[
+109658,
+"Green gem"
+],
+[
+109678,
+"Red gem"
+],
+[
+109694,
+"Purple gem"
+],
+[
+109716,
+"Golden lynx"
+],
+[
+109740,
+"Green stone of judgement"
+],
+[
+109790,
+"Red stone of faith"
+],
+[
+109828,
+"Blue stone of treason"
+],
+[
+109872,
+"Hourglass (0x1B)"
+],
+[
+109906,
+"Hourglass (0x96)"
+],
+[
+109940,
+"Spinel"
+],
+[
+109954,
+"Velvet blue"
+],
+[
+109978,
+"Emerald"
+],
+[
+109994,
+"Pearl pendant"
+],
+[
+110022,
+"Dirty pearl pendant"
+],
+[
+110062,
+"Brass pocket watch"
+],
+[
+110100,
+"Elegant headdress"
+],
+[
+110136,
+"Antique pipe"
+],
+[
+110162,
+"Gold bangle with pearls"
+],
+[
+110210,
+"Amber ring"
+],
+[
+110232,
+"Staff of loyalty"
+],
+[
+110266,
+"Ruby"
+],
+[
+110276,
+"Elegant chessboard"
+],
+[
+110314,
+"Elegant perfume bottle"
+],
+[
+110360,
+"Illuminados pendant"
+],
+[
+110400,
+"Salazar family crown"
+],
+[
+110442,
+"Lynx with RGB jewels"
+],
+[
+110484,
+"Treasure box S"
+],
+[
+110514,
+"Treasure box L"
+],
+[
+110544,
+"Gold bars"
+],
+[
+110564,
+"Emblem (left half)"
+],
+[
+110602,
+"Emblem (right half)"
+],
+[
+110642,
+"Insignia Key"
+],
+[
+110668,
+"Round insignia"
+],
+[
+110698,
+"Camp key (left path key)"
+],
+[
+110748,
+"Old key (right path key)"
+],
+[
+110798,
+"False eye"
+],
+[
+110818,
+"Platinum sword"
+],
+[
+110848,
+"Golden sword"
+],
+[
+110874,
+"Castle gate key"
+],
+[
+110906,
+"Prison key"
+],
+[
+110928,
+"Lion ornament"
+],
+[
+110956,
+"Goat ornament"
+],
+[
+110984,
+"Serpent ornament"
+],
+[
+111018,
+"Gallery key"
+],
+[
+111042,
+"Moonstone (left half)"
+],
+[
+111086,
+"Moonstone (right half)"
+],
+[
+111132,
+"Stone tablet"
+],
+[
+111158,
+"Salazar family insignia"
+],
+[
+111206,
+"King's grail"
+],
+[
+111232,
+"Queen's grail"
+],
+[
+111260,
+"Dynamite"
+],
+[
+111278,
+"Stone of sacrifice"
+],
+[
+111316,
+"Key to the mine"
+],
+[
+111348,
+"Freezer card key"
+],
+[
+111382,
+"Waste disposal card key"
+],
+[
+111430,
+"Storage room card key"
+],
+[
+111474,
+"Piece of the holy beast Panther"
+],
+[
+111538,
+"Piece of the holy beast Serpent"
+],
+[
+111602,
+"Piece of the holy beast Eagle"
+],
+[
+111662,
+"Emergency lock card key"
+],
+[
+111710,
+"Jet Ski key"
+],
+[
+111734,
+"Plaga Sample"
+],
+[
+111760,
+"Failed to load ITA file for room "
+],
+[
+111828,
+". Expected path: "
+],
+[
+111864,
+"Em4041"
+],
+[
+111878,
+"Villager-Regular"
+],
+[
+111912,
+"Jacket ganado-Regular"
+],
+[
+111956,
+"Salvador/Bella Sister"
+],
+[
+112000,
+"Jacket ganado Chainsaw"
+],
+[
+112046,
+"Cultists-Regular"
+],
+[
+112080,
+"Island ganado-Regular"
+],
+[
+112124,
+"Armored Garrador"
+],
+[
+112158,
+"Hammer Man-Regular"
+],
+[
+112196,
+"JJ Plaga"
+],
+[
+112214,
+"Super Salvador Plaga"
+],
+[
+112256,
+"Super Salvador Mace"
+],
+[
+112296,
+"Super Salvador Plaga + Mace"
+],
+[
+112352,
+"Merchant-dynamite"
+],
+[
+112388,
+"Merchant-torch"
+],
+[
+112418,
+"Merchant-axe"
+],
+[
+112444,
+"Cosmetic 1"
+],
+[
+112466,
+"Cosmetic 2"
+],
+[
+112488,
+"Cosmetic 3"
+],
+[
+112510,
+"Cosmetic 4"
+],
+[
+112532,
+"Cosmetic 5"
+],
+[
+112554,
+"Cosmetic 7"
+],
+[
+112576,
+"Cosmetic 8"
+],
+[
+112598,
+"Cosmetic 9"
+],
+[
+112620,
+"Cosmetic 10"
+],
+[
+112644,
+"Cosmetic 11"
+],
+[
+112668,
+"Cosmetic 12"
+],
+[
+112692,
+"Cosmetic 13"
+],
+[
+112716,
+"Cosmetic 14"
+],
+[
+112740,
+"Cosmetic 6"
+],
+[
+112762,
+"Dynamite F1"
+],
+[
+112786,
+"Dynamite F2"
+],
+[
+112810,
+"Dynamite T1"
+],
+[
+112834,
+"Dynamite T2"
+],
+[
+112858,
+"Dynamite Cr1"
+],
+[
+112884,
+"Dynamite Cr2"
+],
+[
+112910,
+"Torch B/Mace1"
+],
+[
+112938,
+"Torch B/Mace2"
+],
+[
+112966,
+"Torch H1"
+],
+[
+112984,
+"Torch H2"
+],
+[
+113002,
+"Knife 1"
+],
+[
+113018,
+"Knife 2"
+],
+[
+113034,
+"Crossbow 1"
+],
+[
+113056,
+"Crossbow 2"
+],
+[
+113078,
+"Gondola RL"
+],
+[
+113100,
+"Gondola Axe"
+],
+[
+113124,
+"Gondola Shield crossbow"
+],
+[
+113172,
+"Gondola Shield"
+],
+[
+113202,
+"Gondola Dynamite"
+],
+[
+113236,
+"Gondola Crossbow"
+],
+[
+113270,
+"Villager (regular)"
+],
+[
+113308,
+"Villager 13 (regular)"
+],
+[
+113352,
+"Villager 15 or Dr.Salvador"
+],
+[
+113406,
+"Villager or Dr.Salvador"
+],
+[
+113454,
+"Villager 17 (regular)"
+],
+[
+113498,
+"Em40"
+],
+[
+113508,
+"Em41"
+],
+[
+113518,
+"Em42"
+],
+[
+113528,
+"Villager or Leon Jacket Ganado"
+],
+[
+113590,
+"Em45"
+],
+[
+113600,
+"Villager 46"
+],
+[
+113624,
+"Em46"
+],
+[
+113634,
+"Zealots 11"
+],
+[
+113656,
+"Zealots 14"
+],
+[
+113678,
+"Zealots 19"
+],
+[
+113700,
+"Zealots 1A"
+],
+[
+113722,
+"Zealots 1B or Garrador"
+],
+[
+113768,
+"Zealots 1C or Garrador"
+],
+[
+113814,
+"Cultists AA"
+],
+[
+113838,
+"Military men or JJ"
+],
+[
+113876,
+"Military men 1E (regular)"
+],
+[
+113928,
+"Military men or Armored Soldier"
+],
+[
+113992,
+"Military men or Super Salvador"
+],
+[
+114054,
+"Custom enemy"
+],
+[
+114080,
+"Gondola enemy group"
+],
+[
+114120,
+"Ashley"
+],
+[
+114134,
+"Luis"
+],
+[
+114144,
+"Merchant 18"
+],
+[
+114168,
+"Wolf"
+],
+[
+114178,
+"Crow"
+],
+[
+114188,
+"Snake"
+],
+[
+114200,
+"Ground Plaga"
+],
+[
+114226,
+"Black Bass"
+],
+[
+114248,
+"Bat"
+],
+[
+114256,
+"Bear Trap"
+],
+[
+114276,
+"Masked Gigante"
+],
+[
+114306,
+"Chained Gigante"
+],
+[
+114338,
+"U3"
+],
+[
+114344,
+"NPC Salazar"
+],
+[
+114368,
+"Mendez 1"
+],
+[
+114386,
+"Krauser (knife)"
+],
+[
+114418,
+"Krauser (mutated)"
+],
+[
+114454,
+"Saddler SW"
+],
+[
+114476,
+"Dead enemy"
+],
+[
+114498,
+"R100, Game start"
+],
+[
+114532,
+"R101, Bingo room/Bingo room after Mendez house"
+],
+[
+114626,
+"R103, Farm"
+],
+[
+114648,
+"R106, The old house"
+],
+[
+114688,
+"R104, Quarry"
+],
+[
+114714,
+"R107, Factory"
+],
+[
+114742,
+"R105, Chief Mendez House"
+],
+[
+114792,
+"R102, Underground passage"
+],
+[
+114844,
+"R108, Graveyard (Daytime)"
+],
+[
+114896,
+"R109, Colliseum (Daytime)"
+],
+[
+114948,
+"R10A, Swamp (Daytime)"
+],
+[
+114992,
+"R11B, Lake save room"
+],
+[
+115034,
+"R11A, Swamp (Night)"
+],
+[
+115074,
+"R10C, Waterfall"
+],
+[
+115106,
+"R10E, Canal (Merchant before Gigante boss)"
+],
+[
+115192,
+"R119, Gigante boss fight"
+],
+[
+115242,
+"R118, Graveyard (night)"
+],
+[
+115290,
+"R117, Church (inside)"
+],
+[
+115334,
+"R111, Bingo room (night)"
+],
+[
+115384,
+"R113, Farm (night)"
+],
+[
+115422,
+"R11C, Luis cabin"
+],
+[
+115456,
+"R11E, Split road, right side"
+],
+[
+115514,
+"R11D, Split road, left side"
+],
+[
+115570,
+"R10F, G\u00f3ndola"
+],
+[
+115598,
+"R11F, Mendez Barn"
+],
+[
+115634,
+"Boss"
+],
+[
+115644,
+"R200, Truck before castle"
+],
+[
+115696,
+"R202, Siege area"
+],
+[
+115730,
+"R207, Swords room"
+],
+[
+115766,
+"R203, Castle gate"
+],
+[
+115802,
+"R201, Hall/Garrador 1"
+],
+[
+115846,
+"R208, Water hall"
+],
+[
+115880,
+"R205, Prison/Novis 1"
+],
+[
+115922,
+"R204, Main corridor (after prison)"
+],
+[
+115992,
+"R209, Reception room"
+],
+[
+116034,
+"R20A, Hallway"
+],
+[
+116062,
+"R20B, Maze"
+],
+[
+116084,
+"R20C, Gallery 1/Dining room"
+],
+[
+116140,
+"R20F, Gallery 2/Bridge"
+],
+[
+116186,
+"R206, Main Hall/Save Ashley"
+],
+[
+116242,
+"R20D, Ashley section 1"
+],
+[
+116288,
+"R20E, Ashley section 2"
+],
+[
+116334,
+"R20C, Gallery 1/Dining room (after Ashley rescue)"
+],
+[
+116434,
+"R20B, Maze (after Ashley rescue)"
+],
+[
+116500,
+"R222, Dragons' room"
+],
+[
+116540,
+"R211, Main hall"
+],
+[
+116572,
+"R212, Armoury"
+],
+[
+116600,
+"R216, Armor room"
+],
+[
+116634,
+"R213, Novistador nest"
+],
+[
+116678,
+"R214, Clock tower, outside"
+],
+[
+116732,
+"R217, Clock tower, inside"
+],
+[
+116784,
+"R218, Gatekeeper (double Garrador room)"
+],
+[
+116864,
+"R229, Spike pit"
+],
+[
+116896,
+"R221, Novistador boss (Verdugo boss fight)"
+],
+[
+116982,
+"R223, Mine shaft"
+],
+[
+117016,
+"R224, El Gigante lava arena (double Gigante boss fight)"
+],
+[
+117128,
+"R21D, Novistador ravine (Novis 3)"
+],
+[
+117196,
+"R225, Dungeon entrance (Ruins)"
+],
+[
+117258,
+"R21A, Dungeon A"
+],
+[
+117290,
+"R21B, Minecart ride"
+],
+[
+117330,
+"R226, Cathedral"
+],
+[
+117362,
+"R227, Tower"
+],
+[
+117386,
+"R228, Salazar fight"
+],
+[
+117426,
+"R300, Island"
+],
+[
+117452,
+"R301, Second Island level"
+],
+[
+117504,
+"R303, Prison kitchen"
+],
+[
+117546,
+"R304, Cellar/Merchant area"
+],
+[
+117600,
+"R305, Locker room"
+],
+[
+117636,
+"R306, Main hall"
+],
+[
+117668,
+"R308, Cryo storage"
+],
+[
+117706,
+"R30B, Garbage room"
+],
+[
+117744,
+"R30C, Electrical room (Ashley cell)"
+],
+[
+117816,
+"R30E, Reading room"
+],
+[
+117854,
+"R309, Lab"
+],
+[
+117874,
+"R30A, Communication tower"
+],
+[
+117926,
+"R310, Garbage bottom room"
+],
+[
+117978,
+"R311, Cooling system (wrecking ball)"
+],
+[
+118052,
+"R30D, Employee area (before truck)"
+],
+[
+118122,
+"R30F, Truck room"
+],
+[
+118156,
+"R316, Chapel"
+],
+[
+118182,
+"R31B, U3"
+],
+[
+118200,
+"R31D, Pass through"
+],
+[
+118238,
+"R31C, Krauser fight"
+],
+[
+118278,
+"R320, Complex (Mike area)"
+],
+[
+118330,
+"R321, Mike cutscene"
+],
+[
+118370,
+"R326, Prison"
+],
+[
+118396,
+"R327, Courtyard (War room)"
+],
+[
+118450,
+"R330, Leon electric chair"
+],
+[
+118502,
+"R332, Saddler fight"
+],
+[
+118542,
+"R324, Beta room A - Siege Tower"
+],
+[
+118606,
+"R328, Beta room B - Unfinished area"
+],
+[
+118678,
+"R400, Mercenaries - Pueblo"
+],
+[
+118732,
+"omake01.esl"
+],
+[
+118756,
+"R402, Mercenaries - Castle"
+],
+[
+118810,
+"R403, Mercenaries - Island map"
+],
+[
+118872,
+"omake02.esl"
+],
+[
+118896,
+"R404, Mercenaries - Water map"
+],
+[
+118956,
+"ItemDataCount"
+],
+[
+118984,
+" "
+]
+]

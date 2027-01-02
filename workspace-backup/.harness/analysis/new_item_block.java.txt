@@ -1,0 +1,190 @@
+    Map<String, int[]> changed = new HashMap<>();
+    for (int i = 0; i < movable.size(); i++) {
+      Slot slot = movable.get(i);
+      if (dealt[i] != slot.id) changed.put(key(slot.file, slot.at), new int[] {dealt[i], -1});
+    }
+    Stats stats = write(files, index, changed, MERGE_MODELS, false);
+    String fingerprint = fingerprint(stats.mapping.toString());
+    String head = "RE4 offline randomizer - item shuffle\nseed " + seed + "   fingerprint " + fingerprint
+        + "\n" + stats.rooms + " rooms, " + stats.changedAreas + " item areas changed of " + stats.areas
+        + ", models merged: " + (MERGE_MODELS ? "yes" : "no") + "\n"
+        + "every id kept: " + (keptIds ? "yes" : "NO - TELL THE DEVELOPER") + "   swaps tried: " + swaps + "\n"
+        + "the seed holds: " + contents.toString().trim() + "\n"
+        + "  record  placement   position                 was -> now\n";
+    try {
+      writeAll(new File(root, "randomizer/items.txt"), (head + stats.body).getBytes(StandardCharsets.UTF_8));
+    } catch (IOException e) {
+      Log.i(TAG, "the shuffle log could not be written: " + e);
+    }
+    String summary = "Shuffled " + stats.changedAreas + " of " + stats.areas + " item areas in " + stats.rooms
+        + " rooms (seed " + seed + ", fingerprint " + fingerprint + "), models +" + Math.max(0, stats.added)
+        + " bytes, rooms +" + Math.max(0, stats.grew) + " bytes; the log is at randomizer/items.txt";
+    Log.i(TAG, summary);
+    return summary;
+  }
+
+  /** What one written plan did: the log body, the fingerprint's mapping and the numbers for the summary. */
+  private static final class Stats {
+    int rooms;
+    int areas;
+    int changedAreas;
+    int added;
+    long grew;
+    final StringBuilder body = new StringBuilder();
+    final StringBuilder mapping = new StringBuilder();
+  }
+
+  /**
+   * Writes a placement and returns what it changed. `changed` maps a record's key to {id, count}; a count of
+   * -1 keeps the record's own count. With `merge` the room's model pack grows to carry every model its new
+   * items need, which is what lets an item the disc never put in that room show up there.
+   *
+   * A changed item also gets glow colour 0, the value the engine reads as "derive this from the item id"
+   * (sceAtCheckItemEffectCol), so a herb no longer glows the colour of the ammo it replaced.
+   */
+  private static Stats write(List<File> files, Map<Integer, Model> index, Map<String, int[]> changed,
+      boolean merge, boolean clearEff) {
+    Stats stats = new Stats();
+    Sources sources = new Sources();
+    for (File file : files) {
+      try {
+        byte[] original = readAll(file);
+        Arc arc = Arc.of(original);
+        if (arc == null) continue;
+        int itaEntry = arc.find(original, "ITA", 0);
+        if (itaEntry < 0) continue;
+        int itmEntry = arc.find(original, "ITM", 0);
+        byte[] patched = original.clone();
+        int[] ownAll = itmEntry < 0 ? new int[0] : ownIds(original, arc, itmEntry);
+        int base = arc.offsets[itaEntry];
+        int count = be16(patched, base + 6);
+        int[] needed = new int[count];
+        int neededCount = 0;
+        boolean touched = false;
+        List<String> missing = new ArrayList<>();   // ids the deal moved here that nothing can show
+        boolean debugHeld = false;
+        StringBuilder roomLog = new StringBuilder();
+        int roomChanges = 0;
+        for (int i = 0; i < count; i++) {
+          int at = base + ITA_RECORDS + i * RECORD;
+          int old = be16(patched, at + ITEM_ID);
+          int[] want = changed.get(key(file, at));
+          int wantId = want == null ? old : want[0];
+          boolean held = (patched[at + WAITING_TYPE] & 0xFF) != 0;
+          int eff = patched[at + EFF_TYPE] & 0xFF;
+          String where = placement(held ? (patched[at + WAITING_TYPE] == 1 ? 1 : 2) : 0, eff);
+          if (!merge && wantId != old && ownIndex(ownAll, wantId) < 0) {
+            wantId = old;   // the room has no model for it: keep the disc's own item
+          }
+          if (held && debugRoom(file)) {
+            // the position names the crate: item_pos at 0x5C, three big-endian floats
+            Log.i(TAG, file.getName() + ": held record " + i + " holds 0x" + Integer.toHexString(old) + " at ("
+                + position(patched, at) + ")");
+          }
+          if (DEBUG_HELD_ROOMS.length > 0 && !debugHeld && held && old != 0 && old != 0xFFFF && debugRoom(file)) {
+            wantId = DEBUG_HELD_ITEM;   // debug: this room's first held record shows a known item
+            debugHeld = true;
+            Log.i(TAG, file.getName() + ": debug, the first held record (" + i + ") gets 0x"
+                + Integer.toHexString(DEBUG_HELD_ITEM));
+          }
+          stats.mapping.append(file.getParentFile().getName()).append('/').append(file.getName()).append(':')
+              .append(at).append(' ').append(old).append("->").append(wantId).append('\n');
+          if (wantId != old) {
+            touched = true;
+            put16(patched, at + ITEM_ID, wantId);
+            if (want != null && want[1] >= 0) put16(patched, at + ITEM_NUM, want[1]);
+            // the holder spawns the item with the record's effect: a new item gets its own (0 = the id's own),
+            // not the old one's (an 8 there hangs the item a metre above a crate that then looks empty)
+            if (clearEff || held) patched[at + EFF_TYPE] = 0;
+            if (held) {
+              Log.i(TAG, file.getParentFile().getName() + "/" + file.getName() + ": held record " + i
+                  + " at (" + position(patched, at) + ") 0x" + Integer.toHexString(old) + " -> 0x"
+                  + Integer.toHexString(wantId));
+            }
+            roomChanges++;
+            roomLog.append(String.format("  %2d  %-11s (%s)  %s -> %s%n", i, where, position(patched, at),
+                itemLabel(old), itemLabel(wantId)));
+          }
+          // the room's own pack already carries it, or nothing on the discs can supply its model: leave it alone
+          if (ownIndex(ownAll, wantId) >= 0 || ownIndex(needed, wantId) >= 0) continue;
+          if (!index.containsKey(wantId)) {
+            // only an id the deal brought here is a surprise; an untouched marker (0x1002) needs no model
+            if (want != null && missing.size() < 8) missing.add(String.format("0x%02x", wantId));
+            continue;
+          }
+          needed[neededCount++] = wantId;
+        }
+        if (roomChanges > 0) {
+          stats.body.append('\n').append(file.getParentFile().getName()).append('/').append(file.getName())
+              .append("  (").append(count).append(" areas, ").append(roomChanges).append(" changed)\n")
+              .append(roomLog);
+        }
+        stats.changedAreas += roomChanges;
+        if (!missing.isEmpty()) Log.i(TAG, file.getParentFile().getName() + "/" + file.getName()
+            + ": no model for " + missing);
+        if (!touched) continue;
+        // the room's own models first, then whatever its new items need
+        int[] all = new int[neededCount + ownAll.length];
+        int used = 0;
+        for (int id : ownAll) all[used++] = id;
+        for (int i = 0; i < neededCount; i++) {
+          if (ownIndex(all, needed[i]) >= 0) continue;
+          all[used++] = needed[i];
+        }
+        all = Arrays.copyOf(all, used);
+        byte[] pack = !merge || itmEntry < 0 ? null : buildPack(original, arc, itmEntry, all, index, sources);
+        byte[] out = pack == null ? patched : rebuild(patched, arc, itmEntry, pack);
+        Arc after = Arc.of(out);
+        int beforeItm = itmEntry < 0 ? 0 : arc.end(original, itmEntry) - arc.offsets[itmEntry];
+        int afterItm = itmEntry < 0 ? 0 : after.end(out, itmEntry) - after.offsets[itmEntry];
+        if (after == null || after.num != arc.num || after.find(out, "ITA", 0) < 0
+            || (itmEntry >= 0 && after.find(out, "ITM", 0) < 0)) {
+          Log.i(TAG, file.getName() + ": rebuilt archive does not parse, kept as it was");
+          continue;
+        }
+        if (pack != null) stats.added += afterItm - beforeItm;
+        stats.grew += out.length - original.length;
+        writeAll(file, out);
+        stats.areas += count;
+        stats.rooms++;
+        Log.i(TAG, file.getParentFile().getName() + "/" + file.getName() + ": " + count + " areas, pack "
+            + (itmEntry < 0 ? "none" : beforeItm + " -> " + afterItm + " bytes") + ", room "
+            + original.length + " -> " + out.length + " bytes");
+      } catch (IOException | RuntimeException e) {
+        Log.i(TAG, file.getParentFile().getName() + "/" + file.getName() + ": " + e);
+      }
+    }
+    return stats;
+  }
+
+  /**
+   * Writes the deal the door planner chose: every area it names gets its id and count, and a room's pack grows
+   * to carry what it can now show. Returns a one-line summary; the walk that proves the deal is the caller's.
+   */
+  static String writeDeal(File root, Map<String, Map<Integer, int[]>> plan) {
+    List<File> files = sidecars(root);
+    if (files.isEmpty()) return "No collected rooms yet: collect the rooms first";
+    Map<Integer, Model> index = modelIndex(files);
+    Map<String, int[]> changed = new HashMap<>();
+    for (File file : files) {
+      Map<Integer, int[]> room = plan.get(roomOf(file));
+      if (room == null) continue;
+      for (Map.Entry<Integer, int[]> entry : room.entrySet()) {
+        changed.put(key(file, entry.getKey()), entry.getValue());
+      }
+    }
+    Stats stats = write(files, index, changed, true, true);
+    String line = stats.changedAreas + " item areas changed in " + stats.rooms + " rooms, models +"
+        + Math.max(0, stats.added) + " bytes, rooms +" + Math.max(0, stats.grew) + " bytes";
+    Log.i(TAG, "deal: " + line);
+    return line;
+  }
+
+  /** The item ids the collected rooms can show a model for: what the deal may move anywhere. */
+  static Set<Integer> modelIds(File root) {
+    Set<Integer> ids = new java.util.TreeSet<>();
+    for (Map.Entry<Integer, Model> entry : modelIndex(sidecars(root)).entrySet()) {
+      if (entry.getValue().bytes() <= MODEL_CAP) ids.add(entry.getKey());
+    }
+    return ids;
+  }

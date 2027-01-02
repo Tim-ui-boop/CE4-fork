@@ -1,0 +1,1126 @@
+12-14 02:34:01.446 --- core log, process 20384; first the lines before it (up to 24)
+12-14 02:34:01.446 MEM1: 0x80000000..0x83000000 reserved
+12-14 02:34:01.590 RE4Core: language pack for the app's readers: none
+12-14 02:34:01.598 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, 16:9
+12-14 02:34:01.599 RE4Core: setting RE4_GX_PROGRAM_CACHE=/data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+12-14 02:34:01.599 RE4Core: setting RE4_GX_PROGRAM_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-programs.keys
+12-14 02:34:01.599 RE4Core: setting RE4_GX_VK_PIPE_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-vkpipes.keys
+12-14 02:34:01.603 window 0x83000000..0x100000000: 15 mappings, 96 MB in use, largest free range 1674 MB
+12-14 02:34:01.603 core: memory reserved
+12-14 02:34:01.603 core: running
+12-14 02:34:01.603 core: starting the game
+12-14 02:34:01.604 DVD: disc 0: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/disc1, 1035 FST entries, US release G4BE08
+12-14 02:34:01.604 stub called: OSGetFontEncode
+12-14 02:34:01.604 stub called: OSInitFont
+12-14 02:34:01.606 RE4Core: rumble: the game's vibration switch off
+12-14 02:34:01.623 OSReport: FST Address = 0x826fa460
+12-14 02:34:01.624 OSReport: -- MemCreateHeap 0 80974140 - 826f4000  succeed!!
+12-14 02:34:01.624 OSReport: RESET_KEEP_WORK memory clear...
+12-14 02:34:01.624 OSReport: width = 512
+12-14 02:34:01.624 OSReport: height = 448
+12-14 02:34:01.638 OSReport: DVD: Read File: bgm/bio4str.hed
+12-14 02:34:01.638 OSReport: DVD: Trans MRAM  addr: 80370000 size: 0000ad60
+12-14 02:34:01.641 formats: bgm/bio4str.hed part 0.0: stream block headers
+12-14 02:34:01.641 OSReport: DVD: Read Ok  2
+12-14 02:34:01.642 OSReport: DVD: Read File: bgm/bio4midi.hed
+12-14 02:34:01.642 OSReport: DVD: Trans MRAM  addr: 8037ad60 size: 00000060
+12-14 02:34:01.642 formats: bgm/bio4midi.hed part 0.0: BGM file offsets
+12-14 02:34:01.642 OSReport: DVD: Read Ok  0
+12-14 02:34:01.642 OSReport: DVD: Read File: bgm/doorse.hed
+12-14 02:34:01.642 OSReport: DVD: Trans MRAM  addr: 8037adc0 size: 00000080
+12-14 02:34:01.643 formats: bgm/doorse.hed part 0.0: door SE file table
+12-14 02:34:01.643 OSReport: DVD: Read Ok  0
+12-14 02:34:01.643 OSReport: DVD: Read File: bgm/bgmtbl.dat
+12-14 02:34:01.643 OSReport: DVD: Trans MRAM  addr: 8037ae40 size: 000023c0
+12-14 02:34:01.643 formats: bgm/bgmtbl.dat part 0.0: room BGM table
+12-14 02:34:01.643 OSReport: DVD: Read Ok  0
+12-14 02:34:01.644 OSReport: DVD: Read File: etc/memcard.das
+12-14 02:34:01.644 OSReport: DVD: Trans MRAM  addr: 803bd200 size: 0000ec60
+12-14 02:34:01.644 formats: etc/memcard.das part 0.0: archive
+12-14 02:34:01.644 OSReport: DVD: Read Ok  1
+12-14 02:34:01.645 dsp: AX may use 1620000 DSP cycles per frame (the GameCube's DSP: 405000)
+12-14 02:34:01.645 OSReport: A-RAM ADDRESS : 00004100H
+12-14 02:34:01.646 OSReport: DVD: File not found : etc/moji8.tpl
+12-14 02:34:01.646 OSReport: DVD: Read Error : etc/moji8.tpl
+12-14 02:34:01.646 OSReport:  0
+12-14 02:34:01.646 OSReport: DVD: Read File: etc/sizetbl.dat
+12-14 02:34:01.646 OSReport: DVD: Mem Alloc: 809b5f80 Size:00000a64
+12-14 02:34:01.646 OSReport: DVD: Trans MRAM  addr: 809b5f80 size: 00000a64
+12-14 02:34:01.647 formats: etc/sizetbl.dat part 0.0: file size table
+12-14 02:34:01.647 OSReport: DVD: Read Ok  0
+12-14 02:34:01.647 OSReport: DVD: Read File: Font/common_p.fnt
+12-14 02:34:01.647 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+12-14 02:34:01.648 formats: font/common_p.fnt part 0.0: message font
+12-14 02:34:01.648 OSReport: DVD: Read Ok  1
+12-14 02:34:01.648 OSReport: -- MemDestroyHeap 0  succeed!!
+12-14 02:34:01.648 OSReport: -- MemCreateHeap 1 809f7160 - 826f4000  succeed!!
+12-14 02:34:01.648 OSReport: width = 512
+12-14 02:34:01.648 OSReport: height = 448
+12-14 02:34:01.648 OSReport: DVD: File not found : debug/config.txt
+12-14 02:34:01.648 OSReport: DVD: Read Error : debug/config.txt
+12-14 02:34:01.648 OSReport:  0
+12-14 02:34:01.649 OSReport: DVD: File not found : debug/roomInfo.dat
+12-14 02:34:01.649 OSReport: DVD: Read Error : debug/roomInfo.dat
+12-14 02:34:01.649 OSReport:  0
+12-14 02:34:01.649 debug: no debug/roomInfo.dat on these discs (debug build only): the debug start menu holds the new game's room r120 alone
+12-14 02:34:01.649 stub called: OSInitStopwatch
+12-14 02:34:01.649 pad: game menu shown (the app's button mapping: the default) at frame 0
+12-14 02:34:01.649 run: the debug bars (process time, pad monitor) switched off (RE4_DEBUG_HUD=0)
+12-14 02:34:01.649 hud: not in play (title, intro, options, door, loading) in r120 at frame 0
+12-14 02:34:01.652 OSReport: DVD: Read File: etc/core.das
+12-14 02:34:01.652 OSReport: DVD: Trans MRAM  addr: 80578000 size: 00231280
+12-14 02:34:01.654 RE4Core: depth of field: light
+12-14 02:34:01.654 RE4Core: frame skip Auto: on (both frame skips while the game stays under 30 a second)
+12-14 02:34:01.655 RE4Core: colour: off, light
+12-14 02:34:01.655 RE4Core: view distance: 50 %
+12-14 02:34:01.655 laser sight: colour 0
+12-14 02:34:01.655 aim sight: laser beam
+12-14 02:34:01.656 RE4Core: Force Performance: use performance cores
+12-14 02:34:01.656 RE4Core: Potato mode: weather effects off, special effects off, particle effects less, shadows and light effects off
+12-14 02:34:01.656 quick weapon: off (the menu)
+12-14 02:34:01.656 core: cheats 232 (1 health, 2 ammo, 4 one-hit kill, 8 automatic QTEs, 16 extra games kept, 32..224 the story's player type << 5, 256 special costume, 512 invisibility, 1024 random items with the seed in bits 11..30)
+12-14 02:34:01.656 core: Leon's jacket off
+12-14 02:34:01.656 RE4Core: health bars: on (the menu)
+12-14 02:34:01.656 core: HUNK's neck break for Leon off
+12-14 02:34:01.658 formats: etc/core.das part 0.0 #8 CAM: camera data 45 4d 50 54 (not relocated by the game), left as it is
+12-14 02:34:01.658 formats: etc/core.das part 0.0 #9 SAT: SAT version 0x10, left as it is
+12-14 02:34:01.658 formats: etc/core.das part 0.0 #10 SAT: SAT version 0x10, left as it is
+12-14 02:34:01.658 formats: etc/core.das part 0.0: archive
+12-14 02:34:01.658 OSReport: DVD: Trans MRAM Snddata  addr: 8037d200 size: 00000fe0 CORE
+12-14 02:34:01.659 formats: etc/core.das part 1.0: random SE table at +0xf60, 0 groups used by its SITs
+12-14 02:34:01.659 OSReport: DVD: Trans ARAM Snddata  addr: 00004100 size: 0003689b CORE
+12-14 02:34:01.659 OSReport: DVD: Read Ok  7
+12-14 02:34:01.659 OSReport: DVD: Read File: SS/eng/option.dat
+12-14 02:34:01.659 OSReport: DVD: Trans MRAM  addr: 807ac000 size: 0003f640
+12-14 02:34:01.663 formats: ss/eng/option.dat part 0.0: archive (screens)
+12-14 02:34:01.663 OSReport: DVD: Read Ok  3
+12-14 02:34:01.663 cheat: health off, ammo off, one-hit kill off, automatic QTEs on, extra games as the system file has them, the story's player Stalker Krauser
+12-14 02:34:01.663 qte: automatic on (every quick-time prompt answered)
+12-14 02:34:01.665 OSReport: DVD: Read File: SS/cmn/title.snd
+12-14 02:34:01.665 DVD: the start's reads without the frame pace (until title.dat)
+12-14 02:34:01.665 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000520 ROOM
+12-14 02:34:01.665 formats: ss/cmn/title.snd part 0.0: random SE table at +0x4a0, 0 groups used by its SITs
+12-14 02:34:01.665 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000bc237 ROOM
+12-14 02:34:01.670 OSReport: DVD: Read Ok  6
+12-14 02:34:01.690 OSReport: DVD: Read File: Font/common_p.fnt
+12-14 02:34:01.690 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+12-14 02:34:01.690 OSReport: DVD: Read Ok  0
+12-14 02:34:01.721 picture: a menu screen: no pictures between (r120)
+12-14 02:34:01.722 OSReport: DVD: Read File: ss/cmn/save_e.dat
+12-14 02:34:01.722 OSReport: DVD: Mem Alloc: 80ae7760 Size:000887c0
+12-14 02:34:01.722 OSReport: DVD: Trans MRAM  addr: 80ae7760 size: 000887c0
+12-14 02:34:01.722 RE4Core: view: GX
+12-14 02:34:01.725 RE4GX: GPU: Adreno (TM) 710, OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24); EXT_multisampled_render_to_texture yes, ..._texture2 yes, EXT_shader_framebuffer_fetch yes, QCOM_tiled_rendering yes
+12-14 02:34:01.725 RE4GX: GPU extensions (1/4): GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_sync GL_OES_vertex_half_float GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_compressed_ETC1_RGB8_texture GL_AMD_compressed_ATC_texture GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_hdr GL_OES_texture_compression_astc GL_OES_texture_npot GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_read_format_bgra GL_OES_texture_3D GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_QCOM_alpha_test GL_OES_depth24 GL_OES_packed_depth_stencil GL_OES_depth_texture GL_OES_depth_texture_cube_map GL_EXT_sRGB GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_EXT_texture_type_2_10_10_10_REV GL_EXT_texture_sRGB_decode GL_EXT_texture_format_s
+12-14 02:34:01.725 RE4GX: GPU extensions (2/4): RGB_override GL_OES_element_index_uint GL_EXT_copy_image GL_EXT_geometry_shader GL_EXT_tessellation_shader GL_OES_texture_stencil8 GL_EXT_shader_io_blocks GL_OES_shader_image_atomic GL_OES_sample_variables GL_EXT_texture_border_clamp GL_EXT_EGL_image_external_wrap_modes GL_EXT_multisampled_render_to_texture GL_EXT_multisampled_render_to_texture2 GL_OES_shader_multisample_interpolation GL_EXT_texture_cube_map_array GL_EXT_draw_buffers_indexed GL_EXT_gpu_shader5 GL_EXT_robustness GL_EXT_texture_buffer GL_EXT_shader_framebuffer_fetch GL_ARM_shader_framebuffer_fetch_depth_stencil GL_OES_texture_storage_multisample_2d_array GL_OES_sample_shading GL_OES_get_program_binary GL_EXT_debug_label GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_QCOM_tiled_rendering GL_ANDROID_
+12-14 02:34:01.725 RE4GX: GPU extensions (3/4): extension_pack_es31a GL_EXT_primitive_bounding_box GL_OES_standard_derivatives GL_OES_vertex_array_object GL_EXT_disjoint_timer_query GL_KHR_debug GL_EXT_YUV_target GL_EXT_sRGB_write_control GL_EXT_texture_norm16 GL_EXT_discard_framebuffer GL_OES_surfaceless_context GL_OVR_multiview GL_OVR_multiview2 GL_EXT_texture_sRGB_R8 GL_KHR_no_error GL_EXT_debug_marker GL_OES_EGL_image_external_essl3 GL_OVR_multiview_multisampled_render_to_texture GL_EXT_buffer_storage GL_EXT_external_buffer GL_EXT_blit_framebuffer_params GL_EXT_clip_cull_distance GL_EXT_protected_textures GL_EXT_shader_non_constant_global_initializers GL_QCOM_texture_foveated GL_QCOM_texture_foveated2 GL_QCOM_texture_foveated_subsampled_layout GL_QCOM_shader_framebuffer_fetch_noncoherent GL_QCOM_shader_framebuffer_fetch_rate GL_EXT_
+12-14 02:34:01.725 RE4GX: GPU extensions (4/4): memory_object GL_EXT_memory_object_fd GL_EXT_EGL_image_array GL_NV_shader_noperspective_interpolation GL_KHR_robust_buffer_access_behavior GL_EXT_EGL_image_storage GL_EXT_blend_func_extended GL_EXT_clip_control GL_OES_texture_view GL_EXT_fragment_invocation_density GL_QCOM_validate_shader_binary GL_QCOM_YUV_texture_gather GL_QCOM_shading_rate GL_IMG_texture_filter_cubic GL_QCOM_render_shared_exponent 
+12-14 02:34:01.727 formats: ss/cmn/save_e.dat part 0.0: archive (screens)
+12-14 02:34:01.727 OSReport: DVD: Read Ok  5
+12-14 02:34:01.733 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+12-14 02:34:01.742 RE4GX: GX vertex ring: off (a buffer per chunk)
+12-14 02:34:01.764 RE4Core: GPU check (movie colours): ok, 32 of 32 pixels as the GameCube computes them
+12-14 02:34:01.769 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+12-14 02:34:01.774 RE4Core: GX renderer: OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24), Adreno (TM) 710
+12-14 02:34:01.774 RE4Core: GX renderer ready, EFB scale 2, 1 samples (of 4), anisotropy 1 (of 16), depth of field's blur at half resolution, program cache /data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+12-14 02:34:01.776 RE4Core: processor: 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz; kinds by the system's capacity: 0-3 440, 4-7 1024 (the last the fastest)
+12-14 02:34:01.776 RE4Core: dynamic resolution: from level 2x (the top 2x, the screen's), half a level lower where the GPU falls behind, up again only with room for the next level; a level that did not hold in a room is not tried there for 10 min
+12-14 02:34:01.776 RE4Core: GX: the game's textures are sent again
+12-14 02:34:01.779 RE4GX: GX programs ahead of their first draw: 84 keys of room r120
+12-14 02:34:01.787 OSReport: Slot A Unmount
+12-14 02:34:01.787 card: boot check screen open
+12-14 02:34:01.787 card: boot check: card check
+12-14 02:34:01.826 GX: the vertices of the draws converted on 3 more threads (8 cores)
+12-14 02:34:01.851 memcard: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/memcard/card-a.bin (2 MB, Memory Card 251)
+12-14 02:34:01.851 memcard: files: bh4_system (1), bh4_data00 (8); 242 of 251 blocks free
+12-14 02:34:01.851 cores: the game thread and the vertex threads left to Android (Force Performance: Default)
+12-14 02:34:01.886 OSReport: Slot A Mount
+12-14 02:34:02.054 RE4GX: GX vertex ring: off (a buffer per chunk)
+12-14 02:34:02.073 core: Force Performance on (use performance cores)
+12-14 02:34:02.073 potato: weather effects off, special effects off, effects less, shadows and light effects off
+12-14 02:34:02.073 view: the distance fog and the view's far plane at 50 % of the room's (the app's menu)
+12-14 02:34:02.073 RE4Core: view distance to the core: Short (50 % of each room's distance fog and far plane)
+12-14 02:34:02.073 frame skip (CPU): off
+12-14 02:34:02.073 health bars: on (the app's switch)
+12-14 02:34:02.073 cheat: bloody mode off (pools fade as in the game)
+12-14 02:34:02.073 pad: the app's vibration off
+12-14 02:34:02.073 aim: stick aiming normal, speed 100 %, auto aim off, always run off, far camera off, field of view +0 degrees
+12-14 02:34:02.074 RE4Core: cores: the render thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+12-14 02:34:02.074 view: fog type 0, 0 .. 0 far 0 (ratio 0.000) -> 0 .. 0 far 0
+12-14 02:34:02.074 cores: the game thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+12-14 02:34:02.074 cores: the 3 vertex threads left to Android (4 faster cores: room for them too)
+12-14 02:34:02.077 RE4Core: performance hint: the system gave no session (the render thread, 33.3 ms a picture)
+12-14 02:34:02.077 performance hint: the system gave no session (the game thread and 3 vertex threads, 33.3 ms a picture)
+12-14 02:34:02.078 RE4Core: GX: 1 chunks, 3 draws (3 per chunk), run 19.3 ms (max 19.3), shown 6.0/s, 3 programs, 0 textures, 0 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 3 programs from the cache, 1 ahead of their first draw, 3 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+12-14 02:34:02.078 RE4Core: GX work per chunk: 6 uniform uploads (5 KB, 0 the same not sent), 2 program switches, 0 texture binds, 3 state changes, 0 stream waits, 0 stream switches (0 inside a chunk), 0 vertex ring waits, GPU not measured
+12-14 02:34:02.078 RE4Core: GX render thread: 6.1 ms of processor time per chunk of 19.3 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 2208 MHz
+12-14 02:34:02.078 RE4Core: GX render thread split per chunk: draw calls 0.0 ms, uniform blocks 0.0, binds (programs, textures, vertex setup) 0.0, render state 0.0, vertex buffers 0.0; shader keys and programs 0.0, textures in (decode, upload) 0.0, BP (EFB copies, clears, effects) 0.0, XF 0.0, the rest 0.0
+12-14 02:34:02.080 core: life gauge in the bottom right corner of the rows 56..392, 1.0000 wider across
+12-14 02:34:02.080 RE4Core: life gauge: bottom right corner of the rows 56..392, 1.0000 wider across
+12-14 02:34:02.081 RE4Core: screen pacing: present times there, frame timestamps there
+12-14 02:34:02.139 RE4Core: picture pacing: 1 new pictures not held back so far (the renderer behind the game: its next picture there already; 0 held)
+12-14 02:34:02.171 RE4Core: picture pacing: 1 new pictures held back one vsync so far (a steady rhythm at 30 a second: 2 vsyncs a picture; 1 not held, the renderer behind)
+12-14 02:34:02.360 RE4GX: GX programs ahead of their first draw: 82 from the cache, 0 linked anew, 214 ms in all
+12-14 02:34:02.468 cores: the game thread put back on its cores (Android had moved it, 1 times so far)
+12-14 02:34:02.501 cores: the game thread put back on its cores (Android had moved it, 2 times so far)
+12-14 02:34:02.535 cores: the game thread put back on its cores (Android had moved it, 3 times so far)
+12-14 02:34:02.568 cores: the game thread put back on its cores (Android had moved it, 4 times so far)
+12-14 02:34:02.624 RE4Core: screen pacing: each picture asked for its vsync, 3 after its drawing's (every 2 vsyncs at 60.0 Hz, the game's 30 a second)
+12-14 02:34:02.920 RE4Core: cores: the render thread put back on its cores (Android had moved it, 1 times so far)
+12-14 02:34:02.968 card: boot check: system file read
+12-14 02:34:03.268 card: boot check: result (slot A: 0x300 saves system file)
+12-14 02:34:03.301 card: boot check: done
+12-14 02:34:03.335 card: boot check: exit (slot A: 0x300 saves system file)
+12-14 02:34:03.368 OSReport: Slot A Unmount
+12-14 02:34:03.420 RE4Core: cores: Android keeps moving the render thread off its cores (30 times within 10 s): nothing to widen: it has the fast pool already
+12-14 02:34:03.435 run: memory card check done at frame 51 (CardStatus 0x80000001): options language 1, brightness 64, controller layout 0, sound mode 1, config 0x00000000
+12-14 02:34:03.435 picture: the menu screen closed (r120)
+12-14 02:34:03.502 OSReport: DVD: Read File: SS/eng/title.dat
+12-14 02:34:03.502 OSReport: DVD: Mem Alloc: 80ac8880 Size:00266fa0
+12-14 02:34:03.502 OSReport: DVD: Trans MRAM  addr: 80ac8880 size: 00266fa0
+12-14 02:34:03.537 formats: archive ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820) overlaps ss/cmn/save_e.dat part 0.0 (0x80ae7760..0x80b6ff20): its notes are dropped
+12-14 02:34:03.537 formats: ss/eng/title.dat part 0.0: archive (screens)
+12-14 02:34:03.537 DVD: start reads done (SS/eng/title.dat): 111 steps without a frame's wait, 1 with; the game's pace from here
+12-14 02:34:03.538 OSReport: DVD: Read Ok  35
+12-14 02:34:03.920 RE4Core: cores: the render thread put back on its cores (Android had moved it, 2 times so far)
+12-14 02:34:04.922 RE4Core: cores: the render thread put back on its cores (Android had moved it, 3 times so far)
+12-14 02:34:05.815 RE4Core: GX programs made ahead on a thread of its own: 12294 keys (2049 from the app's list), 0 linked, 12294 had a binary, 0 failed, 0 old files removed, 4035 ms
+12-14 02:34:05.869 cores: the game thread put back on its cores (Android had moved it, 100 times so far)
+12-14 02:34:05.920 RE4Core: cores: the render thread put back on its cores (Android had moved it, 4 times so far)
+12-14 02:34:06.257 RE4GX: mipmaps made for the game's textures without: 1 so far (0 cut-outs), 0.3 MB more, 2.4 ms in all; 0 left without (new texels at the same place soon again)
+12-14 02:34:06.390 RE4Core: picture pacing: the steady 30 rests for 30 s (the renderer behind the game: its next picture was there already); each picture at the next free vsync meanwhile (1 times so far: 1 behind the game, 0 late)
+12-14 02:34:06.393 RE4Core: screen pacing (OpenGL ES): a picture without a time after timed ones: the window's time set to none again (1 times so far; until 1.2.7 the last time asked stayed for every picture after it)
+12-14 02:34:06.428 touch: taps on the picture reach the sub screens
+12-14 02:34:06.433 RE4Core: picture pacing: the steady 30 off (resting; each picture at the next free vsync as before; 1 switches so far)
+12-14 02:34:06.476 RE4Core: auto frame skip: on (the renderer's), the game under 30 for half a second (26.7 game pictures a second, 0 % of them left out; 1 times on so far, 0 with the game's own)
+12-14 02:34:06.477 RE4Core: frame skip: 1 chunks left out so far (the renderer was behind)
+12-14 02:34:06.735 pad: frame 150 buttons 0x1000
+12-14 02:34:06.835 pad: frame 153 buttons 0x1000
+12-14 02:34:06.970 pad: frame 157 buttons 0x1000
+12-14 02:34:07.102 pad: frame 161 buttons 0x1000
+12-14 02:34:07.235 pad: frame 165 buttons 0x1000
+12-14 02:34:07.368 pad: frame 169 buttons 0x1000
+12-14 02:34:07.435 pad: frame 171 buttons 0x1000
+12-14 02:34:07.535 pad: frame 174 buttons 0x1000
+12-14 02:34:07.635 pad: frame 177 buttons 0x1000
+12-14 02:34:07.768 pad: frame 181 buttons 0x1000
+12-14 02:34:07.868 pad: frame 184 buttons 0x1000
+12-14 02:34:08.101 pad: frame 191 buttons 0x1000
+12-14 02:34:08.268 pad: frame 196 buttons 0x1000
+12-14 02:34:08.402 pad: frame 200 buttons 0x1000
+12-14 02:34:08.501 pad: frame 203 buttons 0x1000
+12-14 02:34:08.626 RE4Core: auto frame skip: off, two seconds at full pace (29.8 game pictures a second, 0 % of them left out; 1 times on so far, 0 with the game's own)
+12-14 02:34:08.736 pad: frame 210 buttons 0x1000
+12-14 02:34:08.835 pad: frame 213 buttons 0x1000
+12-14 02:34:08.935 pad: frame 216 buttons 0x1000
+12-14 02:34:09.035 pad: frame 219 buttons 0x1000
+12-14 02:34:09.101 pad: frame 221 buttons 0x1000
+12-14 02:34:09.306 cores: the game thread put back on its cores (Android had moved it, 200 times so far)
+12-14 02:34:09.369 pad: frame 229 buttons 0x1000
+12-14 02:34:09.502 pad: frame 233 buttons 0x1000
+12-14 02:34:09.602 pad: frame 236 buttons 0x1000
+12-14 02:34:09.702 pad: frame 239 buttons 0x1000
+12-14 02:34:09.802 pad: frame 242 buttons 0x1000
+12-14 02:34:09.902 pad: frame 245 buttons 0x1000
+12-14 02:34:10.001 pad: frame 248 buttons 0x1000
+12-14 02:34:10.502 pad: frame 263 buttons 0x1000
+12-14 02:34:10.601 pad: frame 266 buttons 0x1000
+12-14 02:34:10.702 pad: frame 269 buttons 0x1000
+12-14 02:34:10.835 pad: frame 273 buttons 0x1000
+12-14 02:34:11.335 pad: frame 288 buttons 0x1000
+12-14 02:34:11.719 audio: 2000 blocks, 73 ms waiting, 0 lost, 5 ran dry, 0 skips, reader rate +0.05 %; DSP 1999 lists, 0.1 voices (at most 2), AX estimate at most 79877 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+12-14 02:34:12.045 RE4Core: GX: 303 chunks, 14136 draws (47 per chunk), run 1.7 ms (max 49.5), shown 47.5/s, 84 programs, 47 textures, 1032 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 84 programs from the cache, 82 ahead of their first draw, 84 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 2 skipped
+12-14 02:34:12.045 RE4Core: GX work per chunk: 99 uniform uploads (98 KB, 3 the same not sent), 8 program switches, 53 texture binds, 14 state changes, 0 stream waits, 13 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 12.8 ms
+12-14 02:34:12.045 RE4Core: GX render thread: 1.8 ms of processor time per chunk of 1.7 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 691 MHz
+12-14 02:34:12.045 RE4Core: GX render thread split per chunk: draw calls 0.3 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.0, render state 0.1, vertex buffers 0.0; shader keys and programs 0.0, textures in (decode, upload) 0.0, BP (EFB copies, clears, effects) 0.2, XF 0.0, the rest 0.5
+12-14 02:34:12.301 pad: frame 317 buttons 0x1000
+12-14 02:34:12.639 cores: the game thread put back on its cores (Android had moved it, 300 times so far)
+12-14 02:34:12.660 RE4Core: screen pacing (as shown): 475 new pictures in 10 s, interval median 16.7 ms, 26 % more than 2 ms off it, longest 66.7 ms; in vsyncs of the display (60.0 Hz) 1: 353, 2: 117, 3: 3, 4: 1, 5+: 0
+12-14 02:34:12.668 pad: frame 328 buttons 0x0008
+12-14 02:34:13.368 pad: frame 349 buttons 0x0100
+12-14 02:34:15.972 cores: the game thread put back on its cores (Android had moved it, 400 times so far)
+12-14 02:34:18.136 OSReport: DVD: Read File: Font/common_p.fnt
+12-14 02:34:18.136 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+12-14 02:34:18.136 formats: 15 files in the last 16 s, 1.3 ms on the game's thread in all, the longest 0.6 ms (etc/core.das part 0.0, convert)
+12-14 02:34:18.136 OSReport: DVD: Read Ok  0
+12-14 02:34:18.136 OSReport: DVD: Read File: rel/Sscrn.rel
+12-14 02:34:18.136 OSReport: DVD: Trans ARAM  addr: 00d00000 size: 000424bc
+12-14 02:34:18.140 formats: rel/sscrn.rel part 0.0: REL module (header to host order)
+12-14 02:34:18.140 OSReport: DVD: Read Ok  3
+12-14 02:34:18.140 OSReport: DVD: Read File: SS/eng/ss_cmmn.dat
+12-14 02:34:18.140 OSReport: DVD: Trans ARAM  addr: 00d424c0 size: 00081d00
+12-14 02:34:18.141 formats: ss/eng/ss_cmmn.dat part 0.0: archive (screens)
+12-14 02:34:18.141 OSReport: DVD: Read Ok  1
+12-14 02:34:18.141 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+12-14 02:34:18.141 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+12-14 02:34:18.145 formats: ss/eng/ss_pzzl.dat part 0.0: archive (screens)
+12-14 02:34:18.145 OSReport: DVD: Read Ok  3
+12-14 02:34:18.145 OSReport: SubScrn Data: 0x001a3880
+12-14 02:34:18.145 OSReport: SubScrn Free: 0x0015c780
+12-14 02:34:18.146 randomizer: loaded /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/randomizer/config.txt (141 entries)
+12-14 02:34:18.174 game: -- R120 ----------
+12-14 02:34:18.175 OSReport: -- MemDestroyHeap 1  succeed!!
+12-14 02:34:18.175 OSReport: -- MemCreateHeap 2 80a82700 - 826f4000  succeed!!
+12-14 02:34:18.202 OSReport: -- MemDestroyHeap 2  succeed!!
+12-14 02:34:18.202 OSReport: -- MemCreateHeap 3 80aacb20 - 826f4000  succeed!!
+12-14 02:34:18.203 OSReport: DVD: Read File: rel/st1_0.rel
+12-14 02:34:18.203 OSReport: DVD: Mem Alloc: 80aacb40 Size:0000a6c4
+12-14 02:34:18.203 OSReport: DVD: Trans MRAM  addr: 80aacb40 size: 0000a6c4
+12-14 02:34:18.206 formats: rel/st1_0.rel part 0.0: REL module (header to host order)
+12-14 02:34:18.206 OSReport: DVD: Read Ok  3
+12-14 02:34:18.241 OSLink: module st1_0 (id 74)
+12-14 02:34:18.241 OSReport: The link of DLL was completed.
+12-14 02:34:18.241 OSReport: prolog...
+12-14 02:34:18.242 OSReport: DVD: Read File: etc/emleon00.esl
+12-14 02:34:18.242 OSReport: DVD: Trans MRAM  addr: fa3d2598 size: 00001fe0
+12-14 02:34:18.243 randomizer: etc/emleon00.esl: the launcher's dealt enemy list (8160 bytes)
+12-14 02:34:18.244 formats: etc/emleon00.esl part 0.0: enemy list
+12-14 02:34:18.244 OSReport: DVD: Read Ok  1
+12-14 02:34:18.270 OSReport: -- MemDestroyHeap 3  succeed!!
+12-14 02:34:18.270 OSReport: -- MemCreateHeap 4 80ab7380 - 826f4000  succeed!!
+12-14 02:34:18.273 cheat: the story's player is Krauser from r120 on (was Leon)
+12-14 02:34:18.275 OSReport: DVD: Read File: em/pl00.drs
+12-14 02:34:18.275 OSReport: DVD: Trans MRAM  addr: 82700000 size: 001017a0
+12-14 02:34:18.282 formats: em/pl00.drs part 0.0: archive
+12-14 02:34:18.282 OSReport: DVD: Trans MRAM Snddata  addr: 80381200 size: 00002160 PL
+12-14 02:34:18.282 formats: em/pl00.drs part 1.0: random SE table at +0x20a0, 5 groups used by its SITs
+12-14 02:34:18.282 OSReport: DVD: Trans ARAM Snddata  addr: 00044100 size: 0011a30e PL
+12-14 02:34:18.286 OSReport: DVD: Read Ok  13
+12-14 02:34:18.302 cheat: Leon's archive em/pl00.drs (1054624 bytes) read to 0x82700000 for the events and the Ganados' rocket
+12-14 02:34:18.319 formats: em/player-stalker.drs part 0.0: archive
+12-14 02:34:18.326 formats: em/em70.drs part 0.0: archive
+12-14 02:34:18.326 cheat: Krauser's own moves on the Ganados: 18 entries 0x101..0x2bd from em/em70.drs (214176 bytes) read to 0x82b80000
+12-14 02:34:18.326 case: item 0x1a had no place at (19 0) turn 0 in the case; moved to (1 6) turn 0 in the case
+12-14 02:34:18.326 case: item 0x08 had no place at (20 2) turn 0 in the case; moved to (18 0) turn 0 in the case
+12-14 02:34:18.327 cheat: Krauser's bow: no room in the case for more arrows (r120)
+12-14 02:34:18.327 cheat: Krauser's bow added, arrows 0 -> 0 (r120)
+12-14 02:34:18.328 OSReport: DVD: Read File: em/pl0a.drs
+12-14 02:34:18.328 OSReport: DVD: Trans MRAM  addr: 807ec000 size: 001369a0
+12-14 02:34:18.332 formats: em/pl0a.drs: entries 6..13 put into the debug build's order (retail release)
+12-14 02:34:18.333 formats: em/pl0a.drs part 0.0: archive
+12-14 02:34:18.333 OSReport: DVD: Trans MRAM Snddata  addr: 80381200 size: 00002220 PL
+12-14 02:34:18.333 formats: em/pl0a.drs part 1.0: random SE table at +0x2160, 4 groups used by its SITs
+12-14 02:34:18.333 OSReport: DVD: Trans ARAM Snddata  addr: 00044100 size: 00114e5d PL
+12-14 02:34:18.336 OSReport: DVD: Read Ok  8
+12-14 02:34:18.338 OSLink: module pl0a (id 99)
+12-14 02:34:18.338 OSReport: The link of DLL was completed.
+12-14 02:34:18.338 OSReport: Pl0a Klauser prolog Ok
+12-14 02:34:18.338 stub called: OSResetStopwatch
+12-14 02:34:18.338 stub called: OSStartStopwatch
+12-14 02:34:18.340 OSReport: DVD: Read File: st1/r120.das
+12-14 02:34:18.340 OSReport: DVD: Trans MRAM  addr: 82432ba0 size: 0017ec4f
+12-14 02:34:18.345 formats: st1/r120.das part 0.0: room archive (Yz2)
+12-14 02:34:18.345 OSReport: DVD: Read Ok  6
+12-14 02:34:18.369 stub called: OSStopStopwatch
+12-14 02:34:18.462 formats: yz2 stream (6086688 bytes) took 90 ms to unpack
+12-14 02:34:18.462 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0) overlaps ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820): its notes are dropped
+12-14 02:34:18.463 formats: SMX object type 0 (first in st1/r120.das (unpacked) #9 SMX): work area has no field list, left big-endian
+12-14 02:34:18.463 formats: st1/r120.das (unpacked): archive, 6086688 bytes
+12-14 02:34:18.463 OSReport: 
+12-14 02:34:18.463 OSReport: ********** DataReadTime   0.000000
+12-14 02:34:18.463 OSReport: ********** DataEncodeTime 0.000000
+12-14 02:34:18.463 OSReport: 
+12-14 02:34:18.463 coverage: GetDataExt MDT #0 in st1/r120.das (unpacked) -> 0x810441a0: umgewandelt ja
+12-14 02:34:18.463 coverage: GetDataExt CNS #0 in st1/r120.das (unpacked) -> 0x81041900: umgewandelt ja
+12-14 02:34:18.463 coverage: GetDataExt SMD #0 in st1/r120.das (unpacked) -> 0x80ac0320: umgewandelt ja
+12-14 02:34:18.463 coverage: GetDataExt SMX #0 in st1/r120.das (unpacked) -> 0x810421e0: umgewandelt ja
+12-14 02:34:18.469 coverage: GetDataExt LIT #0 in st1/r120.das (unpacked) -> 0x80ab7600: umgewandelt ja
+12-14 02:34:18.469 coverage: GetDataExt LIT #1 in st1/r120.das (unpacked) -> 0x80ac0200: umgewandelt ja
+12-14 02:34:18.470 coverage: GetDataExt SAT #0 in st1/r120.das (unpacked) -> 0x81041920: umgewandelt ja
+12-14 02:34:18.470 coverage: GetDataExt EAT #0 in st1/r120.das (unpacked) -> 0x81041d80: umgewandelt ja
+12-14 02:34:18.474 RE4Core: auto frame skip: on (the renderer's), the game under 30 for half a second (25.4 game pictures a second, 0 % of them left out; 2 times on so far, 0 with the game's own)
+12-14 02:34:18.474 OSReport: DVD: Read File: em/wep11.drs
+12-14 02:34:18.474 OSReport: DVD: Trans MRAM  addr: 82900000 size: 00046020
+12-14 02:34:18.475 formats: em/wep11.drs part 0.0: archive
+12-14 02:34:18.475 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 00000820 WEP
+12-14 02:34:18.476 formats: em/wep11.drs part 1.0: random SE table at +0x7a0, 0 groups used by its SITs
+12-14 02:34:18.476 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 0002206d WEP
+12-14 02:34:18.476 OSReport: DVD: Read Ok  2
+12-14 02:34:18.477 OSLink: module wep11 (id 52)
+12-14 02:34:18.477 OSReport: The link of DLL was completed.
+12-14 02:34:18.477 OSReport: Wep11 MACHINEGUN prolog Ok
+12-14 02:34:18.488 coverage: GetDataExt SHD #0 in st1/r120.das (unpacked) -> 0x80efbe80: umgewandelt ja
+12-14 02:34:18.488 coverage: GetDataExt EFF #0 in st1/r120.das (unpacked) -> 0x80f25200: umgewandelt ja
+12-14 02:34:18.488 coverage: GetDataExt TEX #0 in st1/r120.das (unpacked) -> 0x81044280: umgewandelt ja
+12-14 02:34:18.488 view: fog type 7, -107160 .. 153274 far 84087 (ratio 0.451) -> -53580 .. 76637 far 42044
+12-14 02:34:18.488 coverage: GetDataExt FSE #0 in st1/r120.das (unpacked) -> 0x81044180: umgewandelt ja
+12-14 02:34:18.488 coverage: GetDataExt CAM #0 in st1/r120.das (unpacked) -> 0x80ab7420: umgewandelt ja
+12-14 02:34:18.490 randomizer: merchant active (seed=45306547 full=0 early=1)
+12-14 02:34:18.491 pad: game menu or prompt closed at frame 501
+12-14 02:34:18.491 run: camera after the room start: routine 10, camera object none
+12-14 02:34:18.491 room: r120 runs (frame 501), Leon at (0 -0 -0) facing 0.00, life 2160/2160, weapon 0x0b, game_mode 5, game_country 1
+12-14 02:34:18.491 pl: Leon's head is off in r120 (frame 501, 0 frames after the room started), life 2160
+12-14 02:34:18.491 hud: shown in r120 at frame 501
+12-14 02:34:18.504 OSReport: CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03-- MemCreateHeap 11 80ab7380 - 80fb7380  succeed!!
+12-14 02:34:18.504 OSReport: DVD: Read File: movie/opening.sfd
+12-14 02:34:18.504 OSReport: DVD: Trans MRAM  addr: 80ab73a0 size: 00005000
+12-14 02:34:18.507 formats: movie/opening.sfd part 0.0 (type 0, 20480 bytes at MRAM 0x80ab73a0): no converter, left big-endian
+12-14 02:34:18.507 OSReport: DVD: Read Ok  3
+12-14 02:34:18.507 OSReport: Movie Play : movie/opening.sfd 
+12-14 02:34:18.507 movie: movie/opening.sfd started
+12-14 02:34:18.507 hud: a film in r120 at frame 502
+12-14 02:34:18.507 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+12-14 02:34:18.559 RE4GX: blur copy (the game's depth of field): the line above 0.500, below 0.500, a box of 2.0 texels
+12-14 02:34:18.570 RE4Core: GX long run 1: 60.3 ms (the render thread computed 59.5 ms of it) in r120, 120 draws, 55 textures decoded (mipmaps 15.0 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 2 EFB copies, GPU 0.6 ms; core 4 at 2208 of 2208 MHz
+12-14 02:34:18.652 pad: frame 510 buttons 0x1000
+12-14 02:34:18.652 movie: movie/opening.sfd skipped (START), 9 steps, 1 frames, time 0.00 s, skipped 0 decode / 0 display, status 2
+12-14 02:34:18.652 OSReport: -- MemDestroyHeap 11  succeed!!
+12-14 02:34:18.654 dof: from frame 1: light cut, behind the focus, level 4, type 0, focus z 65136
+12-14 02:34:18.685 hud: shown in r120 at frame 511
+12-14 02:34:18.685 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): back again, notes valid
+12-14 02:34:18.724 hud: not in play (title, intro, options, door, loading) in r120 at frame 513
+12-14 02:34:18.752 pad: game menu shown (the app's button mapping: the default) at frame 513
+12-14 02:34:18.764 OSReport: --DOORDEMO START!!
+12-14 02:34:18.785 pad: frame 514 buttons 0x1000
+12-14 02:34:18.920 OSReport: --DOORDEMO END!!
+12-14 02:34:18.952 game: -- R100 ----------
+12-14 02:34:18.952 cheat: saved with Leon as the player (Krauser plays)
+12-14 02:34:18.959 RE4Core: dynamic resolution: 2x of 2x, 0 steps down and 0 up so far; now r100
+12-14 02:34:18.967 RE4GX: GX programs ahead of their first draw: 544 keys of room r100
+12-14 02:34:18.985 OSReport: -- MemDestroyHeap 4  succeed!!
+12-14 02:34:18.986 OSReport: -- MemCreateHeap 4 80ab7380 - 826f4000  succeed!!
+12-14 02:34:18.986 cheat: Krauser's bow kept, arrows 0 -> 40 (r100)
+12-14 02:34:18.988 OSReport: DVD: Read File: st1/r100.das
+12-14 02:34:18.988 OSReport: DVD: Trans MRAM  addr: 82302920 size: 002aeece
+12-14 02:34:18.996 formats: st1/r100.das part 0.0: room archive (Yz2)
+12-14 02:34:18.996 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000d40 ROOM
+12-14 02:34:18.997 formats: st1/r100.das part 1.0: random SE table at +0xcc0, 0 groups used by its SITs
+12-14 02:34:18.997 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000776b8 ROOM
+12-14 02:34:18.998 OSReport: DVD: Trans MRAM Snddata  addr: 8038df40 size: 000020a0 FOOT
+12-14 02:34:18.998 formats: st1/r100.das part 1.2: random SE table at +0x2020, 0 groups used by its SITs
+12-14 02:34:18.998 OSReport: DVD: Trans ARAM Snddata  addr: 0026b7c0 size: 0006dcfb FOOT
+12-14 02:34:19.000 OSReport: DVD: Read Ok  12
+12-14 02:34:19.018 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+12-14 02:34:19.151 formats: yz2 stream (4669312 bytes) took 131 ms to unpack
+12-14 02:34:19.151 formats: archive entry "DRA" (first in st1/r100.das (unpacked)): no converter, left big-endian
+12-14 02:34:19.152 formats: st1/r100.das (unpacked): archive, 4669312 bytes
+12-14 02:34:19.152 OSReport: 
+12-14 02:34:19.152 OSReport: ********** DataReadTime   0.000000
+12-14 02:34:19.152 OSReport: ********** DataEncodeTime 0.000000
+12-14 02:34:19.152 OSReport: 
+12-14 02:34:19.152 coverage: GetDataExt RTP #0 in st1/r100.das (unpacked) -> 0x80deb8c0: umgewandelt ja
+12-14 02:34:19.152 coverage: GetDataExt MDT #0 in st1/r100.das (unpacked) -> 0x80ded080: umgewandelt ja
+12-14 02:34:19.152 coverage: GetDataExt OSD #0 in st1/r100.das (unpacked) -> 0x80df3100: umgewandelt ja
+12-14 02:34:19.152 coverage: GetDataExt EMI #0 in st1/r100.das (unpacked) -> 0x80ed5700: umgewandelt ja
+12-14 02:34:19.152 coverage: GetDataExt CNS #0 in st1/r100.das (unpacked) -> 0x80def1e0: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt SMD #0 in st1/r100.das (unpacked) -> 0x80af9740: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt SMX #0 in st1/r100.das (unpacked) -> 0x80cba340: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt SMD #1 in st1/r100.das (unpacked) -> 0x80b25680: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt LIT #0 in st1/r100.das (unpacked) -> 0x80ae3080: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt LIT #1 in st1/r100.das (unpacked) -> 0x80af93c0: umgewandelt ja
+12-14 02:34:19.153 coverage: GetDataExt SAT #0 in st1/r100.das (unpacked) -> 0x80ab93a0: umgewandelt ja
+12-14 02:34:19.165 coverage: GetDataExt EAT #0 in st1/r100.das (unpacked) -> 0x80db5220: umgewandelt ja
+12-14 02:34:19.179 coverage: GetDataExt AEV #0 in st1/r100.das (unpacked) -> 0x80dea040: umgewandelt ja
+12-14 02:34:19.179 coverage: GetDataExt ITA #0 in st1/r100.das (unpacked) -> 0x80e5e740: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt SHD #0 in st1/r100.das (unpacked) -> 0x80cbd320: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt EFF #0 in st1/r100.das (unpacked) -> 0x80cca7c0: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt EAR #0 in st1/r100.das (unpacked) -> 0x80db49a0: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt SAR #0 in st1/r100.das (unpacked) -> 0x80db5200: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt TEX #0 in st1/r100.das (unpacked) -> 0x80d40fa0: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt ITM #0 in st1/r100.das (unpacked) -> 0x80d40fe0: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt ETM #0 in st1/r100.das (unpacked) -> 0x80d73360: umgewandelt ja
+12-14 02:34:19.182 coverage: GetDataExt ETS #0 in st1/r100.das (unpacked) -> 0x80db47c0: umgewandelt ja
+12-14 02:34:19.183 coverage: GetDataExt FSE #0 in st1/r100.das (unpacked) -> 0x80defea0: umgewandelt ja
+12-14 02:34:19.183 coverage: GetDataExt ESE #0 in st1/r100.das (unpacked) -> 0x80df3040: umgewandelt ja
+12-14 02:34:19.183 coverage: GetDataExt CAM #0 in st1/r100.das (unpacked) -> 0x80ab7560: umgewandelt ja
+12-14 02:34:19.183 coverage: GetDataExt BLK #0 in st1/r100.das (unpacked) -> 0x80df3680: umgewandelt ja
+12-14 02:34:19.184 OSReport: DataCtrl::setData("st1/r100_00.dat") 28448 succeed
+12-14 02:34:19.184 OSReport: DataCtrl::setData("st1/r100_01.dat") 530208 succeed
+12-14 02:34:19.184 OSReport: DataCtrl::setData("st1/r100_02.dat") 224448 succeed
+12-14 02:34:19.184 OSReport: DataCtrl::setData("st1/r100_03.dat") 371616 succeed
+12-14 02:34:19.184 OSReport: DataCtrl::setData("st1/r100_04.dat") 382624 succeed
+12-14 02:34:19.184 coverage: GetDataExt STB #0 in st1/r100.das (unpacked) -> 0x80def220: umgewandelt ja
+12-14 02:34:19.187 view: fog type 5, -105039 .. 152346 far 60939 (ratio 0.600) -> -52519 .. 76173 far 30470
+12-14 02:34:19.187 view: fog type 5, -102917 .. 151417 far 60568 (ratio 0.600) -> -51459 .. 75709 far 30284
+12-14 02:34:19.187 view: fog type 5, -100796 .. 150489 far 60197 (ratio 0.600) -> -50398 .. 75244 far 30099
+12-14 02:34:19.187 view: fog type 5, -98674 .. 149561 far 59825 (ratio 0.600) -> -49337 .. 74780 far 29913
+12-14 02:34:19.187 view: fog type 5, -96553 .. 148632 far 59454 (ratio 0.600) -> -48276 .. 74316 far 29727
+12-14 02:34:19.187 view: fog type 5, -94431 .. 147704 far 59083 (ratio 0.600) -> -47216 .. 73852 far 29542
+12-14 02:34:19.187 view: fog type 5, -92310 .. 146776 far 58711 (ratio 0.600) -> -46155 .. 73388 far 29356
+12-14 02:34:19.188 view: fog type 5, -90189 .. 145847 far 58340 (ratio 0.600) -> -45094 .. 72924 far 29170
+12-14 02:34:19.188 view: fog type 5, -88067 .. 144919 far 57969 (ratio 0.600) -> -44034 .. 72459 far 28985
+12-14 02:34:19.188 view: fog type 5, -85946 .. 143991 far 57597 (ratio 0.600) -> -42973 .. 71995 far 28799
+12-14 02:34:19.188 view: fog type 5, -81703 .. 142134 far 56855 (ratio 0.600) -> -40851 .. 71067 far 28428
+12-14 02:34:19.188 view: fog type 5, -79582 .. 141206 far 56483 (ratio 0.600) -> -39791 .. 70603 far 28242
+12-14 02:34:19.188 view: fog type 5, -77460 .. 140277 far 56112 (ratio 0.600) -> -38730 .. 70139 far 28056
+12-14 02:34:19.188 view: fog type 5, -75339 .. 139349 far 55741 (ratio 0.600) -> -37669 .. 69674 far 27871
+12-14 02:34:19.188 view: fog type 5, -73217 .. 138421 far 55369 (ratio 0.600) -> -36609 .. 69210 far 27685
+12-14 02:34:19.188 view: fog type 5, -71096 .. 137492 far 54998 (ratio 0.600) -> -35548 .. 68746 far 27499
+12-14 02:34:19.188 view: fog type 5, -68974 .. 136564 far 54627 (ratio 0.600) -> -34487 .. 68282 far 27314
+12-14 02:34:19.188 view: fog type 5, -66853 .. 135635 far 54255 (ratio 0.600) -> -33426 .. 67818 far 27128
+12-14 02:34:19.188 view: fog type 5, -64732 .. 134707 far 53884 (ratio 0.600) -> -32366 .. 67354 far 26942
+12-14 02:34:19.188 view: fog type 5, -62610 .. 133779 far 53513 (ratio 0.600) -> -31305 .. 66889 far 26757
+12-14 02:34:19.188 view: fog type 5, -60489 .. 132850 far 53141 (ratio 0.600) -> -30244 .. 66425 far 26571
+12-14 02:34:19.189 view: fog type 5, -58367 .. 131922 far 52770 (ratio 0.600) -> -29184 .. 65961 far 26385
+12-14 02:34:19.189 view: fog type 5, -56246 .. 130994 far 52399 (ratio 0.600) -> -28123 .. 65497 far 26200
+12-14 02:34:19.189 view: fog type 5, -52003 .. 129137 far 51656 (ratio 0.600) -> -26002 .. 64569 far 25828
+12-14 02:34:19.189 view: fog type 5, -49882 .. 128209 far 51285 (ratio 0.600) -> -24941 .. 64104 far 25643
+12-14 02:34:19.189 view: fog type 5, -47760 .. 127280 far 50913 (ratio 0.600) -> -23880 .. 63640 far 25457
+12-14 02:34:19.189 view: fog type 5, -45639 .. 126352 far 50542 (ratio 0.600) -> -22819 .. 63176 far 25271
+12-14 02:34:19.189 view: fog type 5, -43517 .. 125424 far 50171 (ratio 0.600) -> -21759 .. 62712 far 25086
+12-14 02:34:19.189 view: fog type 5, -41396 .. 124495 far 49799 (ratio 0.600) -> -20698 .. 62248 far 24900
+12-14 02:34:19.189 view: fog type 5, -39275 .. 123567 far 49428 (ratio 0.600) -> -19637 .. 61784 far 24714
+12-14 02:34:19.189 view: fog type 5, -37153 .. 122639 far 49056 (ratio 0.600) -> -18577 .. 61319 far 24529
+12-14 02:34:19.189 view: fog type 5, -35032 .. 121710 far 48685 (ratio 0.600) -> -17516 .. 60855 far 24343
+12-14 02:34:19.189 view: fog type 5, -32910 .. 120782 far 48314 (ratio 0.600) -> -16455 .. 60391 far 24157
+12-14 02:34:19.190 view: fog type 5, -30789 .. 119854 far 47942 (ratio 0.600) -> -15394 .. 59927 far 23972
+12-14 02:34:19.190 view: fog type 5, -28667 .. 118925 far 47571 (ratio 0.600) -> -14334 .. 59463 far 23786
+12-14 02:34:19.190 view: fog type 5, -26546 .. 117997 far 47200 (ratio 0.600) -> -13273 .. 58999 far 23600
+12-14 02:34:19.190 view: fog type 5, -22303 .. 116140 far 46457 (ratio 0.600) -> -11152 .. 58070 far 23229
+12-14 02:34:19.190 view: fog type 5, -20182 .. 115212 far 46086 (ratio 0.600) -> -10091 .. 57606 far 23043
+12-14 02:34:19.190 view: fog type 5, -18060 .. 114284 far 45714 (ratio 0.600) -> -9030 .. 57142 far 22858
+12-14 02:34:19.190 view: fog type 5, -15939 .. 113355 far 45343 (ratio 0.600) -> -7969 .. 56678 far 22672
+12-14 02:34:19.190 view: fog type 5, -13818 .. 112427 far 44972 (ratio 0.600) -> -6909 .. 56214 far 22486
+12-14 02:34:19.190 view: fog type 5, -11696 .. 111499 far 44600 (ratio 0.600) -> -5848 .. 55749 far 22301
+12-14 02:34:19.190 view: fog type 5, -9575 .. 110570 far 44229 (ratio 0.600) -> -4787 .. 55285 far 22115
+12-14 02:34:19.190 view: fog type 5, -7453 .. 109642 far 43858 (ratio 0.600) -> -3727 .. 54821 far 21929
+12-14 02:34:19.190 view: fog type 5, -5332 .. 108714 far 43486 (ratio 0.600) -> -2666 .. 54357 far 21744
+12-14 02:34:19.190 view: fog type 5, -3210 .. 107785 far 43115 (ratio 0.600) -> -1605 .. 53893 far 21558
+12-14 02:34:19.190 view: fog type 5, -1089 .. 106857 far 42744 (ratio 0.600) -> -544 .. 53428 far 21372
+12-14 02:34:19.198 OSReport: DVD: Read File: bgm/bio4midi.dat
+12-14 02:34:19.198 OSReport: DVD: Trans MRAM Snddata  addr: 8039aaa0 size: 00002760 BGM0
+12-14 02:34:19.199 OSReport: DVD: Trans ARAM Snddata  addr: 00699b60 size: 00066494 BGM0
+12-14 02:34:19.200 OSReport: DVD: Read Ok  2
+12-14 02:34:19.202 OSReport: DVD: Read File: em/em12.drs
+12-14 02:34:19.202 OSReport: DVD: Mem Alloc: 81567bc0 Size:003d3ae0
+12-14 02:34:19.202 OSReport: DVD: Trans MRAM  addr: 81567bc0 size: 003d3ae0
+12-14 02:34:19.211 formats: em/em12.drs part 0.0: archive
+12-14 02:34:19.212 OSReport: DVD: Trans MRAM Snddata  addr: 8038ffe0 size: 00004920 ENEMY0
+12-14 02:34:19.212 formats: em/em12.drs part 1.0: random SE table at +0x47e0, 22 groups used by its SITs
+12-14 02:34:19.212 OSReport: DVD: Trans ARAM Snddata  addr: 002d94c0 size: 0018fda0 ENEMY0
+12-14 02:34:19.216 OSReport: SND: blk 8, ID 0x10
+12-14 02:34:19.216 OSReport: DVD: Read Ok  15
+12-14 02:34:19.216 OSReport: BLOCK: 0 MRAM_LOAD_SET
+12-14 02:34:19.216 OSReport: BLOCK: 1 MRAM_LOAD_SET
+12-14 02:34:19.216 OSReport: BLOCK: 2 MRAM_LOAD_SET
+12-14 02:34:19.216 OSReport: BLOCK: 3 ARAM_LOAD_SET
+12-14 02:34:19.216 OSReport: BLOCK: 4 DELETE
+12-14 02:34:19.216 OSReport: DVD: Read File: st1/r100_03.dat
+12-14 02:34:19.216 OSReport: DVD: Trans ARAM  addr: 00800000 size: 0005aba0
+12-14 02:34:19.218 formats: st1/r100_03.dat part 0.0: room block archive
+12-14 02:34:19.218 OSReport: DVD: Read Ok  1
+12-14 02:34:19.218 OSReport: DC:st1/r100_03.dat check ARAM_OK
+12-14 02:34:19.218 OSReport: DC:st1/r100_03.dat set ARAM_LOAD
+12-14 02:34:19.218 OSReport: DVD: Read File: st1/r100_00.dat
+12-14 02:34:19.218 OSReport: DVD: Trans MRAM  addr: 81439480 size: 00006f20
+12-14 02:34:19.219 formats: st1/r100_00.dat part 0.0: room block archive
+12-14 02:34:19.219 OSReport: DVD: Read Ok  0
+12-14 02:34:19.219 OSReport: DC:st1/r100_00.dat check MRAM_OK
+12-14 02:34:19.219 OSReport: DC:st1/r100_00.dat set MRAM_LOAD
+12-14 02:34:19.219 OSReport: DVD: Read File: st1/r100_01.dat
+12-14 02:34:19.219 OSReport: DVD: Trans MRAM  addr: 814403a0 size: 00081720
+12-14 02:34:19.221 formats: st1/r100_01.dat part 0.0: room block archive
+12-14 02:34:19.221 OSReport: DVD: Read Ok  1
+12-14 02:34:19.221 OSReport: DC:st1/r100_01.dat check MRAM_OK
+12-14 02:34:19.221 OSReport: DC:st1/r100_01.dat set MRAM_LOAD
+12-14 02:34:19.221 OSReport: DVD: Read File: st1/r100_02.dat
+12-14 02:34:19.221 OSReport: DVD: Trans MRAM  addr: 814c1ac0 size: 00036cc0
+12-14 02:34:19.222 formats: st1/r100_02.dat part 0.0: room block archive
+12-14 02:34:19.222 OSReport: DVD: Read Ok  1
+12-14 02:34:19.222 OSReport: DC:st1/r100_02.dat check MRAM_OK
+12-14 02:34:19.222 OSReport: DC:st1/r100_02.dat set MRAM_LOAD
+12-14 02:34:19.225 OSLink: module em12 (id 18)
+12-14 02:34:19.225 OSReport: The link of DLL was completed.
+12-14 02:34:19.225 OSReport: em10 prolog Ok
+12-14 02:34:19.225 OSReport: DataCtrl::setData("evd/r100s41.evd") 694560 succeed
+12-14 02:34:19.225 OSReport: DataCtrl::setData("evd/r100s43.evd") 669248 succeed
+12-14 02:34:19.225 OSReport: DataCtrl::setData("evd/r100s44.evd") 309632 succeed
+12-14 02:34:19.225 OSReport: DataCtrl::setData("evd/r100s40.evd") 2227072 succeed
+12-14 02:34:19.225 OSReport: DVD: Read File: evd/r100s40.evd
+12-14 02:34:19.225 OSReport: DVD: Trans ARAM  addr: 0085aba0 size: 0021fb80
+12-14 02:34:19.231 formats: evd/r100s40.evd part 0.0: event
+12-14 02:34:19.231 OSReport: DVD: Read Ok  5
+12-14 02:34:19.231 OSReport: DC:evd/r100s40.evd check ARAM_OK
+12-14 02:34:19.231 OSReport: DC:evd/r100s40.evd set ARAM_LOAD
+12-14 02:34:19.232 OSReport: em10 free size = 0xab8
+12-14 02:34:19.236 OSReport: em10 free size = 0xab8
+12-14 02:34:19.238 randomizer: em/em6d.drs: sound bank skipped (dealt enemy list)
+12-14 02:34:19.238 OSReport: DVD: Read File: em/em6d.drs
+12-14 02:34:19.238 OSReport: DVD: Mem Alloc: 8194bb60 Size:00476760
+12-14 02:34:19.238 OSReport: DVD: Trans MRAM  addr: 8194bb60 size: 00476760
+12-14 02:34:19.249 formats: em/em6d.drs part 0.0: archive
+12-14 02:34:19.249 OSReport: DVD: Read Ok  12
+12-14 02:34:19.250 coverage: GetDataExt SMD #0 in st1/r100_00.dat part 0.0 -> 0x814394a0: umgewandelt ja
+12-14 02:34:19.250 OSReport: BLOCK: 0 BlockCreate
+12-14 02:34:19.250 coverage: GetDataExt SMD #0 in st1/r100_01.dat part 0.0 -> 0x814403c0: umgewandelt ja
+12-14 02:34:19.254 OSReport: BLOCK: 1 BlockCreate
+12-14 02:34:19.254 coverage: GetDataExt SMD #0 in st1/r100_02.dat part 0.0 -> 0x814c1ae0: umgewandelt ja
+12-14 02:34:19.256 OSReport: BLOCK: 2 BlockCreate
+12-14 02:34:19.259 OSLink: module em1d (id 90)
+12-14 02:34:19.259 OSReport: The link of DLL was completed.
+12-14 02:34:19.260 OSReport: em10 prolog Ok
+12-14 02:34:19.261 OSReport: em10 free size = 0xab8
+12-14 02:34:19.262 OSReport: em10 free size = 0xab8
+12-14 02:34:19.263 OSReport: DVD: Read File: em/em3c.drs
+12-14 02:34:19.263 OSReport: DVD: Mem Alloc: 81dc2300 Size:0017c4e0
+12-14 02:34:19.263 OSReport: DVD: Trans MRAM  addr: 81dc2300 size: 0017c4e0
+12-14 02:34:19.267 formats: em/em3c.drs part 0.0: archive
+12-14 02:34:19.268 OSReport: DVD: Trans MRAM Snddata  addr: 80394900 size: 000015c0 ENEMY1
+12-14 02:34:19.268 formats: em/em3c.drs part 1.0: random SE table at +0x1500, 4 groups used by its SITs
+12-14 02:34:19.268 OSReport: DVD: Trans ARAM Snddata  addr: 00469260 size: 000bc384 ENEMY1
+12-14 02:34:19.270 OSReport: SND: blk 9, ID 0x3c
+12-14 02:34:19.270 OSReport: DVD: Read Ok  7
+12-14 02:34:19.287 OSLink: module em3c (id 68)
+12-14 02:34:19.287 OSReport: The link of DLL was completed.
+12-14 02:34:19.287 OSReport: em3c prolog Ok
+12-14 02:34:19.289 OSReport: em10 free size = 0xab8
+12-14 02:34:19.290 randomizer: loaded /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/randomizer/items.txt (8 item/drop overrides)
+12-14 02:34:19.292 OSReport: DC:evd/r100s41.evd set ARAM_LOAD
+12-14 02:34:19.292 OSReport: DC:evd/r100s43.evd set ARAM_LOAD
+12-14 02:34:19.292 OSReport: DC:evd/r100s44.evd set ARAM_LOAD
+12-14 02:34:19.318 pad: game menu or prompt closed at frame 526
+12-14 02:34:19.318 em: + s1 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-85630 1898 -32280) in r100
+12-14 02:34:19.318 em: + s2 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-73761 4355 -32290) in r100
+12-14 02:34:19.318 em: + s3 0x41/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-77044 870 -30321) in r100
+12-14 02:34:19.318 em: + s4 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-55122 1160 -11902) in r100
+12-14 02:34:19.318 em: + s5 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-54180 1160 -12065) in r100
+12-14 02:34:19.318 em: + s6 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (46885 1160 -12372) in r100
+12-14 02:34:19.318 em: + s7 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80769 -4665 2626) in r100
+12-14 02:34:19.318 em: + s8 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80181 -4665 3379) in r100
+12-14 02:34:19.318 em: + s9 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-52825 534 -13161) in r100
+12-14 02:34:19.318 em: + s10 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (43928 529 -11239) in r100
+12-14 02:34:19.318 em: + s11 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-88410 1655 -38207) in r100
+12-14 02:34:19.318 em: + s12 0x12/0 list 255 set 0x13 f 0x21000020 hp 500 at (-77626 860 -36506) in r100, hidden
+12-14 02:34:19.318 em: + s13 0x12/1 list 15 set 0x00 f 0x00000a00 hp 1390 at (-89585 2060 -3791) in r100
+12-14 02:34:19.318 em: + s14 0x1d/16 list 16 set 0x00 f 0x00000a00 hp 1670 at (-85636 -99 -4647) in r100
+12-14 02:34:19.318 em: + s15 0x1d/17 list 17 set 0x00 f 0x40000200 hp 1010 at (-89234 -72 -6369) in r100
+12-14 02:34:19.318 em: + s16 0x3c/2 list 32 set 0x00 f 0x00000000 hp 1280 at (-36110 1740 -17410) in r100
+12-14 02:34:19.318 em: + s17 0x12/1 list 33 set 0x00 f 0x80000200 hp 4740 at (-38427 -184 -18942) in r100
+12-14 02:34:19.318 em: + s55 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (-844 6 867) in r100
+12-14 02:34:19.318 em: + s56 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (220 120 25) in r100
+12-14 02:34:19.318 em: + s57 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (-314 -21 102) in r100
+12-14 02:34:19.318 em: + s58 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (-314 -21 102) in r100
+12-14 02:34:19.318 em: + s59 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (314 -21 102) in r100
+12-14 02:34:19.318 room: r100 runs (frame 526), Leon at (-109450 -513 820) facing 0.00, life 2160/2160, weapon 0x0b, game_mode 5, game_country 1
+12-14 02:34:19.318 hud: shown in r100 at frame 526
+12-14 02:34:19.323 hud: an event in r100 at frame 527
+12-14 02:34:19.323 dof: from frame 5: autofocus (app)
+12-14 02:34:19.357 OSReport: DC:evd/r100s40.evd set CLEAR
+12-14 02:34:19.358 OSReport: BGM0 seq 0 play
+12-14 02:34:19.363 hud: shown in r100 at frame 528
+12-14 02:34:19.363 health bars: r100 frame 528: enemy id 0x12 type 1 hp 1390/1390 (max hp_max) at 11.7 m, bar at (509 23) 15x2.5
+12-14 02:34:19.363 health bars: r100 frame 528: enemy id 0x1d type 17 hp 1010/1010 (max hp_max) at 12.7 m, bar at (412 137) 14x2.5
+12-14 02:34:19.363 OSReport: DVD: Read File: evd/r100s41.evd
+12-14 02:34:19.364 dof: from frame 6: none
+12-14 02:34:19.365 cores: the game thread put back on its cores (Android had moved it, 500 times so far)
+12-14 02:34:19.385 em: s59 hidden
+12-14 02:34:19.405 dof: from frame 7: autofocus (app)
+12-14 02:34:19.431 OSReport: DVD: Trans ARAM  addr: 00a7a720 size: 000a9920
+12-14 02:34:19.440 RE4Core: GX long run 2: 95.2 ms (the render thread computed 64.0 ms of it) in r100, 92 draws, 28 textures decoded (mipmaps 3.2 ms, HD 0.0 ms), 16 programs made (16 from the cache), 51.2 ms loading, 1 EFB copies, GPU 2.6 ms; core 7 at 2208 of 2208 MHz
+12-14 02:34:19.520 RE4Core: GX long run 3: 78.4 ms (the render thread computed 68.7 ms of it) in r100, 200 draws, 35 textures decoded (mipmaps 11.9 ms, HD 0.0 ms), 18 programs made (18 from the cache), 26.2 ms loading, 9 EFB copies, GPU not measured; core 4 at 2208 of 2208 MHz
+12-14 02:34:19.592 RE4Core: GX long run 4: 28.4 ms (the render thread computed 28.0 ms of it) in r100, 200 draws, 2 textures decoded (mipmaps 0.4 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 5.7 ms; core 4 at 1190 of 2208 MHz
+12-14 02:34:20.038 formats: evd/r100s41.evd part 0.0: event
+12-14 02:34:20.095 OSReport: DVD: Read Ok  731
+12-14 02:34:20.096 OSReport: DC:evd/r100s41.evd check ARAM_OK
+12-14 02:34:20.127 OSReport: DVD: Read File: evd/r100s43.evd
+12-14 02:34:20.199 OSReport: DVD: Trans ARAM  addr: 00b24040 size: 000a3640
+12-14 02:34:20.386 pad: frame 558 buttons 0x0200
+12-14 02:34:20.607 health bars: r100 frame 565: enemy id 0x1d type 16 hp 1670/1670 (max hp_max) at 14.9 m, bar at (347 134) 14x2.5
+12-14 02:34:20.795 formats: evd/r100s43.evd part 0.0: event
+12-14 02:34:20.862 OSReport: DVD: Read Ok  734
+12-14 02:34:20.863 OSReport: DC:evd/r100s43.evd check ARAM_OK
+12-14 02:34:20.910 OSReport: DVD: Read File: evd/r100s44.evd
+12-14 02:34:20.965 OSReport: DVD: Trans ARAM  addr: 00bc7680 size: 0004b980
+12-14 02:34:21.265 formats: evd/r100s44.evd part 0.0: event
+12-14 02:34:21.328 OSReport: DVD: Read Ok  418
+12-14 02:34:21.330 OSReport: DC:evd/r100s44.evd check ARAM_OK
+12-14 02:34:21.367 OSReport: DC:evd/r100s41.evd set ARAM_TO_ARAM
+12-14 02:34:21.401 OSReport: DC:evd/r100s41.evd set MRAM_TO_ARAM
+12-14 02:34:21.432 OSReport: DC:evd/r100s41.evd check ARAM_OK
+12-14 02:34:21.458 OSReport: DC:evd/r100s43.evd set ARAM_TO_ARAM
+12-14 02:34:21.496 OSReport: DC:evd/r100s43.evd set MRAM_TO_ARAM
+12-14 02:34:21.531 OSReport: DC:evd/r100s43.evd check ARAM_OK
+12-14 02:34:21.564 OSReport: DC:evd/r100s44.evd set ARAM_TO_ARAM
+12-14 02:34:21.600 OSReport: DC:evd/r100s44.evd set MRAM_TO_ARAM
+12-14 02:34:21.647 OSReport: DC:evd/r100s44.evd check ARAM_OK
+12-14 02:34:21.752 pad: a press waited 19.4 ms on average for the game's read (at most 31.4 ms, 38 presses; the game reads once a picture)
+12-14 02:34:21.762 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:34:21.762 health bars: r100 frame 600: 5 enemies, 3 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:34:21.785 audio: 4000 blocks, 69 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.13 %; DSP 3999 lists, 4.3 voices (at most 13), AX estimate at most 146248 of 1620000 cycles, 0 blocks over; compressor 3 blocks, 0 samples clipped
+12-14 02:34:21.929 OSReport: DataCtrl::setData("evd/r100s03.evd") 1341504 succeed
+12-14 02:34:21.929 OSReport: DC:evd/r100s03.evd set ARAM_LOAD
+12-14 02:34:21.929 OSReport: DataCtrl::setData("evd/r100s20.evd") 689632 succeed
+12-14 02:34:21.929 OSReport: DC:evd/r100s20.evd set ARAM_LOAD
+12-14 02:34:21.931 GX core: processor 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz; kinds by the system's capacity: 0-3 440, 4-7 1024 (the last the fastest)
+12-14 02:34:21.931 GX core: 600 chunks, 33.6 ms each, of it 0.5 ms waiting for the renderer, 28.1 ms idle, 48 KB FIFO, 128 KB display lists, 16081 vertices; 4.8 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 6 at 1651 MHz; vertices: 43 batches in 1.1 ms on 3 more threads (with the core thread's share), 0 draws at once
+12-14 02:34:21.964 OSReport: DVD: Read File: evd/r100s03.evd
+12-14 02:34:22.026 OSReport: DVD: Trans ARAM  addr: 009f3480 size: 00147840
+12-14 02:34:22.312 RE4Core: GX: 610 chunks, 52110 draws (126 per chunk), run 4.5 ms (max 95.2), shown 58.5/s, 401 programs, 213 textures, 2914 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 401 programs from the cache, 363 ahead of their first draw, 401 kept, 0 deleted unused, base vertex yes, 86 autofocus passes, 0 EFB restores (MSAA on the tiles), 9 skipped
+12-14 02:34:22.312 RE4Core: GX work per chunk: 233 uniform uploads (232 KB, 12 the same not sent), 32 program switches, 136 texture binds, 23 state changes, 0 stream waits, 32 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.7 ms
+12-14 02:34:22.312 RE4Core: GX render thread: 4.5 ms of processor time per chunk of 4.5 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 1497 MHz
+12-14 02:34:22.312 RE4Core: GX render thread split per chunk: draw calls 0.8 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.1, render state 0.1, vertex buffers 0.6; shader keys and programs 0.2, textures in (decode, upload) 2.6, BP (EFB copies, clears, effects) 0.8, XF 0.1, the rest 1.1
+12-14 02:34:22.674 RE4Core: screen pacing (as shown): 587 new pictures in 10 s, interval median 16.7 ms, 1 % more than 2 ms off it, longest 183.4 ms; in vsyncs of the display (60.0 Hz) 1: 581, 2: 3, 3: 1, 4: 0, 5+: 1
+12-14 02:34:23.131 formats: archive evd/r100s03.evd part 0.0 (0xb4000070e1447fc0..0xb4000070e158f800) overlaps evd/r100s40.evd part 0.0 (0xb4000070e12af6e0..0xb4000070e14cf260): that part is marked stale
+12-14 02:34:23.131 formats: archive evd/r100s03.evd part 0.0 (0xb4000070e1447fc0..0xb4000070e158f800) overlaps evd/r100s41.evd part 0.0 (0xb4000070e14cf260..0xb4000070e1578b80): its notes are dropped
+12-14 02:34:23.131 formats: archive evd/r100s03.evd part 0.0 (0xb4000070e1447fc0..0xb4000070e158f800) overlaps evd/r100s43.evd part 0.0 (0xb4000070e1578b80..0xb4000070e161c1c0): its notes are dropped
+12-14 02:34:23.131 formats: evd/r100s03.evd part 0.0: event
+12-14 02:34:23.193 OSReport: DVD: Read Ok  1229
+12-14 02:34:23.195 OSReport: DC:evd/r100s03.evd check ARAM_OK
+12-14 02:34:23.232 OSReport: DVD: Read File: evd/r100s20.evd
+12-14 02:34:23.300 OSReport: DVD: Trans ARAM  addr: 00b3acc0 size: 000a85e0
+12-14 02:34:23.529 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:23.529 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:23.664 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:23.664 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:23.796 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:23.796 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:23.893 formats: archive evd/r100s20.evd part 0.0 (0xb4000070e158f800..0xb4000070e1637de0) overlaps evd/r100s44.evd part 0.0 (0xb4000070e161c1c0..0xb4000070e1667b40): its notes are dropped
+12-14 02:34:23.894 formats: evd/r100s20.evd part 0.0: event
+12-14 02:34:23.926 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:23.927 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:23.970 OSReport: DVD: Read Ok  738
+12-14 02:34:23.974 OSReport: DC:evd/r100s20.evd check ARAM_OK
+12-14 02:34:24.060 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:24.060 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:24.167 melee: tap char=4 kind=2 routine=0/0 hp=2160
+12-14 02:34:24.167 melee: request char=4 kind=2 routine=0/0 target=1 id=1d type=17 dist2=924432 arc=0x8194bb60
+12-14 02:34:24.167 melee: callback em10FSAction char=4
+12-14 02:34:24.167 melee: after callback player=4/0 enemy=2/20 dmg=1
+12-14 02:34:24.167 cheat: Krauser plays: Ganado archive index 0x2b7 from em/em70.drs (own move)
+12-14 02:34:24.167 cheat: Krauser plays: Ganado archive index 0x2b8 from em/em70.drs (own move)
+12-14 02:34:24.168 cheat: Krauser plays: Ganado archive index 0x2b4 from em/em70.drs (own move)
+12-14 02:34:24.168 melee: motion plMeleeKneeKick char=4 target=1 arc=0x8194bb60 data=0x82ba84c0
+12-14 02:34:24.185 em: hit s15 0x1d/17 hp 1010 -> 0 part -1 wep 0x00 r 2/20/1/0 flg 0x00000129 wt 12 cls 2 core 0 f 0x40000200
+12-14 02:34:24.928 cores: the game thread put back on its cores (Android had moved it, 600 times so far)
+12-14 02:34:26.018 em: s15 r 3/0/0/1
+12-14 02:34:26.052 em: s15 r 3/0/2/1
+12-14 02:34:26.052 em: s56 jumps (220 120 25) -> (-88428 136 -6859)
+12-14 02:34:27.142 RE4Core: auto frame skip: off, two seconds at full pace (30.4 game pictures a second, 0 % of them left out; 2 times on so far, 0 with the game's own)
+12-14 02:34:27.152 pad: frame 761 buttons 0x0200
+12-14 02:34:27.232 RE4GX: GX programs ahead of their first draw: 497 from the cache, 0 linked anew, 1463 ms in all
+12-14 02:34:27.561 health bars: r100 frame 774: enemy id 0x12: the highest part 52 cm from the head (8 cm higher), the bar stays on the head
+12-14 02:34:28.152 em: s56 hidden
+12-14 02:34:28.161 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:28.162 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:28.196 health bars: r100 frame 793: enemy id 0x1d: the highest part 38 cm from the head (15 cm higher), the bar stays on the head
+12-14 02:34:28.218 em: - s56 0x42/0 hp 0 r 1/2/1/0 at (-88422 82 -6883) after 267 frames
+12-14 02:34:28.267 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:28.267 melee: request char=4 kind=2 routine=0/1 target=1 id=1d type=16 dist2=790077 arc=0x8194bb60
+12-14 02:34:28.267 melee: callback em10FSAction char=4
+12-14 02:34:28.267 melee: after callback player=4/0 enemy=2/20 dmg=1
+12-14 02:34:28.268 melee: motion plMeleeKneeKick char=4 target=1 arc=0x8194bb60 data=0x82ba84c0
+12-14 02:34:28.285 em: hit s14 0x1d/16 hp 1670 -> 0 part -1 wep 0x00 r 2/20/1/0 flg 0x00000129 wt 16 cls 2 core 0 f 0x00000a00
+12-14 02:34:29.353 run: player free (no event, no sub screen for 300 frames) at frame 827, 331 after the room start
+12-14 02:34:29.363 health bars: r100, figures within 30 m: 0x00(player) 0x12+bar 0x1d+bar 0x1d+bar
+12-14 02:34:30.119 em: s14 r 3/0/0/1
+12-14 02:34:30.152 em: s14 r 3/0/2/1
+12-14 02:34:30.153 em: s57 jumps (-314 -21 102) -> (-85145 24 -4885)
+12-14 02:34:30.185 pad: game button prompt shown at frame 852
+12-14 02:34:30.239 RE4Core: GX long run 5: 28.0 ms (the render thread computed 22.6 ms of it) in r100, 252 draws, 5 textures decoded (mipmaps 6.5 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 9.3 ms; core 5 at 1190 of 2208 MHz
+12-14 02:34:30.720 pad: frame 868 buttons 0x0200
+12-14 02:34:30.927 glow: a light behind something in front of it at (502 100), its glow off (patch 0213; 1 so far)
+12-14 02:34:30.970 RE4Core: GX long run 6: 28.3 ms (the render thread computed 28.1 ms of it) in r100, 276 draws, 10 textures decoded (mipmaps 11.2 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 10.8 ms; core 5 at 1497 of 2208 MHz
+12-14 02:34:31.151 pad: game menu or prompt closed at frame 881
+12-14 02:34:31.257 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:31.257 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:31.257 melee: target required char=4 kind=2
+12-14 02:34:31.579 melee: tap char=4 kind=2 routine=0/1 hp=2160
+12-14 02:34:31.579 melee: request char=4 kind=2 routine=0/1 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:31.579 melee: target required char=4 kind=2
+12-14 02:34:31.693 melee: tap char=4 kind=2 routine=0/4 hp=2160
+12-14 02:34:31.694 melee: request char=4 kind=2 routine=0/4 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:31.694 melee: target required char=4 kind=2
+12-14 02:34:31.751 run: player hit, life 2160 -> 1780 at frame 899
+12-14 02:34:31.759 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:34:31.759 health bars: r100 frame 900: 3 enemies, 1 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:34:31.785 audio: 6000 blocks, 50 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.17 %; DSP 5999 lists, 10.7 voices (at most 14), AX estimate at most 152868 of 1620000 cycles, 0 blocks over; compressor 13 blocks, 14 samples clipped
+12-14 02:34:31.801 melee: tap char=4 kind=2 routine=1/0 hp=2160
+12-14 02:34:31.801 melee: refuse char=4 kind=2 hp=2160 routine=1/0 act=0 flags=0/0/0
+12-14 02:34:32.251 RE4Core: GX long run 7: 25.3 ms (the render thread computed 9.3 ms of it) in r100, 365 draws, 0 textures decoded (mipmaps 0.0 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 10.7 ms; core 4 at 1651 of 2208 MHz
+12-14 02:34:32.317 RE4Core: GX: 910 chunks, 137667 draws (285 per chunk), run 8.2 ms (max 28.3), shown 59.8/s, 617 programs, 271 textures, 5618 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 386 autofocus passes, 0 EFB restores (MSAA on the tiles), 9 skipped
+12-14 02:34:32.317 RE4Core: GX work per chunk: 462 uniform uploads (473 KB, 32 the same not sent), 84 program switches, 279 texture binds, 31 state changes, 0 stream waits, 61 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 13.3 ms
+12-14 02:34:32.318 RE4Core: GX render thread: 7.6 ms of processor time per chunk of 8.2 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 960 MHz
+12-14 02:34:32.318 RE4Core: GX render thread split per chunk: draw calls 1.7 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.2, render state 0.2, vertex buffers 1.7; shader keys and programs 0.5, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.1, XF 0.2, the rest 0.7
+12-14 02:34:32.674 RE4Core: screen pacing (as shown): 599 new pictures in 10 s, interval median 16.7 ms, 0 % more than 2 ms off it, longest 33.4 ms; in vsyncs of the display (60.0 Hz) 1: 596, 2: 2, 3: 0, 4: 0, 5+: 0
+12-14 02:34:32.727 melee: tap char=4 kind=2 routine=0/0 hp=2160
+12-14 02:34:32.727 melee: request char=4 kind=2 routine=0/0 target=1 id=12 type=1 dist2=585986 arc=0x81567bc0
+12-14 02:34:32.727 melee: callback em10FSAction char=4
+12-14 02:34:32.727 melee: after callback player=4/0 enemy=2/20 dmg=1
+12-14 02:34:32.728 melee: motion plMeleeKneeKick char=4 target=1 arc=0x81567bc0 data=0x82ba84c0
+12-14 02:34:32.751 pad: game button prompt shown at frame 929
+12-14 02:34:32.752 em: hit s13 0x12/1 hp 1390 -> 390 part -1 wep 0x00 r 2/20/1/0 flg 0x00000129 wt 7 cls 0 core 0 f 0x00000a00
+12-14 02:34:32.785 pad: game menu or prompt closed at frame 930
+12-14 02:34:32.833 melee: tap char=4 kind=2 routine=4/0 hp=2160
+12-14 02:34:32.833 melee: refuse char=4 kind=2 hp=2160 routine=4/0 act=0 flags=0/0/0
+12-14 02:34:32.929 melee: tap char=4 kind=2 routine=4/0 hp=2160
+12-14 02:34:32.930 melee: refuse char=4 kind=2 hp=2160 routine=4/0 act=0 flags=0/0/0
+12-14 02:34:33.061 melee: tap char=4 kind=2 routine=4/0 hp=2160
+12-14 02:34:33.062 melee: refuse char=4 kind=2 hp=2160 routine=4/0 act=0 flags=0/0/0
+12-14 02:34:33.618 em: s57 hidden
+12-14 02:34:33.686 em: - s57 0x42/0 hp 0 r 1/2/1/0 at (-85147 25 -4894) after 431 frames
+12-14 02:34:34.086 pad: frame 969 buttons 0x0200
+12-14 02:34:34.585 em: s13 r 1/30/0/0
+12-14 02:34:34.618 em: s13 r 1/30/1/0
+12-14 02:34:36.552 pad: frame 1043 buttons 0x0200
+12-14 02:34:36.893 RE4Core: picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture again in between; 2 switches so far)
+12-14 02:34:38.019 pad: frame 1087 buttons 0x0020
+12-14 02:34:38.729 cores: the game thread put back on its cores (Android had moved it, 800 times so far)
+12-14 02:34:38.885 frame: 600 frames in r100: logic 1.6 ms, drawing 12.0 ms (render 10.9, models 1.1), rest 0.0 ms, frame end 0.3 ms, waiting 19.1 ms (averages; the longest frame 47.5 ms); 0 pictures left out (Aggressive frame skip off)
+12-14 02:34:38.952 pad: frame 1115 buttons 0x0120
+12-14 02:34:39.185 pad: frame 1122 buttons 0x0020
+12-14 02:34:40.052 pad: frame 1148 buttons 0x0120
+12-14 02:34:41.752 pad: a press waited 13.5 ms on average for the game's read (at most 25.6 ms, 7 presses; the game reads once a picture)
+12-14 02:34:41.772 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:34:41.772 health bars: r100 frame 1200: 3 enemies, 1 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:34:41.774 audio: 8000 blocks, 39 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.13 %; DSP 7999 lists, 10.8 voices (at most 21), AX estimate at most 191092 of 1620000 cycles, 0 blocks over; compressor 52 blocks, 33 samples clipped
+12-14 02:34:41.931 GX core: 600 chunks, 33.3 ms each, of it 0.0 ms waiting for the renderer, 18.5 ms idle, 158 KB FIFO, 930 KB display lists, 114903 vertices; 12.7 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 5 at 1344 MHz; vertices: 269 batches in 8.1 ms on 3 more threads (with the core thread's share), 0 draws at once
+12-14 02:34:42.312 RE4Core: GX: 1210 chunks, 225162 draws (291 per chunk), run 7.5 ms (max 22.5), shown 43.7/s, 617 programs, 285 textures, 8318 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 686 autofocus passes, 0 EFB restores (MSAA on the tiles), 9 skipped
+12-14 02:34:42.312 RE4Core: GX work per chunk: 478 uniform uploads (494 KB, 38 the same not sent), 89 program switches, 295 texture binds, 33 state changes, 0 stream waits, 64 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 13.6 ms
+12-14 02:34:42.312 RE4Core: GX render thread: 7.3 ms of processor time per chunk of 7.5 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 1190 MHz
+12-14 02:34:42.312 RE4Core: GX render thread split per chunk: draw calls 1.6 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.7; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 3.0, XF 0.2, the rest 0.6
+12-14 02:34:42.519 pad: frame 1222 buttons 0x0020
+12-14 02:34:42.744 RE4Core: screen pacing (as shown): 429 new pictures in 10 s, interval median 16.7 ms, 40 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 256, 2: 171, 3: 1, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (288 asked, 284 judged, 2 late, 0 up, 0 down)
+12-14 02:34:44.228 melee: tap char=4 kind=2 routine=0/0 hp=2160
+12-14 02:34:44.228 melee: request char=4 kind=2 routine=0/0 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:34:44.228 melee: target required char=4 kind=2
+12-14 02:34:44.999 cores: the game thread put back on its cores (Android had moved it, 900 times so far)
+12-14 02:34:45.843 RE4Core: picture pacing: 298 new pictures in 10 s, interval median 33.3 ms, 8 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 9, 2: 272, 3: 16, 4: 0, 5+: 0; present times: 381 pictures asked for their vsync, 3 after their drawing's
+12-14 02:34:48.735 cores: the game thread put back on its cores (Android had moved it, 1000 times so far)
+12-14 02:34:50.385 pad: frame 1458 buttons 0x0800
+12-14 02:34:50.419 pad: game menu shown (the app's button mapping: the default) at frame 1459
+12-14 02:34:50.419 run: sub screen open at frame 1459
+12-14 02:34:50.419 picture: a menu screen: no pictures between (r100)
+12-14 02:34:50.419 hud: a sub screen in r100 at frame 1459
+12-14 02:34:50.431 dof: from frame 938: none
+12-14 02:34:50.620 OSReport: epilog...
+12-14 02:34:50.620 OSReport: The unlink of DLL was completed.
+12-14 02:34:50.620 OSReport: MemorySwap Mram:80a82720 Aram:00d00000 Size:00300000
+12-14 02:34:50.630 OSReport: -- MemCreateHeap 12 80c2a8e0 - 80d68520  succeed!!
+12-14 02:34:50.634 OSLink: module Sscrn (id 71)
+12-14 02:34:50.634 OSReport: The link of DLL was completed.
+12-14 02:34:50.655 OSReport: prolog...
+12-14 02:34:50.655 OSReport: DVD: Read File: SS/cmn/ss_wep36.dat
+12-14 02:34:50.655 OSReport: DVD: Trans MRAM  addr: 80d68520 size: 00003160
+12-14 02:34:50.658 formats: 38 files in the last 33 s, 238.6 ms on the game's thread in all, the longest 131.2 ms (yz2 stream, unpack)
+12-14 02:34:50.658 formats: ss/cmn/ss_wep36.dat part 0.0: archive (screens)
+12-14 02:34:50.658 OSReport: DVD: Read Ok  3
+12-14 02:34:50.672 game: litHitCk PNo0 2 0 0 1
+12-14 02:34:50.672 game: litHitCk PNo0 2 0 0 1
+12-14 02:34:50.702 game: litHitCk PNo0 2 0 0 1
+12-14 02:34:50.808 RE4Core: auto frame skip: on (the renderer's), the game under 30 for half a second (25.7 game pictures a second, 0 % of them left out; 3 times on so far, 0 with the game's own)
+12-14 02:34:50.808 RE4Core: picture pacing: the steady 30 off (no game picture for 0.1 s; each picture at the next free vsync as before; 3 switches so far)
+12-14 02:34:50.815 RE4Core: screen pacing (OpenGL ES): a picture without a time after timed ones: the window's time set to none again (2 times so far; until 1.2.7 the last time asked stayed for every picture after it)
+12-14 02:34:51.329 RE4Core: picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture again in between; 4 switches so far)
+12-14 02:34:51.752 pad: frame 1499 buttons 0x0100
+12-14 02:34:51.768 audio: 10000 blocks, 30 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.10 %; DSP 9999 lists, 9.8 voices (at most 21), AX estimate at most 189556 of 1620000 cycles, 0 blocks over; compressor 52 blocks, 33 samples clipped
+12-14 02:34:51.985 pad: frame 1506 buttons 0x0100
+12-14 02:34:52.231 OSReport: DVD: Read File: SS/cmn/ss_wep36.dat
+12-14 02:34:52.297 OSReport: DVD: Trans MRAM  addr: 80d68520 size: 00003160
+12-14 02:34:52.338 RE4Core: GX: 1511 chunks, 309227 draws (280 per chunk), run 7.1 ms (max 103.0), shown 31.5/s, 617 programs, 327 textures, 10541 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 929 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:34:52.338 RE4Core: GX work per chunk: 422 uniform uploads (431 KB, 30 the same not sent), 77 program switches, 252 texture binds, 31 state changes, 0 stream waits, 56 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.7 ms
+12-14 02:34:52.338 RE4Core: GX render thread: 6.9 ms of processor time per chunk of 7.1 ms run, on fast/middle/slow cores 100/0/0 %, now on core 6 at 1344 MHz
+12-14 02:34:52.338 RE4Core: GX render thread split per chunk: draw calls 1.5 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.0; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.5, XF 0.2, the rest 0.4
+12-14 02:34:52.397 formats: archive ss/cmn/ss_wep36.dat part 0.0 (0x80d68520..0x80d6b680) overlaps ss/cmn/ss_wep36.dat part 0.0 (0x80d68520..0x80d6b680): its notes are dropped
+12-14 02:34:52.421 pad: frame 1519 buttons 0x0004
+12-14 02:34:52.452 pad: menu frame 1520 rep 0x00000004 stick (0 0) c (0 0) buttons 0x0004
+12-14 02:34:52.463 OSReport: DVD: Read Ok  231
+12-14 02:34:52.739 RE4Core: screen pacing (as shown): 315 new pictures in 10 s, interval median 33.3 ms, 11 % more than 2 ms off it, longest 116.7 ms; in vsyncs of the display (60.0 Hz) 1: 34, 2: 278, 3: 1, 4: 0, 5+: 1; asked 3 vsyncs after the drawing's (570 asked, 564 judged, 3 late, 0 up, 0 down)
+12-14 02:34:52.800 cores: the game thread put back on its cores (Android had moved it, 1100 times so far)
+12-14 02:34:52.869 RE4Core: auto frame skip: off, two seconds at full pace (30.0 game pictures a second, 0 % of them left out; 3 times on so far, 0 with the game's own)
+12-14 02:34:53.352 pad: frame 1547 buttons 0x0100
+12-14 02:34:53.885 pad: frame 1563 buttons 0x0200
+12-14 02:34:54.152 pad: frame 1571 buttons 0x0002
+12-14 02:34:54.186 pad: menu frame 1572 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:34:54.586 pad: menu frame 1584 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:34:54.685 pad: menu frame 1587 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:34:54.719 pad: frame 1588 buttons 0x0004
+12-14 02:34:54.752 pad: menu frame 1589 rep 0x00000004 stick (0 0) c (0 0) buttons 0x0004
+12-14 02:34:54.985 pad: frame 1596 buttons 0x0100
+12-14 02:34:55.152 pad: frame 1601 buttons 0x0100
+12-14 02:34:55.398 OSReport: DVD: Read File: SS/cmn/ss_wep28.dat
+12-14 02:34:55.464 OSReport: DVD: Trans MRAM  addr: 80d68520 size: 0000f6a0
+12-14 02:34:55.564 formats: archive ss/cmn/ss_wep28.dat part 0.0 (0x80d68520..0x80d77bc0) overlaps ss/cmn/ss_wep36.dat part 0.0 (0x80d68520..0x80d6b680): its notes are dropped
+12-14 02:34:55.565 formats: ss/cmn/ss_wep28.dat part 0.0: archive (screens)
+12-14 02:34:55.631 OSReport: DVD: Read Ok  233
+12-14 02:34:55.952 pad: frame 1625 buttons 0x0200
+12-14 02:34:56.086 pad: frame 1629 buttons 0x0200
+12-14 02:34:56.186 pad: frame 1632 buttons 0x0200
+12-14 02:34:56.228 cores: the game thread put back on its cores (Android had moved it, 1200 times so far)
+12-14 02:34:56.454 OSReport: epilog...
+12-14 02:34:56.455 OSReport: The unlink of DLL was completed.
+12-14 02:34:56.455 OSReport: -- MemDestroyHeap 12  succeed!!
+12-14 02:34:56.455 OSReport: MemorySwap Mram:80a82720 Aram:00d00000 Size:00300000
+12-14 02:34:56.459 OSLink: module st1_0 (id 74), relinked
+12-14 02:34:56.459 OSReport: The link of DLL was completed.
+12-14 02:34:56.459 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+12-14 02:34:56.459 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+12-14 02:34:56.460 formats: archive ss/eng/ss_pzzl.dat part 0.0 (0xb4000070e1818d00..0xb4000070e18f83c0) overlaps ss/eng/ss_pzzl.dat part 0.0 (0xb4000070e1818d00..0xb4000070e18f83c0): its notes are dropped
+12-14 02:34:56.461 OSReport: DVD: Read Ok  1
+12-14 02:34:56.486 pad: game menu or prompt closed at frame 1641
+12-14 02:34:56.486 run: sub screen closed at frame 1641
+12-14 02:34:56.486 picture: the menu screen closed (r100)
+12-14 02:34:56.554 OSReport: The unlink of DLL was completed.
+12-14 02:34:56.558 OSReport: DVD: Read File: em/wep28.drs
+12-14 02:34:56.558 OSReport: DVD: Trans MRAM  addr: 82900000 size: 00047c00
+12-14 02:34:56.559 formats: archive em/wep28.drs part 0.0 (0x82900000..0x82947c00) overlaps em/wep11.drs part 0.0 (0x82900000..0x82946020): its notes are dropped
+12-14 02:34:56.559 formats: em/wep28.drs part 0.0: archive
+12-14 02:34:56.560 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 00000220 WEP
+12-14 02:34:56.560 formats: em/wep28.drs part 1.0: random SE table at +0x1a0, 0 groups used by its SITs
+12-14 02:34:56.560 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 00003aaa WEP
+12-14 02:34:56.560 OSReport: DVD: Read Ok  5
+12-14 02:34:56.563 OSLink: module wep28 (id 108)
+12-14 02:34:56.563 OSReport: The link of DLL was completed.
+12-14 02:34:56.563 OSReport: Wep28 KLAUSER-BOW prolog Ok
+12-14 02:34:56.586 hud: shown in r100 at frame 1644
+12-14 02:34:56.606 dof: from frame 942: autofocus (app)
+12-14 02:34:58.219 pad: frame 1693 buttons 0x0020
+12-14 02:34:58.885 frame: 600 frames in r100: logic 3.0 ms, drawing 11.2 ms (render 10.2, models 1.0), rest 0.1 ms, frame end 0.2 ms, waiting 18.9 ms (averages; the longest frame 34.4 ms); 0 pictures left out (Aggressive frame skip off)
+12-14 02:35:00.601 cores: the game thread put back on its cores (Android had moved it, 1300 times so far)
+12-14 02:35:01.079 RE4Core: picture pacing: 302 new pictures in 10 s, interval median 33.3 ms, 5 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 8, 2: 285, 3: 8, 4: 0, 5+: 0; present times: 439 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:01.752 audio: 12000 blocks, 61 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.09 %; DSP 11999 lists, 8.0 voices (at most 13), AX estimate at most 149657 of 1620000 cycles, 0 blocks over; compressor 53 blocks, 33 samples clipped
+12-14 02:35:01.753 pad: a press waited 17.3 ms on average for the game's read (at most 31.0 ms, 14 presses; the game reads once a picture)
+12-14 02:35:01.766 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:01.766 health bars: r100 frame 1800: 3 enemies, 1 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:01.766 potato: sprites left out so far: 538123 weather, 0 special, 1892 effects, 1272 light effects (r100)
+12-14 02:35:01.930 GX core: 600 chunks, 33.3 ms each, of it 0.1 ms waiting for the renderer, 18.1 ms idle, 142 KB FIFO, 701 KB display lists, 86797 vertices; 14.1 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 4 at 1190 MHz; vertices: 206 batches in 7.7 ms on 3 more threads (with the core thread's share), 0 draws at once
+12-14 02:35:02.076 RE4Core: cores: clocks now/allowed/highest: 0 691/1804/1804, 1 691/1804/1804, 2 691/1804/1804, 3 691/1804/1804, 4 1190/2208/2208, 5 1190/2208/2208, 6 1190/2208/2208, 7 1190/2208/2208 MHz; the render thread on cores 4 6 (the fast pool), now on core 6 (moved for the clocks 0 times; put back on its cores 1313 times in the last minute)
+12-14 02:35:02.348 RE4Core: GX: 1811 chunks, 397994 draws (295 per chunk), run 5.8 ms (max 23.3), shown 30.0/s, 617 programs, 330 textures, 12098 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 1102 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:02.348 RE4Core: GX work per chunk: 375 uniform uploads (379 KB, 31 the same not sent), 70 program switches, 232 texture binds, 29 state changes, 0 stream waits, 50 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 13.8 ms
+12-14 02:35:02.348 RE4Core: GX render thread: 5.7 ms of processor time per chunk of 5.8 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 691 MHz
+12-14 02:35:02.348 RE4Core: GX render thread split per chunk: draw calls 1.4 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 0.8; shader keys and programs 0.5, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 1.8, XF 0.2, the rest 0.6
+12-14 02:35:02.778 RE4Core: screen pacing (as shown): 302 new pictures in 10 s, interval median 33.3 ms, 1 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 2, 2: 297, 3: 2, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (871 asked, 865 judged, 5 late, 0 up, 0 down)
+12-14 02:35:03.252 run: player hit, life 1780 -> 1400 at frame 1844
+12-14 02:35:04.901 cores: the game thread put back on its cores (Android had moved it, 1400 times so far)
+12-14 02:35:05.252 pad: frame 1904 buttons 0x0020
+12-14 02:35:06.085 em: + s57 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97167 1038 2024) in r100
+12-14 02:35:06.118 em: s57 jumps (-97167 1038 2024) -> (28 50 52)
+12-14 02:35:06.152 em: hit s13 0x12/1 hp 390 -> 0 part 14 wep 0x1c r 2/4/1/0 flg 0x00080129 wt 0 cls 0 core 0 f 0x00000a00
+12-14 02:35:06.152 em: s58 jumps (-314 -21 102) -> (-97263 1752 1166)
+12-14 02:35:07.186 em: s57 jumps (28 50 52) -> (-95501 52 -1108)
+12-14 02:35:07.352 em: + s56 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97205 1048 1999) in r100
+12-14 02:35:07.685 em: s13 r 3/0/0/1
+12-14 02:35:07.719 em: s13 r 3/0/2/1
+12-14 02:35:07.952 em: s57 hidden
+12-14 02:35:08.052 em: - s57 0x4f/2 hp 0 r 1/8/1/0 at (-95568 -181 -1108) after 59 frames
+12-14 02:35:08.618 em: + s57 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97137 1047 2049) in r100
+12-14 02:35:09.402 cores: the game thread put back on its cores (Android had moved it, 1500 times so far)
+12-14 02:35:10.785 em: s58 hidden
+12-14 02:35:10.852 em: - s58 0x42/0 hp 0 r 1/2/1/0 at (-96680 -403 752) after 1546 frames
+12-14 02:35:11.078 RE4Core: picture pacing: 301 new pictures in 10 s, interval median 33.3 ms, 3 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 5, 2: 290, 3: 5, 4: 0, 5+: 0; present times: 300 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:11.452 em: + s58 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97161 986 2022) in r100
+12-14 02:35:11.735 audio: 14000 blocks, 51 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.09 %; DSP 13999 lists, 8.5 voices (at most 14), AX estimate at most 152831 of 1620000 cycles, 0 blocks over; compressor 75 blocks, 33 samples clipped
+12-14 02:35:11.764 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:11.765 health bars: r100 frame 2100: 2 enemies, 0 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:12.341 RE4Core: GX: 2111 chunks, 477523 draws (265 per chunk), run 7.3 ms (max 19.5), shown 30.0/s, 617 programs, 356 textures, 14802 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 1402 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:12.341 RE4Core: GX work per chunk: 450 uniform uploads (469 KB, 28 the same not sent), 75 program switches, 246 texture binds, 32 state changes, 0 stream waits, 60 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 17.1 ms
+12-14 02:35:12.341 RE4Core: GX render thread: 7.2 ms of processor time per chunk of 7.3 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 1190 MHz
+12-14 02:35:12.341 RE4Core: GX render thread split per chunk: draw calls 1.4 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.1; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.0, XF 0.2, the rest 0.8
+12-14 02:35:12.719 em: + s54 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97151 1043 2038) in r100
+12-14 02:35:12.777 RE4Core: screen pacing (as shown): 301 new pictures in 10 s, interval median 33.3 ms, 1 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 1, 2: 298, 3: 1, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (1171 asked, 1165 judged, 6 late, 0 up, 0 down)
+12-14 02:35:12.919 em: s56 hidden
+12-14 02:35:13.019 em: - s56 0x4f/2 hp 0 r 1/8/1/0 at (-90486 1131 -9727) after 170 frames
+12-14 02:35:13.333 cores: the game thread put back on its cores (Android had moved it, 1600 times so far)
+12-14 02:35:13.552 em: s54 jumps (-77813 1021 -28326) -> (-824 142 -52)
+12-14 02:35:13.985 em: + s56 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97152 1049 2037) in r100
+12-14 02:35:14.819 em: s56 jumps (-77846 1162 -28346) -> (-752 280 -52)
+12-14 02:35:15.285 em: s57 hidden
+12-14 02:35:15.386 em: - s57 0x4f/2 hp 0 r 1/8/1/0 at (-76038 911 -30123) after 203 frames
+12-14 02:35:15.885 em: + s57 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97136 1040 2048) in r100
+12-14 02:35:16.902 cores: the game thread put back on its cores (Android had moved it, 1700 times so far)
+12-14 02:35:16.985 em: s58 hidden
+12-14 02:35:17.085 em: - s58 0x4f/2 hp 0 r 1/8/1/0 at (-91408 594 -7223) after 169 frames
+12-14 02:35:17.131 RE4Core: GX long run 8: 28.4 ms (the render thread computed 7.7 ms of it) in r100, 254 draws, 0 textures decoded (mipmaps 0.0 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 18.1 ms; core 4 at 1190 of 2208 MHz
+12-14 02:35:17.152 em: + s58 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97204 1055 2000) in r100
+12-14 02:35:18.018 pad: frame 2287 buttons 0x0040
+12-14 02:35:18.452 pad: frame 2300 buttons 0x0020
+12-14 02:35:18.586 em: s54 jumps (-824 142 -52) -> (-77096 1012 -29497)
+12-14 02:35:18.885 frame: 600 frames in r100: logic 1.9 ms, drawing 13.1 ms (render 11.8, models 1.3), rest 0.0 ms, frame end 0.1 ms, waiting 18.1 ms (averages; the longest frame 34.4 ms); 0 pictures left out (Aggressive frame skip off)
+12-14 02:35:19.152 em: s54 hidden
+12-14 02:35:19.252 em: - s54 0x4f/2 hp 0 r 1/8/1/0 at (-77155 910 -29401) after 196 frames
+12-14 02:35:19.519 em: + s54 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97092 1042 2019) in r100
+12-14 02:35:19.852 em: s56 jumps (-752 280 -52) -> (-77096 1149 -29569)
+12-14 02:35:20.386 em: s54 jumps (-77289 1098 -29824) -> (-160 191 -46)
+12-14 02:35:20.485 em: s56 hidden
+12-14 02:35:20.586 em: - s56 0x4f/2 hp 0 r 1/8/1/0 at (-77049 919 -29555) after 198 frames
+12-14 02:35:20.786 em: + s56 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97115 1069 2006) in r100
+12-14 02:35:21.113 RE4Core: picture pacing: 302 new pictures in 10 s, interval median 33.3 ms, 2 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 3, 2: 295, 3: 3, 4: 0, 5+: 0; present times: 301 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:21.735 audio: 16000 blocks, 41 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.10 %; DSP 15999 lists, 9.0 voices (at most 12), AX estimate at most 144557 of 1620000 cycles, 0 blocks over; compressor 75 blocks, 33 samples clipped
+12-14 02:35:21.752 pad: a press waited 21.8 ms on average for the game's read (at most 24.6 ms, 3 presses; the game reads once a picture)
+12-14 02:35:21.763 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:21.763 health bars: r100 frame 2400: 2 enemies, 0 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:21.931 cores: the game thread put back on its cores (Android had moved it, 1800 times so far)
+12-14 02:35:21.932 GX core: 600 chunks, 33.3 ms each, of it 0.0 ms waiting for the renderer, 17.4 ms idle, 147 KB FIFO, 896 KB display lists, 110632 vertices; 14.6 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 7 at 960 MHz; vertices: 262 batches in 9.5 ms on 3 more threads (with the core thread's share), 0 draws at once
+12-14 02:35:22.052 em: + s53 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97125 1024 1992) in r100
+12-14 02:35:22.219 em: s57 hidden
+12-14 02:35:22.318 em: - s57 0x4f/2 hp 0 r 1/8/1/0 at (-76046 910 -30207) after 193 frames
+12-14 02:35:22.344 RE4Core: GX: 2411 chunks, 553441 draws (253 per chunk), run 7.1 ms (max 28.4), shown 30.0/s, 617 programs, 359 textures, 17502 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 1702 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:22.344 RE4Core: GX work per chunk: 427 uniform uploads (446 KB, 27 the same not sent), 73 program switches, 231 texture binds, 30 state changes, 0 stream waits, 60 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 17.8 ms
+12-14 02:35:22.345 RE4Core: GX render thread: 7.0 ms of processor time per chunk of 7.1 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 960 MHz
+12-14 02:35:22.345 RE4Core: GX render thread split per chunk: draw calls 1.5 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.3; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.2, XF 0.2, the rest 1.0
+12-14 02:35:22.719 em: s58 hidden
+12-14 02:35:22.812 RE4Core: screen pacing (as shown): 302 new pictures in 10 s, interval median 33.3 ms, 1 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 2, 2: 297, 3: 2, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (1472 asked, 1466 judged, 8 late, 0 up, 0 down)
+12-14 02:35:22.819 em: - s58 0x4f/2 hp 0 r 1/8/1/0 at (-89039 1232 -12222) after 170 frames
+12-14 02:35:24.018 em: + s58 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97101 1010 2007) in r100
+12-14 02:35:25.285 em: + s57 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97113 1013 1999) in r100
+12-14 02:35:25.419 em: s54 jumps (-160 191 -46) -> (-77090 1061 -30161)
+12-14 02:35:25.462 cores: the game thread put back on its cores (Android had moved it, 1900 times so far)
+12-14 02:35:25.985 em: s54 hidden
+12-14 02:35:26.086 em: - s54 0x4f/2 hp 0 r 1/8/1/0 at (-77095 910 -30164) after 197 frames
+12-14 02:35:26.552 em: + s54 0x4f/2 list 255 set 0x00 f 0x00000000 hp 0 at (-97060 1055 2046) in r100
+12-14 02:35:27.352 pad: frame 2567 buttons 0x0040
+12-14 02:35:27.585 em: s53 hidden
+12-14 02:35:27.685 em: - s53 0x4f/2 hp 0 r 1/8/1/0 at (-91101 947 -8405) after 169 frames
+12-14 02:35:27.986 em: s56 hidden
+12-14 02:35:28.085 em: - s56 0x4f/2 hp 0 r 1/8/1/0 at (-75872 913 -33703) after 219 frames
+12-14 02:35:28.219 pad: frame 2593 buttons 0x0140
+12-14 02:35:28.319 pad: frame 2596 buttons 0x0040
+12-14 02:35:29.436 cores: the game thread put back on its cores (Android had moved it, 2000 times so far)
+12-14 02:35:29.486 em: s58 hidden
+12-14 02:35:29.585 em: - s58 0x4f/2 hp 0 r 1/8/1/0 at (-90975 816 -8090) after 167 frames
+12-14 02:35:30.952 em: s57 hidden
+12-14 02:35:31.052 em: - s57 0x4f/2 hp 0 r 1/8/1/0 at (-91083 841 -8107) after 173 frames
+12-14 02:35:31.111 RE4Core: picture pacing: 301 new pictures in 10 s, interval median 33.3 ms, 3 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 5, 2: 290, 3: 5, 4: 0, 5+: 0; present times: 300 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:31.719 audio: 18000 blocks, 70 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.10 %; DSP 17999 lists, 8.8 voices (at most 12), AX estimate at most 142485 of 1620000 cycles, 0 blocks over; compressor 75 blocks, 33 samples clipped
+12-14 02:35:31.765 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:31.765 health bars: r100 frame 2700: 2 enemies, 0 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:32.342 RE4Core: GX: 2711 chunks, 631724 draws (260 per chunk), run 7.1 ms (max 15.0), shown 30.0/s, 617 programs, 359 textures, 20202 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 2002 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:32.342 RE4Core: GX work per chunk: 439 uniform uploads (457 KB, 27 the same not sent), 73 program switches, 244 texture binds, 30 state changes, 0 stream waits, 60 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 17.1 ms
+12-14 02:35:32.342 RE4Core: GX render thread: 7.0 ms of processor time per chunk of 7.1 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 1497 MHz
+12-14 02:35:32.342 RE4Core: GX render thread split per chunk: draw calls 1.4 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.5; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 1.9, XF 0.2, the rest 1.0
+12-14 02:35:32.814 RE4Core: screen pacing (as shown): 301 new pictures in 10 s, interval median 33.3 ms, 2 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 3, 2: 294, 3: 3, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (1772 asked, 1766 judged, 11 late, 0 up, 0 down)
+12-14 02:35:33.370 cores: the game thread put back on its cores (Android had moved it, 2100 times so far)
+12-14 02:35:33.419 em: s54 hidden
+12-14 02:35:33.519 em: - s54 0x4f/2 hp 0 r 1/8/1/0 at (-76957 910 -28332) after 209 frames
+12-14 02:35:34.519 pad: frame 2782 buttons 0x0200
+12-14 02:35:35.605 RE4Core: GX long run 9: 36.0 ms (the render thread computed 21.5 ms of it) in r100, 226 draws, 9 textures decoded (mipmaps 7.2 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 16.0 ms; core 7 at 1344 of 2208 MHz
+12-14 02:35:36.368 RE4Core: GX long run 10: 32.1 ms (the render thread computed 25.5 ms of it) in r100, 237 draws, 11 textures decoded (mipmaps 14.0 ms, HD 0.0 ms), 0 programs made (0 from the cache), 0.0 ms loading, 9 EFB copies, GPU 13.8 ms; core 7 at 1190 of 2208 MHz
+12-14 02:35:37.918 pad: frame 2884 buttons 0x0200
+12-14 02:35:38.619 pad: frame 2905 buttons 0x0200
+12-14 02:35:38.885 frame: 600 frames in r100: logic 1.8 ms, drawing 12.9 ms (render 11.6, models 1.3), rest 0.0 ms, frame end 0.1 ms, waiting 18.5 ms (averages; the longest frame 36.2 ms); 0 pictures left out (Aggressive frame skip off)
+12-14 02:35:38.986 pad: frame 2916 buttons 0x0200
+12-14 02:35:39.302 cores: the game thread put back on its cores (Android had moved it, 2200 times so far)
+12-14 02:35:40.219 pad: game button prompt shown at frame 2953
+12-14 02:35:41.111 RE4Core: picture pacing: 301 new pictures in 10 s, interval median 33.3 ms, 5 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 8, 2: 284, 3: 8, 4: 0, 5+: 0; present times: 300 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:41.369 RE4Core: picture pacing: the steady 30 off (the game paused; each picture at the next free vsync as before; 5 switches so far)
+12-14 02:35:41.376 RE4Core: screen pacing (OpenGL ES): a picture without a time after timed ones: the window's time set to none again (3 times so far; until 1.2.7 the last time asked stayed for every picture after it)
+12-14 02:35:41.386 core: paused (the app's menu)
+12-14 02:35:42.732 core: running again
+12-14 02:35:42.763 RE4Core: screen pacing (as shown): 342 new pictures in 10 s, interval median 33.3 ms, 26 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 85, 2: 253, 3: 3, 4: 0, 5+: 0
+12-14 02:35:43.002 audio: 20000 blocks, 116 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.10 %; DSP 19999 lists, 9.7 voices (at most 13), AX estimate at most 148450 of 1620000 cycles, 0 blocks over; compressor 76 blocks, 33 samples clipped
+12-14 02:35:43.069 pad: a press waited 15.8 ms on average for the game's read (at most 27.0 ms, 6 presses; the game reads once a picture)
+12-14 02:35:43.077 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:43.077 health bars: r100 frame 3000: 2 enemies, 0 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:43.259 GX core: 600 chunks, 35.5 ms each, of it 0.0 ms waiting for the renderer, 17.7 ms idle, 146 KB FIFO, 878 KB display lists, 108571 vertices; 14.1 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 6 at 1190 MHz; vertices: 254 batches in 9.3 ms on 3 more threads (with the core thread's share), 0 draws at once
+12-14 02:35:43.277 RE4Core: picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture again in between; 6 switches so far)
+12-14 02:35:43.635 pad: frame 3016 buttons 0x1000
+12-14 02:35:43.657 RE4Core: GX: 3011 chunks, 709044 draws (257 per chunk), run 7.2 ms (max 36.0), shown 35.3/s, 617 programs, 397 textures, 22902 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 2302 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:43.657 RE4Core: GX work per chunk: 416 uniform uploads (431 KB, 31 the same not sent), 78 program switches, 260 texture binds, 29 state changes, 0 stream waits, 56 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.6 ms
+12-14 02:35:43.657 RE4Core: GX render thread: 7.0 ms of processor time per chunk of 7.2 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 1190 MHz
+12-14 02:35:43.657 RE4Core: GX render thread split per chunk: draw calls 1.5 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 1.5; shader keys and programs 0.6, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.0, XF 0.2, the rest 0.8
+12-14 02:35:43.668 pad: game menu shown (the app's button mapping: the default) at frame 3017
+12-14 02:35:43.668 picture: a menu screen: no pictures between (r100)
+12-14 02:35:43.668 hud: not in play (title, intro, options, door, loading) in r100 at frame 3017
+12-14 02:35:43.682 dof: from frame 2315: none
+12-14 02:35:45.376 core: paused (the app's menu)
+12-14 02:35:46.824 core: running again
+12-14 02:35:46.903 RE4Core: picture pacing: the steady 30 off (no game picture for 0.1 s; each picture at the next free vsync as before; 7 switches so far)
+12-14 02:35:47.060 RE4Core: screen pacing (OpenGL ES): a picture without a time after timed ones: the window's time set to none again (4 times so far; until 1.2.7 the last time asked stayed for every picture after it)
+12-14 02:35:47.253 pad: frame 3081 buttons 0x0200
+12-14 02:35:47.593 RE4Core: picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture again in between; 8 switches so far)
+12-14 02:35:47.687 pad: frame 3094 buttons 0x0200
+12-14 02:35:47.785 pad: game button prompt shown at frame 3097
+12-14 02:35:47.785 room: r100 runs (frame 3097), Leon at (-97282 -369 -681) facing 1.78, life 1400/2160, weapon 0x1c, game_mode 5, game_country 1
+12-14 02:35:47.785 picture: the menu screen closed (r100)
+12-14 02:35:47.785 hud: shown in r100 at frame 3097
+12-14 02:35:47.790 dof: from frame 2395: autofocus (app)
+12-14 02:35:48.087 pad: frame 3106 buttons 0x0200
+12-14 02:35:48.390 melee: tap char=4 kind=2 routine=0/0 hp=2160
+12-14 02:35:48.390 melee: request char=4 kind=2 routine=0/0 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:35:48.757 cores: the game thread put back on its cores (Android had moved it, 2300 times so far)
+12-14 02:35:48.925 melee: tap char=4 kind=2 routine=0/0 hp=2160
+12-14 02:35:48.925 melee: request char=4 kind=2 routine=0/0 target=0 id=00 type=-1 dist2=-1 arc=0x0
+12-14 02:35:49.152 pad: frame 3138 buttons 0x0800
+12-14 02:35:49.185 pad: game menu shown (the app's button mapping: the default) at frame 3139
+12-14 02:35:49.185 run: sub screen open at frame 3139
+12-14 02:35:49.185 picture: a menu screen: no pictures between (r100)
+12-14 02:35:49.185 hud: a sub screen in r100 at frame 3139
+12-14 02:35:49.190 dof: from frame 2437: none
+12-14 02:35:49.387 OSReport: epilog...
+12-14 02:35:49.387 OSReport: The unlink of DLL was completed.
+12-14 02:35:49.387 OSReport: MemorySwap Mram:80a82720 Aram:00d00000 Size:00300000
+12-14 02:35:49.391 OSReport: -- MemCreateHeap 12 80c2a8e0 - 80d68520  succeed!!
+12-14 02:35:49.391 OSLink: module Sscrn (id 71), relinked
+12-14 02:35:49.392 OSReport: The link of DLL was completed.
+12-14 02:35:49.422 OSReport: prolog...
+12-14 02:35:49.422 OSReport: DVD: Read File: SS/cmn/ss_wep28.dat
+12-14 02:35:49.422 OSReport: DVD: Trans MRAM  addr: 80d68520 size: 0000f6a0
+12-14 02:35:49.423 formats: archive ss/cmn/ss_wep28.dat part 0.0 (0x80d68520..0x80d77bc0) overlaps ss/cmn/ss_wep28.dat part 0.0 (0x80d68520..0x80d77bc0): its notes are dropped
+12-14 02:35:49.423 formats: 6 files in the last 57 s, 2.2 ms on the game's thread in all, the longest 0.7 ms (ss/eng/ss_pzzl.dat part 0.0, convert)
+12-14 02:35:49.423 OSReport: DVD: Read Ok  0
+12-14 02:35:49.818 pad: frame 3158 buttons 0x0002
+12-14 02:35:49.852 pad: menu frame 3159 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:35:50.252 pad: menu frame 3171 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:35:50.352 pad: menu frame 3174 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:35:50.452 pad: menu frame 3177 rep 0x00000002 stick (0 0) c (0 0) buttons 0x0002
+12-14 02:35:50.785 pad: frame 3187 buttons 0x0004
+12-14 02:35:50.818 pad: menu frame 3188 rep 0x00000004 stick (0 0) c (0 0) buttons 0x0004
+12-14 02:35:50.952 pad: frame 3192 buttons 0x0001
+12-14 02:35:50.985 pad: menu frame 3193 rep 0x00000001 stick (0 0) c (0 0) buttons 0x0001
+12-14 02:35:51.152 pad: frame 3198 buttons 0x0001
+12-14 02:35:51.185 pad: menu frame 3199 rep 0x00000001 stick (0 0) c (0 0) buttons 0x0001
+12-14 02:35:51.419 pad: frame 3206 buttons 0x0100
+12-14 02:35:51.585 pad: frame 3211 buttons 0x0100
+12-14 02:35:51.785 pad: frame 3217 buttons 0x0200
+12-14 02:35:51.830 OSReport: DVD: Read File: SS/cmn/ss_wep42.dat
+12-14 02:35:51.885 pad: frame 3220 buttons 0x0200
+12-14 02:35:51.896 OSReport: DVD: Trans MRAM  addr: 80d68520 size: 0000c000
+12-14 02:35:51.985 formats: archive ss/cmn/ss_wep28.dat part 0.0 (0x80d68520..0x80d77bc0): other data there now (swapped out?), notes suspended
+12-14 02:35:51.986 pad: frame 3223 buttons 0x0200
+12-14 02:35:51.991 formats: ss/cmn/ss_wep42.dat part 0.0: archive (screens)
+12-14 02:35:52.057 OSReport: DVD: Read Ok  226
+12-14 02:35:52.153 pad: frame 3228 buttons 0x0020
+12-14 02:35:52.187 cores: the game thread put back on its cores (Android had moved it, 2400 times so far)
+12-14 02:35:52.319 OSReport: epilog...
+12-14 02:35:52.319 OSReport: The unlink of DLL was completed.
+12-14 02:35:52.319 OSReport: -- MemDestroyHeap 12  succeed!!
+12-14 02:35:52.319 OSReport: MemorySwap Mram:80a82720 Aram:00d00000 Size:00300000
+12-14 02:35:52.323 OSLink: module st1_0 (id 74), relinked
+12-14 02:35:52.323 OSReport: The link of DLL was completed.
+12-14 02:35:52.323 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+12-14 02:35:52.323 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+12-14 02:35:52.324 formats: archive ss/eng/ss_pzzl.dat part 0.0 (0xb4000070e1818d00..0xb4000070e18f83c0) overlaps ss/eng/ss_pzzl.dat part 0.0 (0xb4000070e1818d00..0xb4000070e18f83c0): its notes are dropped
+12-14 02:35:52.325 OSReport: DVD: Read Ok  1
+12-14 02:35:52.352 pad: game menu or prompt closed at frame 3234
+12-14 02:35:52.352 run: sub screen closed at frame 3234
+12-14 02:35:52.352 picture: the menu screen closed (r100)
+12-14 02:35:52.420 OSReport: The unlink of DLL was completed.
+12-14 02:35:52.424 OSReport: DVD: Read File: em/wep42.drs
+12-14 02:35:52.424 OSReport: DVD: Trans MRAM  addr: 82900000 size: 00031300
+12-14 02:35:52.425 formats: em/wep42.drs part 0.0: archive
+12-14 02:35:52.425 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 00000180 WEP
+12-14 02:35:52.425 formats: em/wep42.drs part 1.0: random SE table at +0x100, 0 groups used by its SITs
+12-14 02:35:52.426 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 000080fa WEP
+12-14 02:35:52.426 OSReport: DVD: Read Ok  5
+12-14 02:35:52.428 OSLink: module wep42 (id 115)
+12-14 02:35:52.428 OSReport: The link of DLL was completed.
+12-14 02:35:52.428 OSReport: Wep42 KLAUSER GRENADE prolog Ok
+12-14 02:35:52.453 hud: shown in r100 at frame 3237
+12-14 02:35:52.471 dof: from frame 2441: autofocus (app)
+12-14 02:35:52.518 pad: game button prompt shown at frame 3239
+12-14 02:35:52.618 pad: game menu or prompt closed at frame 3242
+12-14 02:35:52.752 pad: frame 3246 buttons 0x0120
+12-14 02:35:52.886 pad: frame 3250 buttons 0x0020
+12-14 02:35:54.018 pad: game button prompt shown at frame 3284
+12-14 02:35:54.151 pad: game menu or prompt closed at frame 3288
+12-14 02:35:54.368 audio: 22000 blocks, 82 ms waiting, 0 lost, 8 ran dry, 0 skips, reader rate +0.10 %; DSP 21999 lists, 6.0 voices (at most 12), AX estimate at most 148406 of 1620000 cycles, 0 blocks over; compressor 76 blocks, 33 samples clipped
+12-14 02:35:54.525 health bars: r100: 1 doors, 3 of their collision pieces on
+12-14 02:35:54.525 health bars: r100 frame 3300: 2 enemies, 0 bars; left out: 2 far, 0 behind the camera, 0 off the screen, 0 behind a wall (0 sight lines through a door)
+12-14 02:35:54.685 pad: frame 3304 buttons 0x0120
+12-14 02:35:54.785 pad: frame 3307 buttons 0x0020
+12-14 02:35:55.306 RE4Core: GX: 3311 chunks, 792640 draws (278 per chunk), run 5.4 ms (max 154.2), shown 27.0/s, 617 programs, 545 textures, 24756 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 617 programs from the cache, 579 ahead of their first draw, 617 kept, 0 deleted unused, base vertex yes, 2430 autofocus passes, 0 EFB restores (MSAA on the tiles), 10 skipped
+12-14 02:35:55.306 RE4Core: GX work per chunk: 374 uniform uploads (380 KB, 29 the same not sent), 71 program switches, 231 texture binds, 26 state changes, 0 stream waits, 50 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 13.6 ms
+12-14 02:35:55.306 RE4Core: GX render thread: 5.1 ms of processor time per chunk of 5.4 ms run, on fast/middle/slow cores 100/0/0 %, now on core 6 at 2208 MHz
+12-14 02:35:55.306 RE4Core: GX render thread split per chunk: draw calls 1.3 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.2, render state 0.1, vertex buffers 1.1; shader keys and programs 0.3, textures in (decode, upload) 1.3, BP (EFB copies, clears, effects) 1.0, XF 0.1, the rest 0.7
+12-14 02:35:55.757 cores: the game thread put back on its cores (Android had moved it, 2500 times so far)
+12-14 02:35:56.685 pad: frame 3364 buttons 0x0020
+12-14 02:35:57.052 pad: frame 3375 buttons 0x0120
+12-14 02:35:57.152 pad: frame 3378 buttons 0x0020
+12-14 02:35:57.473 RE4Core: picture pacing: 302 new pictures in 10 s, interval median 33.3 ms, 1 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 1, 2: 299, 3: 1, 4: 0, 5+: 0; present times: 364 pictures asked for their vsync, 3 after their drawing's
+12-14 02:35:57.740 RE4Core: screen pacing (as shown): 302 new pictures in 10 s, interval median 33.3 ms, 1 % more than 2 ms off it, longest 50.0 ms; in vsyncs of the display (60.0 Hz) 1: 2, 2: 297, 3: 2, 4: 0, 5+: 0; asked 3 vsyncs after the drawing's (2393 asked, 2382 judged, 17 late, 0 up, 0 down)
+12-14 02:35:59.218 pad: frame 3440 buttons 0x1000
+12-14 02:35:59.251 pad: game menu shown (the app's button mapping: the default) at frame 3441
+12-14 02:35:59.251 picture: a menu screen: no pictures between (r100)
+12-14 02:35:59.252 hud: not in play (title, intro, options, door, loading) in r100 at frame 3441
+12-14 02:35:59.260 dof: from frame 2645: none
+12-14 02:35:59.331 cores: the game thread put back on its cores (Android had moved it, 2600 times so far)
+12-14 02:36:00.718 core: paused (the app's menu)

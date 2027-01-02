@@ -1,0 +1,879 @@
+[
+ {
+  "room": "r101",
+  "id": "15",
+  "name": "Ganado 1+c",
+  "entries": 11,
+  "types_used": [
+   0,
+   3,
+   4,
+   11
+  ],
+  "types_supported": [
+   0,
+   3,
+   4,
+   11
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r103",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 5,
+  "types_used": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r106",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 7,
+  "types_used": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r107",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 11,
+  "types_used": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r108",
+  "id": "17",
+  "name": "Ganado 1-c2",
+  "entries": 11,
+  "types_used": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r10a",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 10,
+  "types_used": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r10c",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 1,
+  "types_used": [
+   1
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": [
+   0,
+   3,
+   4
+  ]
+ },
+ {
+  "room": "r10f",
+  "id": "13",
+  "name": "Ganado 1+w",
+  "entries": 5,
+  "types_used": [
+   0,
+   1,
+   3,
+   6
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "types_unused": [
+   4
+  ]
+ },
+ {
+  "room": "r111",
+  "id": "17",
+  "name": "Ganado 1-c2",
+  "entries": 8,
+  "types_used": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r113",
+  "id": "17",
+  "name": "Ganado 1-c2",
+  "entries": 8,
+  "types_used": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   12
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r11a",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 11,
+  "types_used": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r11d",
+  "id": "16",
+  "name": "Ganado 1+c2",
+  "entries": 11,
+  "types_used": [
+   3,
+   4,
+   11,
+   12
+  ],
+  "types_supported": [
+   3,
+   4,
+   11,
+   12
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r200",
+  "id": "12",
+  "name": "Ganado 1-c",
+  "entries": 4,
+  "types_used": [
+   0,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "types_unused": [
+   1
+  ]
+ },
+ {
+  "room": "r201",
+  "id": "1b",
+  "name": "Ganado 2+cm",
+  "entries": 1,
+  "types_used": [
+   10
+  ],
+  "types_supported": [
+   7,
+   8,
+   10
+  ],
+  "types_unused": [
+   7,
+   8
+  ]
+ },
+ {
+  "room": "r202",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 8,
+  "types_used": [
+   7,
+   8
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   9
+  ]
+ },
+ {
+  "room": "r204",
+  "id": "14",
+  "name": "Ganado 2+w",
+  "entries": 2,
+  "types_used": [
+   6
+  ],
+  "types_supported": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   7,
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r207",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 3,
+  "types_used": [
+   7
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r208",
+  "id": "1a",
+  "name": "Ganado 2+R",
+  "entries": 9,
+  "types_used": [
+   7,
+   8
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   9
+  ]
+ },
+ {
+  "room": "r209",
+  "id": "1a",
+  "name": "Ganado 2+R",
+  "entries": 7,
+  "types_used": [
+   7
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r20c",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 7,
+  "types_used": [
+   7
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r20d",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 8,
+  "types_used": [
+   7,
+   9
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8
+  ]
+ },
+ {
+  "room": "r20d",
+  "id": "19",
+  "name": "Ganado 2+A",
+  "entries": 2,
+  "types_used": [
+   7
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r20f",
+  "id": "14",
+  "name": "Ganado 2+w",
+  "entries": 9,
+  "types_used": [
+   6,
+   7,
+   8
+  ],
+  "types_supported": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   9
+  ]
+ },
+ {
+  "room": "r211",
+  "id": "14",
+  "name": "Ganado 2+w",
+  "entries": 1,
+  "types_used": [
+   6
+  ],
+  "types_supported": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   7,
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r212",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 2,
+  "types_used": [
+   7
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r218",
+  "id": "1c",
+  "name": "Ganado 2+cm2",
+  "entries": 3,
+  "types_used": [
+   9
+  ],
+  "types_supported": [
+   7,
+   9,
+   10,
+   13
+  ],
+  "types_unused": [
+   7,
+   10,
+   13
+  ]
+ },
+ {
+  "room": "r21a",
+  "id": "15",
+  "name": "Ganado 1+c",
+  "entries": 8,
+  "types_used": [
+   0,
+   3,
+   4
+  ],
+  "types_supported": [
+   0,
+   3,
+   4,
+   11
+  ],
+  "types_unused": [
+   11
+  ]
+ },
+ {
+  "room": "r222",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 3,
+  "types_used": [
+   8,
+   9
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   7
+  ]
+ },
+ {
+  "room": "r223",
+  "id": "16",
+  "name": "Ganado 1+c2",
+  "entries": 8,
+  "types_used": [
+   3,
+   4
+  ],
+  "types_supported": [
+   3,
+   4,
+   11,
+   12
+  ],
+  "types_unused": [
+   11,
+   12
+  ]
+ },
+ {
+  "room": "r225",
+  "id": "13",
+  "name": "Ganado 1+w",
+  "entries": 12,
+  "types_used": [
+   0,
+   1,
+   3,
+   6
+  ],
+  "types_supported": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "types_unused": [
+   4
+  ]
+ },
+ {
+  "room": "r301",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 6,
+  "types_used": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": []
+ },
+ {
+  "room": "r303",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 2,
+  "types_used": [
+   0,
+   25
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   6,
+   14,
+   15,
+   23
+  ]
+ },
+ {
+  "room": "r304",
+  "id": "1f",
+  "name": "Ganado 3",
+  "entries": 3,
+  "types_used": [
+   16,
+   24
+  ],
+  "types_supported": [
+   14,
+   15,
+   16,
+   24
+  ],
+  "types_unused": [
+   14,
+   15
+  ]
+ },
+ {
+  "room": "r305",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 2,
+  "types_used": [
+   6,
+   14
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   15,
+   23,
+   25
+  ]
+ },
+ {
+  "room": "r30b",
+  "id": "1f",
+  "name": "Ganado 3",
+  "entries": 4,
+  "types_used": [
+   14,
+   15,
+   16
+  ],
+  "types_supported": [
+   14,
+   15,
+   16,
+   24
+  ],
+  "types_unused": [
+   24
+  ]
+ },
+ {
+  "room": "r30c",
+  "id": "1f",
+  "name": "Ganado 3",
+  "entries": 2,
+  "types_used": [
+   24
+  ],
+  "types_supported": [
+   14,
+   15,
+   16,
+   24
+  ],
+  "types_unused": [
+   14,
+   15,
+   16
+  ]
+ },
+ {
+  "room": "r30e",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 6,
+  "types_used": [
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   6
+  ]
+ },
+ {
+  "room": "r311",
+  "id": "1f",
+  "name": "Ganado 3",
+  "entries": 3,
+  "types_used": [
+   15,
+   16,
+   24
+  ],
+  "types_supported": [
+   14,
+   15,
+   16,
+   24
+  ],
+  "types_unused": [
+   14
+  ]
+ },
+ {
+  "room": "r315",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 2,
+  "types_used": [
+   6
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   14,
+   15,
+   23,
+   25
+  ]
+ },
+ {
+  "room": "r316",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 4,
+  "types_used": [
+   15,
+   23,
+   25
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   6,
+   14
+  ]
+ },
+ {
+  "room": "r31d",
+  "id": "1e",
+  "name": "Ganado 3+W",
+  "entries": 9,
+  "types_used": [
+   6,
+   14,
+   15
+  ],
+  "types_supported": [
+   6,
+   14,
+   15,
+   23,
+   25
+  ],
+  "types_unused": [
+   23,
+   25
+  ]
+ },
+ {
+  "room": "r327",
+  "id": "1d",
+  "name": "Ganado 3+GM",
+  "entries": 12,
+  "types_used": [
+   14,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "types_supported": [
+   2,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "types_unused": [
+   2,
+   15,
+   16
+  ]
+ },
+ {
+  "room": "r328",
+  "id": "11",
+  "name": "Ganado 2",
+  "entries": 2,
+  "types_used": [
+   0
+  ],
+  "types_supported": [
+   7,
+   8,
+   9
+  ],
+  "types_unused": [
+   7,
+   8,
+   9
+  ]
+ },
+ {
+  "room": "r330",
+  "id": "1f",
+  "name": "Ganado 3",
+  "entries": 4,
+  "types_used": [
+   15,
+   16,
+   24
+  ],
+  "types_supported": [
+   14,
+   15,
+   16,
+   24
+  ],
+  "types_unused": [
+   14
+  ]
+ }
+]

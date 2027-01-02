@@ -1,0 +1,924 @@
+RE4 offline randomizer - item shuffle
+seed -3903585186330334268   fingerprint 89fd9d3404fe9429
+88 rooms, 744 item areas changed of 1319, models merged: no
+  record  placement   position                 was -> now
+
+st1/r100.das.raw  (24 areas, 15 changed)
+   0  floor       (-99680.586, -7787.1533, -1345.1224)  ammo 0x18 -> Spinell 0x57
+   2  floor       (-99680.586, -7787.1533, -1345.1224)  ammo 0x18 -> ammo 0x04
+   3  floor       (-99680.586, -7787.1533, -1345.1224)  recovery 0x06 -> ammo 0x18
+   4  floor       (-99680.586, -7787.1533, -1345.1224)  recovery 0x19 -> ammo 0x04
+   5  floor       (-99680.586, -7787.1533, -1345.1224)  recovery 0x05 -> Spinell 0x57
+   6  floor       (-99680.586, -7787.1533, -1345.1224)  ammo 0x04 -> recovery 0x06
+   7  floor       (-99680.586, -7787.1533, -1345.1224)  recovery 0x05 -> ammo 0x18
+   9  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x04
+  10  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> Spinell 0x57
+  12  held        (43917.492, 658.83044, -11256.071)  ammo 0x18 -> recovery 0x06
+  14  floor       (80965.52, -5265.6025, 5260.588)  recovery 0x05 -> Pesetas 0x78
+  15  floor       (-74086.664, 4338.76, -38215.523)  ammo 0x04 -> recovery 0x06
+  16  floor       (-53054.58, 563.3804, -14086.423)  grenade 0x02 -> ammo 0x07
+  21  held        (-52818.52, 616.5315, -13156.943)  recovery 0x06 -> ammo 0x07
+  22  floor       (45987.562, 1170.4907, -12736.192)  ammo 0x07 -> recovery 0x06
+
+st1/r101.das.raw  (41 areas, 29 changed)
+   1  crate/enemy (0.0, 0.0, 0.0)  grenade 0x01 -> recovery 0x06
+   2  floor       (11284.392, 1753.0565, 13762.648)  ammo 0x04 -> Spinell 0x57
+   4  held        (0.0, 0.0, 0.0)  recovery 0x05 -> Pesetas 0x78
+   5  held        (-5595.2896, 934.1965, 25449.69)  Spinell 0x57 -> grenade 0x0e
+   7  floor       (-348.17255, 4130.4985, -15125.47)  ammo 0x07 -> ammo 0x04
+   8  floor       (7189.1196, 1619.7893, 19491.768)  ammo 0x18 -> recovery 0x06
+   9  floor       (5354.347, 4875.3447, -9135.382)  Pesetas 0x78 -> grenade 0x0e
+  10  floor       (1085.5968, 4703.6045, -17573.305)  ammo 0x04 -> grenade 0x01
+  11  held        (6116.1914, 1954.4163, 16161.936)  ammo 0x18 -> grenade 0x0e
+  12  floor       (18481.533, 9956.814, -4633.162)  ammo 0x18 -> ammo 0x04
+  14  floor       (-697.0551, 4583.8994, -16653.465)  ammo 0x04 -> ammo 0x46
+  18  floor       (3259.1602, 1049.9995, -17282.475)  Pesetas 0x71 -> ammo 0x07
+  19  floor       (28257.096, 1912.3639, 2603.8066)  grenade 0x01 -> ammo 0x04
+  20  floor       (29568.65, 2994.1194, -17250.348)  recovery 0x19 -> ammo 0x07
+  21  floor       (-8404.354, 1052.0461, -13185.402)  Pesetas 0x78 -> ammo 0x04
+  22  floor       (-9910.588, 5987.7847, -12947.435)  Pesetas 0x78 -> ammo 0x18
+  23  held        (-20316.367, 3817.1064, 29426.266)  ammo 0x04 -> grenade 0x02
+  24  held        (-3866.8313, 1009.3987, -10849.514)  recovery 0x1c -> Pesetas 0x78
+  26  held        (3974.6138, 55.905434, -14267.46)  grenade 0x0e -> ammo 0x18
+  27  floor       (-27484.375, 1213.9465, -7510.787)  ammo 0x04 -> ammo 0x18
+  28  floor       (2125.3625, 3921.647, -8339.951)  recovery 0x19 -> ammo 0x18
+  29  floor       (-34356.332, 165.97543, 24833.727)  Pesetas 0x71 -> grenade 0x0e
+  30  floor       (-34356.332, 165.97543, 24833.727)  ammo 0x07 -> ammo 0x18
+  31  floor       (1787.911, 1748.2665, 17473.135)  ammo 0x20 -> ammo 0x18
+  34  floor       (-34356.332, 165.97543, 24833.727)  ammo 0x07 -> ammo 0x18
+  35  crate/enemy (0.0, 0.0, 0.0)  ammo 0x20 -> recovery 0x1c
+  36  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x04
+  37  crate/enemy (0.0, 0.0, 0.0)  ammo 0x07 -> grenade 0x01
+  38  floor       (-34356.332, 165.97543, 24833.727)  recovery 0x05 -> ammo 0x04
+
+st1/r102.das.raw  (20 areas, 13 changed)
+   0  held        (-732.88116, -5501.0127, 20753.98)  Spinell 0x57 -> recovery 0x06
+   1  held        (-896.6121, -4353.597, 17369.383)  Spinell 0x57 -> recovery 0x06
+   5  held        (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x04
+   6  held        (-9473.02, 36.40543, -15155.76)  ammo 0x20 -> recovery 0x06
+   8  floor       (-15805.466, -0.0039978027, -24501.654)  ammo 0x46 -> ammo 0x04
+   9  floor       (-16325.301, -0.0039978027, -24636.963)  ammo 0x46 -> grenade 0x02
+  10  floor       (-15242.457, -0.0039978027, -24285.58)  grenade 0x02 -> recovery 0x19
+  11  floor       (-14654.961, -0.0039978027, -24034.656)  ammo 0x07 -> ammo 0x18
+  12  floor       (-15805.466, -0.0039978027, -24501.654)  ammo 0x04 -> recovery 0x06
+  14  floor       (-15805.466, -0.0039978027, -24501.654)  recovery 0x19 -> ammo 0x07
+  16  floor       (-15805.466, -0.0039978027, -24501.654)  recovery 0x06 -> recovery 0x05
+  17  floor       (-15805.466, -0.0039978027, -24501.654)  grenade 0x01 -> ammo 0x04
+  18  floor       (-15805.466, -0.0039978027, -24501.654)  Spinell 0x57 -> ammo 0x04
+
+st1/r103.das.raw  (28 areas, 16 changed)
+   2  floor       (-16915.504, 306.43204, -6505.2246)  grenade 0x01 -> ammo 0x20
+   3  held        (0.0, 0.0, 0.0)  recovery 0x06 -> grenade 0x01
+   5  held        (-31678.662, 1069.4264, -36763.79)  Spinell 0x57 -> recovery 0x06
+   8  floor       (-44595.81, 2298.7336, -7624.5093)  grenade 0x02 -> ammo 0x04
+   9  held        (-4885.7607, 1098.4541, 436.34283)  ammo 0x04 -> recovery 0x06
+  11  held        (-10477.105, 203.6362, 208.34723)  ammo 0x18 -> recovery 0x06
+  15  floor       (-16287.947, 290.0716, 479.1154)  ammo 0x18 -> recovery 0x06
+  16  floor       (-56682.78, 34.04251, -4604.795)  recovery 0x19 -> Pesetas 0x78
+  17  floor       (-56682.78, 34.04251, -4604.795)  grenade 0x0e -> ammo 0x20
+  18  floor       (-56682.78, 34.04251, -4604.795)  ammo 0x20 -> ammo 0x04
+  19  floor       (-56682.78, 34.04251, -4604.795)  ammo 0x18 -> recovery 0x06
+  20  floor       (-56682.78, 34.04251, -4604.795)  recovery 0x06 -> ammo 0x18
+  22  floor       (-56682.78, 34.04251, -4604.795)  ammo 0x04 -> recovery 0x19
+  23  floor       (-56682.78, 34.04251, -4604.795)  ammo 0x20 -> recovery 0x06
+  24  floor       (-56682.78, 34.04251, -4604.795)  recovery 0x06 -> ammo 0x04
+  25  floor       (-56682.78, 34.04251, -4604.795)  Pesetas 0x78 -> Spinell 0x57
+
+st1/r104.das.raw  (27 areas, 11 changed)
+   0  floor       (-10633.245, 1030.8556, 6766.587)  ammo 0x04 -> recovery 0x06
+   3  held        (-8339.073, 35.095665, 10773.042)  recovery 0x06 -> ammo 0x20
+   4  floor       (-5788.048, -1604.4608, -18231.502)  recovery 0x06 -> grenade 0x01
+   7  floor       (-3154.8503, 1390.7454, 15988.671)  recovery 0x06 -> ammo 0x20
+   8  floor       (-1149.309, -675.27216, -15630.666)  ammo 0x07 -> ammo 0x04
+  10  held        (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x04
+  13  held        (0.0, 0.0, 0.0)  grenade 0x01 -> recovery 0x05
+  14  floor       (21804.092, 481.03986, -32722.9)  Pesetas 0x78 -> ammo 0x20
+  21  floor       (-13664.655, -0.0014648438, 23915.73)  ammo 0x04 -> ammo 0x18
+  23  floor       (-13664.655, -0.0014648438, 23915.73)  ammo 0x04 -> ammo 0x18
+  24  floor       (-13664.655, -0.0014648438, 23915.73)  recovery 0x05 -> recovery 0x06
+
+st1/r105.das.raw  (27 areas, 16 changed)
+   0  floor       (-48809.74, 0.0060424805, -2309.183)  ammo 0x18 -> grenade 0x02
+   2  floor       (-48809.74, 0.0060424805, -2309.183)  recovery 0x19 -> ammo 0x07
+   3  floor       (-48809.74, 0.0060424805, -2309.183)  grenade 0x0e -> ammo 0x46
+   4  floor       (-48809.74, 0.0060424805, -2309.183)  recovery 0x06 -> ammo 0x18
+   7  crate/enemy (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+   8  floor       (16972.775, 3417.0122, -2670.0452)  recovery 0x19 -> grenade 0x02
+   9  held        (0.0, 0.0, 0.0)  grenade 0x02 -> ammo 0x20
+  10  held        (0.0, 0.0, 0.0)  ammo 0x46 -> ammo 0x18
+  11  floor       (7770.367, 3328.2632, 3117.2861)  ammo 0x18 -> ammo 0x04
+  12  floor       (5443.866, 4528.465, 7964.4795)  recovery 0x06 -> ammo 0x04
+  13  floor       (-33846.99, 2640.648, -9766.229)  ammo 0x18 -> Pesetas 0x78
+  16  held        (34878.52, 900.7968, -29722.672)  grenade 0x0e -> ammo 0x04
+  17  held        (-29422.574, 1158.8982, -9805.702)  grenade 0x02 -> ammo 0x04
+  21  crate/enemy (0.0, 0.0, 0.0)  grenade 0x01 -> recovery 0x06
+  22  crate/enemy (0.0, 0.0, 0.0)  ammo 0x07 -> grenade 0x0e
+  24  floor       (-48809.74, 0.0060424805, -2309.183)  recovery 0x06 -> grenade 0x01
+
+st1/r106.das.raw  (23 areas, 16 changed)
+   0  floor       (139480.56, -8203.763, -39005.805)  ammo 0x04 -> ammo 0x20
+   1  held        (118072.484, -7628.3423, -17781.295)  ammo 0x07 -> recovery 0x06
+   3  floor       (141457.16, -9072.333, -36046.957)  Spinell 0x57 -> ammo 0x46
+   4  floor       (144322.7, -9069.523, -27465.963)  grenade 0x02 -> ammo 0x18
+   6  floor       (147062.92, -8197.264, -30722.555)  recovery 0x06 -> recovery 0x05
+   8  floor       (64673.707, -5021.1797, -26084.762)  recovery 0x06 -> ammo 0x04
+   9  floor       (74502.625, -5822.9707, -25187.633)  ammo 0x04 -> recovery 0x06
+  11  held        (111144.93, -7049.1455, -35094.19)  recovery 0x06 -> Spinell 0x57
+  13  floor       (5798.4253, -894.66895, 6035.27)  grenade 0x02 -> ammo 0x04
+  14  floor       (5798.4253, -894.66895, 6035.27)  grenade 0x0e -> ammo 0x04
+  15  floor       (5798.4253, -894.66895, 6035.27)  Spinell 0x57 -> recovery 0x19
+  16  floor       (5798.4253, -894.66895, 6035.27)  recovery 0x19 -> recovery 0x05
+  17  floor       (5798.4253, -894.66895, 6035.27)  ammo 0x04 -> recovery 0x05
+  18  floor       (5798.4253, -894.66895, 6035.27)  ammo 0x18 -> Spinell 0x57
+  20  floor       (5798.4253, -894.66895, 6035.27)  Spinell 0x57 -> ammo 0x07
+  21  floor       (5798.4253, -894.66895, 6035.27)  ammo 0x07 -> Spinell 0x57
+
+st1/r107.das.raw  (27 areas, 18 changed)
+   0  floor       (70840.2, 2012.213, -49114.44)  ammo 0x18 -> recovery 0x19
+   1  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> Pesetas 0x78
+   2  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> recovery 0x05
+   3  held        (59607.168, 344.64926, -51123.89)  ammo 0x20 -> recovery 0x06
+   8  held        (56717.207, 293.60016, -59729.273)  ammo 0x04 -> recovery 0x06
+  12  floor       (29025.664, 15.9487915, -40657.156)  ammo 0x18 -> grenade 0x0e
+  13  floor       (29096.527, 15.9487915, -40070.453)  ammo 0x18 -> grenade 0x0e
+  15  floor       (80916.73, 975.7599, -49963.445)  recovery 0x06 -> ammo 0x04
+  16  floor       (80990.82, 975.7599, -54355.062)  ammo 0x20 -> ammo 0x18
+  17  floor       (29096.527, 15.9487915, -40070.453)  ammo 0x07 -> ammo 0x04
+  18  floor       (29096.527, 15.9487915, -40070.453)  recovery 0x19 -> ammo 0x18
+  19  floor       (90425.02, -14166.445, -47491.277)  Pesetas 0x78 -> ammo 0x18
+  20  floor       (90775.516, -14166.445, -49114.13)  ammo 0x07 -> Spinell 0x57
+  21  floor       (87870.82, -14166.445, -52450.15)  ammo 0x18 -> recovery 0x06
+  22  floor       (29025.664, 15.9487915, -40657.156)  grenade 0x0e -> ammo 0x18
+  23  floor       (29025.664, 15.9487915, -40657.156)  recovery 0x06 -> ammo 0x18
+  24  floor       (29025.664, 15.9487915, -40657.156)  grenade 0x0e -> ammo 0x18
+  26  floor       (29025.664, 15.9487915, -40657.156)  ammo 0x07 -> ammo 0x04
+
+st1/r108.das.raw  (20 areas, 14 changed)
+   1  held        (-41623.46, 5397.134, -15927.2705)  Pesetas 0x78 -> recovery 0x19
+   2  floor       (42849.555, 12596.79, -34444.3)  ammo 0x20 -> ammo 0x07
+   4  floor       (-29739.74, 5575.04, -14118.938)  recovery 0x19 -> ammo 0x04
+   5  held        (0.0, 0.0, 0.0)  grenade 0x0e -> recovery 0x05
+   6  held        (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+  10  crate/enemy (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+  11  floor       (-47260.266, 136.56213, -21624.934)  ammo 0x07 -> ammo 0x04
+  12  floor       (-47260.266, 136.56213, -21624.934)  recovery 0x19 -> recovery 0x06
+  13  floor       (-47260.266, 136.56213, -21624.934)  ammo 0x04 -> recovery 0x06
+  14  floor       (-47260.266, 136.56213, -21624.934)  grenade 0x02 -> ammo 0x18
+  15  floor       (-47260.266, 136.56213, -21624.934)  ammo 0x18 -> grenade 0x02
+  16  floor       (-47260.266, 136.56213, -21624.934)  grenade 0x02 -> ammo 0x18
+  17  floor       (-47260.266, 136.56213, -21624.934)  ammo 0x18 -> ammo 0x04
+  18  floor       (-47260.266, 136.56213, -21624.934)  ammo 0x18 -> ammo 0x20
+
+st1/r109.das.raw  (19 areas, 12 changed)
+   0  floor       (113543.336, 3309.2441, 16341.099)  ammo 0x07 -> ammo 0x04
+   1  floor       (105825.55, 3482.9526, 3.659625)  Pesetas 0x78 -> recovery 0x06
+   2  floor       (122461.17, 3303.4956, 15813.606)  recovery 0x06 -> ammo 0x20
+   6  crate/enemy (0.0, 0.0, 0.0)  grenade 0x0e -> ammo 0x04
+   7  floor       (99312.35, 2298.2444, 7445.344)  recovery 0x19 -> Pesetas 0x78
+   8  floor       (99455.33, 2298.2444, 7006.9805)  ammo 0x18 -> ammo 0x20
+   9  floor       (98674.445, 2298.2444, 7269.4272)  Spinell 0x57 -> recovery 0x19
+  10  floor       (98674.445, 2298.2444, 7269.4272)  recovery 0x19 -> ammo 0x18
+  11  floor       (113710.14, 3309.2441, 15903.568)  ammo 0x04 -> recovery 0x19
+  12  floor       (98674.445, 2298.2444, 7269.4272)  ammo 0x04 -> ammo 0x20
+  13  floor       (98674.445, 2298.2444, 7269.4272)  recovery 0x05 -> ammo 0x18
+  15  floor       (98674.445, 2298.2444, 7269.4272)  ammo 0x04 -> ammo 0x07
+
+st1/r10a.das.raw  (19 areas, 13 changed)
+   2  floor       (19054.266, -9022.853, 87108.18)  Spinell 0x57 -> ammo 0x18
+   3  floor       (68646.21, -6420.1523, 74109.055)  recovery 0x19 -> recovery 0x06
+   4  floor       (-2094.1995, 825.39923, 73877.74)  recovery 0x19 -> ammo 0x04
+   5  held        (58676.652, -3451.0378, 103785.28)  treasure 0x5b -> grenade 0x01
+   7  held        (34386.4, -5867.0713, 93203.555)  ammo 0x07 -> grenade 0x0e
+   8  held        (36072.02, -7406.4717, 96503.6)  grenade 0x0e -> recovery 0x06
+  11  floor       (-58349.477, 7345.5957, 61415.258)  recovery 0x05 -> recovery 0x06
+  12  floor       (-58804.94, 7345.5957, 62124.742)  grenade 0x01 -> ammo 0x18
+  13  floor       (-58349.477, 7345.5957, 61415.258)  Spinell 0x57 -> grenade 0x01
+  14  floor       (-58349.477, 7345.5957, 61415.258)  ammo 0x46 -> ammo 0x18
+  15  floor       (-58349.477, 7345.5957, 61415.258)  Spinell 0x57 -> grenade 0x0e
+  16  floor       (-58349.477, 7345.5957, 61415.258)  ammo 0x18 -> grenade 0x01
+  17  floor       (-58349.477, 7345.5957, 61415.258)  ammo 0x07 -> grenade 0x0e
+
+st1/r10b.das.raw  (17 areas, 12 changed)
+   0  floor       (-66812.625, 956.0062, 26490.596)  ammo 0x18 -> grenade 0x0e
+   1  floor       (-71491.76, 2704.1484, -3080.4966)  ammo 0x18 -> ammo 0x07
+   2  held        (-58149.715, 6796.036, -10486.583)  ammo 0x20 -> ammo 0x04
+   5  floor       (-74770.38, 2967.1077, -32378.363)  ammo 0x04 -> Pesetas 0x78
+   6  floor       (-74622.02, 2967.1077, -31696.234)  recovery 0x06 -> recovery 0x19
+   7  floor       (-26281.848, 10158.022, -38238.65)  recovery 0x19 -> Pesetas 0x78
+   9  floor       (-74622.02, 2967.1077, -31696.234)  ammo 0x04 -> recovery 0x06
+  10  floor       (-74622.02, 2967.1077, -31696.234)  ammo 0x04 -> ammo 0x18
+  11  floor       (-74622.02, 2967.1077, -31696.234)  recovery 0x05 -> ammo 0x04
+  13  floor       (-74622.02, 2967.1077, -31696.234)  ammo 0x20 -> grenade 0x01
+  14  floor       (-74622.02, 2967.1077, -31696.234)  grenade 0x0e -> ammo 0x18
+  15  floor       (-74622.02, 2967.1077, -31696.234)  ammo 0x07 -> ammo 0x20
+
+st1/r10c.das.raw  (19 areas, 14 changed)
+   1  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x18
+   3  held        (56506.504, 229.25528, 46337.91)  recovery 0x06 -> Spinell 0x57
+   4  floor       (67237.836, -9991.952, 21422.371)  Pesetas 0x78 -> Spinell 0x57
+   5  floor       (84321.44, -10618.676, 24456.129)  ammo 0x20 -> ammo 0x18
+   8  floor       (8483.949, -0.0024414062, -1271.6681)  recovery 0x06 -> ammo 0x07
+   9  floor       (8018.2495, -0.0024414062, -1404.0427)  ammo 0x04 -> recovery 0x06
+  10  floor       (8018.2495, -0.0024414062, -1404.0427)  Pesetas 0x78 -> grenade 0x02
+  11  held        (73645.12, -10860.181, 42144.984)  ammo 0x18 -> Spinell 0x57
+  12  floor       (8018.2495, -0.0024414062, -1404.0427)  ammo 0x04 -> recovery 0x06
+  13  floor       (8018.2495, -0.0024414062, -1404.0427)  ammo 0x04 -> recovery 0x06
+  14  floor       (8018.2495, -0.0024414062, -1404.0427)  Pesetas 0x71 -> Pesetas 0x78
+  15  floor       (8018.2495, -0.0024414062, -1404.0427)  recovery 0x05 -> recovery 0x06
+  16  floor       (8018.2495, -0.0024414062, -1404.0427)  ammo 0x18 -> ammo 0x07
+  17  floor       (8018.2495, -0.0024414062, -1404.0427)  grenade 0x02 -> Pesetas 0x71
+
+st1/r10d.das.raw  (21 areas, 9 changed)
+   2  held        (3273.6118, -663.9533, -24049.521)  ammo 0x18 -> recovery 0x06
+   9  held        (361.96774, 3047.2349, -25600.469)  recovery 0x19 -> ammo 0x18
+  10  floor       (7941.611, -1708.166, -14210.171)  recovery 0x05 -> ammo 0x18
+  11  floor       (7778.6313, -1708.166, -14644.855)  recovery 0x06 -> ammo 0x04
+  12  floor       (8147.5684, -1708.166, -14834.35)  ammo 0x18 -> Spinell 0x57
+  13  floor       (-1993.037, 318.65338, -29220.402)  ammo 0x46 -> recovery 0x06
+  15  floor       (8273.225, 318.65338, -14343.112)  recovery 0x05 -> ammo 0x04
+  17  floor       (7941.611, -1708.166, -14210.171)  ammo 0x04 -> Spinell 0x57
+  18  floor       (7941.611, -1708.166, -14210.171)  ammo 0x46 -> ammo 0x07
+
+st1/r10e.das.raw  (18 areas, 13 changed)
+   0  floor       (-40878.39, -12163.874, 31106.01)  ammo 0x07 -> recovery 0x06
+   4  held        (-59977.316, -13454.9795, 38999.715)  Pesetas 0x78 -> grenade 0x02
+   5  floor       (33100.926, -14526.335, 38405.695)  ammo 0x04 -> recovery 0x06
+   6  floor       (33294.812, -14526.335, 38127.188)  ammo 0x20 -> ammo 0x18
+   8  floor       (33057.98, -14526.335, 37835.88)  ammo 0x20 -> ammo 0x18
+   9  floor       (32787.57, -14526.335, 38226.945)  ammo 0x04 -> grenade 0x01
+  10  floor       (33100.926, -14526.335, 38405.695)  ammo 0x04 -> ammo 0x18
+  11  floor       (33100.926, -14526.335, 38405.695)  ammo 0x46 -> ammo 0x18
+  12  floor       (33100.926, -14526.335, 38405.695)  ammo 0x04 -> grenade 0x0e
+  13  floor       (33100.926, -14526.335, 38405.695)  ammo 0x04 -> ammo 0x18
+  14  floor       (33100.926, -14526.335, 38405.695)  Spinell 0x57 -> recovery 0x19
+  15  floor       (33100.926, -14526.335, 38405.695)  grenade 0x0e -> ammo 0x20
+  17  held        (0.0, 0.0, 0.0)  recovery 0x05 -> ammo 0x04
+
+st1/r10f.das.raw  (20 areas, 13 changed)
+   1  floor       (-7917.3623, 1074.3959, 40981.94)  recovery 0x19 -> Pesetas 0x78
+   2  held        (-13679.821, 3399.9592, 24700.426)  ammo 0x18 -> recovery 0x05
+   4  floor       (-32398.828, 4000.0054, 16299.996)  recovery 0x19 -> ammo 0x04
+   5  floor       (-32596.268, 4000.0054, 16699.467)  recovery 0x06 -> ammo 0x20
+   6  floor       (-33484.168, 4000.0054, 15829.525)  ammo 0x20 -> grenade 0x01
+   8  floor       (36541.695, -18045.89, -162966.69)  grenade 0x0e -> recovery 0x19
+   9  floor       (33856.887, -18045.89, -161041.39)  ammo 0x20 -> grenade 0x01
+  12  floor       (-32398.828, 4000.0054, 16299.996)  ammo 0x07 -> ammo 0x04
+  13  floor       (-32398.828, 4000.0054, 16299.996)  grenade 0x02 -> ammo 0x20
+  15  floor       (-32398.828, 4000.0054, 16299.996)  recovery 0x19 -> ammo 0x18
+  16  floor       (-32398.828, 4000.0054, 16299.996)  Pesetas 0x78 -> ammo 0x04
+  18  floor       (38060.76, -30489.65, -168133.05)  ammo 0x04 -> recovery 0x06
+  19  floor       (38079.027, -30489.65, -168794.77)  ammo 0x18 -> recovery 0x05
+
+st1/r111.das.raw  (25 areas, 13 changed)
+   1  held        (5994.537, 965.01154, 14284.888)  ammo 0x04 -> ammo 0x18
+   4  held        (-19318.25, 3848.5674, 29467.121)  recovery 0x19 -> ammo 0x04
+   6  held        (-3846.875, 1046.555, -10829.508)  ammo 0x04 -> ammo 0x07
+  10  held        (3218.86, 80.59692, -14337.292)  grenade 0x02 -> ammo 0x20
+  11  floor       (-680.6267, 4562.3486, -16624.03)  ammo 0x07 -> Pesetas 0x78
+  16  floor       (26742.703, 976.6598, 6254.2544)  ammo 0x07 -> Spinell 0x57
+  17  floor       (26787.791, 976.6598, 6001.036)  ammo 0x07 -> Pesetas 0x78
+  18  floor       (26648.498, 976.6598, 6783.382)  ammo 0x18 -> grenade 0x0e
+  19  floor       (26648.498, 976.6598, 6783.382)  grenade 0x0e -> ammo 0x04
+  20  floor       (26648.498, 976.6598, 6783.382)  ammo 0x07 -> recovery 0x06
+  21  floor       (26648.498, 976.6598, 6783.382)  ammo 0x04 -> recovery 0x19
+  22  floor       (26648.498, 976.6598, 6783.382)  ammo 0x07 -> grenade 0x02
+  23  floor       (26648.498, 976.6598, 6783.382)  Pesetas 0x78 -> ammo 0x18
+
+st1/r112.das.raw  (17 areas, 12 changed)
+   1  held        (1167.9971, -7764.993, 16708.701)  recovery 0x06 -> grenade 0x0e
+   4  floor       (-10583.094, -8474.114, 52683.223)  Spinell 0x57 -> grenade 0x01
+   5  floor       (-10895.364, -8474.114, 53135.758)  Pesetas 0x78 -> ammo 0x04
+   6  floor       (-10590.521, -8474.114, 53475.35)  recovery 0x19 -> ammo 0x04
+   7  floor       (-10346.517, -8474.114, 53035.105)  recovery 0x06 -> grenade 0x01
+   9  floor       (-10590.521, -8474.114, 53475.35)  Spinell 0x57 -> recovery 0x19
+  10  floor       (-10590.521, -8474.114, 53475.35)  recovery 0x19 -> ammo 0x20
+  11  floor       (-10590.521, -8474.114, 53475.35)  recovery 0x06 -> ammo 0x04
+  12  floor       (-10590.521, -8474.114, 53475.35)  ammo 0x20 -> recovery 0x19
+  13  floor       (-10590.521, -8474.114, 53475.35)  grenade 0x02 -> grenade 0x01
+  14  floor       (-10590.521, -8474.114, 53475.35)  Spinell 0x57 -> grenade 0x01
+  16  held        (0.0, 0.0, 0.0)  ammo 0x07 -> grenade 0x0e
+
+st1/r113.das.raw  (29 areas, 16 changed)
+   0  held        (0.0, 0.0, 0.0)  grenade 0x02 -> Pesetas 0x78
+   3  held        (-43207.15, 68.31653, -4975.9463)  ammo 0x20 -> recovery 0x19
+   5  held        (-31624.283, 148.26651, -36755.51)  Pesetas 0x78 -> recovery 0x06
+   9  held        (-6235.95, 1032.1163, -18978.848)  grenade 0x01 -> ammo 0x07
+  11  floor       (-16953.373, 297.78235, -6542.561)  recovery 0x06 -> ammo 0x46
+  12  held        (-10492.861, 163.33258, 197.44063)  Pesetas 0x78 -> ammo 0x07
+  14  floor       (-16308.463, 264.0826, 475.85413)  recovery 0x05 -> ammo 0x18
+  16  floor       (-55400.246, 23.449951, -750.4622)  grenade 0x02 -> ammo 0x46
+  17  floor       (-54958.08, 23.449951, -1295.5684)  ammo 0x04 -> ammo 0x20
+  19  floor       (-55400.246, 23.449951, -750.4622)  grenade 0x01 -> ammo 0x20
+  20  floor       (-55400.246, 23.449951, -750.4622)  grenade 0x02 -> recovery 0x06
+  21  floor       (-55400.246, 23.449951, -750.4622)  grenade 0x01 -> ammo 0x20
+  23  floor       (-55400.246, 23.449951, -750.4622)  recovery 0x06 -> ammo 0x04
+  24  floor       (-55400.246, 23.449951, -750.4622)  recovery 0x05 -> ammo 0x18
+  25  floor       (-55400.246, 23.449951, -750.4622)  grenade 0x02 -> ammo 0x20
+  28  floor       (-55191.59, 67.668365, -3860.714)  recovery 0x06 -> ammo 0x04
+
+st1/r117.das.raw  (28 areas, 20 changed)
+   0  held        (-5046.604, 4054.0164, -1550.7584)  Pesetas 0x78 -> recovery 0x06
+   2  held        (11857.813, 4289.4854, -6616.1763)  ammo 0x46 -> ammo 0x18
+   4  held        (7454.656, 4289.4854, -7548.2397)  recovery 0x06 -> ammo 0x04
+   6  held        (10581.421, 4289.4854, -1949.8519)  grenade 0x0e -> recovery 0x06
+   8  held        (8003.896, -2445.2705, 7123.929)  ammo 0x18 -> ammo 0x04
+  10  held        (10269.672, -2445.2705, 519.4709)  Pesetas 0x79 -> recovery 0x06
+  11  held        (8792.497, -2445.2705, 670.36115)  Pesetas 0x78 -> recovery 0x19
+  12  floor       (-3131.9827, 244.71967, -5058.957)  recovery 0x06 -> Pesetas 0x78
+  13  floor       (295.072, -1037.5469, -14976.491)  ammo 0x18 -> ammo 0x20
+  15  held        (4597.9507, -975.1461, -5698.841)  ammo 0x20 -> ammo 0x04
+  16  floor       (295.072, -1037.5469, -14976.491)  recovery 0x06 -> grenade 0x02
+  17  floor       (295.072, -1037.5469, -14976.491)  grenade 0x0e -> recovery 0x06
+  18  floor       (295.072, -1037.5469, -14976.491)  grenade 0x02 -> ammo 0x07
+  19  floor       (295.072, -1037.5469, -14976.491)  recovery 0x06 -> ammo 0x18
+  20  floor       (295.072, -1037.5469, -14976.491)  ammo 0x18 -> recovery 0x19
+  21  floor       (295.072, -1037.5469, -14976.491)  Pesetas 0x78 -> ammo 0x18
+  23  floor       (295.072, -1037.5469, -14976.491)  recovery 0x06 -> ammo 0x07
+  24  floor       (295.072, -1037.5469, -14976.491)  ammo 0x18 -> recovery 0x19
+  26  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x04
+  27  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x07
+
+st1/r118.das.raw  (25 areas, 16 changed)
+   1  crate/enemy (0.0, 0.0, 0.0)  ammo 0x07 -> ammo 0x20
+   2  floor       (42850.227, 12575.64, -34450.406)  grenade 0x0e -> ammo 0x20
+   6  held        (-28616.016, 5605.829, -13803.796)  ammo 0x04 -> ammo 0x18
+   7  floor       (93697.53, 2337.7065, 1905.671)  ammo 0x04 -> ammo 0x20
+   8  floor       (94452.734, 2337.7065, 2158.992)  recovery 0x06 -> grenade 0x02
+   9  floor       (94705.72, 2337.7065, 1651.186)  Pesetas 0x78 -> ammo 0x04
+  10  floor       (93697.53, 2337.7065, 1905.671)  ammo 0x04 -> Pesetas 0x78
+  11  held        (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x04
+  12  held        (0.0, 0.0, 0.0)  ammo 0x20 -> ammo 0x07
+  14  crate/enemy (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x18
+  17  floor       (93697.53, 2337.7065, 1905.671)  recovery 0x06 -> ammo 0x07
+  18  floor       (93697.53, 2337.7065, 1905.671)  grenade 0x01 -> ammo 0x18
+  20  floor       (93697.53, 2337.7065, 1905.671)  recovery 0x06 -> ammo 0x18
+  21  floor       (93697.53, 2337.7065, 1905.671)  ammo 0x18 -> Pesetas 0x78
+  22  floor       (93697.53, 2337.7065, 1905.671)  grenade 0x0e -> ammo 0x04
+  23  floor       (93697.53, 2337.7065, 1905.671)  grenade 0x0e -> ammo 0x07
+
+st1/r119.das.raw  (22 areas, 16 changed)
+   0  held        (130238.26, 2325.85, 9760.11)  grenade 0x0e -> ammo 0x20
+   3  crate/enemy (116460.76, 2230.0, 7788.5537)  ammo 0x07 -> ammo 0x20
+   4  floor       (131828.58, 2309.599, 5618.837)  Pesetas 0x78 -> ammo 0x20
+   6  floor       (105854.22, 3463.6453, 54.010307)  ammo 0x04 -> grenade 0x02
+   7  floor       (106574.23, 3316.3474, 8077.8604)  recovery 0x06 -> recovery 0x19
+   8  floor       (105980.055, 3046.1482, 7039.8213)  ammo 0x04 -> ammo 0x07
+   9  floor       (131892.19, 2309.599, 5094.3936)  ammo 0x04 -> Spinell 0x57
+  10  floor       (131892.19, 2309.599, 5094.3936)  ammo 0x18 -> grenade 0x01
+  11  floor       (131892.19, 2309.599, 5094.3936)  ammo 0x07 -> Pesetas 0x71
+  13  floor       (117492.41, 2408.3494, 18837.525)  Spinell 0x57 -> ammo 0x20
+  15  floor       (122833.555, 3303.6506, 15458.4375)  ammo 0x20 -> ammo 0x04
+  16  floor       (122854.64, 3303.6506, 15690.825)  ammo 0x04 -> recovery 0x06
+  17  floor       (117616.69, 3303.6506, 16732.219)  ammo 0x20 -> Spinell 0x57
+  18  floor       (113663.445, 3303.6506, 15524.54)  ammo 0x18 -> recovery 0x19
+  19  floor       (113483.53, 3303.6506, 15866.144)  Pesetas 0x78 -> recovery 0x19
+  20  floor       (131892.19, 2309.599, 5094.3936)  ammo 0x18 -> grenade 0x0e
+
+st1/r11a.das.raw  (19 areas, 10 changed)
+   0  held        (0.0, 0.0, 0.0)  ammo 0x04 -> ammo 0x07
+   7  floor       (104055.086, -4700.446, 65575.09)  Pesetas 0x78 -> recovery 0x06
+   8  floor       (103721.77, -4700.446, 65521.05)  ammo 0x18 -> recovery 0x06
+  10  floor       (103894.66, -4700.446, 65959.44)  recovery 0x05 -> ammo 0x18
+  12  floor       (104055.086, -4700.446, 65575.09)  ammo 0x20 -> ammo 0x04
+  13  floor       (104055.086, -4700.446, 65575.09)  Pesetas 0x78 -> ammo 0x18
+  14  floor       (104055.086, -4700.446, 65575.09)  ammo 0x20 -> ammo 0x04
+  15  floor       (104055.086, -4700.446, 65575.09)  ammo 0x04 -> ammo 0x20
+  16  floor       (104055.086, -4700.446, 65575.09)  ammo 0x04 -> recovery 0x19
+  17  floor       (104055.086, -4700.446, 65575.09)  recovery 0x06 -> Pesetas 0x78
+
+st1/r11b.das.raw  (19 areas, 9 changed)
+   0  floor       (129784.79, 1348.8988, 176407.0)  grenade 0x0e -> Pesetas 0x78
+   1  crate/enemy (0.0, 0.0, 0.0)  grenade 0x0e -> ammo 0x04
+   4  floor       (-66888.33, 958.798, 26611.953)  grenade 0x0e -> ammo 0x18
+   8  floor       (133248.98, -175.00412, 186653.75)  ammo 0x18 -> Pesetas 0x78
+  11  floor       (133292.83, -175.00412, 187232.84)  ammo 0x18 -> grenade 0x0e
+  12  floor       (133292.83, -175.00412, 187232.84)  ammo 0x07 -> ammo 0x04
+  13  floor       (133292.83, -175.00412, 187232.84)  ammo 0x04 -> ammo 0x18
+  15  floor       (133292.83, -175.00412, 187232.84)  grenade 0x01 -> ammo 0x07
+  18  floor       (133292.83, -175.00412, 187232.84)  ammo 0x18 -> Pesetas 0x78
+
+st1/r11c.das.raw  (16 areas, 9 changed)
+   0  floor       (98969.14, 1547.3246, -38047.008)  ammo 0x18 -> recovery 0x06
+   3  floor       (115034.55, 4149.0635, -48581.52)  grenade 0x02 -> ammo 0x46
+   5  floor       (109080.41, 714.7187, -53669.406)  recovery 0x1c -> ammo 0x04
+   7  floor       (113420.33, 4156.3374, -48480.934)  grenade 0x02 -> recovery 0x19
+   8  floor       (115173.12, 11.698517, -18608.445)  ammo 0x20 -> ammo 0x18
+   9  floor       (115173.12, 11.698517, -18608.445)  ammo 0x04 -> ammo 0x20
+  12  floor       (115173.12, 11.698517, -18608.445)  ammo 0x18 -> Pesetas 0x78
+  13  floor       (115173.12, 11.698517, -18608.445)  recovery 0x19 -> grenade 0x0e
+  15  floor       (115173.12, 11.698517, -18608.445)  grenade 0x01 -> ammo 0x07
+
+st1/r11d.das.raw  (25 areas, 14 changed)
+   1  crate/enemy (0.0, 0.0, 0.0)  ammo 0x04 -> ammo 0x18
+   2  held        (-18663.85, 148.19664, 172.24577)  ammo 0x04 -> Pesetas 0x78
+   5  held        (2167.3477, 102.705444, -14715.8545)  ammo 0x18 -> ammo 0x20
+   6  held        (-3105.1555, 102.79881, 2757.5986)  ammo 0x04 -> ammo 0x18
+   7  floor       (-4783.019, -2638.1248, -3587.8909)  recovery 0x06 -> ammo 0x18
+   8  held        (-5422.399, -3861.825, -10494.252)  ammo 0x20 -> ammo 0x18
+  10  held        (-14812.826, 93.59661, 13046.548)  recovery 0x19 -> grenade 0x01
+  11  held        (-16096.185, 93.59661, 13094.716)  grenade 0x02 -> ammo 0x18
+  12  held        (-13600.444, 167.7054, 18503.525)  ammo 0x46 -> ammo 0x18
+  18  floor       (-20740.303, -0.0021362305, -11899.453)  Pesetas 0x78 -> recovery 0x06
+  19  floor       (14400.273, 1413.2462, 4946.31)  Pesetas 0x78 -> ammo 0x07
+  20  held        (17771.855, 94.24724, 7114.368)  ammo 0x18 -> ammo 0x07
+  22  floor       (-20740.303, -0.0021362305, -11899.453)  ammo 0x18 -> ammo 0x07
+  23  floor       (-20740.303, -0.0021362305, -11899.453)  recovery 0x06 -> ammo 0x04
+
+st1/r11e.das.raw  (27 areas, 15 changed)
+   1  floor       (13931.551, 993.6048, 36989.094)  grenade 0x02 -> ammo 0x20
+   2  floor       (14205.1455, 993.6048, 37115.4)  grenade 0x01 -> recovery 0x19
+   3  floor       (13926.98, 993.6048, 37313.85)  ammo 0x20 -> Spinell 0x57
+   4  floor       (14100.111, 993.6048, 37458.824)  grenade 0x01 -> ammo 0x18
+   6  floor       (20902.455, 993.6048, 34783.56)  ammo 0x20 -> recovery 0x06
+   7  floor       (20684.879, 993.6048, 35040.95)  ammo 0x04 -> grenade 0x02
+   8  floor       (20989.12, 993.6048, 35155.855)  recovery 0x06 -> ammo 0x07
+   9  floor       (20781.852, 993.6048, 35342.8)  Spinell 0x57 -> recovery 0x06
+  10  floor       (21176.178, 993.6048, 35578.7)  ammo 0x20 -> Pesetas 0x78
+  14  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> recovery 0x19
+  16  floor       (2275.2158, -25.644165, -4560.986)  ammo 0x20 -> ammo 0x18
+  18  floor       (1846.7761, -25.644165, -4201.2593)  ammo 0x04 -> recovery 0x19
+  19  floor       (26018.342, 752.658, 32141.568)  Spinell 0x57 -> ammo 0x18
+  22  floor       (2275.2158, -25.644165, -4560.986)  Pesetas 0x71 -> ammo 0x07
+  23  floor       (2275.2158, -25.644165, -4560.986)  grenade 0x02 -> recovery 0x19
+
+st1/r11f.das.raw  (13 areas, 8 changed)
+   1  floor       (39278.594, -7043.806, -51459.5)  ammo 0x18 -> recovery 0x06
+   2  floor       (29556.877, -2564.4937, -67258.42)  recovery 0x06 -> grenade 0x01
+   3  floor       (29423.275, -2491.0435, -64425.707)  recovery 0x19 -> ammo 0x20
+   4  floor       (30797.201, -2823.6436, -70194.92)  grenade 0x01 -> recovery 0x06
+   6  floor       (31639.688, -6723.006, -66606.72)  grenade 0x01 -> ammo 0x20
+   7  floor       (32133.088, -6800.3564, -59242.574)  ammo 0x04 -> recovery 0x06
+   8  floor       (31814.094, -6761.355, -63951.453)  Spinell 0x57 -> ammo 0x20
+   9  floor       (31751.475, -6955.6064, -48847.133)  Spinell 0x57 -> ammo 0x18
+
+st2/r200.das.raw  (11 areas, 7 changed)
+   2  held        (89707.18, 11651.781, -61543.8)  Pesetas 0x79 -> ammo 0x04
+   3  floor       (91796.586, 10909.425, -58396.453)  Pesetas 0x71 -> Spinell 0x57
+   4  held        (52101.43, 10141.291, -10112.173)  Pesetas 0x79 -> ammo 0x20
+   6  held        (86925.37, 11018.083, -63179.26)  ammo 0x18 -> ammo 0x04
+   8  floor       (14707.021, 1178.9613, 309.4636)  ammo 0x07 -> recovery 0x06
+   9  floor       (86945.37, 10988.486, -63008.02)  Pesetas 0x78 -> ammo 0x20
+  10  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x18
+
+st2/r201.das.raw  (19 areas, 11 changed)
+   1  held        (0.0, 0.0, 0.0)  ammo 0x07 -> ammo 0x20
+   4  floor       (26246.855, 2399.9949, -42114.64)  ammo 0x07 -> recovery 0x06
+   6  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> recovery 0x06
+   7  floor       (-94.35805, 11558.43, -17263.455)  ammo 0x07 -> recovery 0x1c
+   8  floor       (23393.934, -2000.0026, -49527.797)  Pesetas 0x78 -> recovery 0x06
+   9  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x07
+  10  floor       (19968.49, 2592.4958, -23244.984)  grenade 0x02 -> ammo 0x04
+  11  floor       (41305.43, 3159.6975, -53318.625)  recovery 0x06 -> ammo 0x04
+  12  held        (4614.6987, 8756.922, -43511.055)  Pesetas 0x79 -> ammo 0x04
+  14  floor       (5296.352, 10153.43, -44381.863)  Pesetas 0x71 -> ammo 0x18
+  15  floor       (23980.94, 3421.498, -22120.611)  ammo 0x04 -> ammo 0x07
+
+st2/r202.das.raw  (10 areas, 6 changed)
+   0  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> recovery 0x06
+   1  floor       (-8264.273, 9867.401, -23728.799)  ammo 0x04 -> ammo 0x18
+   2  held        (-6131.1807, 10631.8, -20179.645)  ammo 0x04 -> ammo 0x18
+   3  floor       (-8450.773, 10322.11, -17057.078)  treasure 0x8f -> ammo 0x04
+   5  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> grenade 0x02
+   6  held        (0.0, 0.0, 0.0)  ammo 0x04 -> ammo 0x18
+
+st2/r203.das.raw  (6 areas, 2 changed)
+   0  held        (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+   2  floor       (-57311.95, 5230.4097, 1927.7372)  recovery 0x06 -> ammo 0x04
+
+st2/r204.das.raw  (21 areas, 9 changed)
+   1  floor       (9043.825, 6800.0063, -30644.455)  recovery 0x06 -> ammo 0x04
+   6  floor       (10459.823, 199.99661, -18969.852)  recovery 0x06 -> ammo 0x18
+   9  held        (0.0, 0.0, 0.0)  ammo 0x04 -> ammo 0x20
+  13  crate/enemy (295.26776, 3676.405, -16354.316)  Spinell 0x57 -> ammo 0x07
+  14  crate/enemy (295.26776, 3676.405, -16354.316)  recovery 0x06 -> ammo 0x07
+  16  crate/enemy (295.26776, 3676.405, -16354.316)  ammo 0x04 -> Spinell 0x57
+  17  crate/enemy (295.26776, 3676.405, -16354.316)  recovery 0x06 -> Pesetas 0x78
+  18  crate/enemy (295.26776, 3676.405, -16354.316)  ammo 0x18 -> recovery 0x06
+  19  crate/enemy (295.26776, 3676.405, -16354.316)  ammo 0x04 -> ammo 0x20
+
+st2/r205.das.raw  (23 areas, 12 changed)
+   0  held        (49594.375, 1645.7637, 35393.855)  ammo 0x04 -> Spinell 0x57
+   9  floor       (29425.975, 1106.0369, 38954.543)  grenade 0x0e -> ammo 0x04
+  11  floor       (38134.305, -1992.4156, 20775.922)  ammo 0x04 -> ammo 0x07
+  12  floor       (32114.596, -1992.4156, 18602.7)  recovery 0x06 -> ammo 0x04
+  13  floor       (34166.133, -792.41565, 26222.504)  ammo 0x20 -> ammo 0x04
+  14  floor       (48125.613, 1090.0787, 44553.883)  treasure 0x56 -> recovery 0x06
+  15  held        (51191.934, 995.8284, 49150.207)  ammo 0x18 -> ammo 0x04
+  16  floor       (30956.865, 1627.5208, 39657.055)  ammo 0x04 -> recovery 0x06
+  17  floor       (24819.979, 3995.8271, 39842.01)  recovery 0x06 -> ammo 0x20
+  18  floor       (-1422.3628, 4002.1885, 15729.154)  recovery 0x06 -> Spinell 0x57
+  19  floor       (-1422.3628, 4002.1885, 15729.154)  ammo 0x04 -> Pesetas 0x78
+  21  floor       (-1422.3628, 4002.1885, 15729.154)  ammo 0x04 -> recovery 0x06
+
+st2/r206.das.raw  (9 areas, 6 changed)
+   0  floor       (-110.46714, 9777.096, -1899.0836)  ammo 0x07 -> ammo 0x18
+   1  held        (2347.8186, 9205.949, -22972.3)  grenade 0x0e -> ammo 0x18
+   3  floor       (-10814.71, 9199.994, -13307.107)  ammo 0x18 -> ammo 0x07
+   4  held        (10861.686, 9199.996, -14317.9375)  grenade 0x0e -> ammo 0x04
+   6  held        (0.0, 0.0, 0.0)  ammo 0x04 -> Pesetas 0x78
+   8  held        (2347.8186, 9205.949, -22972.3)  ammo 0x18 -> ammo 0x04
+
+st2/r207.das.raw  (9 areas, 4 changed)
+   1  held        (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x07
+   2  floor       (3249.1523, 224.24855, 519.17773)  ammo 0x18 -> recovery 0x06
+   3  floor       (-5394.0303, 4323.159, 755.0852)  recovery 0x06 -> ammo 0x04
+   8  floor       (-6736.2173, 4986.639, -10111.54)  ammo 0x18 -> ammo 0x04
+
+st2/r208.das.raw  (15 areas, 9 changed)
+   0  held        (0.0, 0.0, 0.0)  ammo 0x18 -> recovery 0x06
+   3  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> grenade 0x01
+   4  held        (0.0, 0.0, 0.0)  treasure 0x56 -> ammo 0x18
+   6  floor       (8.939597, 1299.9983, -66029.37)  ammo 0x18 -> recovery 0x06
+   7  floor       (1577.821, 621.2483, -65706.51)  ammo 0x04 -> Pesetas 0x78
+   8  held        (-6883.7646, 5200.0044, -640.65924)  recovery 0x06 -> ammo 0x18
+  11  held        (-3352.9177, 8000.0, -66592.805)  ammo 0x04 -> recovery 0x05
+  13  held        (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x20
+  14  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x07
+
+st2/r209.das.raw  (24 areas, 10 changed)
+   1  floor       (-42638.117, 4993.3955, 4796.692)  ammo 0x20 -> Pesetas 0x78
+   3  floor       (-9616.565, 993.6953, 245.18965)  ammo 0x20 -> recovery 0x06
+   5  floor       (-12932.583, 2617.5432, 15942.674)  ammo 0x20 -> ammo 0x07
+   7  floor       (-61214.61, 7203.995, -9735.346)  recovery 0x1c -> ammo 0x20
+  12  floor       (-48852.88, 7147.296, 16735.312)  recovery 0x06 -> ammo 0x20
+  13  floor       (-68932.99, 8168.5005, 20578.621)  Pesetas 0x78 -> ammo 0x04
+  14  held        (-47817.98, 5000.0044, 6709.3584)  ammo 0x04 -> recovery 0x06
+  17  floor       (-39496.81, 5084.0464, 4549.1504)  recovery 0x1c -> recovery 0x06
+  19  floor       (-39498.59, 5587.7964, 4554.404)  treasure 0x56 -> ammo 0x18
+  20  floor       (-39506.63, 5587.7964, 5110.365)  ammo 0x18 -> ammo 0x04
+
+st2/r20a.das.raw  (24 areas, 17 changed)
+   0  floor       (-28832.576, 2019.0669, -63605.523)  ammo 0x04 -> Spinell 0x57
+   1  held        (0.0, 0.0, 0.0)  ammo 0x18 -> treasure 0xb9
+   3  floor       (-35274.047, 3477.3083, -51080.293)  recovery 0x06 -> ammo 0x07
+   5  floor       (-36204.2, 3477.3057, -51108.777)  ammo 0x07 -> ammo 0x04
+   6  held        (0.0, 0.0, 0.0)  grenade 0x02 -> recovery 0x06
+   7  held        (14229.226, 1591.3811, -27332.615)  ammo 0x07 -> ammo 0x18
+   8  floor       (-30586.945, 3102.6663, -65430.387)  Pesetas 0x71 -> Spinell 0x57
+  10  floor       (-32939.438, 2009.1567, -63308.914)  recovery 0x06 -> ammo 0x20
+  12  held        (-3863.8276, 1582.2767, -33923.46)  ammo 0x20 -> recovery 0x06
+  13  floor       (-17824.223, 6294.5283, -25141.63)  ammo 0x07 -> Pesetas 0x71
+  15  floor       (9591.06, 852.0158, -30528.654)  recovery 0x19 -> ammo 0x04
+  16  floor       (-32547.498, 1981.2068, -64254.133)  Pesetas 0x78 -> ammo 0x20
+  18  floor       (6488.616, 11.567932, 4763.8896)  ammo 0x07 -> recovery 0x06
+  20  floor       (6488.616, 11.567932, 4763.8896)  recovery 0x19 -> ammo 0x18
+  21  crate/enemy (0.0, 0.0, 0.0)  ammo 0x20 -> Pesetas 0x71
+  22  crate/enemy (0.0, 0.0, 0.0)  ammo 0x20 -> recovery 0x06
+  23  crate/enemy (0.0, 0.0, 0.0)  Spinell 0x57 -> recovery 0x19
+
+st2/r20b.das.raw  (19 areas, 11 changed)
+   2  floor       (-1610.3433, 89.6506, -14720.056)  grenade 0x02 -> ammo 0x18
+   4  floor       (5146.0327, 1125.2445, -26994.682)  ammo 0x20 -> ammo 0x18
+   5  held        (14042.251, -0.0030822754, -22895.072)  grenade 0x02 -> Pesetas 0x78
+   6  floor       (32096.385, 1082.1055, -12703.524)  treasure 0x56 -> ammo 0x04
+   7  floor       (7979.608, 1122.9554, -9948.2705)  ammo 0x04 -> recovery 0x06
+   8  floor       (24192.174, -0.0030822754, -39217.902)  recovery 0x06 -> ammo 0x04
+   9  floor       (16038.285, 1100.9551, -33838.805)  Pesetas 0x78 -> ammo 0x07
+  10  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x18
+  13  floor       (40063.383, 5720.1953, 12631.805)  Pesetas 0x78 -> ammo 0x20
+  15  held        (45705.93, 5846.6084, 1634.1498)  Pesetas 0x78 -> recovery 0x06
+  17  floor       (44326.934, 7777.365, -1885.2627)  ammo 0x20 -> grenade 0x02
+
+st2/r20c.das.raw  (8 areas, 5 changed)
+   0  floor       (15530.184, 4399.994, 17589.76)  grenade 0x0e -> ammo 0x04
+   4  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x18
+   5  floor       (32296.52, 5086.197, 14553.592)  recovery 0x06 -> ammo 0x07
+   6  floor       (26356.729, 4599.9985, 9500.978)  ammo 0x04 -> ammo 0x07
+   7  floor       (4370.2456, 4406.0557, 16425.16)  recovery 0x06 -> ammo 0x04
+
+st2/r20d.das.raw  (13 areas, 8 changed)
+   0  floor       (-10640.084, 899.99567, 19651.957)  recovery 0x1c -> ammo 0x04
+   1  floor       (-8002.1616, 1156.8453, 28756.52)  recovery 0x06 -> ammo 0x04
+   2  floor       (13851.488, 1000.00635, 10658.869)  Spinell 0x57 -> recovery 0x19
+   4  floor       (-5661.988, 899.99567, 5575.5596)  recovery 0x06 -> Spinell 0x57
+   6  floor       (8647.666, -76.704315, 9728.343)  ammo 0x04 -> recovery 0x06
+   8  floor       (-1253.7157, 8941.227, 9934.058)  Pesetas 0x79 -> recovery 0x06
+  10  floor       (11469.997, 1000.00635, 23317.898)  recovery 0x19 -> Spinell 0x57
+  11  floor       (-28685.355, -0.0033874512, -4612.467)  Spinell 0x57 -> recovery 0x06
+
+st2/r20e.das.raw  (9 areas, 1 changed)
+   8  floor       (23813.918, 963.44806, 32710.691)  Spinell 0x57 -> recovery 0x06
+
+st2/r20f.das.raw  (11 areas, 9 changed)
+   0  held        (51611.867, 4000.4624, 25464.883)  ammo 0x04 -> Pesetas 0x78
+   2  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x04
+   3  held        (0.0, 0.0, 0.0)  grenade 0x02 -> ammo 0x04
+   5  floor       (62427.48, 1029.3457, 15235.437)  ammo 0x04 -> recovery 0x06
+   6  floor       (61701.74, 1029.3457, 15322.747)  grenade 0x02 -> ammo 0x04
+   7  floor       (62403.375, 1029.3457, 14578.855)  ammo 0x04 -> recovery 0x06
+   8  floor       (60904.656, 1029.3457, 14564.734)  ammo 0x04 -> ammo 0x18
+   9  floor       (60915.94, 1029.3457, 15253.236)  ammo 0x20 -> ammo 0x18
+  10  floor       (61677.18, 1174.9451, 14951.123)  ammo 0x04 -> Spinell 0x57
+
+st2/r210.das.raw  (4 areas, 1 changed)
+   2  held        (0.0, 0.0, 0.0)  treasure 0x56 -> ammo 0x18
+
+st2/r211.das.raw  (10 areas, 4 changed)
+   0  floor       (24252.697, 199.92352, 16212.187)  recovery 0x06 -> ammo 0x18
+   4  floor       (27025.963, 999.93445, 20079.996)  ammo 0x18 -> recovery 0x06
+   5  floor       (5990.109, 3225.426, 3349.522)  ammo 0x04 -> ammo 0x20
+   6  floor       (6002.0283, 3225.426, -2757.629)  ammo 0x20 -> ammo 0x07
+
+st2/r212.das.raw  (8 areas, 3 changed)
+   0  floor       (-6410.6147, 143.87247, 21817.398)  ammo 0x04 -> ammo 0x20
+   2  floor       (-12777.767, 702.1768, 18313.61)  ammo 0x18 -> ammo 0x20
+   3  floor       (3801.3655, 2.165924, -9491.383)  ammo 0x18 -> recovery 0x06
+
+st2/r213.das.raw  (17 areas, 14 changed)
+   1  floor       (22525.795, 8112.9995, -57478.254)  recovery 0x06 -> ammo 0x18
+   2  held        (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+   3  floor       (5458.2026, 1000.00574, -21841.72)  ammo 0x18 -> ammo 0x04
+   4  floor       (-1632.3015, 1163.6947, -16619.422)  ammo 0x18 -> ammo 0x04
+   6  held        (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x04
+   7  floor       (15.043344, 62.49008, -52971.098)  Pesetas 0x78 -> ammo 0x04
+   8  floor       (-3214.6902, 62.49008, -53113.52)  Pesetas 0x79 -> ammo 0x20
+   9  floor       (-1598.618, 62.49008, -49403.676)  Pesetas 0x78 -> ammo 0x20
+  10  floor       (619.84814, 62.49008, -56375.734)  ammo 0x04 -> ammo 0x20
+  11  floor       (2636.791, 62.49008, -51456.53)  ammo 0x18 -> recovery 0x06
+  13  floor       (-818.4762, 62.49008, -51032.168)  ammo 0x18 -> treasure 0x56
+  14  floor       (901.5541, 62.49008, -50010.49)  ammo 0x07 -> recovery 0x06
+  15  held        (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x04
+  16  floor       (-1675.2948, 1159.1512, -8507.219)  Pesetas 0x78 -> ammo 0x18
+
+st2/r214.das.raw  (6 areas, 4 changed)
+   1  held        (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+   2  floor       (-438.81924, 2105.1257, 38775.516)  ammo 0x20 -> ammo 0x04
+   3  held        (0.0, 0.0, 0.0)  ammo 0x04 -> ammo 0x18
+   4  crate/enemy (0.0, 0.0, 0.0)  ammo 0x18 -> recovery 0x06
+
+st2/r216.das.raw  (10 areas, 2 changed)
+   7  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x79 -> ammo 0x04
+   8  crate/enemy (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x04
+
+st2/r217.das.raw  (6 areas, 2 changed)
+   2  held        (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x07
+   5  floor       (5157.853, 20094.209, 5374.9224)  ammo 0x07 -> recovery 0x06
+
+st2/r218.das.raw  (9 areas, 8 changed)
+   0  floor       (-22781.281, -2105.4153, 6259.5977)  recovery 0x06 -> ammo 0x07
+   1  held        (0.0, 0.0, 0.0)  grenade 0x02 -> ammo 0x04
+   2  held        (-15334.122, -1041.1073, -10330.758)  Spinell 0x57 -> ammo 0x04
+   4  crate/enemy (0.0, 0.0, 0.0)  Spinell 0x57 -> ammo 0x04
+   5  crate/enemy (0.0, 0.0, 0.0)  Spinell 0x57 -> ammo 0x18
+   6  floor       (7342.899, 1250.4563, -1654.5782)  ammo 0x04 -> ammo 0x18
+   7  floor       (7350.1104, 1250.4563, 1642.1436)  ammo 0x20 -> recovery 0x06
+   8  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x18
+
+st2/r21a.das.raw  (18 areas, 10 changed)
+   2  held        (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x04
+   5  floor       (-27398.123, -1985.179, -29241.482)  recovery 0x06 -> Pesetas 0x79
+   6  crate/enemy (0.0, 0.0, 0.0)  grenade 0x01 -> ammo 0x04
+   7  crate/enemy (0.0, 0.0, 0.0)  ammo 0x07 -> ammo 0x04
+   9  floor       (-27543.188, -1985.179, -27738.152)  grenade 0x01 -> ammo 0x18
+  10  floor       (-35248.67, 1251.7235, 30317.084)  ammo 0x20 -> recovery 0x06
+  11  floor       (-21208.426, 1251.7235, 14899.335)  Pesetas 0x79 -> ammo 0x18
+  12  floor       (-32870.47, 2589.2993, 5118.3677)  treasure 0x56 -> ammo 0x18
+  13  floor       (-34757.7, -1985.1782, -33925.754)  recovery 0x06 -> recovery 0x1c
+  14  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x18
+
+st2/r21b.das.raw  (20 areas, 9 changed)
+   2  floor       (-215197.1, -4500.0015, -50767.86)  recovery 0x06 -> ammo 0x04
+   7  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x79 -> ammo 0x18
+  12  floor       (-197107.86, -53205.242, 115841.625)  ammo 0x20 -> ammo 0x07
+  14  floor       (-197107.86, -53187.23, 115841.625)  ammo 0x07 -> Pesetas 0x78
+  15  floor       (-197107.86, -53190.137, 115841.625)  ammo 0x20 -> ammo 0x18
+  16  floor       (-197107.86, -53189.49, 115841.625)  Pesetas 0x78 -> ammo 0x04
+  17  floor       (-197107.86, -53188.19, 115841.625)  ammo 0x04 -> ammo 0x18
+  18  floor       (-197107.86, -53179.453, 115841.625)  recovery 0x06 -> ammo 0x04
+  19  floor       (-197107.86, -53199.246, 115841.625)  Pesetas 0x79 -> ammo 0x20
+
+st2/r21d.das.raw  (18 areas, 10 changed)
+   1  floor       (3510.118, 4621.698, -16837.316)  ammo 0x20 -> recovery 0x06
+   3  floor       (-32362.082, 3549.699, 18885.082)  recovery 0x06 -> ammo 0x04
+   4  floor       (11665.853, 15916.814, 90875.3)  grenade 0x0e -> ammo 0x04
+   6  floor       (-25935.188, -3943.1582, -46163.383)  treasure 0xb9 -> recovery 0x06
+  10  crate/enemy (0.0, 0.0, 0.0)  grenade 0x0e -> recovery 0x06
+  11  crate/enemy (0.0, 0.0, 0.0)  ammo 0x04 -> recovery 0x06
+  12  crate/enemy (0.0, 0.0, 0.0)  ammo 0x20 -> ammo 0x04
+  13  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x04
+  15  floor       (-47838.473, -10.974665, -8985.644)  ammo 0x18 -> ammo 0x04
+  16  floor       (31377.725, 4856.7344, 4435.6196)  ammo 0x18 -> ammo 0x20
+
+st2/r220.das.raw  (6 areas, 1 changed)
+   1  held        (0.0, 0.0, 0.0)  grenade 0x01 -> Spinell 0x57
+
+st2/r221.das.raw  (6 areas, 1 changed)
+   4  floor       (-1851.1932, 1811.5205, -66.0686)  ammo 0x04 -> ammo 0x20
+
+st2/r223.das.raw  (11 areas, 8 changed)
+   1  crate/enemy (0.0, 0.0, 0.0)  ammo 0x18 -> recovery 0x06
+   2  floor       (-32657.121, 4686.6333, 11356.693)  recovery 0x06 -> Pesetas 0x78
+   3  floor       (-10739.654, 262.703, -30866.934)  recovery 0x06 -> Pesetas 0x79
+   4  floor       (-22965.303, 1723.6703, -20333.035)  recovery 0x06 -> Pesetas 0x78
+   5  floor       (-15740.824, 875.0533, -9898.482)  Pesetas 0x78 -> ammo 0x04
+   7  floor       (-6852.1113, 4498.5737, 1219.6321)  ammo 0x04 -> recovery 0x06
+   8  held        (6563.3086, -331.69568, -27219.973)  ammo 0x18 -> ammo 0x07
+  10  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x18
+
+st2/r224.das.raw  (7 areas, 2 changed)
+   1  floor       (-12278.608, 917.63116, -10825.059)  ammo 0x18 -> grenade 0x0e
+   6  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x79 -> ammo 0x18
+
+st2/r225.das.raw  (12 areas, 7 changed)
+   1  held        (0.0, 0.0, 0.0)  Spinell 0x57 -> Pesetas 0x78
+   3  held        (0.0, 0.0, 0.0)  ammo 0x07 -> ammo 0x18
+   4  held        (0.0, 0.0, 0.0)  ammo 0x04 -> Pesetas 0x78
+   5  floor       (35498.81, 2474.3965, -10040.4795)  Spinell 0x57 -> recovery 0x06
+   7  held        (0.0, 0.0, 0.0)  ammo 0x20 -> ammo 0x04
+   8  held        (0.0, 0.0, 0.0)  Spinell 0x57 -> ammo 0x04
+  10  floor       (64241.33, 1623.5059, -10510.567)  grenade 0x0e -> ammo 0x20
+
+st2/r226.das.raw  (11 areas, 6 changed)
+   2  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x04
+   5  held        (0.0, 0.0, 0.0)  Pesetas 0x78 -> ammo 0x04
+   6  held        (0.0, 0.0, 0.0)  Spinell 0x57 -> recovery 0x06
+   8  floor       (-385.80328, 5906.805, 12018.47)  ammo 0x04 -> ammo 0x18
+   9  floor       (-252.318, 5906.805, 12154.06)  ammo 0x04 -> ammo 0x07
+  10  crate/enemy (0.0, 0.0, 0.0)  treasure 0x56 -> ammo 0x04
+
+st2/r227.das.raw  (17 areas, 13 changed)
+   0  floor       (5664.917, 1314.7954, 9570.382)  ammo 0x04 -> recovery 0x06
+   1  floor       (-7096.8027, 15720.289, -250.13986)  ammo 0x20 -> recovery 0x1c
+   2  floor       (4258.984, 28702.037, -10994.18)  recovery 0x19 -> ammo 0x04
+   4  held        (-2519.2263, 14779.182, 5921.6377)  Pesetas 0x78 -> ammo 0x20
+   5  floor       (9505.819, 27787.936, 7330.29)  recovery 0x19 -> ammo 0x20
+   6  floor       (-3861.1416, 1091.4489, 10624.555)  ammo 0x04 -> ammo 0x18
+   7  held        (0.0, 0.0, 0.0)  ammo 0x18 -> ammo 0x04
+   8  floor       (-4007.6677, 40546.887, 18089.736)  recovery 0x06 -> ammo 0x18
+   9  floor       (-5186.014, 40555.64, 17939.627)  ammo 0x18 -> ammo 0x20
+  11  held        (0.0, 0.0, 0.0)  ammo 0x07 -> grenade 0x02
+  12  held        (0.0, 0.0, 0.0)  ammo 0x20 -> Pesetas 0x79
+  13  held        (0.0, 0.0, 0.0)  ammo 0x18 -> recovery 0x06
+  16  floor       (-4547.8896, 40546.887, 18046.482)  recovery 0x05 -> ammo 0x18
+
+st2/r228.das.raw  (12 areas, 7 changed)
+   0  held        (-6878.1553, 0.005432129, 8152.8833)  ammo 0x18 -> ammo 0x20
+   3  held        (-3910.871, -0.0011901855, -6338.9556)  recovery 0x06 -> ammo 0x20
+   4  held        (-6161.152, -0.0011901855, -14243.179)  ammo 0x18 -> ammo 0x20
+   5  held        (-31.088737, -0.0043029785, 370.83133)  ammo 0x04 -> Pesetas 0x79
+   6  floor       (-11374.008, 4125.0054, -454.11743)  ammo 0x18 -> recovery 0x05
+  10  floor       (12524.484, 4125.005, -7278.6514)  ammo 0x07 -> recovery 0x06
+  11  floor       (648.74756, 4198.3896, -14289.888)  grenade 0x0e -> recovery 0x06
+
+st2/r229.das.raw  (9 areas, 2 changed)
+   1  floor       (-3723.3423, -15806.557, 12017.196)  recovery 0x19 -> treasure 0x56
+   3  floor       (-32.406258, -8198.924, -25389.752)  Spinell 0x57 -> ammo 0x20
+
+st2/r22a.das.raw  (11 areas, 2 changed)
+   8  held        (0.0, 0.0, 0.0)  ammo 0x20 -> ammo 0x18
+  10  floor       (30421.305, -7717.9043, -40947.84)  ammo 0x18 -> grenade 0x0e
+
+st3/r300.das.raw  (10 areas, 3 changed)
+   0  floor       (-1925.5925, -11878.189, -34033.91)  Pesetas 0x78 -> recovery 0x06
+   8  floor       (-33799.883, -16325.53, -42106.258)  ammo 0x20 -> ammo 0x04
+   9  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x18
+
+st3/r301.das.raw  (10 areas, 4 changed)
+   0  floor       (2545.3486, -4828.571, 14074.693)  ammo 0x04 -> ammo 0x20
+   2  floor       (-21888.01, -5968.964, 11386.472)  ammo 0x18 -> ammo 0x07
+   4  floor       (-1916.6296, -5918.8584, -4227.43)  ammo 0x18 -> recovery 0x06
+   7  floor       (7956.9277, -5161.604, -24513.684)  ammo 0x04 -> ammo 0x20
+
+st3/r304.das.raw  (5 areas, 2 changed)
+   0  held        (-10001.19, -3853.1003, -4415.061)  recovery 0x1c -> ammo 0x04
+   2  floor       (3462.9683, 64.34756, 5286.182)  Pesetas 0x78 -> ammo 0x20
+
+st3/r305.das.raw  (6 areas, 4 changed)
+   0  floor       (-7806.186, 30.497911, -2427.7412)  ammo 0x18 -> ammo 0x07
+   1  floor       (-12084.349, 1139.4464, -8922.163)  ammo 0x07 -> ammo 0x20
+   2  floor       (-1997.8715, 919.3485, 1045.7164)  recovery 0x19 -> ammo 0x18
+   5  floor       (-13633.758, 1352.6057, 5428.468)  treasure 0xa1 -> ammo 0x20
+
+st3/r306.das.raw  (10 areas, 5 changed)
+   0  floor       (-12921.882, 4859.828, 18844.617)  treasure 0xa1 -> ammo 0x07
+   2  held        (-3011.84, 1226.6283, 283.4928)  Pesetas 0x71 -> ammo 0x07
+   6  crate/enemy (0.0, 0.0, 0.0)  recovery 0x06 -> grenade 0x02
+   7  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x71 -> ammo 0x07
+   8  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x71 -> ammo 0x07
+
+st3/r309.das.raw  (10 areas, 4 changed)
+   1  floor       (-2110.9346, 1074.7958, 13148.229)  recovery 0x19 -> ammo 0x07
+   2  floor       (7662.62, 1121.845, -9034.383)  ammo 0x07 -> ammo 0x18
+   4  floor       (4710.968, 1098.8062, -8057.6113)  ammo 0x07 -> recovery 0x06
+   9  floor       (5134.4146, 1001.9964, 5957.2637)  recovery 0x19 -> ammo 0x18
+
+st3/r30a.das.raw  (7 areas, 5 changed)
+   0  floor       (28183.627, 8738.734, 27973.148)  recovery 0x06 -> ammo 0x04
+   1  floor       (35251.277, 7740.486, 31586.092)  grenade 0x0e -> ammo 0x18
+   2  held        (29162.303, -1670.4106, 29690.37)  ammo 0x04 -> recovery 0x06
+   4  crate/enemy (0.0, 0.0, 0.0)  ammo 0x04 -> grenade 0x02
+   6  held        (31844.846, -3893.86, 30120.121)  ammo 0x04 -> ammo 0x18
+
+st3/r30b.das.raw  (8 areas, 3 changed)
+   1  floor       (11815.12, 877.3469, 5027.8413)  grenade 0x0e -> ammo 0x18
+   2  floor       (16005.975, 1045.2488, 4778.412)  grenade 0x0e -> recovery 0x06
+   5  floor       (-19044.715, 1443.298, -15567.028)  ammo 0x20 -> recovery 0x06
+
+st3/r30d.das.raw  (7 areas, 2 changed)
+   0  floor       (-20969.107, 1619.0493, -14968.632)  recovery 0x1c -> ammo 0x18
+   2  floor       (1912.0101, -0.0017700195, 28225.357)  recovery 0x1c -> ammo 0x18
+
+st3/r30e.das.raw  (5 areas, 2 changed)
+   1  floor       (-785.9512, -1110.0762, 19641.19)  recovery 0x06 -> ammo 0x07
+   4  floor       (3507.364, 1070.1456, -17349.773)  grenade 0x0e -> recovery 0x06
+
+st3/r30f.das.raw  (8 areas, 3 changed)
+   4  floor       (23427.898, -34445.402, -16395.127)  ammo 0x20 -> recovery 0x05
+   5  held        (39414.992, -34389.492, -23519.092)  ammo 0x18 -> recovery 0x06
+   7  held        (-51924.48, -34520.23, 106988.48)  ammo 0x18 -> recovery 0x06
+
+st3/r310.das.raw  (6 areas, 1 changed)
+   3  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x71 -> ammo 0x07
+
+st3/r311.das.raw  (4 areas, 1 changed)
+   1  held        (6180.528, -0.0053710938, -12198.946)  recovery 0x19 -> ammo 0x18
+
+st3/r315.das.raw  (6 areas, 3 changed)
+   1  floor       (-3056.2266, 413.2008, -12530.768)  ammo 0x04 -> ammo 0x07
+   3  floor       (-2015.3373, 487.80838, -3968.399)  recovery 0x06 -> ammo 0x04
+   4  floor       (-4510.3945, 887.0418, -9320.096)  ammo 0x04 -> recovery 0x06
+
+st3/r316.das.raw  (9 areas, 3 changed)
+   0  floor       (27266.607, -4224.5557, 14619.102)  Pesetas 0x78 -> ammo 0x18
+   6  floor       (30897.068, 110.8851, 1717.2042)  ammo 0x04 -> Pesetas 0x78
+   7  floor       (2338.3906, 34.868652, 4152.0693)  ammo 0x20 -> grenade 0x0e
+
+st3/r31b.das.raw  (12 areas, 6 changed)
+   0  floor       (55042.945, 4351.4214, 18604.348)  ammo 0x18 -> ammo 0x20
+   2  floor       (72858.64, 4449.5703, 12835.734)  recovery 0x06 -> grenade 0x01
+   5  floor       (-8306.4795, 7515.6206, -16708.717)  ammo 0x04 -> recovery 0x06
+   7  floor       (-58086.223, 3635.8462, -4654.5234)  recovery 0x1c -> recovery 0x06
+   8  floor       (-10124.301, 219.69704, 7329.9697)  grenade 0x02 -> ammo 0x04
+   9  floor       (-18440.012, 332.14676, -4579.9634)  grenade 0x02 -> ammo 0x04
+
+st3/r31c.das.raw  (22 areas, 12 changed)
+   6  floor       (28942.4, 1835.9059, -4973.351)  grenade 0x01 -> ammo 0x04
+   8  floor       (18259.998, 6436.1934, -327.94153)  grenade 0x01 -> recovery 0x19
+   9  floor       (30398.502, 5641.5996, -15117.595)  recovery 0x19 -> ammo 0x04
+  11  floor       (1696.9376, -2866.559, -9279.841)  grenade 0x0e -> ammo 0x18
+  12  floor       (-21714.438, 1294.3995, -16632.346)  ammo 0x04 -> recovery 0x05
+  13  floor       (1898.2943, -3092.1013, -7529.8784)  grenade 0x0e -> recovery 0x19
+  14  floor       (19360.703, 12143.635, -13087.222)  ammo 0x20 -> ammo 0x18
+  15  floor       (-23862.232, 3328.0532, 12064.021)  recovery 0x05 -> ammo 0x04
+  17  floor       (27412.238, 5334.204, -2186.3477)  ammo 0x04 -> ammo 0x20
+  19  held        (18003.154, 2632.5994, -2245.708)  recovery 0x05 -> ammo 0x18
+  20  floor       (14223.585, 5331.701, -5908.535)  ammo 0x20 -> ammo 0x04
+  21  held        (36168.793, 3999.997, 27543.76)  recovery 0x06 -> grenade 0x0e
+
+st3/r31d.das.raw  (13 areas, 8 changed)
+   0  floor       (30771.262, -13256.618, -19453.002)  ammo 0x07 -> Pesetas 0x71
+   1  held        (0.0, 0.0, 0.0)  ammo 0x18 -> grenade 0x01
+   2  held        (0.0, 0.0, 0.0)  ammo 0x20 -> Pesetas 0x78
+   3  held        (21352.824, -12357.624, -33757.562)  ammo 0x04 -> ammo 0x18
+   4  floor       (2788.262, 164.32973, -4692.8013)  grenade 0x01 -> treasure 0xa1
+   5  floor       (650.3263, 1038.7783, -2651.2688)  ammo 0x04 -> ammo 0x18
+   7  held        (16872.633, -6088.3057, -16340.121)  ammo 0x04 -> Pesetas 0x71
+   8  floor       (13181.985, -5005.5557, -29656.547)  Pesetas 0x78 -> ammo 0x07
+
+st3/r320.das.raw  (26 areas, 16 changed)
+   0  held        (66422.95, 5847.467, 40110.562)  recovery 0x06 -> Pesetas 0x71
+   1  floor       (36772.273, 8775.016, 27720.875)  ammo 0x04 -> ammo 0x20
+   4  held        (79081.516, 10725.151, 10427.791)  grenade 0x0e -> ammo 0x04
+   5  floor       (65505.793, 3887.706, 3786.575)  recovery 0x05 -> grenade 0x01
+   8  held        (64910.867, 4468.8755, -6148.5073)  grenade 0x01 -> ammo 0x18
+   9  floor       (66065.555, 4417.5234, -5715.122)  ammo 0x07 -> ammo 0x18
+  12  floor       (82594.055, 10571.153, 4478.482)  Pesetas 0x71 -> recovery 0x19
+  13  held        (42958.977, 9685.154, -16990.137)  ammo 0x18 -> recovery 0x06
+  14  crate/enemy (28963.908, 6120.381, 63418.473)  ammo 0x07 -> recovery 0x1c
+  17  held        (62327.723, 4053.3867, 6488.693)  grenade 0x01 -> recovery 0x05
+  18  held        (0.0, 0.0, 0.0)  grenade 0x01 -> Pesetas 0x78
+  20  floor       (41807.527, 9692.183, -10909.963)  recovery 0x06 -> grenade 0x0e
+  21  floor       (30139.518, 6747.4863, -10489.653)  recovery 0x06 -> ammo 0x04
+  22  floor       (60290.8, 8966.278, 29047.418)  ammo 0x07 -> recovery 0x19
+  23  floor       (56800.113, 12537.322, 9274.782)  Pesetas 0x71 -> ammo 0x18
+  25  floor       (29007.459, 6040.633, 63281.938)  ammo 0x20 -> Pesetas 0x78
+
+st3/r326.das.raw  (7 areas, 3 changed)
+   2  floor       (-11133.237, 3474.4219, 8747.652)  ammo 0x07 -> Pesetas 0x71
+   5  crate/enemy (0.0, 0.0, 0.0)  Pesetas 0x71 -> recovery 0x19
+   6  floor       (-6296.567, 3248.7197, 19261.717)  recovery 0x19 -> ammo 0x18
+
+st3/r327.das.raw  (18 areas, 14 changed)
+   0  floor       (-9515.147, 3932.4314, 28278.088)  ammo 0x04 -> Pesetas 0x78
+   2  floor       (-12609.467, 9316.288, 27691.492)  ammo 0x18 -> recovery 0x06
+   3  floor       (-24737.117, 12940.972, 18982.326)  grenade 0x02 -> Pesetas 0x78
+   4  floor       (-17104.021, 6078.418, 19286.27)  ammo 0x04 -> grenade 0x02
+   5  crate/enemy (0.0, 0.0, 0.0)  ammo 0x07 -> recovery 0x06
+   7  floor       (-28179.006, 12322.702, 35189.816)  ammo 0x18 -> recovery 0x19
+   8  floor       (-24948.715, 9963.868, 44524.207)  ammo 0x04 -> grenade 0x0e
+   9  floor       (-15293.584, 4090.5986, 17741.188)  ammo 0x20 -> Pesetas 0x78
+  10  held        (0.0, 0.0, 0.0)  ammo 0x20 -> recovery 0x06
+  11  held        (0.0, 0.0, 0.0)  grenade 0x0e -> ammo 0x20
+  12  held        (0.0, 0.0, 0.0)  recovery 0x06 -> ammo 0x07
+  15  held        (-27863.713, 6078.4097, 49688.664)  ammo 0x18 -> ammo 0x07
+  16  held        (0.0, 0.0, 0.0)  recovery 0x19 -> ammo 0x18
+  17  floor       (-19794.203, 13020.68, 18884.855)  ammo 0x04 -> ammo 0x18
+
+st3/r329.das.raw  (8 areas, 2 changed)
+   3  floor       (-1351.8514, -846.591, 10696.121)  ammo 0x20 -> ammo 0x18
+   6  floor       (11048.592, -114.98341, -10255.865)  ammo 0x18 -> Pesetas 0x71
+
+st3/r332.das.raw  (8 areas, 3 changed)
+   1  floor       (-38250.77, 17925.43, 88972.46)  ammo 0x18 -> ammo 0x04
+   3  floor       (-32750.639, 15951.524, 76337.055)  Pesetas 0x71 -> ammo 0x04
+   4  floor       (-53109.926, 17343.86, 68277.875)  ammo 0x18 -> recovery 0x06

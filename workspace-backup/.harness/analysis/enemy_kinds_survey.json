@@ -1,0 +1,1678 @@
+{
+ "r100": {
+  "kinds": {
+   "23": 5
+  },
+  "kind_names": [
+   "Crow"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "23/0 x5"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r101": {
+  "kinds": {
+   "15": 11,
+   "26": 1,
+   "28": 2
+  },
+  "kind_names": [
+   "Ganado 1+c",
+   "Cow",
+   "Chicken"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 1,
+  "free_slots": 1,
+  "pairs": [
+   "15/0 x3",
+   "15/3 x3",
+   "15/4 x3",
+   "15/11 x2",
+   "26/0 x1",
+   "28/0 x1",
+   "28/1 x1"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r103": {
+  "kinds": {
+   "12": 5,
+   "21": 1,
+   "26": 6,
+   "28": 6
+  },
+  "kind_names": [
+   "Ganado 1-c",
+   "Dog",
+   "Cow",
+   "Chicken"
+  ],
+  "n_kinds": 4,
+  "n_ganado_kinds": 1,
+  "free_slots": 0,
+  "pairs": [
+   "12/0 x1",
+   "12/1 x1",
+   "12/3 x1",
+   "12/4 x2",
+   "21/0 x1",
+   "26/0 x4",
+   "26/1 x2",
+   "28/0 x4",
+   "28/1 x2"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r105": {
+  "kinds": {
+   "23": 3,
+   "2a": 4
+  },
+  "kind_names": [
+   "Crow",
+   "Trap"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "23/0 x3",
+   "2a/0 x3",
+   "2a/2 x1"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r106": {
+  "kinds": {
+   "12": 7,
+   "2a": 9
+  },
+  "kind_names": [
+   "Ganado 1-c",
+   "Trap"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "12/0 x2",
+   "12/1 x3",
+   "12/3 x1",
+   "12/4 x1",
+   "2a/0 x5",
+   "2a/2 x4"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r107": {
+  "kinds": {
+   "12": 11,
+   "27": 5,
+   "2a": 9
+  },
+  "kind_names": [
+   "Ganado 1-c",
+   "BlackBass",
+   "Trap"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 1,
+  "free_slots": 1,
+  "pairs": [
+   "12/0 x3",
+   "12/1 x2",
+   "12/3 x3",
+   "12/4 x3",
+   "27/0 x4",
+   "27/1 x1",
+   "2a/0 x9"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r108": {
+  "kinds": {
+   "17": 11,
+   "23": 3
+  },
+  "kind_names": [
+   "Ganado 1-c2",
+   "Crow"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "17/0 x3",
+   "17/1 x3",
+   "17/3 x2",
+   "17/12 x3",
+   "23/0 x3"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r109": {
+  "kinds": {
+   "23": 15
+  },
+  "kind_names": [
+   "Crow"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "23/0 x15"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r10a": {
+  "kinds": {
+   "12": 10,
+   "24": 3,
+   "2a": 6
+  },
+  "kind_names": [
+   "Ganado 1-c",
+   "Snake S",
+   "Trap"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 1,
+  "free_slots": 1,
+  "pairs": [
+   "12/0 x3",
+   "12/1 x3",
+   "12/3 x3",
+   "12/4 x1",
+   "24/0 x3",
+   "2a/2 x6"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r10b": {
+  "kinds": {
+   "0f": 1
+  },
+  "kind_names": [
+   "Ship"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "0f/0 x1"
+  ],
+  "lists": [
+   "emleon00.esl"
+  ]
+ },
+ "r10c": {
+  "kinds": {
+   "12": 1
+  },
+  "kind_names": [
+   "Ganado 1-c"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "12/1 x1"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r10d": {
+  "kinds": {
+   "0f": 1,
+   "18": 1
+  },
+  "kind_names": [
+   "Ship",
+   "Trader"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "0f/1 x1",
+   "18/1 x1"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r10e": {
+  "kinds": {
+   "18": 2,
+   "27": 12,
+   "29": 5
+  },
+  "kind_names": [
+   "Trader",
+   "BlackBass",
+   "Bat"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 0,
+  "free_slots": 1,
+  "pairs": [
+   "18/1 x2",
+   "27/0 x12",
+   "29/0 x5"
+  ],
+  "lists": [
+   "emleon00.esl",
+   "emleon01.esl"
+  ]
+ },
+ "r10f": {
+  "kinds": {
+   "13": 5
+  },
+  "kind_names": [
+   "Ganado 1+w"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "13/0 x1",
+   "13/1 x1",
+   "13/3 x1",
+   "13/6 x2"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r111": {
+  "kinds": {
+   "17": 8,
+   "2a": 5
+  },
+  "kind_names": [
+   "Ganado 1-c2",
+   "Trap"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "17/0 x2",
+   "17/1 x2",
+   "17/3 x2",
+   "17/12 x2",
+   "2a/0 x5"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r112": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r113": {
+  "kinds": {
+   "17": 8,
+   "2a": 8
+  },
+  "kind_names": [
+   "Ganado 1-c2",
+   "Trap"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "17/0 x2",
+   "17/1 x2",
+   "17/3 x2",
+   "17/12 x2",
+   "2a/0 x8"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r118": {
+  "kinds": {
+   "22": 3
+  },
+  "kind_names": [
+   "Enemy Dog"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "22/0 x3"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r11a": {
+  "kinds": {
+   "12": 11
+  },
+  "kind_names": [
+   "Ganado 1-c"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "12/0 x1",
+   "12/1 x2",
+   "12/3 x3",
+   "12/4 x5"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r11b": {
+  "kinds": {
+   "0f": 1,
+   "27": 8
+  },
+  "kind_names": [
+   "Ship",
+   "BlackBass"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "0f/0 x1",
+   "27/0 x5",
+   "27/1 x3"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r11d": {
+  "kinds": {
+   "16": 11,
+   "3b": 1
+  },
+  "kind_names": [
+   "Ganado 1+c2",
+   "Truck&Cart"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "16/3 x3",
+   "16/4 x3",
+   "16/11 x3",
+   "16/12 x2",
+   "3b/2 x1"
+  ],
+  "lists": [
+   "emleon01.esl"
+  ]
+ },
+ "r200": {
+  "kinds": {
+   "12": 4,
+   "18": 3,
+   "3b": 1
+  },
+  "kind_names": [
+   "Ganado 1-c",
+   "Trader",
+   "Truck&Cart"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 1,
+  "free_slots": 1,
+  "pairs": [
+   "12/0 x2",
+   "12/3 x1",
+   "12/4 x1",
+   "18/0 x3",
+   "3b/0 x1"
+  ],
+  "lists": [
+   "emleon01.esl",
+   "emleon02.esl",
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r201": {
+  "kinds": {
+   "1b": 1
+  },
+  "kind_names": [
+   "Ganado 2+cm"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1b/10 x1"
+  ],
+  "lists": [
+   "emleon02.esl"
+  ]
+ },
+ "r202": {
+  "kinds": {
+   "11": 8,
+   "18": 2
+  },
+  "kind_names": [
+   "Ganado 2",
+   "Trader"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "11/7 x7",
+   "11/8 x1",
+   "18/0 x1",
+   "18/7 x1"
+  ],
+  "lists": [
+   "emleon02.esl",
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r204": {
+  "kinds": {
+   "14": 2
+  },
+  "kind_names": [
+   "Ganado 2+w"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "14/6 x2"
+  ],
+  "lists": [
+   "emleon02.esl",
+   "emleon03.esl"
+  ]
+ },
+ "r205": {
+  "kinds": {
+   "2d": 5
+  },
+  "kind_names": [
+   "InsectHuman"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "2d/0 x5"
+  ],
+  "lists": [
+   "emleon03.esl"
+  ]
+ },
+ "r207": {
+  "kinds": {
+   "11": 3
+  },
+  "kind_names": [
+   "Ganado 2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "11/7 x3"
+  ],
+  "lists": [
+   "emleon02.esl"
+  ]
+ },
+ "r208": {
+  "kinds": {
+   "1a": 9
+  },
+  "kind_names": [
+   "Ganado 2+R"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1a/7 x8",
+   "1a/8 x1"
+  ],
+  "lists": [
+   "emleon02.esl"
+  ]
+ },
+ "r209": {
+  "kinds": {
+   "1a": 7
+  },
+  "kind_names": [
+   "Ganado 2+R"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1a/7 x7"
+  ],
+  "lists": [
+   "emleon03.esl"
+  ]
+ },
+ "r20a": {
+  "kinds": {
+   "23": 11,
+   "2d": 2
+  },
+  "kind_names": [
+   "Crow",
+   "InsectHuman"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "23/0 x11",
+   "2d/0 x2"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r20b": {
+  "kinds": {
+   "18": 2
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1",
+   "18/6 x1"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r20c": {
+  "kinds": {
+   "11": 7,
+   "25": 5
+  },
+  "kind_names": [
+   "Ganado 2",
+   "Parasite"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "11/7 x7",
+   "25/0 x5"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r20d": {
+  "kinds": {
+   "11": 8,
+   "19": 2,
+   "25": 3
+  },
+  "kind_names": [
+   "Ganado 2",
+   "Ganado 2+A",
+   "Parasite"
+  ],
+  "n_kinds": 3,
+  "n_ganado_kinds": 2,
+  "free_slots": 1,
+  "pairs": [
+   "11/7 x5",
+   "11/9 x3",
+   "19/7 x2",
+   "25/7 x3"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r20e": {
+  "kinds": {
+   "3c": 12
+  },
+  "kind_names": [
+   "Armor"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "3c/0 x3",
+   "3c/1 x3",
+   "3c/2 x4",
+   "3c/3 x2"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r20f": {
+  "kinds": {
+   "14": 9,
+   "25": 5
+  },
+  "kind_names": [
+   "Ganado 2+w",
+   "Parasite"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "14/6 x2",
+   "14/7 x5",
+   "14/8 x2",
+   "25/7 x5"
+  ],
+  "lists": [
+   "emleon03.esl",
+   "emleon04.esl"
+  ]
+ },
+ "r211": {
+  "kinds": {
+   "14": 1
+  },
+  "kind_names": [
+   "Ganado 2+w"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "14/6 x1"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r212": {
+  "kinds": {
+   "11": 2
+  },
+  "kind_names": [
+   "Ganado 2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "11/7 x2"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r214": {
+  "kinds": {
+   "25": 3
+  },
+  "kind_names": [
+   "Parasite"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "25/0 x3"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r216": {
+  "kinds": {
+   "3c": 8
+  },
+  "kind_names": [
+   "Armor"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "3c/2 x5",
+   "3c/3 x3"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r217": {
+  "kinds": {
+   "25": 3
+  },
+  "kind_names": [
+   "Parasite"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "25/9 x3"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r218": {
+  "kinds": {
+   "1c": 3
+  },
+  "kind_names": [
+   "Ganado 2+cm2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1c/9 x3"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r21a": {
+  "kinds": {
+   "15": 8,
+   "2a": 7
+  },
+  "kind_names": [
+   "Ganado 1+c",
+   "Trap"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "15/0 x2",
+   "15/3 x4",
+   "15/4 x2",
+   "2a/0 x7"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r21d": {
+  "kinds": {
+   "2d": 4
+  },
+  "kind_names": [
+   "InsectHuman"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "2d/4 x4"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r220": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r222": {
+  "kinds": {
+   "11": 3
+  },
+  "kind_names": [
+   "Ganado 2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "11/8 x1",
+   "11/9 x2"
+  ],
+  "lists": [
+   "emleon04.esl"
+  ]
+ },
+ "r223": {
+  "kinds": {
+   "16": 8
+  },
+  "kind_names": [
+   "Ganado 1+c2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "16/3 x4",
+   "16/4 x4"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r225": {
+  "kinds": {
+   "13": 12
+  },
+  "kind_names": [
+   "Ganado 1+w"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "13/0 x1",
+   "13/1 x5",
+   "13/3 x5",
+   "13/6 x1"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r229": {
+  "kinds": {
+   "18": 1,
+   "29": 8
+  },
+  "kind_names": [
+   "Trader",
+   "Bat"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "18/0 x1",
+   "29/0 x8"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r22a": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/1 x1"
+  ],
+  "lists": [
+   "emleon05.esl"
+  ]
+ },
+ "r301": {
+  "kinds": {
+   "1e": 6,
+   "3b": 1
+  },
+  "kind_names": [
+   "Ganado 3+W",
+   "Truck&Cart"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "1e/6 x1",
+   "1e/14 x1",
+   "1e/15 x1",
+   "1e/23 x2",
+   "1e/25 x1",
+   "3b/1 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r303": {
+  "kinds": {
+   "1e": 2
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/0 x1",
+   "1e/25 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r304": {
+  "kinds": {
+   "1f": 3,
+   "25": 1
+  },
+  "kind_names": [
+   "Ganado 3",
+   "Parasite"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "1f/16 x1",
+   "1f/24 x2",
+   "25/0 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r305": {
+  "kinds": {
+   "1e": 2
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/6 x1",
+   "1e/14 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r307": {
+  "kinds": {
+   "36": 1
+  },
+  "kind_names": [
+   "Regenerater"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "36/0 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r308": {
+  "kinds": {
+   "36": 1
+  },
+  "kind_names": [
+   "Regenerater"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "36/0 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r30a": {
+  "kinds": {
+   "18": 1,
+   "23": 6
+  },
+  "kind_names": [
+   "Trader",
+   "Crow"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 0,
+  "free_slots": 2,
+  "pairs": [
+   "18/6 x1",
+   "23/0 x6"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r30b": {
+  "kinds": {
+   "1f": 4
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x2",
+   "1f/15 x1",
+   "1f/16 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r30c": {
+  "kinds": {
+   "1f": 2,
+   "25": 2
+  },
+  "kind_names": [
+   "Ganado 3",
+   "Parasite"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "1f/24 x2",
+   "25/0 x2"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r30d": {
+  "kinds": {
+   "36": 2
+  },
+  "kind_names": [
+   "Regenerater"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "36/0 x1",
+   "36/1 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r30e": {
+  "kinds": {
+   "1e": 6
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/14 x1",
+   "1e/15 x2",
+   "1e/23 x1",
+   "1e/25 x2"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r311": {
+  "kinds": {
+   "1f": 3
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/15 x1",
+   "1f/16 x1",
+   "1f/24 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r312": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1"
+  ],
+  "lists": [
+   "emleon06.esl"
+  ]
+ },
+ "r315": {
+  "kinds": {
+   "1e": 2
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/6 x2"
+  ],
+  "lists": [
+   "emleon06.esl",
+   "emleon07.esl"
+  ]
+ },
+ "r316": {
+  "kinds": {
+   "1e": 4
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/15 x1",
+   "1e/23 x1",
+   "1e/25 x2"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r31a": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r31d": {
+  "kinds": {
+   "1e": 9
+  },
+  "kind_names": [
+   "Ganado 3+W"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1e/6 x1",
+   "1e/14 x3",
+   "1e/15 x5"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r326": {
+  "kinds": {
+   "36": 1
+  },
+  "kind_names": [
+   "Regenerater"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "36/7 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r327": {
+  "kinds": {
+   "1d": 12
+  },
+  "kind_names": [
+   "Ganado 3+GM"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1d/14 x1",
+   "1d/17 x1",
+   "1d/18 x3",
+   "1d/19 x4",
+   "1d/20 x2",
+   "1d/21 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r328": {
+  "kinds": {
+   "11": 2
+  },
+  "kind_names": [
+   "Ganado 2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "11/0 x2"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r329": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/6 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r330": {
+  "kinds": {
+   "1f": 4
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/15 x1",
+   "1f/16 x1",
+   "1f/24 x2"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r331": {
+  "kinds": {
+   "18": 1
+  },
+  "kind_names": [
+   "Trader"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "18/0 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r333": {
+  "kinds": {
+   "0e": 1
+  },
+  "kind_names": [
+   "JetSki"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 0,
+  "free_slots": 3,
+  "pairs": [
+   "0e/0 x1"
+  ],
+  "lists": [
+   "emleon07.esl"
+  ]
+ },
+ "r400": {
+  "kinds": {
+   "16": 5,
+   "28": 6
+  },
+  "kind_names": [
+   "Ganado 1+c2",
+   "Chicken"
+  ],
+  "n_kinds": 2,
+  "n_ganado_kinds": 1,
+  "free_slots": 2,
+  "pairs": [
+   "16/3 x3",
+   "16/4 x1",
+   "16/11 x1",
+   "28/0 x4",
+   "28/1 x2"
+  ],
+  "lists": [
+   "omake01.esl"
+  ]
+ },
+ "r402": {
+  "kinds": {
+   "1c": 8
+  },
+  "kind_names": [
+   "Ganado 2+cm2"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1c/7 x8"
+  ],
+  "lists": [
+   "omake01.esl"
+  ]
+ },
+ "r405": {
+  "kinds": {
+   "1d": 11
+  },
+  "kind_names": [
+   "Ganado 3+GM"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1d/15 x2",
+   "1d/16 x2",
+   "1d/17 x3",
+   "1d/18 x1",
+   "1d/19 x2",
+   "1d/21 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r406": {
+  "kinds": {
+   "1f": 13
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x2",
+   "1f/15 x6",
+   "1f/16 x5"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r407": {
+  "kinds": {
+   "1f": 5
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x1",
+   "1f/15 x1",
+   "1f/17 x1",
+   "1f/18 x1",
+   "1f/19 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r408": {
+  "kinds": {
+   "1d": 7
+  },
+  "kind_names": [
+   "Ganado 3+GM"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1d/15 x1",
+   "1d/16 x2",
+   "1d/17 x1",
+   "1d/20 x2",
+   "1d/21 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r40a": {
+  "kinds": {
+   "1f": 4
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x3",
+   "1f/15 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r40b": {
+  "kinds": {
+   "1f": 3
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x3"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r40d": {
+  "kinds": {
+   "1f": 3
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x1",
+   "1f/15 x1",
+   "1f/16 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r40f": {
+  "kinds": {
+   "1d": 7
+  },
+  "kind_names": [
+   "Ganado 3+GM"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1d/2 x1",
+   "1d/14 x3",
+   "1d/15 x2",
+   "1d/16 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r410": {
+  "kinds": {
+   "1f": 4
+  },
+  "kind_names": [
+   "Ganado 3"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1f/14 x1",
+   "1f/15 x3"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ },
+ "r411": {
+  "kinds": {
+   "1d": 6
+  },
+  "kind_names": [
+   "Ganado 3+GM"
+  ],
+  "n_kinds": 1,
+  "n_ganado_kinds": 1,
+  "free_slots": 3,
+  "pairs": [
+   "1d/14 x1",
+   "1d/15 x1",
+   "1d/16 x2",
+   "1d/17 x1",
+   "1d/19 x1"
+  ],
+  "lists": [
+   "omake00.esl"
+  ]
+ }
+}

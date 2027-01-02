@@ -1,0 +1,231 @@
+{
+  "branch": "true-randomizer-v2",
+  "head": "a28a1c289a8502486c7a4fd37c4cf775d2ae1f26",
+  "files": [
+    {
+      "status": " M",
+      "path": "README.md",
+      "sha256": "282111ef97f7e8ec40e44b30a8b5583865ef3cdb2484b327f042569f0f951526"
+    },
+    {
+      "status": " M",
+      "path": "docs/superpowers/specs/2026-12-12-playable-luis.md",
+      "sha256": "0280fd848cc70b690e8541eabeb153c8eb82f3be94d6ed0bef156af13006a786"
+    },
+    {
+      "status": " M",
+      "path": "port/docs/pc-enemy-randomizer-research.md",
+      "sha256": "d9d473fc462abd3a47cc8dc6914a90b20745d274aca2ae242d923b3d1871218e"
+    },
+    {
+      "status": " M",
+      "path": "port/docs/pc-randomizer-decompile-findings.md",
+      "sha256": "eda2e0b154bfe6032715c9b8a8ad6f9fa3801b29dae6480c0265fa1ec269b50e"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/handoffs/2026-12-13-luis-and-weapon-progression.md",
+      "sha256": "d6833df20a63da789c2fe1656d8a86661a1cb3daf087df4c76ae58beed5fa410"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/handoffs/2026-12-13-luis-followup.md",
+      "sha256": "5233442b5f586b8bd1e5f2ea2be0fcff89ec58b660ebfde78f3e552aedae2c6e"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/handoffs/2026-12-14-stalker-krauser-phone-followup.md",
+      "sha256": "c6fb2b78ba07a5e64187206cf042b92aaa85a66882bb82effdaadd3a1ca4c05f"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/handoffs/pc-build-b-documentation-resume.md",
+      "sha256": "1efe47ff26d3503a2646e463cad4c5ca994fa1273b5f5ff80ead65eda7e08d0d"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-call-sites.md",
+      "sha256": "40d3223794ea10c8755318fe23dd5d24148790977d8714fd90dae0deb48aef3e"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-campaign-doors-merchant.md",
+      "sha256": "5ea881844a45cdcb1108a7267678e869166c1ab4f5fbea5e1b2b1abb8bf59678"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-campaign-enemies.md",
+      "sha256": "32842df9c648443162ab13f97675c4504f771f9b23b2b7a02d9425d623874881"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-campaign-items.md",
+      "sha256": "4f7863945d83b5b844ce00ddf1570f4530789a1ee34aa4be40fcb8458e3d8732"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-capacity.md",
+      "sha256": "9432e1240299bace7617b8c3d003474581d08c16cbf2f0201b19d3490d9a8bd8"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-complete-doors-merchant.md",
+      "sha256": "21eed06e9d7a230e72ca6e98ca5b34e92631fa8de602b485ef182d12d79efbcf"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-complete-enemies.md",
+      "sha256": "2974744a80e1872a857c33812d76b282edd60fd453f7601761e9b234e4720fc8"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-complete-items.md",
+      "sha256": "0466d34089b2b2b06a9c92bf4e41cd97085e1a67743df7a3ea1cc902df13e27b"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-conditional-keys.md",
+      "sha256": "765be66cf220a2de61f8bdced74b5c801e2d6f129bc7f79cfcd6c1cb98acf14e"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-constructor-data.md",
+      "sha256": "741c95883e032238a7bb81c320a50c8d06ba5ed17cc1b24c8bc73ad400042bf0"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-control-sites.md",
+      "sha256": "e4b5675e70a4c23b0d5ceb12a1308b14b46a6d8e51415aef1a267d9feeb7110b"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-door-restriction-data.md",
+      "sha256": "b9eb83fa39a402452787859af17ff94eef61fcb6b97c00e5c36501bfcc327464"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-door-selection.md",
+      "sha256": "5f9210ef3d76bc21195e7d4abdbe547f1961e981314405864d297de9f7fc17e7"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-enemy-controls.md",
+      "sha256": "898e2108aad2d98b3b22e8223784b7423110b7d834ef97a15bebb2699c314019"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-enemy-generation.md",
+      "sha256": "c71ea693371a3e3df1c8198044af449baec5cbe3c078b5ec6340595b8d348fb0"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-enemy-hp.md",
+      "sha256": "6a65528bf39ba3841adef48b77aec8830db866dd7254e43600267d499ec5f329"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-extra-enemies.md",
+      "sha256": "0321fa1662ff7039dfe41fff35823e6c58e5b39462b6442f3946a2e99cdcda0d"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-firepower.md",
+      "sha256": "18352d5aae4dcdc6ed8ee790e4a4cce4e3f171dd0a84487679d1addb137dcc1a"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-gc-item-crosswalk.md",
+      "sha256": "cd195b8bcc26f501cc7584a4f34f749f64592c5646b721656c88ff35e1e31aa6"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-gc-return-crosswalk.md",
+      "sha256": "7942d647dfae25baac746d1379c543efc3177cd165fddf52f3629b92491d158c"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-generic-calls.md",
+      "sha256": "288aaf3de8e4e8bf68166af997aee212ddda6f8d016106eff7c2e5c0ab8446f9"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-initial-upgrades.md",
+      "sha256": "7737a17f44f3ba9b57aa46693eb6ece9d03a1da02fb947cdd00d4f875cd19759"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-ita-parser.md",
+      "sha256": "9a618a1d317af0c9c501f621053533fa583a07774c71a230c19fade7fa845fb3"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-ita-room-data.md",
+      "sha256": "19773f9f60c644eaaaca92600b1f17e94ecb3a98666f11cd2d89318dab8f0617"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-item-data.md",
+      "sha256": "9bfec48a3817b60ebbc789471875afcd9c5a913824c020ecf1f39a185010791e"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-item-pipeline.md",
+      "sha256": "9d05e325fa27f4b652e3f5229bf4991536e47de2293584bf115f966e98ae6fac"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-merchant-prices.md",
+      "sha256": "d91ee3d043625e7fd76481251b62716e52c0ea84eaa5c0330bd92b4a725347e2"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-merchant-weapon-audit.md",
+      "sha256": "484fd00993d834c6067e237352bdcb9cd49da39066beb74472d362e1797c52d3"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-player-options.md",
+      "sha256": "9e31a2fbb97406ce82d5ff239f274b68b1180e5bc33dffb6854686295d5b2321"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-port-map.md",
+      "sha256": "e5dcbf00123c45af733f8e35ce52c7af7f0721acd8798bf2cdcfbb174ca5866e"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-regular-items.md",
+      "sha256": "33d94f17563ac6df4bbfd6ffe9982952643fa9edcf889faf19bd74c25d628f88"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-route-keys.md",
+      "sha256": "69b3236fdc106dd409676b8826c246e153eec18d5e2b953deb742bdd5a59badb"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-secondary-paths.md",
+      "sha256": "a4b78b04be48aeab27d9607f177cfc4e9aae2c6ada1e13026aa86ed1d1e297f6"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-settings-index.md",
+      "sha256": "5520858c9d28d17412e7b2832d52e582e27e59c1f672abe53caa7308754cced9"
+    },
+    {
+      "status": "??",
+      "path": "port/docs/pc-build-b-starting-case.md",
+      "sha256": "82b0f30756942c0a2293a6cf713a612b2e8405a335183377df7cbe1958d70134"
+    },
+    {
+      "status": "??",
+      "path": "port/tests/test_stalker_reload_sound.py",
+      "sha256": "229ed95553cef0a517389b3185110bc7028a82f0d36d732a85f1d86eccb85a6c"
+    },
+    {
+      "status": "??",
+      "path": "port/whole/patches/0317-stalker-reload-sound.patch",
+      "sha256": "9e8e72dd697a0db971f636db8f18e8619210d98856ff2495ec0890662fd35810"
+    }
+  ]
+}

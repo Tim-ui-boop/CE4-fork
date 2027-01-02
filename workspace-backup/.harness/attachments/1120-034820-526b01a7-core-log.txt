@@ -1,0 +1,817 @@
+11-20 03:45:59.481 --- core log, process 16963; first the lines before it (up to 24)
+11-20 03:45:59.481 MEM1: 0x80000000..0x83000000 reserved
+11-20 03:45:59.546 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, 16:9
+11-20 03:45:59.548 RE4Core: setting RE4_GX_PROGRAM_CACHE=/data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+11-20 03:45:59.548 RE4Core: setting RE4_GX_PROGRAM_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-programs.keys
+11-20 03:45:59.548 RE4Core: setting RE4_GX_VK_PIPE_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-vkpipes.keys
+11-20 03:45:59.553 window 0x83000000..0x100000000: 15 mappings, 96 MB in use, largest free range 1674 MB
+11-20 03:45:59.553 core: memory reserved
+11-20 03:45:59.554 core: running
+11-20 03:45:59.554 core: starting the game
+11-20 03:45:59.556 DVD: disc 0: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/disc1, 1035 FST entries, US release G4BE08
+11-20 03:45:59.556 stub called: OSGetFontEncode
+11-20 03:45:59.556 stub called: OSInitFont
+11-20 03:45:59.579 OSReport: FST Address = 0x818fa460
+11-20 03:45:59.579 OSReport: -- MemCreateHeap 0 80974140 - 818f4000  succeed!!
+11-20 03:45:59.579 OSReport: RESET_KEEP_WORK memory clear...
+11-20 03:45:59.579 OSReport: width = 512
+11-20 03:45:59.579 OSReport: height = 448
+11-20 03:45:59.591 OSReport: DVD: Read File: bgm/bio4str.hed
+11-20 03:45:59.591 OSReport: DVD: Trans MRAM  addr: 80370000 size: 0000ad60
+11-20 03:45:59.591 RE4Core: depth of field: light
+11-20 03:45:59.591 RE4Core: colour: off, light
+11-20 03:45:59.592 laser sight: colour 0
+11-20 03:45:59.592 qte: gentler quick-time events on (Professional's as Normal's)
+11-20 03:45:59.593 formats: bgm/bio4str.hed part 0.0: stream block headers
+11-20 03:45:59.593 OSReport: DVD: Read Ok  2
+11-20 03:45:59.594 OSReport: DVD: Read File: bgm/bio4midi.hed
+11-20 03:45:59.594 OSReport: DVD: Trans MRAM  addr: 8037ad60 size: 00000060
+11-20 03:45:59.595 formats: bgm/bio4midi.hed part 0.0: BGM file offsets
+11-20 03:45:59.595 OSReport: DVD: Read Ok  1
+11-20 03:45:59.595 OSReport: DVD: Read File: bgm/doorse.hed
+11-20 03:45:59.595 OSReport: DVD: Trans MRAM  addr: 8037adc0 size: 00000080
+11-20 03:45:59.596 formats: bgm/doorse.hed part 0.0: door SE file table
+11-20 03:45:59.596 OSReport: DVD: Read Ok  0
+11-20 03:45:59.596 OSReport: DVD: Read File: bgm/bgmtbl.dat
+11-20 03:45:59.596 OSReport: DVD: Trans MRAM  addr: 8037ae40 size: 000023c0
+11-20 03:45:59.597 formats: bgm/bgmtbl.dat part 0.0: room BGM table
+11-20 03:45:59.597 OSReport: DVD: Read Ok  0
+11-20 03:45:59.600 OSReport: DVD: Read File: etc/memcard.das
+11-20 03:45:59.600 OSReport: DVD: Trans MRAM  addr: 803bd200 size: 0000ec60
+11-20 03:45:59.603 formats: etc/memcard.das part 0.0: archive
+11-20 03:45:59.603 OSReport: DVD: Read Ok  6
+11-20 03:45:59.603 dsp: AX may use 1620000 DSP cycles per frame (the GameCube's DSP: 405000)
+11-20 03:45:59.603 OSReport: A-RAM ADDRESS : 00004100H
+11-20 03:45:59.613 OSReport: DVD: File not found : etc/moji8.tpl
+11-20 03:45:59.613 OSReport: DVD: Read Error : etc/moji8.tpl
+11-20 03:45:59.613 OSReport:  0
+11-20 03:45:59.614 OSReport: DVD: Read File: etc/sizetbl.dat
+11-20 03:45:59.614 OSReport: DVD: Mem Alloc: 809b5f80 Size:00000a64
+11-20 03:45:59.614 OSReport: DVD: Trans MRAM  addr: 809b5f80 size: 00000a64
+11-20 03:45:59.614 formats: etc/sizetbl.dat part 0.0: file size table
+11-20 03:45:59.614 OSReport: DVD: Read Ok  0
+11-20 03:45:59.618 OSReport: DVD: Read File: Font/common_p.fnt
+11-20 03:45:59.618 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-20 03:45:59.620 formats: font/common_p.fnt part 0.0: message font
+11-20 03:45:59.620 OSReport: DVD: Read Ok  2
+11-20 03:45:59.621 OSReport: -- MemDestroyHeap 0  succeed!!
+11-20 03:45:59.621 OSReport: -- MemCreateHeap 1 809f7160 - 818f4000  succeed!!
+11-20 03:45:59.621 OSReport: width = 512
+11-20 03:45:59.621 OSReport: height = 448
+11-20 03:45:59.622 OSReport: DVD: File not found : debug/config.txt
+11-20 03:45:59.622 OSReport: DVD: Read Error : debug/config.txt
+11-20 03:45:59.622 OSReport:  0
+11-20 03:45:59.622 OSReport: DVD: File not found : debug/roomInfo.dat
+11-20 03:45:59.622 OSReport: DVD: Read Error : debug/roomInfo.dat
+11-20 03:45:59.622 OSReport:  0
+11-20 03:45:59.622 debug: no debug/roomInfo.dat on these discs (debug build only): the debug start menu holds the new game's room r120 alone
+11-20 03:45:59.624 stub called: OSInitStopwatch
+11-20 03:45:59.624 pad: game menu shown (the app's button mapping: the default) at frame 0
+11-20 03:45:59.624 run: the debug bars (process time, pad monitor) switched off (RE4_DEBUG_HUD=0)
+11-20 03:45:59.627 OSReport: DVD: Read File: etc/core.das
+11-20 03:45:59.627 OSReport: DVD: Trans MRAM  addr: 80578000 size: 00231280
+11-20 03:45:59.643 formats: etc/core.das part 0.0 #8 CAM: camera data 45 4d 50 54 (not relocated by the game), left as it is
+11-20 03:45:59.643 formats: etc/core.das part 0.0 #9 SAT: SAT version 0x10, left as it is
+11-20 03:45:59.643 formats: etc/core.das part 0.0 #10 SAT: SAT version 0x10, left as it is
+11-20 03:45:59.643 formats: etc/core.das part 0.0: archive
+11-20 03:45:59.643 OSReport: DVD: Trans MRAM Snddata  addr: 8037d200 size: 00000fe0 CORE
+11-20 03:45:59.643 formats: etc/core.das part 1.0: random SE table at +0xf60, 0 groups used by its SITs
+11-20 03:45:59.643 OSReport: DVD: Trans ARAM Snddata  addr: 00004100 size: 0003689b CORE
+11-20 03:45:59.644 OSReport: DVD: Read Ok  16
+11-20 03:45:59.644 OSReport: DVD: Read File: SS/eng/option.dat
+11-20 03:45:59.644 OSReport: DVD: Trans MRAM  addr: 807ac000 size: 0003f640
+11-20 03:45:59.653 formats: ss/eng/option.dat part 0.0: archive (screens)
+11-20 03:45:59.653 OSReport: DVD: Read Ok  9
+11-20 03:45:59.657 OSReport: DVD: Read File: SS/cmn/title.snd
+11-20 03:45:59.657 DVD: the start's reads without the frame pace (until title.dat)
+11-20 03:45:59.657 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000520 ROOM
+11-20 03:45:59.657 formats: ss/cmn/title.snd part 0.0: random SE table at +0x4a0, 0 groups used by its SITs
+11-20 03:45:59.657 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000bc237 ROOM
+11-20 03:45:59.660 OSReport: DVD: Read Ok  5
+11-20 03:45:59.672 RE4Core: view: GX
+11-20 03:45:59.674 OSReport: DVD: Read File: Font/common_p.fnt
+11-20 03:45:59.674 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-20 03:45:59.674 OSReport: DVD: Read Ok  0
+11-20 03:45:59.674 RE4GX: GPU: Adreno (TM) 710, OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24); EXT_multisampled_render_to_texture yes, ..._texture2 yes, EXT_shader_framebuffer_fetch yes, QCOM_tiled_rendering yes
+11-20 03:45:59.674 RE4GX: GPU extensions (1/4): GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_sync GL_OES_vertex_half_float GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_compressed_ETC1_RGB8_texture GL_AMD_compressed_ATC_texture GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_hdr GL_OES_texture_compression_astc GL_OES_texture_npot GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_read_format_bgra GL_OES_texture_3D GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_QCOM_alpha_test GL_OES_depth24 GL_OES_packed_depth_stencil GL_OES_depth_texture GL_OES_depth_texture_cube_map GL_EXT_sRGB GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_EXT_texture_type_2_10_10_10_REV GL_EXT_texture_sRGB_decode GL_EXT_texture_format_s
+11-20 03:45:59.674 RE4GX: GPU extensions (2/4): RGB_override GL_OES_element_index_uint GL_EXT_copy_image GL_EXT_geometry_shader GL_EXT_tessellation_shader GL_OES_texture_stencil8 GL_EXT_shader_io_blocks GL_OES_shader_image_atomic GL_OES_sample_variables GL_EXT_texture_border_clamp GL_EXT_EGL_image_external_wrap_modes GL_EXT_multisampled_render_to_texture GL_EXT_multisampled_render_to_texture2 GL_OES_shader_multisample_interpolation GL_EXT_texture_cube_map_array GL_EXT_draw_buffers_indexed GL_EXT_gpu_shader5 GL_EXT_robustness GL_EXT_texture_buffer GL_EXT_shader_framebuffer_fetch GL_ARM_shader_framebuffer_fetch_depth_stencil GL_OES_texture_storage_multisample_2d_array GL_OES_sample_shading GL_OES_get_program_binary GL_EXT_debug_label GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_QCOM_tiled_rendering GL_ANDROID_
+11-20 03:45:59.674 RE4GX: GPU extensions (3/4): extension_pack_es31a GL_EXT_primitive_bounding_box GL_OES_standard_derivatives GL_OES_vertex_array_object GL_EXT_disjoint_timer_query GL_KHR_debug GL_EXT_YUV_target GL_EXT_sRGB_write_control GL_EXT_texture_norm16 GL_EXT_discard_framebuffer GL_OES_surfaceless_context GL_OVR_multiview GL_OVR_multiview2 GL_EXT_texture_sRGB_R8 GL_KHR_no_error GL_EXT_debug_marker GL_OES_EGL_image_external_essl3 GL_OVR_multiview_multisampled_render_to_texture GL_EXT_buffer_storage GL_EXT_external_buffer GL_EXT_blit_framebuffer_params GL_EXT_clip_cull_distance GL_EXT_protected_textures GL_EXT_shader_non_constant_global_initializers GL_QCOM_texture_foveated GL_QCOM_texture_foveated2 GL_QCOM_texture_foveated_subsampled_layout GL_QCOM_shader_framebuffer_fetch_noncoherent GL_QCOM_shader_framebuffer_fetch_rate GL_EXT_
+11-20 03:45:59.674 RE4GX: GPU extensions (4/4): memory_object GL_EXT_memory_object_fd GL_EXT_EGL_image_array GL_NV_shader_noperspective_interpolation GL_KHR_robust_buffer_access_behavior GL_EXT_EGL_image_storage GL_EXT_blend_func_extended GL_EXT_clip_control GL_OES_texture_view GL_EXT_fragment_invocation_density GL_QCOM_validate_shader_binary GL_QCOM_YUV_texture_gather GL_QCOM_shading_rate GL_IMG_texture_filter_cubic GL_QCOM_render_shared_exponent 
+11-20 03:45:59.686 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+11-20 03:45:59.706 picture: a menu screen: no pictures between (r120)
+11-20 03:45:59.707 OSReport: DVD: Read File: ss/cmn/save_e.dat
+11-20 03:45:59.708 OSReport: DVD: Mem Alloc: 80ae7760 Size:000887c0
+11-20 03:45:59.708 OSReport: DVD: Trans MRAM  addr: 80ae7760 size: 000887c0
+11-20 03:45:59.713 formats: ss/cmn/save_e.dat part 0.0: archive (screens)
+11-20 03:45:59.713 OSReport: DVD: Read Ok  5
+11-20 03:45:59.771 OSReport: Slot A Unmount
+11-20 03:45:59.771 card: boot check screen open
+11-20 03:45:59.771 card: boot check: card check
+11-20 03:45:59.781 sound: the Android output ran out (1 times on this track, buffer 1024 frames = 32 ms) (game frame 6)
+11-20 03:45:59.801 RE4GX: GX vertex ring: off (a buffer per chunk)
+11-20 03:45:59.802 sound: the Android output ran out (2 times on this track, buffer 1152 frames = 36 ms) (game frame 6)
+11-20 03:45:59.807 memcard: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/memcard/card-a.bin made (2 MB, Memory Card 251, formatted, empty)
+11-20 03:45:59.807 memcard: files: none; 251 of 251 blocks free
+11-20 03:45:59.869 OSReport: Slot A Mount
+11-20 03:45:59.909 RE4Core: GPU check (movie colours): ok, 32 of 32 pixels as the GameCube computes them
+11-20 03:45:59.913 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+11-20 03:45:59.916 RE4Core: GX renderer: OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24), Adreno (TM) 710
+11-20 03:45:59.916 RE4Core: GX renderer ready, EFB scale 2, 1 samples (of 4), anisotropy 1 (of 16), depth of field's blur at half resolution, program cache /data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+11-20 03:45:59.918 RE4Core: processor: 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz
+11-20 03:45:59.918 RE4Core: dynamic resolution: from level 2x (the top 2x, the screen's), half a level lower where the GPU falls behind, up again only with room for the next level; a level that did not hold in a room is not tried there for 10 min
+11-20 03:45:59.972 GX: the vertices of the draws converted on 3 more threads (8 cores)
+11-20 03:46:00.002 cores: the game thread and the vertex threads left to Android (Force Performance: Default)
+11-20 03:46:00.076 RE4GX: GX vertex ring: off (a buffer per chunk)
+11-20 03:46:00.243 core: Force Performance off (default: Android decides)
+11-20 03:46:00.243 RE4Core: view distance to the core: Normal (100 % of each room's distance fog and far plane)
+11-20 03:46:00.243 frame skip (CPU): off
+11-20 03:46:00.243 RE4Core: aggressive frame skip to the core: off
+11-20 03:46:00.243 aim: stick aiming normal, speed 100 %, auto aim off, always run off, far camera off, field of view +0 degrees
+11-20 03:46:00.243 RE4Core: cores: the render thread left to Android (Force Performance: Default)
+11-20 03:46:00.243 RE4Core: GX: 1 chunks, 3 draws (3 per chunk), run 166.9 ms (max 166.9), shown 4.9/s, 2 programs, 0 textures, 0 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 0 programs from the cache, 0 ahead of their first draw, 2 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+11-20 03:46:00.243 RE4Core: GX work per chunk: 6 uniform uploads (5 KB, 0 the same not sent), 2 program switches, 0 texture binds, 3 state changes, 0 stream waits, 0 stream switches (0 inside a chunk), 0 vertex ring waits, GPU not measured
+11-20 03:46:00.244 RE4Core: GX render thread: 31.6 ms of processor time per chunk of 166.9 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 2208 MHz
+11-20 03:46:00.244 RE4Core: GX render thread split per chunk: draw calls 0.2 ms, uniform blocks 0.0, binds (programs, textures, vertex setup) 0.0, render state 0.7, vertex buffers 0.1; shader keys and programs 162.9, textures in (decode, upload) 0.0, BP (EFB copies, clears, effects) 2.2, XF 0.0, the rest 0.7
+11-20 03:46:00.245 core: life gauge in the bottom right corner of the rows 56..392, 1.0000 wider across
+11-20 03:46:00.245 RE4Core: life gauge: bottom right corner of the rows 56..392, 1.0000 wider across
+11-20 03:46:00.246 RE4Core: screen pacing: present times there, frame timestamps there
+11-20 03:46:00.258 RE4Core: picture pacing: 1 new pictures held back one vsync so far (a steady two-vsync rhythm at 30 a second)
+11-20 03:46:00.825 memcard: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/memcard/card-a.bin saved (0 pages written, 0 sectors erased so far)
+11-20 03:46:00.833 card: boot check: result (slot A: 0x0)
+11-20 03:46:00.866 card: boot check: making the system file (step 0)
+11-20 03:46:00.899 card: boot check: making the system file (step 2)
+11-20 03:46:00.966 OSReport: Slot A Mount
+11-20 03:46:00.966 card: boot check: making the system file (step 3)
+11-20 03:46:01.033 card: boot check: making the system file (step 4)
+11-20 03:46:01.066 card: boot check: making the system file (step 5)
+11-20 03:46:01.099 card: boot check: making the system file (step 6)
+11-20 03:46:01.133 card: boot check: making the system file (step 7)
+11-20 03:46:01.170 card: boot check: making the system file (step 8)
+11-20 03:46:01.199 card: boot check: making the system file (step 9)
+11-20 03:46:01.233 card: boot check: making the system file (step 10)
+11-20 03:46:01.266 card: boot check: exit (slot A: 0x0)
+11-20 03:46:01.306 OSReport: Slot A Unmount
+11-20 03:46:01.366 run: memory card check done at frame 49 (CardStatus 0x80000000): options language 1, brightness 64, controller layout 0, sound mode 1, config 0x00000000
+11-20 03:46:01.366 picture: the menu screen closed (r120)
+11-20 03:46:01.433 OSReport: DVD: Read File: SS/eng/title.dat
+11-20 03:46:01.433 OSReport: DVD: Mem Alloc: 80ac8880 Size:00266fa0
+11-20 03:46:01.433 OSReport: DVD: Trans MRAM  addr: 80ac8880 size: 00266fa0
+11-20 03:46:01.468 formats: archive ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820) overlaps ss/cmn/save_e.dat part 0.0 (0x80ae7760..0x80b6ff20): its notes are dropped
+11-20 03:46:01.469 formats: ss/eng/title.dat part 0.0: archive (screens)
+11-20 03:46:01.469 DVD: start reads done (SS/eng/title.dat): 111 steps without a frame's wait, 1 with; the game's pace from here
+11-20 03:46:01.469 OSReport: DVD: Read Ok  35
+11-20 03:46:02.186 memcard: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/memcard/card-a.bin saved (320 pages written, 5 sectors erased so far)
+11-20 03:46:02.186 memcard: files: bh4_system (1); 250 of 251 blocks free
+11-20 03:46:03.225 touch: taps on the picture reach the sub screens
+11-20 03:46:03.233 core: paused (the app's menu)
+11-20 03:46:04.561 core: running again
+11-20 03:46:05.516 pad: frame 135 buttons 0x0100
+11-20 03:46:05.651 pad: frame 139 buttons 0x0100
+11-20 03:46:05.716 pad: frame 141 buttons 0x0100
+11-20 03:46:05.850 pad: frame 145 buttons 0x0100
+11-20 03:46:05.916 pad: frame 147 buttons 0x0100
+11-20 03:46:06.016 pad: frame 150 buttons 0x0100
+11-20 03:46:06.117 pad: frame 153 buttons 0x0100
+11-20 03:46:06.349 pad: frame 160 buttons 0x0100
+11-20 03:46:06.416 pad: frame 162 buttons 0x0100
+11-20 03:46:06.516 pad: frame 165 buttons 0x0100
+11-20 03:46:06.650 pad: frame 169 buttons 0x0100
+11-20 03:46:06.783 pad: frame 173 buttons 0x0100
+11-20 03:46:06.916 pad: frame 177 buttons 0x0100
+11-20 03:46:07.049 pad: frame 181 buttons 0x0100
+11-20 03:46:08.217 pad: frame 216 buttons 0x0100
+11-20 03:46:08.283 pad: frame 218 buttons 0x0100
+11-20 03:46:08.417 pad: frame 222 buttons 0x0100
+11-20 03:46:08.549 pad: frame 226 buttons 0x0100
+11-20 03:46:08.683 pad: frame 230 buttons 0x0100
+11-20 03:46:08.783 pad: frame 233 buttons 0x0100
+11-20 03:46:09.016 pad: frame 240 buttons 0x0100
+11-20 03:46:09.350 pad: frame 250 buttons 0x0100
+11-20 03:46:09.450 pad: frame 253 buttons 0x0100
+11-20 03:46:09.549 pad: frame 256 buttons 0x0100
+11-20 03:46:09.650 pad: frame 259 buttons 0x0100
+11-20 03:46:09.816 pad: frame 264 buttons 0x0200
+11-20 03:46:10.150 pad: frame 274 buttons 0x1000
+11-20 03:46:10.283 pad: frame 278 buttons 0x1000
+11-20 03:46:10.416 pad: frame 282 buttons 0x1000
+11-20 03:46:10.549 pad: frame 286 buttons 0x1000
+11-20 03:46:10.717 pad: frame 291 buttons 0x1000
+11-20 03:46:10.849 pad: frame 295 buttons 0x1000
+11-20 03:46:10.933 audio: 2000 blocks, 112 ms waiting, 0 lost, 1 ran dry, 0 skips, reader rate +0.09 %; DSP 1999 lists, 0.0 voices (at most 0), AX estimate at most 70157 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+11-20 03:46:11.017 pad: frame 300 buttons 0x1000
+11-20 03:46:11.150 pad: frame 304 buttons 0x1000
+11-20 03:46:11.284 pad: frame 308 buttons 0x1000
+11-20 03:46:11.406 RE4Core: GX: 301 chunks, 14607 draws (48 per chunk), run 1.5 ms (max 91.3), shown 58.0/s, 5 programs, 44 textures, 1074 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 0 programs from the cache, 0 ahead of their first draw, 5 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+11-20 03:46:11.406 RE4Core: GX work per chunk: 102 uniform uploads (102 KB, 3 the same not sent), 8 program switches, 49 texture binds, 15 state changes, 0 stream waits, 14 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 13.3 ms
+11-20 03:46:11.406 RE4Core: GX render thread: 1.3 ms of processor time per chunk of 1.5 ms run, on fast/middle/slow cores 99/0/1 %, now on core 5 at 2208 MHz
+11-20 03:46:11.406 RE4Core: GX render thread split per chunk: draw calls 0.2 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.0, render state 0.1, vertex buffers 0.0; shader keys and programs 0.4, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 0.2, XF 0.0, the rest 0.4
+11-20 03:46:11.450 pad: frame 313 buttons 0x1000
+11-20 03:46:11.651 pad: frame 319 buttons 0x1000
+11-20 03:46:11.784 pad: frame 323 buttons 0x1000
+11-20 03:46:11.950 pad: frame 328 buttons 0x1000
+11-20 03:46:12.083 pad: frame 332 buttons 0x1000
+11-20 03:46:12.250 pad: frame 337 buttons 0x1000
+11-20 03:46:12.383 pad: frame 341 buttons 0x1000
+11-20 03:46:12.583 pad: frame 347 buttons 0x1000
+11-20 03:46:12.749 pad: frame 352 buttons 0x1000
+11-20 03:46:13.516 core: paused (the app's menu)
+11-20 03:46:14.597 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, 16:9
+11-20 03:46:14.597 core: running again
+11-20 03:46:14.602 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, Native
+11-20 03:46:14.602 RE4Core: Force Performance: use performance cores
+11-20 03:46:14.617 core: picture format Native: the 3D at 1.6722:1 while playing (4:3 = 1.3333)
+11-20 03:46:14.617 RE4Core: picture format Native: screen 2408x1080 (2.230:1), the 3D wider while playing, menus in the 16:9 box
+11-20 03:46:14.620 core: Force Performance on (use performance cores)
+11-20 03:46:14.620 RE4Core: cores: the render thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+11-20 03:46:14.628 RE4Core: performance hint: the system gave no session (the render thread, 33.3 ms a picture)
+11-20 03:46:14.628 RE4Core: benchmark: started (the lake's dock; 15 s warm-up, a 30 FPS pass from 4x and a 60 FPS pass from its result, down half a level every 10 s)
+11-20 03:46:14.633 benchmark: from the title's menu
+11-20 03:46:14.634 benchmark: to the place, r11b, the lake's dock
+11-20 03:46:14.636 cores: the game thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+11-20 03:46:14.636 cores: the 3 vertex threads left to Android (4 faster cores: room for them too)
+11-20 03:46:14.640 performance hint: the system gave no session (the game thread and 3 vertex threads, 33.3 ms a picture)
+11-20 03:46:14.666 OSReport: DVD: Read File: Font/common_p.fnt
+11-20 03:46:14.666 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-20 03:46:14.667 formats: 15 files in the last 15 s, 2.4 ms on the game's thread in all, the longest 1.2 ms (ss/eng/option.dat part 0.0, convert)
+11-20 03:46:14.667 OSReport: DVD: Read Ok  0
+11-20 03:46:14.667 OSReport: DVD: Read File: rel/Sscrn.rel
+11-20 03:46:14.667 OSReport: DVD: Trans ARAM  addr: 00d00000 size: 000424bc
+11-20 03:46:14.673 formats: rel/sscrn.rel part 0.0: REL module (header to host order)
+11-20 03:46:14.673 OSReport: DVD: Read Ok  6
+11-20 03:46:14.673 OSReport: DVD: Read File: SS/eng/ss_cmmn.dat
+11-20 03:46:14.673 OSReport: DVD: Trans ARAM  addr: 00d424c0 size: 00081d00
+11-20 03:46:14.674 formats: ss/eng/ss_cmmn.dat part 0.0: archive (screens)
+11-20 03:46:14.674 OSReport: DVD: Read Ok  0
+11-20 03:46:14.674 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+11-20 03:46:14.674 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+11-20 03:46:14.678 formats: ss/eng/ss_pzzl.dat part 0.0: archive (screens)
+11-20 03:46:14.678 OSReport: DVD: Read Ok  3
+11-20 03:46:14.678 OSReport: SubScrn Data: 0x001a3880
+11-20 03:46:14.678 OSReport: SubScrn Free: 0x0015c780
+11-20 03:46:14.700 game: -- R11b ----------
+11-20 03:46:14.700 OSReport: -- MemDestroyHeap 1  succeed!!
+11-20 03:46:14.700 OSReport: -- MemCreateHeap 2 80a82700 - 818f4000  succeed!!
+11-20 03:46:14.733 OSReport: -- MemDestroyHeap 2  succeed!!
+11-20 03:46:14.733 OSReport: -- MemCreateHeap 3 80aacb20 - 818f4000  succeed!!
+11-20 03:46:14.733 OSReport: DVD: Read File: rel/st1_2.rel
+11-20 03:46:14.733 OSReport: DVD: Mem Alloc: 80aacb40 Size:0001122c
+11-20 03:46:14.733 OSReport: DVD: Trans MRAM  addr: 80aacb40 size: 0001122c
+11-20 03:46:14.737 formats: rel/st1_2.rel part 0.0: REL module (header to host order)
+11-20 03:46:14.737 OSReport: DVD: Read Ok  3
+11-20 03:46:14.772 OSLink: module st1_2 (id 78)
+11-20 03:46:14.772 OSReport: The link of DLL was completed.
+11-20 03:46:14.772 OSReport: prolog...
+11-20 03:46:14.800 OSReport: -- MemDestroyHeap 3  succeed!!
+11-20 03:46:14.800 OSReport: -- MemCreateHeap 4 80abdf20 - 818f4000  succeed!!
+11-20 03:46:14.802 OSReport: DVD: Read File: em/pl08.drs
+11-20 03:46:14.802 OSReport: DVD: Trans MRAM  addr: 807ec000 size: 00102180
+11-20 03:46:14.805 formats: em/pl08.drs part 0.0: archive
+11-20 03:46:14.805 OSReport: DVD: Trans MRAM Snddata  addr: 80381200 size: 00002160 PL
+11-20 03:46:14.806 formats: em/pl08.drs part 1.0: random SE table at +0x20a0, 5 groups used by its SITs
+11-20 03:46:14.806 OSReport: DVD: Trans ARAM Snddata  addr: 00044100 size: 0011a30e PL
+11-20 03:46:14.808 OSReport: DVD: Read Ok  6
+11-20 03:46:14.833 stub called: OSResetStopwatch
+11-20 03:46:14.833 stub called: OSStartStopwatch
+11-20 03:46:14.837 OSReport: DVD: Read File: st1/r11b.das
+11-20 03:46:14.837 OSReport: DVD: Trans MRAM  addr: 814869a0 size: 0032ae5c
+11-20 03:46:14.843 formats: st1/r11b.das part 0.0: room archive (Yz2)
+11-20 03:46:14.843 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000c00 ROOM
+11-20 03:46:14.843 formats: st1/r11b.das part 1.0: random SE table at +0xb60, 1 groups used by its SITs
+11-20 03:46:14.843 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000916b2 ROOM
+11-20 03:46:14.844 OSReport: DVD: Trans MRAM Snddata  addr: 8038de00 size: 00002140 FOOT
+11-20 03:46:14.844 formats: st1/r11b.das part 1.2: random SE table at +0x20c0, 0 groups used by its SITs
+11-20 03:46:14.844 OSReport: DVD: Trans ARAM Snddata  addr: 002857c0 size: 00080aac FOOT
+11-20 03:46:14.845 OSReport: DVD: Read Ok  11
+11-20 03:46:14.866 stub called: OSStopStopwatch
+11-20 03:46:14.996 formats: yz2 stream (5934880 bytes) took 128 ms to unpack
+11-20 03:46:14.996 formats: archive st1/r11b.das (unpacked) (0x80abdf40..0x81066e60) overlaps ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820): its notes are dropped
+11-20 03:46:14.997 formats: archive entry "DRA" (first in st1/r11b.das (unpacked)): no converter, left big-endian
+11-20 03:46:14.997 formats: st1/r11b.das (unpacked): archive, 5934880 bytes
+11-20 03:46:14.997 OSReport: 
+11-20 03:46:14.997 OSReport: ********** DataReadTime   0.000000
+11-20 03:46:14.997 OSReport: ********** DataEncodeTime 0.000000
+11-20 03:46:14.997 OSReport: 
+11-20 03:46:14.997 coverage: GetDataExt RTP #0 in st1/r11b.das (unpacked) -> 0x81040280: umgewandelt ja
+11-20 03:46:14.997 coverage: GetDataExt MDT #0 in st1/r11b.das (unpacked) -> 0x810409e0: umgewandelt ja
+11-20 03:46:14.998 coverage: GetDataExt OSD #0 in st1/r11b.das (unpacked) -> 0x81042e20: umgewandelt ja
+11-20 03:46:14.998 coverage: GetDataExt CNS #0 in st1/r11b.das (unpacked) -> 0x81040c80: umgewandelt ja
+11-20 03:46:14.998 coverage: GetDataExt SMD #0 in st1/r11b.das (unpacked) -> 0x80ae4f80: umgewandelt ja
+11-20 03:46:14.998 coverage: GetDataExt SMX #0 in st1/r11b.das (unpacked) -> 0x80dc4960: umgewandelt ja
+11-20 03:46:14.999 coverage: GetDataExt LIT #0 in st1/r11b.das (unpacked) -> 0x80ad85e0: umgewandelt ja
+11-20 03:46:14.999 coverage: GetDataExt LIT #1 in st1/r11b.das (unpacked) -> 0x80ae4c00: umgewandelt ja
+11-20 03:46:14.999 coverage: GetDataExt SAT #0 in st1/r11b.das (unpacked) -> 0x80abe660: umgewandelt ja
+11-20 03:46:15.009 coverage: GetDataExt EAT #0 in st1/r11b.das (unpacked) -> 0x80ff82a0: umgewandelt ja
+11-20 03:46:15.026 coverage: GetDataExt AEV #0 in st1/r11b.das (unpacked) -> 0x8103fc40: umgewandelt ja
+11-20 03:46:15.026 coverage: GetDataExt ITA #0 in st1/r11b.das (unpacked) -> 0x810433e0: umgewandelt ja
+11-20 03:46:15.029 OSReport: DVD: Read File: em/wep06.drs
+11-20 03:46:15.029 OSReport: DVD: Trans MRAM  addr: 80904000 size: 00046be0
+11-20 03:46:15.031 formats: em/wep06.drs part 0.0: archive
+11-20 03:46:15.031 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 00000980 WEP
+11-20 03:46:15.031 formats: em/wep06.drs part 1.0: random SE table at +0x900, 0 groups used by its SITs
+11-20 03:46:15.031 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 0002a873 WEP
+11-20 03:46:15.031 OSReport: DVD: Read Ok  4
+11-20 03:46:15.033 OSLink: module wep06 (id 50)
+11-20 03:46:15.033 OSReport: The link of DLL was completed.
+11-20 03:46:15.033 OSReport: Wep06 GOVERNMENT prolog Ok
+11-20 03:46:15.036 coverage: GetDataExt SHD #0 in st1/r11b.das (unpacked) -> 0x80dc7940: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt EFF #0 in st1/r11b.das (unpacked) -> 0x80dd0740: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt EAR #0 in st1/r11b.das (unpacked) -> 0x80ff7f60: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt SAR #0 in st1/r11b.das (unpacked) -> 0x80ff8280: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt TEX #0 in st1/r11b.das (unpacked) -> 0x80f9b0c0: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt ITM #0 in st1/r11b.das (unpacked) -> 0x80f9b100: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt ETM #0 in st1/r11b.das (unpacked) -> 0x80fceea0: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt ETS #0 in st1/r11b.das (unpacked) -> 0x80ff7d20: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt FSE #0 in st1/r11b.das (unpacked) -> 0x81041940: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt ESE #0 in st1/r11b.das (unpacked) -> 0x81042e00: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt CAM #0 in st1/r11b.das (unpacked) -> 0x80abe060: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt BLK #0 in st1/r11b.das (unpacked) -> 0x810433a0: umgewandelt ja
+11-20 03:46:15.036 coverage: GetDataExt STB #0 in st1/r11b.das (unpacked) -> 0x81040cc0: umgewandelt ja
+11-20 03:46:15.037 stub called: PPCMtpmc1
+11-20 03:46:15.037 stub called: PPCMtpmc2
+11-20 03:46:15.037 stub called: PPCMtpmc3
+11-20 03:46:15.037 stub called: PPCMtpmc4
+11-20 03:46:15.037 stub called: PPCMtmmcr1
+11-20 03:46:15.037 stub called: PPCMtmmcr0
+11-20 03:46:15.067 OSReport: DVD: Read File: bgm/bio4midi.dat
+11-20 03:46:15.067 OSReport: DVD: Trans MRAM Snddata  addr: 8039cac0 size: 00000740 BGM0
+11-20 03:46:15.067 OSReport: DVD: Trans ARAM Snddata  addr: 006dd5a0 size: 00022a5a BGM0
+11-20 03:46:15.069 OSReport: DVD: Read Ok  8
+11-20 03:46:15.070 OSReport: DVD: Read File: em/pl0f.drs
+11-20 03:46:15.070 OSReport: DVD: Mem Alloc: 81455300 Size:000d5f60
+11-20 03:46:15.070 OSReport: DVD: Trans MRAM  addr: 81455300 size: 000d5f60
+11-20 03:46:15.073 formats: em/pl0f.drs part 0.0: archive
+11-20 03:46:15.074 OSReport: DVD: Trans MRAM Snddata  addr: 8038ff40 size: 00000b00 ENEMY0
+11-20 03:46:15.074 formats: em/pl0f.drs part 1.0: random SE table at +0xa60, 2 groups used by its SITs
+11-20 03:46:15.074 OSReport: DVD: Trans ARAM Snddata  addr: 00306280 size: 000c3b50 ENEMY0
+11-20 03:46:15.075 OSReport: SND: blk 8, ID 0xf
+11-20 03:46:15.075 OSReport: DVD: Read Ok  5
+11-20 03:46:15.078 OSLink: module pl0f (id 43)
+11-20 03:46:15.078 OSReport: The link of DLL was completed.
+11-20 03:46:15.079 OSReport: Pl0f prolog Ok
+11-20 03:46:15.080 OSReport: DVD: Read File: em/em27.drs
+11-20 03:46:15.080 OSReport: DVD: Mem Alloc: 8158d320 Size:00022f80
+11-20 03:46:15.080 OSReport: DVD: Trans MRAM  addr: 8158d320 size: 00022f80
+11-20 03:46:15.081 formats: em/em27.drs part 0.0: archive
+11-20 03:46:15.081 OSReport: DVD: Trans MRAM Snddata  addr: 80390a40 size: 000005a0 ENEMY1
+11-20 03:46:15.081 formats: em/em27.drs part 1.0: random SE table at +0x500, 3 groups used by its SITs
+11-20 03:46:15.081 OSReport: DVD: Trans ARAM Snddata  addr: 003c9de0 size: 00023185 ENEMY1
+11-20 03:46:15.081 OSReport: SND: blk 9, ID 0x27
+11-20 03:46:15.081 OSReport: DVD: Read Ok  1
+11-20 03:46:15.108 OSLink: module em27 (id 16)
+11-20 03:46:15.108 OSReport: The link of DLL was completed.
+11-20 03:46:15.108 OSReport: em27 prolog Ok
+11-20 03:46:15.109 OSReport: BGM0 seq 0 play
+11-20 03:46:15.133 pad: game menu or prompt closed at frame 388
+11-20 03:46:15.133 run: camera after the room start: routine 10, camera object none
+11-20 03:46:15.133 em: + s1 0x41/0 list 255 set 0x00 f 0x00000000 hp 1000 at (130639 -189 170191) in r11b
+11-20 03:46:15.133 em: + s2 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-67985 4550 -22559) in r11b
+11-20 03:46:15.133 em: + s3 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-46808 1046 21298) in r11b
+11-20 03:46:15.133 em: + s4 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-55095 4891 -15167) in r11b
+11-20 03:46:15.133 em: + s5 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (151269 1799 173065) in r11b
+11-20 03:46:15.133 em: + s6 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (147250 1799 167227) in r11b
+11-20 03:46:15.133 em: + s7 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (126219 1046 147081) in r11b
+11-20 03:46:15.133 em: + s8 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (132563 1567 166902) in r11b
+11-20 03:46:15.133 em: + s9 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-71722 1709 23180) in r11b
+11-20 03:46:15.133 em: + s10 0x47/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-67188 3220 -3468) in r11b
+11-20 03:46:15.133 em: + s11 0x43/4 list 255 set 0x00 f 0x00000000 hp 1000 at (-58160 6628 -10484) in r11b
+11-20 03:46:15.133 em: + s12 0x43/3 list 255 set 0x00 f 0x00000000 hp 1000 at (-69250 9 25010) in r11b
+11-20 03:46:15.133 em: + s13 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-67835 2694 -6919) in r11b
+11-20 03:46:15.133 em: + s14 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (128806 709 169221) in r11b
+11-20 03:46:15.133 em: + s15 0x27/1 list 83 set 0x00 f 0x00000000 hp 1000 at (125270 -1470 143500) in r11b
+11-20 03:46:15.133 em: + s16 0x27/0 list 84 set 0x00 f 0x00000000 hp 1000 at (127510 -1470 144420) in r11b
+11-20 03:46:15.133 em: + s17 0x27/1 list 85 set 0x00 f 0x00000000 hp 1000 at (130251 -1470 146352) in r11b
+11-20 03:46:15.133 em: + s18 0x27/0 list 86 set 0x00 f 0x00000000 hp 1000 at (131709 -1470 147619) in r11b
+11-20 03:46:15.133 em: + s19 0x27/0 list 87 set 0x00 f 0x00000000 hp 1000 at (130668 -1470 143230) in r11b
+11-20 03:46:15.133 em: + s20 0x27/1 list 88 set 0x00 f 0x00000000 hp 1000 at (119510 -1470 146181) in r11b
+11-20 03:46:15.133 em: + s21 0x27/0 list 89 set 0x00 f 0x00000000 hp 1000 at (121890 -1470 145070) in r11b
+11-20 03:46:15.133 em: + s22 0x27/0 list 90 set 0x00 f 0x00000000 hp 1000 at (121560 -1470 148330) in r11b
+11-20 03:46:15.133 em: + s59 0x0f/0 list 60 set 0x00 f 0x00000000 hp 1000 at (127560 -1300 149100) in r11b
+11-20 03:46:15.133 room: r11b runs (frame 388), Leon at (125434 -700 149214) facing 3.11, life 1200/1200, weapon 0x06, game_mode 5, game_country 1
+11-20 03:46:15.133 picture: Native wide (r11b)
+11-20 03:46:15.152 dof: from frame 1: autofocus (app)
+11-20 03:46:16.622 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 1 times so far)
+11-20 03:46:17.095 glow: a light behind something in front of it at (324 147), its glow off (patch 0213; 1 so far)
+11-20 03:46:18.983 benchmark: at the place (125434 -700 149213), the view goes round
+11-20 03:46:19.032 RE4Core: benchmark: at the place; the 30 FPS pass from 4x after 15 s warm-up
+11-20 03:46:20.077 RE4Core: benchmark: cancelled, back without a result
+11-20 03:46:20.078 benchmark: back to the title (soft reset)
+11-20 03:46:20.148 OSReport: --SOFT_RESET START!!
+11-20 03:46:22.249 OSReport: -- MemDestroyHeap 4  succeed!!
+11-20 03:46:22.266 dsp: AX may use 1620000 DSP cycles per frame (the GameCube's DSP: 405000)
+11-20 03:46:22.266 OSReport: A-RAM ADDRESS : 00004100H
+11-20 03:46:22.266 OSReport: The unlink of DLL was completed.
+11-20 03:46:22.266 OSReport: The unlink of DLL was completed.
+11-20 03:46:22.266 OSReport: The unlink of DLL was completed.
+11-20 03:46:22.266 OSReport: epilog...
+11-20 03:46:22.266 OSReport: The unlink of DLL was completed.
+11-20 03:46:22.266 OSReport: --SOFT_RESET END!!
+11-20 03:46:22.266 OSReport: -- MemCreateHeap 1 809f7160 - 818f4000  succeed!!
+11-20 03:46:22.266 OSReport: width = 512
+11-20 03:46:22.266 OSReport: height = 448
+11-20 03:46:22.267 OSReport: DVD: File not found : debug/config.txt
+11-20 03:46:22.267 OSReport: DVD: Read Error : debug/config.txt
+11-20 03:46:22.267 OSReport:  0
+11-20 03:46:22.267 OSReport: DVD: File not found : debug/roomInfo.dat
+11-20 03:46:22.267 OSReport: DVD: Read Error : debug/roomInfo.dat
+11-20 03:46:22.267 OSReport:  0
+11-20 03:46:22.267 pad: game menu shown (the app's button mapping: the default) at frame 498
+11-20 03:46:22.267 run: the debug bars were on again, switched off (r120, tool menu closed)
+11-20 03:46:22.267 picture: Native in the 16:9 box (r120)
+11-20 03:46:22.267 OSReport: DVD: Read File: etc/core.das
+11-20 03:46:22.267 OSReport: DVD: Trans MRAM  addr: 80578000 size: 00231280
+11-20 03:46:22.269 formats: archive etc/core.das part 0.0 (0x80578000..0x807a9280) overlaps etc/core.das part 0.0 (0x80578000..0x807a9280): its notes are dropped
+11-20 03:46:22.269 formats: etc/core.das part 0.0 #8 CAM: camera data 45 4d 50 54 (not relocated by the game), left as it is
+11-20 03:46:22.269 formats: etc/core.das part 0.0 #9 SAT: SAT version 0x10, left as it is
+11-20 03:46:22.269 formats: etc/core.das part 0.0 #10 SAT: SAT version 0x10, left as it is
+11-20 03:46:22.269 OSReport: DVD: Trans MRAM Snddata  addr: 8037d200 size: 00000fe0 CORE
+11-20 03:46:22.269 formats: etc/core.das part 1.0: random SE table at +0xf60, 0 groups used by its SITs
+11-20 03:46:22.269 OSReport: DVD: Trans ARAM Snddata  addr: 00004100 size: 0003689b CORE
+11-20 03:46:22.269 OSReport: DVD: Read Ok  2
+11-20 03:46:22.269 OSReport: DVD: Read File: SS/eng/option.dat
+11-20 03:46:22.269 OSReport: DVD: Trans MRAM  addr: 807ac000 size: 0003f640
+11-20 03:46:22.269 formats: archive ss/eng/option.dat part 0.0 (0x807ac000..0x807eb640) overlaps ss/eng/option.dat part 0.0 (0x807ac000..0x807eb640): its notes are dropped
+11-20 03:46:22.270 OSReport: DVD: Read Ok  0
+11-20 03:46:22.270 OSReport: DVD: Read File: SS/cmn/title.snd
+11-20 03:46:22.273 RE4GX: GX programs ahead of their first draw: 5 keys of room r120
+11-20 03:46:22.273 RE4GX: GX programs ahead of their first draw: 0 from the cache, 0 linked anew, 0 ms in all
+11-20 03:46:22.366 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000520 ROOM
+11-20 03:46:22.466 formats: ss/cmn/title.snd part 0.0: random SE table at +0x4a0, 0 groups used by its SITs
+11-20 03:46:22.499 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000bc237 ROOM
+11-20 03:46:22.866 audio: 4000 blocks, 96 ms waiting, 0 lost, 7 ran dry, 0 skips, reader rate +0.28 %; DSP 3997 lists, 1.9 voices (at most 5), AX estimate at most 100281 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+11-20 03:46:23.105 RE4Core: cores: the render thread put back on its cores (Android had moved it, 1 times so far)
+11-20 03:46:23.133 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 2 times so far)
+11-20 03:46:23.166 OSReport: DVD: Read Ok  896
+11-20 03:46:23.266 OSReport: DVD: Read File: SS/eng/title.dat
+11-20 03:46:23.300 OSReport: DVD: Mem Alloc: 80ac8880 Size:00266fa0
+11-20 03:46:23.366 OSReport: DVD: Trans MRAM  addr: 80ac8880 size: 00266fa0
+11-20 03:46:24.105 RE4Core: cores: the render thread put back on its cores (Android had moved it, 2 times so far)
+11-20 03:46:24.133 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 3 times so far)
+11-20 03:46:25.105 RE4Core: cores: the render thread put back on its cores (Android had moved it, 3 times so far)
+11-20 03:46:25.133 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 4 times so far)
+11-20 03:46:25.366 formats: 23 files in the last 11 s, 132.6 ms on the game's thread in all, the longest 128.7 ms (yz2 stream, unpack)
+11-20 03:46:25.433 OSReport: DVD: Read Ok  2166
+11-20 03:46:25.533 benchmark: back at the title after 101 frames
+11-20 03:46:25.556 RE4Core: benchmark: cancelled
+11-20 03:46:25.556 RE4Core: ; heat: moderate, headroom 0.96
+11-20 03:46:25.572 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+11-20 03:46:25.600 pad: a press waited 18.3 ms on average for the game's read (at most 33.2 ms, 44 presses; the game reads once a picture)
+11-20 03:46:25.628 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, 16:9
+11-20 03:46:25.628 RE4Core: Force Performance: default
+11-20 03:46:25.715 RE4Core: GX: 3 EFB copies taken over from the renderer before
+11-20 03:46:25.715 RE4Core: GX renderer: OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24), Adreno (TM) 710
+11-20 03:46:25.715 RE4Core: GX renderer ready, EFB scale 2, 1 samples (of 4), anisotropy 1 (of 16), depth of field's blur at half resolution, program cache /data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+11-20 03:46:25.715 RE4Core: processor: 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz
+11-20 03:46:25.715 RE4Core: dynamic resolution: from level 2x (the top 2x, the screen's), half a level lower where the GPU falls behind, up again only with room for the next level; a level that did not hold in a room is not tried there for 10 min
+11-20 03:46:25.715 RE4GX: GX programs ahead of their first draw: 6 keys of room r120
+11-20 03:46:25.752 RE4GX: GX programs ahead of their first draw: 6 from the cache, 0 linked anew, 34 ms in all
+11-20 03:46:25.792 RE4GX: GX vertex ring: off (a buffer per chunk)
+11-20 03:46:25.815 core: Force Performance off (default: Android decides)
+11-20 03:46:25.815 RE4Core: cores: the render thread left to Android (Force Performance: Default)
+11-20 03:46:25.816 core: picture format Native off: the 3D at 4:3
+11-20 03:46:25.834 cores: the game thread and the vertex threads left to Android (Force Performance: Default)
+11-20 03:46:26.533 pad: frame 627 buttons 0x0008
+11-20 03:46:26.900 pad: frame 638 buttons 0x0100
+11-20 03:46:26.934 GX core: processor 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz
+11-20 03:46:26.934 GX core: 600 chunks, 41.9 ms each, of it 3.6 ms waiting for the renderer, 34.5 ms idle, 82 KB FIFO, 169 KB display lists, 20407 vertices; 2.9 ms of processor time each, on fast/middle/slow cores 93/0/7 %, last on core 6 at 2208 MHz; vertices: 38 batches in 0.6 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-20 03:46:27.223 RE4Core: GX: 44 chunks, 3618 draws (82 per chunk), run 1.8 ms (max 22.4), shown 51.8/s, 6 programs, 46 textures, 264 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 6 programs from the cache, 6 ahead of their first draw, 6 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+11-20 03:46:27.223 RE4Core: GX work per chunk: 173 uniform uploads (172 KB, 5 the same not sent), 13 program switches, 84 texture binds, 23 state changes, 0 stream waits, 3 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 20.8 ms
+11-20 03:46:27.223 RE4Core: GX render thread: 1.8 ms of processor time per chunk of 1.8 ms run, on fast/middle/slow cores 98/0/2 %, now on core 6 at 2208 MHz
+11-20 03:46:27.223 RE4Core: GX render thread split per chunk: draw calls 0.3 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.0, render state 0.1, vertex buffers 0.0; shader keys and programs 0.0, textures in (decode, upload) 0.5, BP (EFB copies, clears, effects) 0.3, XF 0.0, the rest 0.5
+11-20 03:46:28.600 pad: frame 689 buttons 0x0200
+11-20 03:46:29.100 pad: frame 704 buttons 0x0200
+11-20 03:46:29.233 pad: frame 708 buttons 0x0200
+11-20 03:46:29.433 pad: frame 714 buttons 0x0200
+11-20 03:46:29.767 pad: frame 724 buttons 0x0200
+11-20 03:46:30.100 pad: frame 734 buttons 0x0200
+11-20 03:46:30.233 pad: frame 738 buttons 0x0200
+11-20 03:46:30.399 pad: frame 743 buttons 0x0200
+11-20 03:46:31.666 OSReport: DVD: Read File: Font/common_p.fnt
+11-20 03:46:31.666 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-20 03:46:31.667 OSReport: DVD: Read Ok  0
+11-20 03:46:31.667 OSReport: DVD: Read File: rel/Sscrn.rel
+11-20 03:46:31.667 OSReport: DVD: Trans ARAM  addr: 00d00000 size: 000424bc
+11-20 03:46:31.667 OSReport: DVD: Read Ok  0
+11-20 03:46:31.667 OSReport: DVD: Read File: SS/eng/ss_cmmn.dat
+11-20 03:46:31.667 OSReport: DVD: Trans ARAM  addr: 00d424c0 size: 00081d00
+11-20 03:46:31.667 formats: archive ss/eng/ss_cmmn.dat part 0.0 (0xb400006f59fd9240..0xb400006f5a05af40) overlaps ss/eng/ss_cmmn.dat part 0.0 (0xb400006f59fd9240..0xb400006f5a05af40): its notes are dropped
+11-20 03:46:31.668 OSReport: DVD: Read Ok  0
+11-20 03:46:31.668 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+11-20 03:46:31.668 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+11-20 03:46:31.668 formats: archive ss/eng/ss_pzzl.dat part 0.0 (0xb400006f5a05af40..0xb400006f5a13a600) overlaps ss/eng/ss_pzzl.dat part 0.0 (0xb400006f5a05af40..0xb400006f5a13a600): its notes are dropped
+11-20 03:46:31.668 OSReport: DVD: Read Ok  0
+11-20 03:46:31.668 OSReport: SubScrn Data: 0x001a3880
+11-20 03:46:31.668 OSReport: SubScrn Free: 0x0015c780
+11-20 03:46:31.700 pad: frame 782 buttons 0x1000
+11-20 03:46:31.700 game: -- R120 ----------
+11-20 03:46:31.700 OSReport: -- MemDestroyHeap 1  succeed!!
+11-20 03:46:31.700 OSReport: -- MemCreateHeap 2 80a82700 - 818f4000  succeed!!
+11-20 03:46:31.733 OSReport: -- MemDestroyHeap 2  succeed!!
+11-20 03:46:31.733 OSReport: -- MemCreateHeap 3 80aacb20 - 818f4000  succeed!!
+11-20 03:46:31.733 OSReport: DVD: Read File: rel/st1_0.rel
+11-20 03:46:31.733 OSReport: DVD: Mem Alloc: 80aacb40 Size:0000a6c4
+11-20 03:46:31.733 OSReport: DVD: Trans MRAM  addr: 80aacb40 size: 0000a6c4
+11-20 03:46:31.734 formats: rel/st1_0.rel part 0.0: REL module (header to host order)
+11-20 03:46:31.734 OSReport: DVD: Read Ok  0
+11-20 03:46:31.771 OSLink: module st1_0 (id 74)
+11-20 03:46:31.771 OSReport: The link of DLL was completed.
+11-20 03:46:31.771 OSReport: prolog...
+11-20 03:46:31.771 OSReport: DVD: Read File: etc/emleon00.esl
+11-20 03:46:31.771 OSReport: DVD: Trans MRAM  addr: fa39e3f8 size: 00001fe0
+11-20 03:46:31.772 formats: etc/emleon00.esl part 0.0: enemy list
+11-20 03:46:31.772 OSReport: DVD: Read Ok  0
+11-20 03:46:31.799 OSReport: -- MemDestroyHeap 3  succeed!!
+11-20 03:46:31.800 OSReport: -- MemCreateHeap 4 80ab7380 - 818f4000  succeed!!
+11-20 03:46:31.804 OSReport: DVD: Read File: em/pl00.drs
+11-20 03:46:31.804 OSReport: DVD: Trans MRAM  addr: 807ec000 size: 001017a0
+11-20 03:46:31.807 formats: em/pl00.drs part 0.0: archive
+11-20 03:46:31.807 OSReport: DVD: Trans MRAM Snddata  addr: 80381200 size: 00002160 PL
+11-20 03:46:31.807 formats: em/pl00.drs part 1.0: random SE table at +0x20a0, 5 groups used by its SITs
+11-20 03:46:31.807 OSReport: DVD: Trans ARAM Snddata  addr: 00044100 size: 0011a30e PL
+11-20 03:46:31.810 OSReport: DVD: Read Ok  9
+11-20 03:46:31.834 OSReport: DVD: Read File: st1/r120.das
+11-20 03:46:31.834 OSReport: DVD: Trans MRAM  addr: 81632ba0 size: 0017ec4f
+11-20 03:46:31.837 formats: st1/r120.das part 0.0: room archive (Yz2)
+11-20 03:46:31.837 OSReport: DVD: Read Ok  4
+11-20 03:46:31.931 formats: yz2 stream (6086688 bytes) took 64 ms to unpack
+11-20 03:46:31.931 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0) overlaps st1/r11b.das (unpacked) (0x80abdf40..0x81066e60): its notes are dropped
+11-20 03:46:31.931 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0) overlaps ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820): its notes are dropped
+11-20 03:46:31.932 formats: SMX object type 0 (first in st1/r120.das (unpacked) #9 SMX): work area has no field list, left big-endian
+11-20 03:46:31.932 formats: st1/r120.das (unpacked): archive, 6086688 bytes
+11-20 03:46:31.932 OSReport: 
+11-20 03:46:31.932 OSReport: ********** DataReadTime   0.000000
+11-20 03:46:31.932 OSReport: ********** DataEncodeTime 0.000000
+11-20 03:46:31.932 OSReport: 
+11-20 03:46:31.932 coverage: GetDataExt MDT #0 in st1/r120.das (unpacked) -> 0x810441a0: umgewandelt ja
+11-20 03:46:31.932 coverage: GetDataExt CNS #0 in st1/r120.das (unpacked) -> 0x81041900: umgewandelt ja
+11-20 03:46:31.932 coverage: GetDataExt SMD #0 in st1/r120.das (unpacked) -> 0x80ac0320: umgewandelt ja
+11-20 03:46:31.932 coverage: GetDataExt SMX #0 in st1/r120.das (unpacked) -> 0x810421e0: umgewandelt ja
+11-20 03:46:31.932 coverage: GetDataExt LIT #0 in st1/r120.das (unpacked) -> 0x80ab7600: umgewandelt ja
+11-20 03:46:31.932 coverage: GetDataExt LIT #1 in st1/r120.das (unpacked) -> 0x80ac0200: umgewandelt ja
+11-20 03:46:31.933 coverage: GetDataExt SAT #0 in st1/r120.das (unpacked) -> 0x81041920: umgewandelt ja
+11-20 03:46:31.933 coverage: GetDataExt EAT #0 in st1/r120.das (unpacked) -> 0x81041d80: umgewandelt ja
+11-20 03:46:31.939 OSReport: DVD: Read File: em/wep02.drs
+11-20 03:46:31.939 OSReport: DVD: Trans MRAM  addr: 80904000 size: 00042f20
+11-20 03:46:31.940 formats: em/wep02.drs part 0.0: archive
+11-20 03:46:31.940 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 000009c0 WEP
+11-20 03:46:31.940 formats: em/wep02.drs part 1.0: random SE table at +0x940, 0 groups used by its SITs
+11-20 03:46:31.940 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 0002765e WEP
+11-20 03:46:31.940 OSReport: DVD: Read Ok  7
+11-20 03:46:31.942 OSLink: module wep02 (id 4)
+11-20 03:46:31.942 OSReport: The link of DLL was completed.
+11-20 03:46:31.942 OSReport: Wep02 HANDGUN prolog Ok
+11-20 03:46:31.946 coverage: GetDataExt SHD #0 in st1/r120.das (unpacked) -> 0x80efbe80: umgewandelt ja
+11-20 03:46:31.946 coverage: GetDataExt EFF #0 in st1/r120.das (unpacked) -> 0x80f25200: umgewandelt ja
+11-20 03:46:31.946 coverage: GetDataExt TEX #0 in st1/r120.das (unpacked) -> 0x81044280: umgewandelt ja
+11-20 03:46:31.946 coverage: GetDataExt FSE #0 in st1/r120.das (unpacked) -> 0x81044180: umgewandelt ja
+11-20 03:46:31.946 coverage: GetDataExt CAM #0 in st1/r120.das (unpacked) -> 0x80ab7420: umgewandelt ja
+11-20 03:46:31.949 pad: game menu or prompt closed at frame 789
+11-20 03:46:31.949 room: r120 runs (frame 789), Leon at (0 -0 -0) facing 0.00, life 1200/1200, weapon 0x02, game_mode 5, game_country 1
+11-20 03:46:31.958 OSReport: CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03-- MemCreateHeap 11 80ab7380 - 80fb7380  succeed!!
+11-20 03:46:31.959 OSReport: DVD: Read File: movie/opening.sfd
+11-20 03:46:31.959 OSReport: DVD: Trans MRAM  addr: 80ab73a0 size: 00005000
+11-20 03:46:31.962 formats: movie/opening.sfd part 0.0 (type 0, 20480 bytes at MRAM 0x80ab73a0): no converter, left big-endian
+11-20 03:46:31.962 OSReport: DVD: Read Ok  3
+11-20 03:46:31.962 OSReport: Movie Play : movie/opening.sfd 
+11-20 03:46:31.962 movie: movie/opening.sfd started
+11-20 03:46:31.966 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+11-20 03:46:32.668 RE4GX: blur copy (the game's depth of field): the line above 0.500, below 0.500, a box of 2.0 texels
+11-20 03:46:32.759 pad: frame 793 buttons 0x1000
+11-20 03:46:32.759 movie: movie/opening.sfd skipped (START), 4 steps, 0 frames, time 0.00 s, skipped 0 decode / 0 display, status 1
+11-20 03:46:32.760 OSReport: -- MemDestroyHeap 11  succeed!!
+11-20 03:46:32.763 dof: from frame 112: light cut, behind the focus, level 4, type 0, focus z 65136
+11-20 03:46:32.783 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): back again, notes valid
+11-20 03:46:32.816 pad: frame 795 buttons 0x1000
+11-20 03:46:32.849 pad: game menu shown (the app's button mapping: the default) at frame 796
+11-20 03:46:32.855 OSReport: --DOORDEMO START!!
+11-20 03:46:32.883 pad: frame 797 buttons 0x1000
+11-20 03:46:32.950 pad: frame 799 buttons 0x1000
+11-20 03:46:33.016 pad: frame 801 buttons 0x1000
+11-20 03:46:33.016 OSReport: --DOORDEMO END!!
+11-20 03:46:33.050 game: -- R100 ----------
+11-20 03:46:33.056 RE4Core: dynamic resolution: 2x of 2x, 0 steps down and 0 up so far; now r100
+11-20 03:46:33.083 OSReport: -- MemDestroyHeap 4  succeed!!
+11-20 03:46:33.083 OSReport: -- MemCreateHeap 4 80ab7380 - 818f4000  succeed!!
+11-20 03:46:33.088 OSReport: DVD: Read File: st1/r100.das
+11-20 03:46:33.088 OSReport: DVD: Trans MRAM  addr: 81502920 size: 002aeece
+11-20 03:46:33.092 formats: st1/r100.das part 0.0: room archive (Yz2)
+11-20 03:46:33.092 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000d40 ROOM
+11-20 03:46:33.093 formats: st1/r100.das part 1.0: random SE table at +0xcc0, 0 groups used by its SITs
+11-20 03:46:33.093 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000776b8 ROOM
+11-20 03:46:33.093 OSReport: DVD: Trans MRAM Snddata  addr: 8038df40 size: 000020a0 FOOT
+11-20 03:46:33.093 formats: st1/r100.das part 1.2: random SE table at +0x2020, 0 groups used by its SITs
+11-20 03:46:33.093 OSReport: DVD: Trans ARAM Snddata  addr: 0026b7c0 size: 0006dcfb FOOT
+11-20 03:46:33.094 OSReport: DVD: Read Ok  10
+11-20 03:46:33.116 pad: frame 804 buttons 0x1000
+11-20 03:46:33.224 formats: yz2 stream (4669312 bytes) took 107 ms to unpack
+11-20 03:46:33.225 formats: st1/r100.das (unpacked): archive, 4669312 bytes
+11-20 03:46:33.225 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+11-20 03:46:33.226 OSReport: 
+11-20 03:46:33.226 OSReport: ********** DataReadTime   0.000000
+11-20 03:46:33.226 OSReport: ********** DataEncodeTime 0.000000
+11-20 03:46:33.226 OSReport: 
+11-20 03:46:33.226 coverage: GetDataExt RTP #0 in st1/r100.das (unpacked) -> 0x80deb8c0: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt MDT #0 in st1/r100.das (unpacked) -> 0x80ded080: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt OSD #0 in st1/r100.das (unpacked) -> 0x80df3100: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt EMI #0 in st1/r100.das (unpacked) -> 0x80ed5700: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt CNS #0 in st1/r100.das (unpacked) -> 0x80def1e0: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt SMD #0 in st1/r100.das (unpacked) -> 0x80af9740: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt SMX #0 in st1/r100.das (unpacked) -> 0x80cba340: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt SMD #1 in st1/r100.das (unpacked) -> 0x80b25680: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt LIT #0 in st1/r100.das (unpacked) -> 0x80ae3080: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt LIT #1 in st1/r100.das (unpacked) -> 0x80af93c0: umgewandelt ja
+11-20 03:46:33.226 coverage: GetDataExt SAT #0 in st1/r100.das (unpacked) -> 0x80ab93a0: umgewandelt ja
+11-20 03:46:33.238 coverage: GetDataExt EAT #0 in st1/r100.das (unpacked) -> 0x80db5220: umgewandelt ja
+11-20 03:46:33.253 coverage: GetDataExt AEV #0 in st1/r100.das (unpacked) -> 0x80dea040: umgewandelt ja
+11-20 03:46:33.253 coverage: GetDataExt ITA #0 in st1/r100.das (unpacked) -> 0x80e5e740: umgewandelt ja
+11-20 03:46:33.253 math: acosf/asinf of 1.00000012 taken as 1 (1 times so far; on the GameCube the unit vectors stay within 1)
+11-20 03:46:33.254 coverage: GetDataExt SHD #0 in st1/r100.das (unpacked) -> 0x80cbd320: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt EFF #0 in st1/r100.das (unpacked) -> 0x80cca7c0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt EAR #0 in st1/r100.das (unpacked) -> 0x80db49a0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt SAR #0 in st1/r100.das (unpacked) -> 0x80db5200: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt TEX #0 in st1/r100.das (unpacked) -> 0x80d40fa0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt ITM #0 in st1/r100.das (unpacked) -> 0x80d40fe0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt ETM #0 in st1/r100.das (unpacked) -> 0x80d73360: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt ETS #0 in st1/r100.das (unpacked) -> 0x80db47c0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt FSE #0 in st1/r100.das (unpacked) -> 0x80defea0: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt ESE #0 in st1/r100.das (unpacked) -> 0x80df3040: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt CAM #0 in st1/r100.das (unpacked) -> 0x80ab7560: umgewandelt ja
+11-20 03:46:33.254 coverage: GetDataExt BLK #0 in st1/r100.das (unpacked) -> 0x80df3680: umgewandelt ja
+11-20 03:46:33.254 OSReport: DataCtrl::setData("st1/r100_00.dat") 28448 succeed
+11-20 03:46:33.254 OSReport: DataCtrl::setData("st1/r100_01.dat") 530208 succeed
+11-20 03:46:33.254 OSReport: DataCtrl::setData("st1/r100_02.dat") 224448 succeed
+11-20 03:46:33.254 OSReport: DataCtrl::setData("st1/r100_03.dat") 371616 succeed
+11-20 03:46:33.254 OSReport: DataCtrl::setData("st1/r100_04.dat") 382624 succeed
+11-20 03:46:33.254 coverage: GetDataExt STB #0 in st1/r100.das (unpacked) -> 0x80def220: umgewandelt ja
+11-20 03:46:33.272 OSReport: DVD: Read File: bgm/bio4midi.dat
+11-20 03:46:33.272 OSReport: DVD: Trans MRAM Snddata  addr: 8039aaa0 size: 00002760 BGM0
+11-20 03:46:33.272 OSReport: DVD: Trans ARAM Snddata  addr: 00699b60 size: 00066494 BGM0
+11-20 03:46:33.273 OSReport: DVD: Read Ok  5
+11-20 03:46:33.274 OSReport: DVD: Read File: em/em12.drs
+11-20 03:46:33.274 OSReport: DVD: Mem Alloc: 81305120 Size:003d3ae0
+11-20 03:46:33.274 OSReport: DVD: Trans MRAM  addr: 81305120 size: 003d3ae0
+11-20 03:46:33.280 formats: archive em/em12.drs part 0.0 (0x81305120..0x816d8c00) overlaps em/pl0f.drs part 0.0 (0x81455300..0x8152b260): its notes are dropped
+11-20 03:46:33.280 formats: archive em/em12.drs part 0.0 (0x81305120..0x816d8c00) overlaps em/em27.drs part 0.0 (0x8158d320..0x815b02a0): its notes are dropped
+11-20 03:46:33.281 formats: em/em12.drs part 0.0: archive
+11-20 03:46:33.282 OSReport: DVD: Trans MRAM Snddata  addr: 8038ffe0 size: 00004920 ENEMY0
+11-20 03:46:33.282 formats: em/em12.drs part 1.0: random SE table at +0x47e0, 22 groups used by its SITs
+11-20 03:46:33.282 OSReport: DVD: Trans ARAM Snddata  addr: 002d94c0 size: 0018fda0 ENEMY0
+11-20 03:46:33.284 OSReport: SND: blk 8, ID 0x10
+11-20 03:46:33.284 OSReport: DVD: Read Ok  10
+11-20 03:46:33.284 OSReport: BLOCK: 0 MRAM_LOAD_SET
+11-20 03:46:33.284 OSReport: BLOCK: 1 MRAM_LOAD_SET
+11-20 03:46:33.284 OSReport: BLOCK: 2 MRAM_LOAD_SET
+11-20 03:46:33.284 OSReport: BLOCK: 3 ARAM_LOAD_SET
+11-20 03:46:33.284 OSReport: BLOCK: 4 DELETE
+11-20 03:46:33.284 OSReport: DVD: Read File: st1/r100_03.dat
+11-20 03:46:33.284 OSReport: DVD: Trans ARAM  addr: 00800000 size: 0005aba0
+11-20 03:46:33.286 formats: st1/r100_03.dat part 0.0: room block archive
+11-20 03:46:33.286 OSReport: DVD: Read Ok  1
+11-20 03:46:33.286 OSReport: DC:st1/r100_03.dat check ARAM_OK
+11-20 03:46:33.286 OSReport: DC:st1/r100_03.dat set ARAM_LOAD
+11-20 03:46:33.286 OSReport: DVD: Read File: st1/r100_00.dat
+11-20 03:46:33.286 OSReport: DVD: Trans MRAM  addr: 811d69e0 size: 00006f20
+11-20 03:46:33.287 formats: st1/r100_00.dat part 0.0: room block archive
+11-20 03:46:33.287 OSReport: DVD: Read Ok  0
+11-20 03:46:33.287 OSReport: DC:st1/r100_00.dat check MRAM_OK
+11-20 03:46:33.287 OSReport: DC:st1/r100_00.dat set MRAM_LOAD
+11-20 03:46:33.287 OSReport: DVD: Read File: st1/r100_01.dat
+11-20 03:46:33.287 OSReport: DVD: Trans MRAM  addr: 811dd900 size: 00081720
+11-20 03:46:33.288 formats: st1/r100_01.dat part 0.0: room block archive
+11-20 03:46:33.288 OSReport: DVD: Read Ok  1
+11-20 03:46:33.288 OSReport: DC:st1/r100_01.dat check MRAM_OK
+11-20 03:46:33.288 OSReport: DC:st1/r100_01.dat set MRAM_LOAD
+11-20 03:46:33.288 OSReport: DVD: Read File: st1/r100_02.dat
+11-20 03:46:33.288 OSReport: DVD: Trans MRAM  addr: 8125f020 size: 00036cc0
+11-20 03:46:33.290 formats: st1/r100_02.dat part 0.0: room block archive
+11-20 03:46:33.290 OSReport: DVD: Read Ok  1
+11-20 03:46:33.290 OSReport: DC:st1/r100_02.dat check MRAM_OK
+11-20 03:46:33.290 OSReport: DC:st1/r100_02.dat set MRAM_LOAD
+11-20 03:46:33.290 pad: frame 806 buttons 0x1000
+11-20 03:46:33.293 OSLink: module em12 (id 18)
+11-20 03:46:33.294 OSReport: The link of DLL was completed.
+11-20 03:46:33.294 OSReport: em10 prolog Ok
+11-20 03:46:33.294 OSReport: DataCtrl::setData("evd/r100s41.evd") 694560 succeed
+11-20 03:46:33.294 OSReport: DataCtrl::setData("evd/r100s43.evd") 669248 succeed
+11-20 03:46:33.294 OSReport: DataCtrl::setData("evd/r100s44.evd") 309632 succeed
+11-20 03:46:33.294 OSReport: DataCtrl::setData("evd/r100s40.evd") 2227072 succeed
+11-20 03:46:33.294 OSReport: DVD: Read File: evd/r100s40.evd
+11-20 03:46:33.294 OSReport: DVD: Trans ARAM  addr: 0085aba0 size: 0021fb80
+11-20 03:46:33.299 formats: evd/r100s40.evd part 0.0: event
+11-20 03:46:33.299 OSReport: DVD: Read Ok  5
+11-20 03:46:33.299 OSReport: DC:evd/r100s40.evd check ARAM_OK
+11-20 03:46:33.299 OSReport: DC:evd/r100s40.evd set ARAM_LOAD
+11-20 03:46:33.300 OSReport: em10 free size = 0xab8
+11-20 03:46:33.301 OSReport: DVD: Read File: em/em23.drs
+11-20 03:46:33.301 OSReport: DVD: Mem Alloc: 816e90c0 Size:0003a720
+11-20 03:46:33.301 OSReport: DVD: Trans MRAM  addr: 816e90c0 size: 0003a720
+11-20 03:46:33.303 formats: em/em23.drs part 0.0: archive
+11-20 03:46:33.303 OSReport: DVD: Trans MRAM Snddata  addr: 80394900 size: 000007e0 ENEMY1
+11-20 03:46:33.303 formats: em/em23.drs part 1.0: random SE table at +0x740, 3 groups used by its SITs
+11-20 03:46:33.303 OSReport: DVD: Trans ARAM Snddata  addr: 00469260 size: 00028b67 ENEMY1
+11-20 03:46:33.304 OSReport: SND: blk 9, ID 0x23
+11-20 03:46:33.304 OSReport: DVD: Read Ok  3
+11-20 03:46:33.304 coverage: GetDataExt SMD #0 in st1/r100_00.dat part 0.0 -> 0x811d6a00: umgewandelt ja
+11-20 03:46:33.304 OSReport: BLOCK: 0 BlockCreate
+11-20 03:46:33.304 coverage: GetDataExt SMD #0 in st1/r100_01.dat part 0.0 -> 0x811dd920: umgewandelt ja
+11-20 03:46:33.305 OSReport: BLOCK: 1 BlockCreate
+11-20 03:46:33.305 coverage: GetDataExt SMD #0 in st1/r100_02.dat part 0.0 -> 0x8125f040: umgewandelt ja
+11-20 03:46:33.306 OSReport: BLOCK: 2 BlockCreate
+11-20 03:46:33.322 OSLink: module em23 (id 7)
+11-20 03:46:33.322 OSReport: The link of DLL was completed.
+11-20 03:46:33.322 OSReport: em23 prolog Ok
+11-20 03:46:33.324 OSReport: DC:evd/r100s41.evd set ARAM_LOAD
+11-20 03:46:33.324 OSReport: DC:evd/r100s43.evd set ARAM_LOAD
+11-20 03:46:33.324 OSReport: DC:evd/r100s44.evd set ARAM_LOAD
+11-20 03:46:33.349 pad: game menu or prompt closed at frame 808
+11-20 03:46:33.350 em: + s1 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-85630 1898 -32280) in r100
+11-20 03:46:33.350 em: + s2 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-73761 4355 -32290) in r100
+11-20 03:46:33.350 em: + s3 0x41/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-77044 870 -30321) in r100
+11-20 03:46:33.350 em: + s4 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-55122 1160 -11902) in r100
+11-20 03:46:33.350 em: + s5 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-54180 1160 -12065) in r100
+11-20 03:46:33.350 em: + s6 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (46885 1160 -12372) in r100
+11-20 03:46:33.350 em: + s7 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80769 -4665 2626) in r100
+11-20 03:46:33.350 em: + s8 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80181 -4665 3379) in r100
+11-20 03:46:33.350 em: + s9 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-52825 534 -13161) in r100
+11-20 03:46:33.350 em: + s10 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (43928 529 -11239) in r100
+11-20 03:46:33.350 em: + s11 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-88410 1655 -38207) in r100
+11-20 03:46:33.350 em: + s12 0x12/0 list 255 set 0x13 f 0x21000020 hp 500 at (-77632 860 -36500) in r100, hidden
+11-20 03:46:33.350 em: + s13 0x23/0 list 15 set 0x00 f 0x00000000 hp 10 at (-89579 2060 -3789) in r100
+11-20 03:46:33.350 em: + s14 0x23/0 list 16 set 0x00 f 0x00000000 hp 10 at (-85629 0 -4641) in r100
+11-20 03:46:33.350 em: + s15 0x23/0 list 17 set 0x00 f 0x00000000 hp 10 at (-89250 0 -6400) in r100
+11-20 03:46:33.350 em: + s16 0x23/0 list 32 set 0x00 f 0x00000000 hp 10 at (-36110 1740 -17410) in r100
+11-20 03:46:33.350 em: + s17 0x23/0 list 33 set 0x00 f 0x00000000 hp 10 at (-38430 -180 -18950) in r100
+11-20 03:46:33.350 em: + s59 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (314 -21 102) in r100
+11-20 03:46:33.350 room: r100 runs (frame 808), Leon at (-109450 -513 820) facing 0.00, life 1200/1200, weapon 0x02, game_mode 5, game_country 1
+11-20 03:46:33.354 dof: from frame 116: autofocus (app)
+11-20 03:46:33.385 OSReport: DC:evd/r100s40.evd set CLEAR
+11-20 03:46:33.385 OSReport: BGM0 seq 0 play
+11-20 03:46:33.387 OSReport: DVD: Read File: evd/r100s41.evd
+11-20 03:46:33.387 dof: from frame 117: none
+11-20 03:46:33.416 em: s59 hidden
+11-20 03:46:33.434 dof: from frame 118: autofocus (app)
+11-20 03:46:33.457 OSReport: DVD: Trans ARAM  addr: 00a7a720 size: 000a9920
+11-20 03:46:34.450 audio: 6000 blocks, 55 ms waiting, 0 lost, 13 ran dry, 0 skips, reader rate +0.33 %; DSP 5997 lists, 1.1 voices (at most 6), AX estimate at most 109462 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+11-20 03:46:35.876 formats: evd/r100s41.evd part 0.0: event
+11-20 03:46:35.940 OSReport: DVD: Read Ok  2552
+11-20 03:46:35.940 OSReport: DC:evd/r100s41.evd check ARAM_OK
+11-20 03:46:35.973 OSReport: DVD: Read File: evd/r100s43.evd
+11-20 03:46:36.041 OSReport: DVD: Trans ARAM  addr: 00b24040 size: 000a3640
+11-20 03:46:36.649 formats: evd/r100s43.evd part 0.0: event
+11-20 03:46:36.709 OSReport: DVD: Read Ok  735
+11-20 03:46:36.710 OSReport: DC:evd/r100s43.evd check ARAM_OK
+11-20 03:46:36.746 OSReport: DVD: Read File: evd/r100s44.evd
+11-20 03:46:36.811 OSReport: DVD: Trans ARAM  addr: 00bc7680 size: 0004b980
+11-20 03:46:37.110 formats: evd/r100s44.evd part 0.0: event
+11-20 03:46:37.179 OSReport: DVD: Read Ok  433
+11-20 03:46:37.180 OSReport: DC:evd/r100s44.evd check ARAM_OK
+11-20 03:46:37.212 OSReport: DC:evd/r100s41.evd set ARAM_TO_ARAM
+11-20 03:46:37.244 OSReport: DC:evd/r100s41.evd set MRAM_TO_ARAM
+11-20 03:46:37.278 OSReport: DC:evd/r100s41.evd check ARAM_OK
+11-20 03:46:37.313 OSReport: DC:evd/r100s43.evd set ARAM_TO_ARAM
+11-20 03:46:37.346 OSReport: DC:evd/r100s43.evd set MRAM_TO_ARAM
+11-20 03:46:37.367 pad: frame 874 buttons 0x0200
+11-20 03:46:37.383 OSReport: DC:evd/r100s43.evd check ARAM_OK
+11-20 03:46:37.418 OSReport: DC:evd/r100s44.evd set ARAM_TO_ARAM
+11-20 03:46:37.442 OSReport: DC:evd/r100s44.evd set MRAM_TO_ARAM
+11-20 03:46:37.479 OSReport: DC:evd/r100s44.evd check ARAM_OK
+11-20 03:46:38.200 pad: frame 899 buttons 0x0200
+11-20 03:46:38.867 pad: frame 919 buttons 0x0200
+11-20 03:46:39.376 OSReport: DataCtrl::setData("evd/r100s03.evd") 1341504 succeed
+11-20 03:46:39.376 OSReport: DC:evd/r100s03.evd set ARAM_LOAD
+11-20 03:46:39.376 OSReport: DataCtrl::setData("evd/r100s20.evd") 689632 succeed
+11-20 03:46:39.376 OSReport: DC:evd/r100s20.evd set ARAM_LOAD
+11-20 03:46:39.410 OSReport: DVD: Read File: evd/r100s03.evd
+11-20 03:46:39.476 OSReport: DVD: Trans ARAM  addr: 009f3480 size: 00147840
+11-20 03:46:40.379 RE4Core: GX: 344 chunks, 86519 draws (276 per chunk), run 15.6 ms (max 1266.4), shown 44.3/s, 111 programs, 370 textures, 2337 copies, 11 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 70 programs from the cache, 6 ahead of their first draw, 111 kept, 0 deleted unused, base vertex yes, 140 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+11-20 03:46:40.379 RE4Core: GX work per chunk: 480 uniform uploads (486 KB, 15 the same not sent), 64 program switches, 227 texture binds, 34 state changes, 0 stream waits, 58 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 17.7 ms
+11-20 03:46:40.379 RE4Core: GX render thread: 9.4 ms of processor time per chunk of 15.6 ms run, on fast/middle/slow cores 99/0/1 %, now on core 6 at 2208 MHz
+11-20 03:46:40.379 RE4Core: GX render thread split per chunk: draw calls 0.9 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.2, render state 0.1, vertex buffers 1.3; shader keys and programs 9.8, textures in (decode, upload) 0.5, BP (EFB copies, clears, effects) 1.8, XF 0.1, the rest 0.6
+11-20 03:46:40.574 formats: archive evd/r100s03.evd part 0.0 (0xb400006f59c8a200..0xb400006f59dd1a40) overlaps evd/r100s40.evd part 0.0 (0xb400006f59af1920..0xb400006f59d114a0): that part is marked stale
+11-20 03:46:40.574 formats: archive evd/r100s03.evd part 0.0 (0xb400006f59c8a200..0xb400006f59dd1a40) overlaps evd/r100s41.evd part 0.0 (0xb400006f59d114a0..0xb400006f59dbadc0): its notes are dropped
+11-20 03:46:40.574 formats: archive evd/r100s03.evd part 0.0 (0xb400006f59c8a200..0xb400006f59dd1a40) overlaps evd/r100s43.evd part 0.0 (0xb400006f59dbadc0..0xb400006f59e5e400): its notes are dropped
+11-20 03:46:40.574 formats: evd/r100s03.evd part 0.0: event
+11-20 03:46:40.650 OSReport: DVD: Read Ok  1240
+11-20 03:46:40.651 OSReport: DC:evd/r100s03.evd check ARAM_OK
+11-20 03:46:40.674 OSReport: DVD: Read File: evd/r100s20.evd
+11-20 03:46:40.742 OSReport: DVD: Trans ARAM  addr: 00b3acc0 size: 000a85e0
+11-20 03:46:41.340 formats: archive evd/r100s20.evd part 0.0 (0xb400006f59dd1a40..0xb400006f59e7a020) overlaps evd/r100s44.evd part 0.0 (0xb400006f59e5e400..0xb400006f59ea9d80): its notes are dropped
+11-20 03:46:41.340 formats: evd/r100s20.evd part 0.0: event
+11-20 03:46:41.407 OSReport: DVD: Read Ok  733
+11-20 03:46:41.408 OSReport: DC:evd/r100s20.evd check ARAM_OK
+11-20 03:46:41.434 pad: frame 996 buttons 0x0200
+11-20 03:46:43.416 pad: frame 1053 buttons 0x0200
+11-20 03:46:43.983 pad: frame 1070 buttons 0x0200
+11-20 03:46:45.283 run: player free (no event, no sub screen for 300 frames) at frame 1109, 727 after the room start
+11-20 03:46:45.333 audio: 8000 blocks, 57 ms waiting, 0 lost, 16 ran dry, 0 skips, reader rate +0.28 %; DSP 7997 lists, 11.9 voices (at most 17), AX estimate at most 172222 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+11-20 03:46:45.616 pad: frame 1119 buttons 0x0200
+11-20 03:46:47.292 OSReport: em10 free size = 0xab8
+11-20 03:46:47.318 em: + s18 0x12/0 list 37 set 0x1b f 0x00000024 hp 1000 at (-83947 860 -32960) in r100
+11-20 03:46:47.324 dof: from frame 478: light cut, in front of the focus, level 2, type 0, focus z 61261
+11-20 03:46:48.453 pad: frame 1188 buttons 0x0200
+11-20 03:46:48.817 pad: a press waited 32.6 ms on average for the game's read (at most 396.2 ms, 24 presses; the game reads once a picture)
+11-20 03:46:49.150 pad: frame 1209 buttons 0x1000
+11-20 03:46:49.183 em: s18 hidden
+11-20 03:46:49.195 dof: from frame 518: autofocus (app)
+11-20 03:46:49.216 em: - s18 0x12/0 hp 1000 r 1/5/1/0 at (-83877 860 -32890) after 41 frames
+11-20 03:46:49.426 OSReport: SND: STREAM 0 STOP
+11-20 03:46:50.423 GX core: 600 chunks, 37.2 ms each, of it 6.0 ms waiting for the renderer, 23.9 ms idle, 179 KB FIFO, 957 KB display lists, 117896 vertices; 7.3 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 4 at 2208 MHz; vertices: 261 batches in 4.6 ms on 3 more threads (with the core thread's share), 0 draws at once

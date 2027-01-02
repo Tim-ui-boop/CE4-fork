@@ -1,0 +1,3 @@
+code tree moved: 2026-12-10T20:11:18+07:00
+The code repo was moved from .harness/clones/CE4-fork to CE4-fork/ on purpose (cleanup, 2026-12-10).
+If anything went wrong, restore: mv CE4-fork .harness/clones/CE4-fork

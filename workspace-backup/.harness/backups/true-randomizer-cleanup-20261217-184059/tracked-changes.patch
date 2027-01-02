@@ -1,0 +1,77 @@
+diff --git a/README.md b/README.md
+index b798d50b..c6d9137e 100644
+--- a/README.md
++++ b/README.md
+@@ -130,6 +130,12 @@ Andiweli's port supports the European, US, and Japanese GameCube releases. The c
+ was developed and checked primarily against the **US G4BE08** data and engine layout. Other disc
+ regions, extra modes, and every combined-settings configuration are not equally verified.
+ 
++## Randomizer research
++
++The [PC Build B reference map](port/docs/pc-build-b-port-map.md) organizes the research on enemies,
++items and keys, doors, merchants, weapons, and starting equipment. It is a porting reference—not a
++claim of identical PC seeds or proof that every randomized campaign is playable on Android.
++
+ ---
+ 
+ ## Upstream CubeEvil4 documentation
+diff --git a/docs/superpowers/specs/2026-12-12-playable-luis.md b/docs/superpowers/specs/2026-12-12-playable-luis.md
+index 50d694a6..539532ed 100644
+--- a/docs/superpowers/specs/2026-12-12-playable-luis.md
++++ b/docs/superpowers/specs/2026-12-12-playable-luis.md
+@@ -31,6 +31,31 @@ format change; saves keep Leon, as with every stand-in).
+ 
+ Regression: `port/tests/test_luis_player_sources.py`.
+ 
++## Latest implementation status (patches 0294–0297)
++
++The playable-Luis work is now split across commits `c48b2581`, `7041151a`,
++`c5c874f9` and `7f904bca`:
++
++- **0294:** adds `pl_type` 6, `cPlLuis`, the Luis archive/model, cabin
++  footwork and handgun motions, with Leon filling missing player motions.
++- **0295:** fixes the case screen, weapon-change requests, life meter and
++  `getLifeLevel`; the original failure was an endless invalid DVD read that
++  also starved sound streaming.
++- **0296:** allows Luis through the player aim gate and dispatches his own
++  motion sound keys through the partner-style banks.
++- **0297:** corrects the handgun pitch-blend order, initializes the rifle
++  firing timer, prevents rifle scope reopening after aim release during reload,
++  and routes ordinary player hurt-grunt requests to Luis's loaded partner
++  sound bank when available.
++
++CI run `49016661177` succeeded for commit `7f904bca`; artifact
++`CubeEvil4-core-debug-apk` is 26,101,280 bytes. This build has **not** yet been
++phone-tested. The next test must specifically cover handgun and magnum aim,
++running and exiting rifle scope, rifle firing/reload, Luis hurt sounds and
++other voice cues, and whether any `MotionMoveCore(): Pl, Invalid parts 110`
++messages remain. That warning appeared in the previous phone log while Luis
++was active; its connection to the remaining visual issues is not proven.
++
+ ## Phone test of c48b2581, fixed by patch 0295
+ 
+ The first build's case screen never opened, sound streaming stalled and the
+diff --git a/port/docs/pc-enemy-randomizer-research.md b/port/docs/pc-enemy-randomizer-research.md
+index 239014c0..48be93f6 100644
+--- a/port/docs/pc-enemy-randomizer-research.md
++++ b/port/docs/pc-enemy-randomizer-research.md
+@@ -1,5 +1,7 @@
+ # What the PC randomizer does with enemies (research, 29 Nov 2026)
+ 
++> **Build B correction:** The NativeAOT/no-method-bodies conclusion below is historical and incorrect for the embedded April 11 Build B application. Its managed method bodies can be inspected; start with the [Build B reference map](pc-build-b-port-map.md) and its enemy pages for the current evidence and limitations.
++
+ > **Current-state note (2026-12-09):** this is PC research, not a description
+ > of every option in the current Android fork. For implemented behaviour and
+ > known gaps, start with
+diff --git a/port/docs/pc-randomizer-decompile-findings.md b/port/docs/pc-randomizer-decompile-findings.md
+index e40bd11a..5af6948c 100644
+--- a/port/docs/pc-randomizer-decompile-findings.md
++++ b/port/docs/pc-randomizer-decompile-findings.md
+@@ -1,5 +1,7 @@
+ # PC randomizer: what could and could not be recovered on the phone
+ 
++> **Correction for April 11 Build B:** The NativeAOT/no-IL conclusion below is superseded. The old investigation used the outer launcher's address map. The embedded application at `0x943000` contains the actual managed method bodies. See the [verified Build B port map](pc-build-b-port-map.md) for offsets, decoded rules, and reproducible checks. Treat claims below about unrecoverable formulas and source-only limitations as historical.
++
+ > **Scope note (2026-12-09):** this remains PC reverse-engineering research.
+ > It is not a claim that the Android fork reproduces PC formulas or seeds.
+ > Current Android behaviour is summarized in

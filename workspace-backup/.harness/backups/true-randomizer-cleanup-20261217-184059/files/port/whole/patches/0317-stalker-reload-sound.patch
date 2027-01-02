@@ -1,0 +1,24 @@
+# Stalker TMP: keep one reload cue while preserving the magazine refill event.
+--- a/src/wep/objMachinegun.cpp
++++ b/src/wep/objMachinegun.cpp
+@@ -16,6 +16,7 @@
+ #include "rnd.h"
+ 
+ 
++extern "C" void* re4_stalker_entry(unsigned no);
+ // ObjInitFunc entry: placement-constructs the class in the work cObjMgr::construct hands over.
+ void ObjMachinegun_init(cObj* obj)
+ {
+@@ -206,7 +207,11 @@
+         r_no_1 = 1;
+     }
+     if (MotionCheckCrossFrame(&Motion, (f32) reloadEnd[pG->weapon_lv_reload])) {
+-        SndCall(2, 4, &pList->world, 0, 0, 0);
++        // The Stalker's player reload already supplies the audible reload action. Keep the
++        // object timing and refill, but do not play the second back-to-back TMP cue.
++        if (!re4_stalker_entry(0x15)) {
++            SndCall(2, 4, &pList->world, 0, 0, 0);
++        }
+         ItemMgr.reload();
+     }
+ }

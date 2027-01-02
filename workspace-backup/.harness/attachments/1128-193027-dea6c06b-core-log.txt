@@ -1,0 +1,1103 @@
+11-28 19:04:18.803 --- core log, process 16305; first the lines before it (up to 24)
+11-28 19:04:18.803 MEM1: 0x80000000..0x83000000 reserved
+11-28 19:04:18.913 RE4Core: picture options: scale dynamic, 1 samples, anisotropy 1, 16:9
+11-28 19:04:18.914 RE4Core: setting RE4_GX_PROGRAM_CACHE=/data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+11-28 19:04:18.914 RE4Core: setting RE4_GX_PROGRAM_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-programs.keys
+11-28 19:04:18.914 RE4Core: setting RE4_GX_VK_PIPE_LIST=/data/user/0/com.ast.cubeevil4/cache/gx-vkpipes.keys
+11-28 19:04:18.918 window 0x83000000..0x100000000: 15 mappings, 96 MB in use, largest free range 1674 MB
+11-28 19:04:18.918 core: memory reserved
+11-28 19:04:18.918 core: running
+11-28 19:04:18.919 core: starting the game
+11-28 19:04:18.919 DVD: disc 0: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/disc1, 1035 FST entries, US release G4BE08
+11-28 19:04:18.920 stub called: OSGetFontEncode
+11-28 19:04:18.920 stub called: OSInitFont
+11-28 19:04:18.921 RE4Core: rumble: the game's vibration switch on
+11-28 19:04:18.937 OSReport: FST Address = 0x826fa460
+11-28 19:04:18.938 OSReport: -- MemCreateHeap 0 80974140 - 826f4000  succeed!!
+11-28 19:04:18.938 OSReport: RESET_KEEP_WORK memory clear...
+11-28 19:04:18.938 OSReport: width = 512
+11-28 19:04:18.938 OSReport: height = 448
+11-28 19:04:18.954 OSReport: DVD: Read File: bgm/bio4str.hed
+11-28 19:04:18.954 OSReport: DVD: Trans MRAM  addr: 80370000 size: 0000ad60
+11-28 19:04:18.956 RE4Core: depth of field: light
+11-28 19:04:18.956 RE4Core: frame skip Auto: on (both frame skips while the game stays under 30 a second)
+11-28 19:04:18.956 RE4Core: colour: off, light
+11-28 19:04:18.956 formats: bgm/bio4str.hed part 0.0: stream block headers
+11-28 19:04:18.956 OSReport: DVD: Read Ok  2
+11-28 19:04:18.956 RE4Core: view distance: 50 %
+11-28 19:04:18.957 laser sight: colour 0
+11-28 19:04:18.957 OSReport: DVD: Read File: bgm/bio4midi.hed
+11-28 19:04:18.957 OSReport: DVD: Trans MRAM  addr: 8037ad60 size: 00000060
+11-28 19:04:18.957 RE4Core: Force Performance: use performance cores
+11-28 19:04:18.957 RE4Core: Potato mode: weather effects off, special effects off, particle effects less, shadows and light effects off
+11-28 19:04:18.957 qte: gentler quick-time events on (Professional's as Normal's)
+11-28 19:04:18.957 core: cheats 527 (1 health, 2 ammo, 4 one-hit kill, 8 automatic QTEs, 16 extra games kept, 32..224 the story's player type << 5, 256 special costume, 512 invisibility, 1024 random items with the seed in bits 11..30)
+11-28 19:04:18.957 core: Leon's jacket off
+11-28 19:04:18.957 formats: bgm/bio4midi.hed part 0.0: BGM file offsets
+11-28 19:04:18.957 OSReport: DVD: Read Ok  0
+11-28 19:04:18.957 OSReport: DVD: Read File: bgm/doorse.hed
+11-28 19:04:18.957 OSReport: DVD: Trans MRAM  addr: 8037adc0 size: 00000080
+11-28 19:04:18.958 formats: bgm/doorse.hed part 0.0: door SE file table
+11-28 19:04:18.958 OSReport: DVD: Read Ok  0
+11-28 19:04:18.958 OSReport: DVD: Read File: bgm/bgmtbl.dat
+11-28 19:04:18.958 OSReport: DVD: Trans MRAM  addr: 8037ae40 size: 000023c0
+11-28 19:04:18.958 formats: bgm/bgmtbl.dat part 0.0: room BGM table
+11-28 19:04:18.958 OSReport: DVD: Read Ok  0
+11-28 19:04:18.959 OSReport: DVD: Read File: etc/memcard.das
+11-28 19:04:18.959 OSReport: DVD: Trans MRAM  addr: 803bd200 size: 0000ec60
+11-28 19:04:18.960 formats: etc/memcard.das part 0.0: archive
+11-28 19:04:18.960 OSReport: DVD: Read Ok  1
+11-28 19:04:18.960 dsp: AX may use 1620000 DSP cycles per frame (the GameCube's DSP: 405000)
+11-28 19:04:18.960 OSReport: A-RAM ADDRESS : 00004100H
+11-28 19:04:18.961 OSReport: DVD: File not found : etc/moji8.tpl
+11-28 19:04:18.961 OSReport: DVD: Read Error : etc/moji8.tpl
+11-28 19:04:18.961 OSReport:  0
+11-28 19:04:18.961 OSReport: DVD: Read File: etc/sizetbl.dat
+11-28 19:04:18.961 OSReport: DVD: Mem Alloc: 809b5f80 Size:00000a64
+11-28 19:04:18.961 OSReport: DVD: Trans MRAM  addr: 809b5f80 size: 00000a64
+11-28 19:04:18.962 formats: etc/sizetbl.dat part 0.0: file size table
+11-28 19:04:18.962 OSReport: DVD: Read Ok  0
+11-28 19:04:18.962 OSReport: DVD: Read File: Font/common_p.fnt
+11-28 19:04:18.962 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-28 19:04:18.963 formats: font/common_p.fnt part 0.0: message font
+11-28 19:04:18.963 OSReport: DVD: Read Ok  1
+11-28 19:04:18.963 OSReport: -- MemDestroyHeap 0  succeed!!
+11-28 19:04:18.963 OSReport: -- MemCreateHeap 1 809f7160 - 826f4000  succeed!!
+11-28 19:04:18.963 OSReport: width = 512
+11-28 19:04:18.963 OSReport: height = 448
+11-28 19:04:18.964 OSReport: DVD: File not found : debug/config.txt
+11-28 19:04:18.964 OSReport: DVD: Read Error : debug/config.txt
+11-28 19:04:18.964 OSReport:  0
+11-28 19:04:18.964 OSReport: DVD: File not found : debug/roomInfo.dat
+11-28 19:04:18.964 OSReport: DVD: Read Error : debug/roomInfo.dat
+11-28 19:04:18.964 OSReport:  0
+11-28 19:04:18.964 debug: no debug/roomInfo.dat on these discs (debug build only): the debug start menu holds the new game's room r120 alone
+11-28 19:04:18.964 stub called: OSInitStopwatch
+11-28 19:04:18.964 pad: game menu shown (the app's button mapping: the default) at frame 0
+11-28 19:04:18.964 run: the debug bars (process time, pad monitor) switched off (RE4_DEBUG_HUD=0)
+11-28 19:04:18.964 cheat: health on, ammo on, one-hit kill on, automatic QTEs on, extra games as the system file has them, the story's player Leon
+11-28 19:04:18.964 cheat: invisibility on
+11-28 19:04:18.964 qte: automatic on (every quick-time prompt answered)
+11-28 19:04:18.965 hud: not in play (title, intro, options, door, loading) in r120 at frame 0
+11-28 19:04:18.968 OSReport: DVD: Read File: etc/core.das
+11-28 19:04:18.968 OSReport: DVD: Trans MRAM  addr: 80578000 size: 00231280
+11-28 19:04:18.974 formats: etc/core.das part 0.0 #8 CAM: camera data 45 4d 50 54 (not relocated by the game), left as it is
+11-28 19:04:18.974 formats: etc/core.das part 0.0 #9 SAT: SAT version 0x10, left as it is
+11-28 19:04:18.974 formats: etc/core.das part 0.0 #10 SAT: SAT version 0x10, left as it is
+11-28 19:04:18.974 formats: etc/core.das part 0.0: archive
+11-28 19:04:18.974 OSReport: DVD: Trans MRAM Snddata  addr: 8037d200 size: 00000fe0 CORE
+11-28 19:04:18.974 formats: etc/core.das part 1.0: random SE table at +0xf60, 0 groups used by its SITs
+11-28 19:04:18.974 OSReport: DVD: Trans ARAM Snddata  addr: 00004100 size: 0003689b CORE
+11-28 19:04:18.976 OSReport: DVD: Read Ok  7
+11-28 19:04:18.976 OSReport: DVD: Read File: SS/eng/option.dat
+11-28 19:04:18.976 OSReport: DVD: Trans MRAM  addr: 807ac000 size: 0003f640
+11-28 19:04:18.984 formats: ss/eng/option.dat part 0.0: archive (screens)
+11-28 19:04:18.984 OSReport: DVD: Read Ok  8
+11-28 19:04:18.987 OSReport: DVD: Read File: SS/cmn/title.snd
+11-28 19:04:18.987 DVD: the start's reads without the frame pace (until title.dat)
+11-28 19:04:18.987 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000520 ROOM
+11-28 19:04:18.987 formats: ss/cmn/title.snd part 0.0: random SE table at +0x4a0, 0 groups used by its SITs
+11-28 19:04:18.987 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000bc237 ROOM
+11-28 19:04:18.990 OSReport: DVD: Read Ok  4
+11-28 19:04:19.003 OSReport: DVD: Read File: Font/common_p.fnt
+11-28 19:04:19.003 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-28 19:04:19.003 OSReport: DVD: Read Ok  0
+11-28 19:04:19.010 RE4Core: view: GX
+11-28 19:04:19.011 RE4GX: GPU: Adreno (TM) 710, OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24); EXT_multisampled_render_to_texture yes, ..._texture2 yes, EXT_shader_framebuffer_fetch yes, QCOM_tiled_rendering yes
+11-28 19:04:19.011 RE4GX: GPU extensions (1/4): GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_sync GL_OES_vertex_half_float GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_compressed_ETC1_RGB8_texture GL_AMD_compressed_ATC_texture GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_hdr GL_OES_texture_compression_astc GL_OES_texture_npot GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_read_format_bgra GL_OES_texture_3D GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_QCOM_alpha_test GL_OES_depth24 GL_OES_packed_depth_stencil GL_OES_depth_texture GL_OES_depth_texture_cube_map GL_EXT_sRGB GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_EXT_texture_type_2_10_10_10_REV GL_EXT_texture_sRGB_decode GL_EXT_texture_format_s
+11-28 19:04:19.011 RE4GX: GPU extensions (2/4): RGB_override GL_OES_element_index_uint GL_EXT_copy_image GL_EXT_geometry_shader GL_EXT_tessellation_shader GL_OES_texture_stencil8 GL_EXT_shader_io_blocks GL_OES_shader_image_atomic GL_OES_sample_variables GL_EXT_texture_border_clamp GL_EXT_EGL_image_external_wrap_modes GL_EXT_multisampled_render_to_texture GL_EXT_multisampled_render_to_texture2 GL_OES_shader_multisample_interpolation GL_EXT_texture_cube_map_array GL_EXT_draw_buffers_indexed GL_EXT_gpu_shader5 GL_EXT_robustness GL_EXT_texture_buffer GL_EXT_shader_framebuffer_fetch GL_ARM_shader_framebuffer_fetch_depth_stencil GL_OES_texture_storage_multisample_2d_array GL_OES_sample_shading GL_OES_get_program_binary GL_EXT_debug_label GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_QCOM_tiled_rendering GL_ANDROID_
+11-28 19:04:19.011 RE4GX: GPU extensions (3/4): extension_pack_es31a GL_EXT_primitive_bounding_box GL_OES_standard_derivatives GL_OES_vertex_array_object GL_EXT_disjoint_timer_query GL_KHR_debug GL_EXT_YUV_target GL_EXT_sRGB_write_control GL_EXT_texture_norm16 GL_EXT_discard_framebuffer GL_OES_surfaceless_context GL_OVR_multiview GL_OVR_multiview2 GL_EXT_texture_sRGB_R8 GL_KHR_no_error GL_EXT_debug_marker GL_OES_EGL_image_external_essl3 GL_OVR_multiview_multisampled_render_to_texture GL_EXT_buffer_storage GL_EXT_external_buffer GL_EXT_blit_framebuffer_params GL_EXT_clip_cull_distance GL_EXT_protected_textures GL_EXT_shader_non_constant_global_initializers GL_QCOM_texture_foveated GL_QCOM_texture_foveated2 GL_QCOM_texture_foveated_subsampled_layout GL_QCOM_shader_framebuffer_fetch_noncoherent GL_QCOM_shader_framebuffer_fetch_rate GL_EXT_
+11-28 19:04:19.011 RE4GX: GPU extensions (4/4): memory_object GL_EXT_memory_object_fd GL_EXT_EGL_image_array GL_NV_shader_noperspective_interpolation GL_KHR_robust_buffer_access_behavior GL_EXT_EGL_image_storage GL_EXT_blend_func_extended GL_EXT_clip_control GL_OES_texture_view GL_EXT_fragment_invocation_density GL_QCOM_validate_shader_binary GL_QCOM_YUV_texture_gather GL_QCOM_shading_rate GL_IMG_texture_filter_cubic GL_QCOM_render_shared_exponent 
+11-28 19:04:19.023 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+11-28 19:04:19.038 RE4GX: GX vertex ring: off (a buffer per chunk)
+11-28 19:04:19.045 picture: a menu screen: no pictures between (r120)
+11-28 19:04:19.046 OSReport: DVD: Read File: ss/cmn/save_e.dat
+11-28 19:04:19.046 OSReport: DVD: Mem Alloc: 80ae7760 Size:000887c0
+11-28 19:04:19.046 OSReport: DVD: Trans MRAM  addr: 80ae7760 size: 000887c0
+11-28 19:04:19.059 formats: ss/cmn/save_e.dat part 0.0: archive (screens)
+11-28 19:04:19.060 OSReport: DVD: Read Ok  13
+11-28 19:04:19.063 RE4Core: GPU check (movie colours): ok, 32 of 32 pixels as the GameCube computes them
+11-28 19:04:19.067 RE4GX: GX uniform stream: 16 MB, persistent mapping, offsets aligned to 32
+11-28 19:04:19.071 RE4Core: GX renderer: OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24), Adreno (TM) 710
+11-28 19:04:19.071 RE4Core: GX renderer ready, EFB scale 2, 1 samples (of 4), anisotropy 1 (of 16), depth of field's blur at half resolution, program cache /data/user/0/com.ast.cubeevil4/no_backup/shader-cache
+11-28 19:04:19.076 RE4Core: processor: 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz; kinds by the system's capacity: 0-3 440, 4-7 1024 (the last the fastest)
+11-28 19:04:19.076 RE4Core: dynamic resolution: from level 2x (the top 2x, the screen's), half a level lower where the GPU falls behind, up again only with room for the next level; a level that did not hold in a room is not tried there for 10 min
+11-28 19:04:19.079 RE4Core: HD textures: the game's textures are sent again
+11-28 19:04:19.081 RE4GX: GX programs ahead of their first draw: 82 keys of room r120
+11-28 19:04:19.101 OSReport: Slot A Unmount
+11-28 19:04:19.101 card: boot check screen open
+11-28 19:04:19.101 card: boot check: card check
+11-28 19:04:19.138 GX: the vertices of the draws converted on 3 more threads (8 cores)
+11-28 19:04:19.156 memcard: /storage/emulated/0/Android/data/com.ast.cubeevil4/files/game/memcard/card-a.bin (2 MB, Memory Card 251)
+11-28 19:04:19.156 memcard: files: bh4_system (1), bh4_data00 (8), bh4_data01 (8), bh4_data02 (8); 226 of 251 blocks free
+11-28 19:04:19.170 cores: the game thread and the vertex threads left to Android (Force Performance: Default)
+11-28 19:04:19.201 OSReport: Slot A Mount
+11-28 19:04:19.248 RE4GX: GX vertex ring: off (a buffer per chunk)
+11-28 19:04:19.255 core: Force Performance on (use performance cores)
+11-28 19:04:19.255 potato: weather effects off, special effects off, effects less, shadows and light effects off
+11-28 19:04:19.255 view: the distance fog and the view's far plane at 50 % of the room's (the app's menu)
+11-28 19:04:19.255 RE4Core: view distance to the core: Short (50 % of each room's distance fog and far plane)
+11-28 19:04:19.255 frame skip (CPU): off
+11-28 19:04:19.255 pad: the app's vibration on
+11-28 19:04:19.255 aim: stick aiming normal, speed 100 %, auto aim off, always run off, far camera off, field of view +0 degrees
+11-28 19:04:19.255 RE4Core: cores: the render thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+11-28 19:04:19.266 RE4Core: performance hint: the system gave no session (the render thread, 33.3 ms a picture)
+11-28 19:04:19.267 pad: the game's vibration on (the app's switch)
+11-28 19:04:19.267 view: fog type 0, 0 .. 0 far 0 (ratio 0.000) -> 0 .. 0 far 0
+11-28 19:04:19.267 cores: the game thread on cores 4 5 6 7, off the slowest (at most 1804 MHz)
+11-28 19:04:19.267 cores: the 3 vertex threads left to Android (4 faster cores: room for them too)
+11-28 19:04:19.273 performance hint: the system gave no session (the game thread and 3 vertex threads, 33.3 ms a picture)
+11-28 19:04:19.274 RE4Core: GX: 1 chunks, 3 draws (3 per chunk), run 7.2 ms (max 7.2), shown 8.4/s, 5 programs, 0 textures, 0 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 5 programs from the cache, 3 ahead of their first draw, 5 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 0 skipped
+11-28 19:04:19.274 RE4Core: GX work per chunk: 6 uniform uploads (5 KB, 0 the same not sent), 2 program switches, 0 texture binds, 3 state changes, 0 stream waits, 0 stream switches (0 inside a chunk), 0 vertex ring waits, GPU not measured
+11-28 19:04:19.274 RE4Core: GX render thread: 8.7 ms of processor time per chunk of 7.2 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 2208 MHz
+11-28 19:04:19.274 RE4Core: GX render thread split per chunk: draw calls 0.2 ms, uniform blocks 0.0, binds (programs, textures, vertex setup) 0.0, render state 0.7, vertex buffers 0.1; shader keys and programs 3.5, textures in (decode, upload) 0.0, BP (EFB copies, clears, effects) 1.9, XF 0.0, the rest 0.8
+11-28 19:04:19.276 core: life gauge in the bottom right corner of the rows 56..392, 1.0000 wider across
+11-28 19:04:19.276 RE4Core: life gauge: bottom right corner of the rows 56..392, 1.0000 wider across
+11-28 19:04:19.278 RE4Core: screen pacing: present times there, frame timestamps there
+11-28 19:04:19.315 RE4Core: picture pacing: 1 new pictures held back one vsync so far (a steady rhythm at 30 a second: 2 vsyncs a picture)
+11-28 19:04:19.627 RE4GX: GX programs ahead of their first draw: 80 from the cache, 0 linked anew, 272 ms in all
+11-28 19:04:20.207 RE4Core: cores: the render thread put back on its cores (Android had moved it, 1 times so far)
+11-28 19:04:20.250 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 1 times so far)
+11-28 19:04:20.383 card: boot check: system file read
+11-28 19:04:20.683 card: boot check: result (slot A: 0x300 saves system file)
+11-28 19:04:20.717 card: boot check: done
+11-28 19:04:20.750 card: boot check: exit (slot A: 0x300 saves system file)
+11-28 19:04:20.783 OSReport: Slot A Unmount
+11-28 19:04:20.850 run: memory card check done at frame 57 (CardStatus 0x80000001): options language 1, brightness 64, controller layout 0, sound mode 1, config 0x0a000000
+11-28 19:04:20.850 picture: the menu screen closed (r120)
+11-28 19:04:20.917 OSReport: DVD: Read File: SS/eng/title.dat
+11-28 19:04:20.917 OSReport: DVD: Mem Alloc: 80ac8880 Size:00266fa0
+11-28 19:04:20.917 OSReport: DVD: Trans MRAM  addr: 80ac8880 size: 00266fa0
+11-28 19:04:20.952 formats: archive ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820) overlaps ss/cmn/save_e.dat part 0.0 (0x80ae7760..0x80b6ff20): its notes are dropped
+11-28 19:04:20.952 formats: ss/eng/title.dat part 0.0: archive (screens)
+11-28 19:04:20.952 DVD: start reads done (SS/eng/title.dat): 111 steps without a frame's wait, 1 with; the game's pace from here
+11-28 19:04:20.952 OSReport: DVD: Read Ok  35
+11-28 19:04:21.204 RE4Core: cores: the render thread put back on its cores (Android had moved it, 2 times so far)
+11-28 19:04:21.683 pad: frame 82 buttons 0x1000
+11-28 19:04:21.783 pad: frame 85 buttons 0x1000
+11-28 19:04:21.916 pad: frame 89 buttons 0x1000
+11-28 19:04:22.017 pad: frame 92 buttons 0x1000
+11-28 19:04:22.117 pad: frame 95 buttons 0x1000
+11-28 19:04:22.156 RE4Core: cores: the render thread put back on its cores (Android had moved it, 3 times so far)
+11-28 19:04:22.218 pad: frame 98 buttons 0x1000
+11-28 19:04:22.251 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 2 times so far)
+11-28 19:04:22.383 pad: frame 103 buttons 0x1000
+11-28 19:04:22.449 RE4Core: GX programs made ahead on a thread of its own: 9794 keys (1347 from the app's list), 0 linked, 9794 had a binary, 0 failed, 0 old files removed, 3367 ms
+11-28 19:04:22.585 pad: frame 109 buttons 0x1000
+11-28 19:04:22.718 pad: frame 113 buttons 0x1000
+11-28 19:04:22.851 pad: frame 117 buttons 0x1000
+11-28 19:04:22.984 pad: frame 121 buttons 0x1000
+11-28 19:04:23.117 pad: frame 125 buttons 0x1000
+11-28 19:04:23.159 RE4Core: cores: the render thread put back on its cores (Android had moved it, 4 times so far)
+11-28 19:04:23.251 pad: frame 129 buttons 0x1000
+11-28 19:04:23.252 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 3 times so far)
+11-28 19:04:23.385 pad: frame 133 buttons 0x1000
+11-28 19:04:23.518 pad: frame 137 buttons 0x1000
+11-28 19:04:23.684 pad: frame 142 buttons 0x1000
+11-28 19:04:23.686 RE4GX: mipmaps made for the game's textures without: 1 so far (0 cut-outs), 0.3 MB more, 9.2 ms in all; 0 left without (new texels at the same place soon again)
+11-28 19:04:23.793 RE4Core: auto frame skip: on (the renderer's), the game under 30 for half a second (26.9 game pictures a second, 0 % of them left out; 1 times on so far, 0 with the game's own)
+11-28 19:04:23.796 RE4Core: frame skip: 1 chunks left out so far (the renderer was behind)
+11-28 19:04:23.850 pad: frame 147 buttons 0x1000
+11-28 19:04:23.984 pad: frame 151 buttons 0x1000
+11-28 19:04:24.117 pad: frame 155 buttons 0x1000
+11-28 19:04:24.217 pad: frame 158 buttons 0x1000
+11-28 19:04:24.253 cores: the game thread and the vertex threads put back on their cores (Android had moved them, 4 times so far)
+11-28 19:04:24.317 pad: frame 161 buttons 0x1000
+11-28 19:04:24.451 pad: frame 165 buttons 0x1000
+11-28 19:04:24.584 pad: frame 169 buttons 0x1000
+11-28 19:04:24.717 pad: frame 173 buttons 0x1000
+11-28 19:04:24.851 pad: frame 177 buttons 0x1000
+11-28 19:04:24.985 pad: frame 181 buttons 0x1000
+11-28 19:04:25.151 pad: frame 186 buttons 0x1000
+11-28 19:04:25.251 pad: frame 189 buttons 0x1000
+11-28 19:04:25.418 pad: frame 194 buttons 0x1000
+11-28 19:04:25.551 pad: frame 198 buttons 0x1000
+11-28 19:04:25.717 pad: frame 203 buttons 0x1000
+11-28 19:04:25.851 pad: frame 207 buttons 0x1000
+11-28 19:04:25.984 pad: frame 211 buttons 0x1000
+11-28 19:04:26.117 pad: frame 215 buttons 0x1000
+11-28 19:04:26.251 pad: frame 219 buttons 0x1000
+11-28 19:04:26.384 pad: frame 223 buttons 0x1000
+11-28 19:04:26.518 pad: frame 227 buttons 0x1000
+11-28 19:04:26.817 pad: frame 236 buttons 0x1000
+11-28 19:04:27.083 pad: frame 244 buttons 0x1000
+11-28 19:04:27.218 pad: frame 248 buttons 0x1000
+11-28 19:04:27.318 pad: frame 251 buttons 0x1000
+11-28 19:04:27.451 pad: frame 255 buttons 0x1000
+11-28 19:04:27.551 pad: frame 258 buttons 0x1000
+11-28 19:04:27.884 pad: frame 268 buttons 0x1000
+11-28 19:04:28.017 pad: frame 272 buttons 0x1000
+11-28 19:04:28.151 pad: frame 276 buttons 0x1000
+11-28 19:04:28.284 pad: frame 280 buttons 0x1000
+11-28 19:04:28.484 pad: frame 286 buttons 0x1000
+11-28 19:04:28.950 audio: 2000 blocks, 67 ms waiting, 0 lost, 0 ran dry, 0 skips, reader rate +0.04 %; DSP 1999 lists, 0.1 voices (at most 2), AX estimate at most 79877 of 1620000 cycles, 0 blocks over; compressor 0 blocks, 0 samples clipped
+11-28 19:04:29.343 RE4Core: GX: 306 chunks, 13705 draws (45 per chunk), run 2.0 ms (max 75.9), shown 56.3/s, 82 programs, 47 textures, 996 copies, 0 held pictures, 0 missing, 0 shader errors, 0 inexact dst alpha, 82 programs from the cache, 80 ahead of their first draw, 82 kept, 0 deleted unused, base vertex yes, 0 autofocus passes, 0 EFB restores (MSAA on the tiles), 5 skipped
+11-28 19:04:29.343 RE4Core: GX work per chunk: 96 uniform uploads (95 KB, 3 the same not sent), 8 program switches, 52 texture binds, 14 state changes, 0 stream waits, 13 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 12.4 ms
+11-28 19:04:29.343 RE4Core: GX render thread: 2.2 ms of processor time per chunk of 2.0 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 691 MHz
+11-28 19:04:29.343 RE4Core: GX render thread split per chunk: draw calls 0.4 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.1, render state 0.1, vertex buffers 0.1; shader keys and programs 0.1, textures in (decode, upload) 0.3, BP (EFB copies, clears, effects) 0.3, XF 0.0, the rest 0.6
+11-28 19:04:29.417 pad: frame 314 buttons 0x1000
+11-28 19:04:29.850 pad: frame 327 buttons 0x0008
+11-28 19:04:30.383 pad: frame 343 buttons 0x0100
+11-28 19:04:30.483 pad: rumble from frame 346
+11-28 19:04:30.640 RE4Core: auto frame skip: off, two seconds at full pace (30.0 game pictures a second, 0 % of them left out; 1 times on so far, 0 with the game's own)
+11-28 19:04:35.151 OSReport: DVD: Read File: Font/common_p.fnt
+11-28 19:04:35.151 OSReport: DVD: Trans MRAM  addr: 809b6a40 size: 00018220
+11-28 19:04:35.151 formats: 15 files in the last 16 s, 1.2 ms on the game's thread in all, the longest 0.5 ms (etc/core.das part 0.0, convert)
+11-28 19:04:35.151 OSReport: DVD: Read Ok  0
+11-28 19:04:35.151 OSReport: DVD: Read File: rel/Sscrn.rel
+11-28 19:04:35.151 OSReport: DVD: Trans ARAM  addr: 00d00000 size: 000424bc
+11-28 19:04:35.156 formats: rel/sscrn.rel part 0.0: REL module (header to host order)
+11-28 19:04:35.156 OSReport: DVD: Read Ok  4
+11-28 19:04:35.156 OSReport: DVD: Read File: SS/eng/ss_cmmn.dat
+11-28 19:04:35.156 OSReport: DVD: Trans ARAM  addr: 00d424c0 size: 00081d00
+11-28 19:04:35.158 formats: ss/eng/ss_cmmn.dat part 0.0: archive (screens)
+11-28 19:04:35.158 OSReport: DVD: Read Ok  1
+11-28 19:04:35.158 OSReport: DVD: Read File: SS/eng/ss_pzzl.dat
+11-28 19:04:35.158 OSReport: DVD: Trans ARAM  addr: 00dc41c0 size: 000df6c0
+11-28 19:04:35.163 formats: ss/eng/ss_pzzl.dat part 0.0: archive (screens)
+11-28 19:04:35.163 OSReport: DVD: Read Ok  5
+11-28 19:04:35.163 OSReport: SubScrn Data: 0x001a3880
+11-28 19:04:35.163 OSReport: SubScrn Free: 0x0015c780
+11-28 19:04:35.184 game: -- R120 ----------
+11-28 19:04:35.184 OSReport: -- MemDestroyHeap 1  succeed!!
+11-28 19:04:35.184 OSReport: -- MemCreateHeap 2 80a82700 - 826f4000  succeed!!
+11-28 19:04:35.218 OSReport: -- MemDestroyHeap 2  succeed!!
+11-28 19:04:35.218 OSReport: -- MemCreateHeap 3 80aacb20 - 826f4000  succeed!!
+11-28 19:04:35.219 OSReport: DVD: Read File: rel/st1_0.rel
+11-28 19:04:35.219 OSReport: DVD: Mem Alloc: 80aacb40 Size:0000a6c4
+11-28 19:04:35.219 OSReport: DVD: Trans MRAM  addr: 80aacb40 size: 0000a6c4
+11-28 19:04:35.222 formats: rel/st1_0.rel part 0.0: REL module (header to host order)
+11-28 19:04:35.222 OSReport: DVD: Read Ok  3
+11-28 19:04:35.257 OSLink: module st1_0 (id 74)
+11-28 19:04:35.257 OSReport: The link of DLL was completed.
+11-28 19:04:35.257 OSReport: prolog...
+11-28 19:04:35.257 OSReport: DVD: Read File: etc/emleon00.esl
+11-28 19:04:35.258 OSReport: DVD: Trans MRAM  addr: fa3a9778 size: 00001fe0
+11-28 19:04:35.258 randomizer: etc/emleon00.esl: the launcher's dealt enemy list (8160 bytes)
+11-28 19:04:35.258 formats: etc/emleon00.esl part 0.0: enemy list
+11-28 19:04:35.258 OSReport: DVD: Read Ok  0
+11-28 19:04:35.285 OSReport: -- MemDestroyHeap 3  succeed!!
+11-28 19:04:35.285 OSReport: -- MemCreateHeap 4 80ab7380 - 826f4000  succeed!!
+11-28 19:04:35.289 OSReport: DVD: Read File: em/pl00.drs
+11-28 19:04:35.290 OSReport: DVD: Trans MRAM  addr: 807ec000 size: 001017a0
+11-28 19:04:35.294 formats: em/pl00.drs part 0.0: archive
+11-28 19:04:35.295 OSReport: DVD: Trans MRAM Snddata  addr: 80381200 size: 00002160 PL
+11-28 19:04:35.295 formats: em/pl00.drs part 1.0: random SE table at +0x20a0, 5 groups used by its SITs
+11-28 19:04:35.295 OSReport: DVD: Trans ARAM Snddata  addr: 00044100 size: 0011a30e PL
+11-28 19:04:35.297 OSReport: DVD: Read Ok  11
+11-28 19:04:35.318 stub called: OSResetStopwatch
+11-28 19:04:35.318 stub called: OSStartStopwatch
+11-28 19:04:35.322 OSReport: DVD: Read File: st1/r120.das
+11-28 19:04:35.322 OSReport: DVD: Trans MRAM  addr: 82432ba0 size: 0017ec4f
+11-28 19:04:35.327 formats: st1/r120.das part 0.0: room archive (Yz2)
+11-28 19:04:35.327 OSReport: DVD: Read Ok  8
+11-28 19:04:35.352 stub called: OSStopStopwatch
+11-28 19:04:35.429 formats: yz2 stream (6086688 bytes) took 74 ms to unpack
+11-28 19:04:35.429 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0) overlaps ss/eng/title.dat part 0.0 (0x80ac8880..0x80d2f820): its notes are dropped
+11-28 19:04:35.429 formats: SMX object type 0 (first in st1/r120.das (unpacked) #9 SMX): work area has no field list, left big-endian
+11-28 19:04:35.429 formats: st1/r120.das (unpacked): archive, 6086688 bytes
+11-28 19:04:35.430 OSReport: 
+11-28 19:04:35.430 OSReport: ********** DataReadTime   0.000000
+11-28 19:04:35.430 OSReport: ********** DataEncodeTime 0.000000
+11-28 19:04:35.430 OSReport: 
+11-28 19:04:35.430 coverage: GetDataExt MDT #0 in st1/r120.das (unpacked) -> 0x810441a0: umgewandelt ja
+11-28 19:04:35.430 coverage: GetDataExt CNS #0 in st1/r120.das (unpacked) -> 0x81041900: umgewandelt ja
+11-28 19:04:35.430 coverage: GetDataExt SMD #0 in st1/r120.das (unpacked) -> 0x80ac0320: umgewandelt ja
+11-28 19:04:35.430 coverage: GetDataExt SMX #0 in st1/r120.das (unpacked) -> 0x810421e0: umgewandelt ja
+11-28 19:04:35.431 coverage: GetDataExt LIT #0 in st1/r120.das (unpacked) -> 0x80ab7600: umgewandelt ja
+11-28 19:04:35.431 coverage: GetDataExt LIT #1 in st1/r120.das (unpacked) -> 0x80ac0200: umgewandelt ja
+11-28 19:04:35.431 coverage: GetDataExt SAT #0 in st1/r120.das (unpacked) -> 0x81041920: umgewandelt ja
+11-28 19:04:35.432 coverage: GetDataExt EAT #0 in st1/r120.das (unpacked) -> 0x81041d80: umgewandelt ja
+11-28 19:04:35.435 OSReport: DVD: Read File: em/wep02.drs
+11-28 19:04:35.435 OSReport: DVD: Trans MRAM  addr: 80904000 size: 00042f20
+11-28 19:04:35.436 formats: em/wep02.drs part 0.0: archive
+11-28 19:04:35.436 OSReport: DVD: Trans MRAM Snddata  addr: 80385200 size: 000009c0 WEP
+11-28 19:04:35.436 formats: em/wep02.drs part 1.0: random SE table at +0x940, 0 groups used by its SITs
+11-28 19:04:35.436 OSReport: DVD: Trans ARAM Snddata  addr: 00174100 size: 0002765e WEP
+11-28 19:04:35.436 OSReport: DVD: Read Ok  4
+11-28 19:04:35.438 OSLink: module wep02 (id 4)
+11-28 19:04:35.438 OSReport: The link of DLL was completed.
+11-28 19:04:35.438 OSReport: Wep02 HANDGUN prolog Ok
+11-28 19:04:35.439 RE4Core: auto frame skip: on (the renderer's), the game under 30 for half a second (26.0 game pictures a second, 0 % of them left out; 2 times on so far, 0 with the game's own)
+11-28 19:04:35.443 coverage: GetDataExt SHD #0 in st1/r120.das (unpacked) -> 0x80efbe80: umgewandelt ja
+11-28 19:04:35.443 coverage: GetDataExt EFF #0 in st1/r120.das (unpacked) -> 0x80f25200: umgewandelt ja
+11-28 19:04:35.443 coverage: GetDataExt TEX #0 in st1/r120.das (unpacked) -> 0x81044280: umgewandelt ja
+11-28 19:04:35.443 view: fog type 7, -107160 .. 153274 far 84087 (ratio 0.451) -> -53580 .. 76637 far 42044
+11-28 19:04:35.443 coverage: GetDataExt FSE #0 in st1/r120.das (unpacked) -> 0x81044180: umgewandelt ja
+11-28 19:04:35.443 coverage: GetDataExt CAM #0 in st1/r120.das (unpacked) -> 0x80ab7420: umgewandelt ja
+11-28 19:04:35.450 pad: game menu or prompt closed at frame 494
+11-28 19:04:35.450 run: camera after the room start: routine 10, camera object none
+11-28 19:04:35.450 room: r120 runs (frame 494), Leon at (0 -0 -0) facing 0.00, life 1200/1200, weapon 0x02, game_mode 5, game_country 1
+11-28 19:04:35.450 hud: shown in r120 at frame 494
+11-28 19:04:35.462 OSReport: CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03CameraControl::calcAddr(): R120 Ver03-- MemCreateHeap 11 80ab7380 - 80fb7380  succeed!!
+11-28 19:04:35.462 OSReport: DVD: Read File: movie/opening.sfd
+11-28 19:04:35.462 OSReport: DVD: Trans MRAM  addr: 80ab73a0 size: 00005000
+11-28 19:04:35.465 formats: movie/opening.sfd part 0.0 (type 0, 20480 bytes at MRAM 0x80ab73a0): no converter, left big-endian
+11-28 19:04:35.465 OSReport: DVD: Read Ok  2
+11-28 19:04:35.465 OSReport: Movie Play : movie/opening.sfd 
+11-28 19:04:35.465 movie: movie/opening.sfd started
+11-28 19:04:35.467 hud: a film in r120 at frame 495
+11-28 19:04:35.467 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+11-28 19:04:35.515 RE4GX: blur copy (the game's depth of field): the line above 0.500, below 0.500, a box of 2.0 texels
+11-28 19:04:36.200 pad: frame 539 buttons 0x1000
+11-28 19:04:36.201 movie: movie/opening.sfd skipped (START), 45 steps, 18 frames, time 0.58 s, skipped 0 decode / 0 display, status 2
+11-28 19:04:36.201 OSReport: -- MemDestroyHeap 11  succeed!!
+11-28 19:04:36.203 dof: from frame 1: light cut, behind the focus, level 4, type 0, focus z 65136
+11-28 19:04:36.234 hud: shown in r120 at frame 540
+11-28 19:04:36.234 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): back again, notes valid
+11-28 19:04:36.301 pad: game menu shown (the app's button mapping: the default) at frame 542
+11-28 19:04:36.301 hud: not in play (title, intro, options, door, loading) in r120 at frame 542
+11-28 19:04:36.327 OSReport: --DOORDEMO START!!
+11-28 19:04:36.469 OSReport: --DOORDEMO END!!
+11-28 19:04:36.502 game: -- R100 ----------
+11-28 19:04:36.506 RE4Core: dynamic resolution: 2x of 2x, 0 steps down and 0 up so far; now r100
+11-28 19:04:36.517 RE4GX: GX programs ahead of their first draw: 427 keys of room r100
+11-28 19:04:36.534 OSReport: -- MemDestroyHeap 4  succeed!!
+11-28 19:04:36.534 OSReport: -- MemCreateHeap 4 80ab7380 - 826f4000  succeed!!
+11-28 19:04:36.536 OSReport: DVD: Read File: st1/r100.das
+11-28 19:04:36.536 OSReport: DVD: Trans MRAM  addr: 82302920 size: 002aeece
+11-28 19:04:36.542 formats: st1/r100.das part 0.0: room archive (Yz2)
+11-28 19:04:36.542 OSReport: DVD: Trans MRAM Snddata  addr: 8038d200 size: 00000d40 ROOM
+11-28 19:04:36.543 formats: st1/r100.das part 1.0: random SE table at +0xcc0, 0 groups used by its SITs
+11-28 19:04:36.543 OSReport: DVD: Trans ARAM Snddata  addr: 001f4100 size: 000776b8 ROOM
+11-28 19:04:36.544 OSReport: DVD: Trans MRAM Snddata  addr: 8038df40 size: 000020a0 FOOT
+11-28 19:04:36.544 formats: st1/r100.das part 1.2: random SE table at +0x2020, 0 groups used by its SITs
+11-28 19:04:36.544 OSReport: DVD: Trans ARAM Snddata  addr: 0026b7c0 size: 0006dcfb FOOT
+11-28 19:04:36.545 OSReport: DVD: Read Ok  10
+11-28 19:04:36.683 formats: yz2 stream (4669312 bytes) took 115 ms to unpack
+11-28 19:04:36.683 formats: archive entry "DRA" (first in st1/r100.das (unpacked)): no converter, left big-endian
+11-28 19:04:36.684 formats: st1/r100.das (unpacked): archive, 4669312 bytes
+11-28 19:04:36.684 formats: archive st1/r120.das (unpacked) (0x80ab73a0..0x810853c0): other data there now (swapped out?), notes suspended
+11-28 19:04:36.684 OSReport: 
+11-28 19:04:36.684 OSReport: ********** DataReadTime   0.000000
+11-28 19:04:36.684 OSReport: ********** DataEncodeTime 0.000000
+11-28 19:04:36.684 OSReport: 
+11-28 19:04:36.684 coverage: GetDataExt RTP #0 in st1/r100.das (unpacked) -> 0x80deb8c0: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt MDT #0 in st1/r100.das (unpacked) -> 0x80ded080: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt OSD #0 in st1/r100.das (unpacked) -> 0x80df3100: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt EMI #0 in st1/r100.das (unpacked) -> 0x80ed5700: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt CNS #0 in st1/r100.das (unpacked) -> 0x80def1e0: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt SMD #0 in st1/r100.das (unpacked) -> 0x80af9740: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt SMX #0 in st1/r100.das (unpacked) -> 0x80cba340: umgewandelt ja
+11-28 19:04:36.684 coverage: GetDataExt SMD #1 in st1/r100.das (unpacked) -> 0x80b25680: umgewandelt ja
+11-28 19:04:36.685 coverage: GetDataExt LIT #0 in st1/r100.das (unpacked) -> 0x80ae3080: umgewandelt ja
+11-28 19:04:36.685 coverage: GetDataExt LIT #1 in st1/r100.das (unpacked) -> 0x80af93c0: umgewandelt ja
+11-28 19:04:36.685 coverage: GetDataExt SAT #0 in st1/r100.das (unpacked) -> 0x80ab93a0: umgewandelt ja
+11-28 19:04:36.697 coverage: GetDataExt EAT #0 in st1/r100.das (unpacked) -> 0x80db5220: umgewandelt ja
+11-28 19:04:36.711 coverage: GetDataExt AEV #0 in st1/r100.das (unpacked) -> 0x80dea040: umgewandelt ja
+11-28 19:04:36.711 coverage: GetDataExt ITA #0 in st1/r100.das (unpacked) -> 0x80e5e740: umgewandelt ja
+11-28 19:04:36.711 math: acosf/asinf of 1.00000012 taken as 1 (1 times so far; on the GameCube the unit vectors stay within 1)
+11-28 19:04:36.712 coverage: GetDataExt SHD #0 in st1/r100.das (unpacked) -> 0x80cbd320: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt EFF #0 in st1/r100.das (unpacked) -> 0x80cca7c0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt EAR #0 in st1/r100.das (unpacked) -> 0x80db49a0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt SAR #0 in st1/r100.das (unpacked) -> 0x80db5200: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt TEX #0 in st1/r100.das (unpacked) -> 0x80d40fa0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt ITM #0 in st1/r100.das (unpacked) -> 0x80d40fe0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt ETM #0 in st1/r100.das (unpacked) -> 0x80d73360: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt ETS #0 in st1/r100.das (unpacked) -> 0x80db47c0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt FSE #0 in st1/r100.das (unpacked) -> 0x80defea0: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt ESE #0 in st1/r100.das (unpacked) -> 0x80df3040: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt CAM #0 in st1/r100.das (unpacked) -> 0x80ab7560: umgewandelt ja
+11-28 19:04:36.712 coverage: GetDataExt BLK #0 in st1/r100.das (unpacked) -> 0x80df3680: umgewandelt ja
+11-28 19:04:36.712 OSReport: DataCtrl::setData("st1/r100_00.dat") 28448 succeed
+11-28 19:04:36.712 OSReport: DataCtrl::setData("st1/r100_01.dat") 530208 succeed
+11-28 19:04:36.712 OSReport: DataCtrl::setData("st1/r100_02.dat") 224448 succeed
+11-28 19:04:36.712 OSReport: DataCtrl::setData("st1/r100_03.dat") 371616 succeed
+11-28 19:04:36.712 OSReport: DataCtrl::setData("st1/r100_04.dat") 382624 succeed
+11-28 19:04:36.712 coverage: GetDataExt STB #0 in st1/r100.das (unpacked) -> 0x80def220: umgewandelt ja
+11-28 19:04:36.716 view: fog type 5, -105039 .. 152346 far 60939 (ratio 0.600) -> -52519 .. 76173 far 30470
+11-28 19:04:36.716 view: fog type 5, -102917 .. 151417 far 60568 (ratio 0.600) -> -51459 .. 75709 far 30284
+11-28 19:04:36.716 view: fog type 5, -100796 .. 150489 far 60197 (ratio 0.600) -> -50398 .. 75244 far 30099
+11-28 19:04:36.716 view: fog type 5, -98674 .. 149561 far 59825 (ratio 0.600) -> -49337 .. 74780 far 29913
+11-28 19:04:36.716 view: fog type 5, -96553 .. 148632 far 59454 (ratio 0.600) -> -48276 .. 74316 far 29727
+11-28 19:04:36.716 view: fog type 5, -94431 .. 147704 far 59083 (ratio 0.600) -> -47216 .. 73852 far 29542
+11-28 19:04:36.716 view: fog type 5, -92310 .. 146776 far 58711 (ratio 0.600) -> -46155 .. 73388 far 29356
+11-28 19:04:36.716 view: fog type 5, -90189 .. 145847 far 58340 (ratio 0.600) -> -45094 .. 72924 far 29170
+11-28 19:04:36.716 view: fog type 5, -88067 .. 144919 far 57969 (ratio 0.600) -> -44034 .. 72459 far 28985
+11-28 19:04:36.716 view: fog type 5, -85946 .. 143991 far 57597 (ratio 0.600) -> -42973 .. 71995 far 28799
+11-28 19:04:36.716 view: fog type 5, -81703 .. 142134 far 56855 (ratio 0.600) -> -40851 .. 71067 far 28428
+11-28 19:04:36.716 view: fog type 5, -79582 .. 141206 far 56483 (ratio 0.600) -> -39791 .. 70603 far 28242
+11-28 19:04:36.717 view: fog type 5, -77460 .. 140277 far 56112 (ratio 0.600) -> -38730 .. 70139 far 28056
+11-28 19:04:36.717 view: fog type 5, -75339 .. 139349 far 55741 (ratio 0.600) -> -37669 .. 69674 far 27871
+11-28 19:04:36.717 view: fog type 5, -73217 .. 138421 far 55369 (ratio 0.600) -> -36609 .. 69210 far 27685
+11-28 19:04:36.717 view: fog type 5, -71096 .. 137492 far 54998 (ratio 0.600) -> -35548 .. 68746 far 27499
+11-28 19:04:36.717 view: fog type 5, -68974 .. 136564 far 54627 (ratio 0.600) -> -34487 .. 68282 far 27314
+11-28 19:04:36.717 view: fog type 5, -66853 .. 135635 far 54255 (ratio 0.600) -> -33426 .. 67818 far 27128
+11-28 19:04:36.717 view: fog type 5, -64732 .. 134707 far 53884 (ratio 0.600) -> -32366 .. 67354 far 26942
+11-28 19:04:36.717 view: fog type 5, -62610 .. 133779 far 53513 (ratio 0.600) -> -31305 .. 66889 far 26757
+11-28 19:04:36.717 view: fog type 5, -60489 .. 132850 far 53141 (ratio 0.600) -> -30244 .. 66425 far 26571
+11-28 19:04:36.717 view: fog type 5, -58367 .. 131922 far 52770 (ratio 0.600) -> -29184 .. 65961 far 26385
+11-28 19:04:36.717 view: fog type 5, -56246 .. 130994 far 52399 (ratio 0.600) -> -28123 .. 65497 far 26200
+11-28 19:04:36.717 view: fog type 5, -52003 .. 129137 far 51656 (ratio 0.600) -> -26002 .. 64569 far 25828
+11-28 19:04:36.717 view: fog type 5, -49882 .. 128209 far 51285 (ratio 0.600) -> -24941 .. 64104 far 25643
+11-28 19:04:36.717 view: fog type 5, -47760 .. 127280 far 50913 (ratio 0.600) -> -23880 .. 63640 far 25457
+11-28 19:04:36.718 view: fog type 5, -45639 .. 126352 far 50542 (ratio 0.600) -> -22819 .. 63176 far 25271
+11-28 19:04:36.718 view: fog type 5, -43517 .. 125424 far 50171 (ratio 0.600) -> -21759 .. 62712 far 25086
+11-28 19:04:36.718 view: fog type 5, -41396 .. 124495 far 49799 (ratio 0.600) -> -20698 .. 62248 far 24900
+11-28 19:04:36.718 view: fog type 5, -39275 .. 123567 far 49428 (ratio 0.600) -> -19637 .. 61784 far 24714
+11-28 19:04:36.718 view: fog type 5, -37153 .. 122639 far 49056 (ratio 0.600) -> -18577 .. 61319 far 24529
+11-28 19:04:36.718 view: fog type 5, -35032 .. 121710 far 48685 (ratio 0.600) -> -17516 .. 60855 far 24343
+11-28 19:04:36.718 view: fog type 5, -32910 .. 120782 far 48314 (ratio 0.600) -> -16455 .. 60391 far 24157
+11-28 19:04:36.718 view: fog type 5, -30789 .. 119854 far 47942 (ratio 0.600) -> -15394 .. 59927 far 23972
+11-28 19:04:36.718 view: fog type 5, -28667 .. 118925 far 47571 (ratio 0.600) -> -14334 .. 59463 far 23786
+11-28 19:04:36.718 view: fog type 5, -26546 .. 117997 far 47200 (ratio 0.600) -> -13273 .. 58999 far 23600
+11-28 19:04:36.718 view: fog type 5, -22303 .. 116140 far 46457 (ratio 0.600) -> -11152 .. 58070 far 23229
+11-28 19:04:36.719 view: fog type 5, -20182 .. 115212 far 46086 (ratio 0.600) -> -10091 .. 57606 far 23043
+11-28 19:04:36.719 view: fog type 5, -18060 .. 114284 far 45714 (ratio 0.600) -> -9030 .. 57142 far 22858
+11-28 19:04:36.719 view: fog type 5, -15939 .. 113355 far 45343 (ratio 0.600) -> -7969 .. 56678 far 22672
+11-28 19:04:36.719 view: fog type 5, -13818 .. 112427 far 44972 (ratio 0.600) -> -6909 .. 56214 far 22486
+11-28 19:04:36.719 view: fog type 5, -11696 .. 111499 far 44600 (ratio 0.600) -> -5848 .. 55749 far 22301
+11-28 19:04:36.719 view: fog type 5, -9575 .. 110570 far 44229 (ratio 0.600) -> -4787 .. 55285 far 22115
+11-28 19:04:36.719 view: fog type 5, -7453 .. 109642 far 43858 (ratio 0.600) -> -3727 .. 54821 far 21929
+11-28 19:04:36.719 view: fog type 5, -5332 .. 108714 far 43486 (ratio 0.600) -> -2666 .. 54357 far 21744
+11-28 19:04:36.719 view: fog type 5, -3210 .. 107785 far 43115 (ratio 0.600) -> -1605 .. 53893 far 21558
+11-28 19:04:36.719 view: fog type 5, -1089 .. 106857 far 42744 (ratio 0.600) -> -544 .. 53428 far 21372
+11-28 19:04:36.727 OSReport: DVD: Read File: bgm/bio4midi.dat
+11-28 19:04:36.727 OSReport: DVD: Trans MRAM Snddata  addr: 8039aaa0 size: 00002760 BGM0
+11-28 19:04:36.727 OSReport: DVD: Trans ARAM Snddata  addr: 00699b60 size: 00066494 BGM0
+11-28 19:04:36.728 OSReport: DVD: Read Ok  1
+11-28 19:04:36.729 randomizer: em/em12.drs: sound bank skipped (dealt enemy list)
+11-28 19:04:36.730 OSReport: DVD: Read File: em/em12.drs
+11-28 19:04:36.730 OSReport: DVD: Mem Alloc: 81305120 Size:003d3ae0
+11-28 19:04:36.730 OSReport: DVD: Trans MRAM  addr: 81305120 size: 003d3ae0
+11-28 19:04:36.738 formats: em/em12.drs part 0.0: archive
+11-28 19:04:36.738 OSReport: DVD: Read Ok  9
+11-28 19:04:36.738 OSReport: BLOCK: 0 MRAM_LOAD_SET
+11-28 19:04:36.738 OSReport: BLOCK: 1 MRAM_LOAD_SET
+11-28 19:04:36.738 OSReport: BLOCK: 2 MRAM_LOAD_SET
+11-28 19:04:36.738 OSReport: BLOCK: 3 ARAM_LOAD_SET
+11-28 19:04:36.738 OSReport: BLOCK: 4 DELETE
+11-28 19:04:36.739 OSReport: DVD: Read File: st1/r100_03.dat
+11-28 19:04:36.739 OSReport: DVD: Trans ARAM  addr: 00800000 size: 0005aba0
+11-28 19:04:36.740 formats: st1/r100_03.dat part 0.0: room block archive
+11-28 19:04:36.740 OSReport: DVD: Read Ok  1
+11-28 19:04:36.740 OSReport: DC:st1/r100_03.dat check ARAM_OK
+11-28 19:04:36.740 OSReport: DC:st1/r100_03.dat set ARAM_LOAD
+11-28 19:04:36.740 OSReport: DVD: Read File: st1/r100_00.dat
+11-28 19:04:36.740 OSReport: DVD: Trans MRAM  addr: 811d69e0 size: 00006f20
+11-28 19:04:36.741 formats: st1/r100_00.dat part 0.0: room block archive
+11-28 19:04:36.741 OSReport: DVD: Read Ok  0
+11-28 19:04:36.741 OSReport: DC:st1/r100_00.dat check MRAM_OK
+11-28 19:04:36.741 OSReport: DC:st1/r100_00.dat set MRAM_LOAD
+11-28 19:04:36.741 OSReport: DVD: Read File: st1/r100_01.dat
+11-28 19:04:36.741 OSReport: DVD: Trans MRAM  addr: 811dd900 size: 00081720
+11-28 19:04:36.743 formats: st1/r100_01.dat part 0.0: room block archive
+11-28 19:04:36.743 OSReport: DVD: Read Ok  1
+11-28 19:04:36.743 OSReport: DC:st1/r100_01.dat check MRAM_OK
+11-28 19:04:36.743 OSReport: DC:st1/r100_01.dat set MRAM_LOAD
+11-28 19:04:36.743 OSReport: DVD: Read File: st1/r100_02.dat
+11-28 19:04:36.743 OSReport: DVD: Trans MRAM  addr: 8125f020 size: 00036cc0
+11-28 19:04:36.744 formats: st1/r100_02.dat part 0.0: room block archive
+11-28 19:04:36.744 OSReport: DVD: Read Ok  1
+11-28 19:04:36.744 OSReport: DC:st1/r100_02.dat check MRAM_OK
+11-28 19:04:36.744 OSReport: DC:st1/r100_02.dat set MRAM_LOAD
+11-28 19:04:36.747 OSLink: module em12 (id 18)
+11-28 19:04:36.747 OSReport: The link of DLL was completed.
+11-28 19:04:36.747 OSReport: em10 prolog Ok
+11-28 19:04:36.747 OSReport: DataCtrl::setData("evd/r100s41.evd") 694560 succeed
+11-28 19:04:36.747 OSReport: DataCtrl::setData("evd/r100s43.evd") 669248 succeed
+11-28 19:04:36.747 OSReport: DataCtrl::setData("evd/r100s44.evd") 309632 succeed
+11-28 19:04:36.747 OSReport: DataCtrl::setData("evd/r100s40.evd") 2227072 succeed
+11-28 19:04:36.747 OSReport: DVD: Read File: evd/r100s40.evd
+11-28 19:04:36.747 OSReport: DVD: Trans ARAM  addr: 0085aba0 size: 0021fb80
+11-28 19:04:36.753 formats: evd/r100s40.evd part 0.0: event
+11-28 19:04:36.753 OSReport: DVD: Read Ok  5
+11-28 19:04:36.753 OSReport: DC:evd/r100s40.evd check ARAM_OK
+11-28 19:04:36.753 OSReport: DC:evd/r100s40.evd set ARAM_LOAD
+11-28 19:04:36.753 OSReport: em10 free size = 0xab8
+11-28 19:04:36.757 randomizer: em/em2c.drs: sound bank skipped (dealt enemy list)
+11-28 19:04:36.758 OSReport: DVD: Read File: em/em2c.drs
+11-28 19:04:36.758 OSReport: DVD: Mem Alloc: 816e90c0 Size:0030ae60
+11-28 19:04:36.758 OSReport: DVD: Trans MRAM  addr: 816e90c0 size: 0030ae60
+11-28 19:04:36.767 formats: em/em2c.drs part 0.0: archive
+11-28 19:04:36.767 OSReport: DVD: Read Ok  13
+11-28 19:04:36.767 coverage: GetDataExt SMD #0 in st1/r100_00.dat part 0.0 -> 0x811d6a00: umgewandelt ja
+11-28 19:04:36.768 OSReport: BLOCK: 0 BlockCreate
+11-28 19:04:36.768 coverage: GetDataExt SMD #0 in st1/r100_01.dat part 0.0 -> 0x811dd920: umgewandelt ja
+11-28 19:04:36.769 OSReport: BLOCK: 1 BlockCreate
+11-28 19:04:36.769 coverage: GetDataExt SMD #0 in st1/r100_02.dat part 0.0 -> 0x8125f040: umgewandelt ja
+11-28 19:04:36.770 OSReport: BLOCK: 2 BlockCreate
+11-28 19:04:36.777 OSLink: module em2c (id 31)
+11-28 19:04:36.777 OSReport: The link of DLL was completed.
+11-28 19:04:36.777 OSReport: em2c prolog Ok
+11-28 19:04:36.778 OSReport: em2c free size = 0x6c0
+11-28 19:04:36.780 OSReport: em2c free size = 0x6c0
+11-28 19:04:36.781 OSReport: em2c free size = 0x6c0
+11-28 19:04:36.783 randomizer: em/em1d.drs: sound bank skipped (dealt enemy list)
+11-28 19:04:36.783 OSReport: DVD: Read File: em/em1d.drs
+11-28 19:04:36.783 OSReport: DVD: Mem Alloc: 81a04240 Size:0046cee0
+11-28 19:04:36.783 OSReport: DVD: Trans MRAM  addr: 81a04240 size: 0046cee0
+11-28 19:04:36.793 formats: em/em1d.drs part 0.0: archive
+11-28 19:04:36.793 OSReport: DVD: Read Ok  11
+11-28 19:04:36.803 OSLink: module em1d (id 90)
+11-28 19:04:36.803 OSReport: The link of DLL was completed.
+11-28 19:04:36.803 OSReport: em10 prolog Ok
+11-28 19:04:36.804 OSReport: em10 free size = 0xab8
+11-28 19:04:36.805 game: ModelInit()  Parts allocate was failed.
+11-28 19:04:36.805 game: em2c() ModelInit failed.
+11-28 19:04:36.806 OSReport: DC:evd/r100s41.evd set ARAM_LOAD
+11-28 19:04:36.806 OSReport: DC:evd/r100s43.evd set ARAM_LOAD
+11-28 19:04:36.806 OSReport: DC:evd/r100s44.evd set ARAM_LOAD
+11-28 19:04:36.833 pad: game menu or prompt closed at frame 555
+11-28 19:04:36.833 em: + s1 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-85630 1898 -32280) in r100
+11-28 19:04:36.833 em: + s2 0x46/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-73761 4355 -32290) in r100
+11-28 19:04:36.833 em: + s3 0x41/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-77044 870 -30321) in r100
+11-28 19:04:36.833 em: + s4 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-55122 1160 -11902) in r100
+11-28 19:04:36.833 em: + s5 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-54180 1160 -12065) in r100
+11-28 19:04:36.833 em: + s6 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (46885 1160 -12372) in r100
+11-28 19:04:36.833 em: + s7 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80769 -4665 2626) in r100
+11-28 19:04:36.833 em: + s8 0x43/0 list 255 set 0x00 f 0x00000000 hp 1000 at (80181 -4665 3379) in r100
+11-28 19:04:36.833 em: + s9 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-52825 534 -13161) in r100
+11-28 19:04:36.833 em: + s10 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (43928 529 -11239) in r100
+11-28 19:04:36.833 em: + s11 0x43/1 list 255 set 0x00 f 0x00000000 hp 1000 at (-88410 1655 -38207) in r100
+11-28 19:04:36.833 em: + s12 0x12/0 list 255 set 0x13 f 0x21000020 hp 500 at (-77625 860 -36502) in r100, hidden
+11-28 19:04:36.833 em: + s13 0x2c/0 list 15 set 0x00 f 0x80000000 hp 3000 at (-89555 2060 -3839) in r100
+11-28 19:04:36.833 em: + s14 0x2c/0 list 16 set 0x00 f 0x00000000 hp 3000 at (-85668 -99 -4680) in r100
+11-28 19:04:36.834 em: + s15 0x2c/0 list 17 set 0x00 f 0x00000000 hp 3000 at (-89122 -77 -6202) in r100
+11-28 19:04:36.834 em: + s16 0x1d/2 list 32 set 0x00 f 0x00000000 hp 1000 at (-36110 1740 -17410) in r100
+11-28 19:04:36.834 em: + s17 0x2c/0 list 33 set 0x00 f 0x00100000 hp 3000 at (-38430 -180 -18950) in r100, hidden
+11-28 19:04:36.834 em: + s59 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (314 -21 102) in r100
+11-28 19:04:36.834 room: r100 runs (frame 555), Leon at (-109450 -513 820) facing 0.00, life 1200/1200, weapon 0x02, game_mode 5, game_country 1
+11-28 19:04:36.834 hud: shown in r100 at frame 555
+11-28 19:04:36.841 dof: from frame 5: autofocus (app)
+11-28 19:04:36.867 hud: an event in r100 at frame 556
+11-28 19:04:36.871 OSReport: DC:evd/r100s40.evd set CLEAR
+11-28 19:04:36.872 OSReport: BGM0 seq 0 play
+11-28 19:04:36.876 OSReport: DVD: Read File: evd/r100s41.evd
+11-28 19:04:36.876 dof: from frame 6: none
+11-28 19:04:36.900 em: - s17 0x2c/0 hp 3000 r 255/0/0/0 at (-38430 -180 -18950) after 2 frames
+11-28 19:04:36.900 em: s59 hidden
+11-28 19:04:36.900 hud: shown in r100 at frame 557
+11-28 19:04:36.917 dof: from frame 7: autofocus (app)
+11-28 19:04:36.943 OSReport: DVD: Trans ARAM  addr: 00a7a720 size: 000a9920
+11-28 19:04:37.548 formats: evd/r100s41.evd part 0.0: event
+11-28 19:04:37.613 OSReport: DVD: Read Ok  736
+11-28 19:04:37.614 OSReport: DC:evd/r100s41.evd check ARAM_OK
+11-28 19:04:37.652 OSReport: DVD: Read File: evd/r100s43.evd
+11-28 19:04:37.719 OSReport: DVD: Trans ARAM  addr: 00b24040 size: 000a3640
+11-28 19:04:38.300 pad: a press waited 13.8 ms on average for the game's read (at most 30.5 ms, 52 presses; the game reads once a picture)
+11-28 19:04:38.311 formats: evd/r100s43.evd part 0.0: event
+11-28 19:04:38.379 OSReport: DVD: Read Ok  727
+11-28 19:04:38.382 OSReport: DC:evd/r100s43.evd check ARAM_OK
+11-28 19:04:38.415 OSReport: DVD: Read File: evd/r100s44.evd
+11-28 19:04:38.478 OSReport: DVD: Trans ARAM  addr: 00bc7680 size: 0004b980
+11-28 19:04:38.480 GX core: processor 8 cores: 0-3 at most 1804 MHz, 4-7 at most 2208 MHz; kinds by the system's capacity: 0-3 440, 4-7 1024 (the last the fastest)
+11-28 19:04:38.480 GX core: 600 chunks, 32.4 ms each, of it 0.6 ms waiting for the renderer, 27.0 ms idle, 46 KB FIFO, 100 KB display lists, 12569 vertices; 4.6 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 7 at 1190 MHz; vertices: 35 batches in 0.7 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-28 19:04:38.778 formats: evd/r100s44.evd part 0.0: event
+11-28 19:04:38.845 OSReport: DVD: Read Ok  430
+11-28 19:04:38.847 OSReport: DC:evd/r100s44.evd check ARAM_OK
+11-28 19:04:38.885 OSReport: DC:evd/r100s41.evd set ARAM_TO_ARAM
+11-28 19:04:38.911 OSReport: DataCtrl::setData("evd/r100s03.evd") 1341504 succeed
+11-28 19:04:38.911 OSReport: DC:evd/r100s03.evd set ARAM_LOAD
+11-28 19:04:38.911 OSReport: DataCtrl::setData("evd/r100s20.evd") 689632 succeed
+11-28 19:04:38.911 OSReport: DC:evd/r100s20.evd set ARAM_LOAD
+11-28 19:04:38.916 OSReport: DC:evd/r100s41.evd set MRAM_TO_ARAM
+11-28 19:04:38.950 OSReport: DVD: Read File: evd/r100s03.evd
+11-28 19:04:38.952 OSReport: DC:evd/r100s41.evd check ARAM_OK
+11-28 19:04:38.983 audio: 4000 blocks, 59 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.08 %; DSP 3999 lists, 4.1 voices (at most 12), AX estimate at most 142072 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:04:39.029 OSReport: DVD: Trans ARAM  addr: 009044c0 size: 00147840
+11-28 19:04:39.464 RE4Core: GX: 628 chunks, 56646 draws (143 per chunk), run 5.1 ms (max 84.4), shown 58.5/s, 411 programs, 222 textures, 2988 copies, 11 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 411 programs from the cache, 385 ahead of their first draw, 411 kept, 0 deleted unused, base vertex yes, 74 autofocus passes, 0 EFB restores (MSAA on the tiles), 27 skipped
+11-28 19:04:39.464 RE4Core: GX work per chunk: 206 uniform uploads (205 KB, 10 the same not sent), 28 program switches, 131 texture binds, 23 state changes, 0 stream waits, 29 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 14.8 ms
+11-28 19:04:39.464 RE4Core: GX render thread: 5.1 ms of processor time per chunk of 5.1 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 2208 MHz
+11-28 19:04:39.464 RE4Core: GX render thread split per chunk: draw calls 0.9 ms, uniform blocks 0.1, binds (programs, textures, vertex setup) 0.1, render state 0.1, vertex buffers 0.8; shader keys and programs 0.5, textures in (decode, upload) 0.7, BP (EFB copies, clears, effects) 1.0, XF 0.1, the rest 0.7
+11-28 19:04:40.116 formats: evd/r100s03.evd part 0.0: event
+11-28 19:04:40.182 OSReport: DVD: Read Ok  1231
+11-28 19:04:40.184 OSReport: DC:evd/r100s03.evd check ARAM_OK
+11-28 19:04:40.212 OSReport: DVD: Read File: evd/r100s20.evd
+11-28 19:04:40.282 OSReport: DVD: Trans ARAM  addr: 00c13000 size: 000a85e0
+11-28 19:04:40.549 RE4GX: GX programs ahead of their first draw: 388 from the cache, 0 linked anew, 773 ms in all
+11-28 19:04:40.887 formats: evd/r100s20.evd part 0.0: event
+11-28 19:04:40.945 OSReport: DVD: Read Ok  733
+11-28 19:04:40.947 OSReport: DC:evd/r100s20.evd check ARAM_OK
+11-28 19:04:40.990 OSReport: DC:evd/r100s43.evd set ARAM_TO_ARAM
+11-28 19:04:41.019 OSReport: DC:evd/r100s43.evd set MRAM_TO_ARAM
+11-28 19:04:41.053 OSReport: em10 free size = 0xab8
+11-28 19:04:41.056 OSReport: DC:evd/r100s43.evd check ARAM_OK
+11-28 19:04:41.068 em: + s17 0x1d/18 list 37 set 0x00 f 0x00000024 hp 1000 at (-83948 860 -32952) in r100
+11-28 19:04:41.068 hud: an event in r100 at frame 682
+11-28 19:04:41.075 view: fog type 5, -652 .. 105169 far 62829 (ratio 0.403) -> -326 .. 52584 far 31415
+11-28 19:04:41.076 dof: from frame 132: light cut, in front of the focus, level 2, type 0, focus z 61261
+11-28 19:04:41.076 OSReport: DC:evd/r100s44.evd set ARAM_TO_ARAM
+11-28 19:04:41.114 view: fog type 5, -434 .. 104324 far 62324 (ratio 0.403) -> -217 .. 52162 far 31163
+11-28 19:04:41.115 OSReport: DC:evd/r100s44.evd set MRAM_TO_ARAM
+11-28 19:04:41.150 view: fog type 5, -215 .. 103480 far 61820 (ratio 0.403) -> -108 .. 51740 far 30911
+11-28 19:04:41.151 OSReport: DC:evd/r100s44.evd check ARAM_OK
+11-28 19:04:41.187 view: fog type 5, 3 .. 102636 far 61316 (ratio 0.403) -> 2 .. 51318 far 30658
+11-28 19:04:41.188 OSReport: DC:evd/r100s20.evd set ARAM_TO_ARAM
+11-28 19:04:41.212 view: fog type 5, 221 .. 101792 far 60811 (ratio 0.403) -> 111 .. 50896 far 30406
+11-28 19:04:41.213 OSReport: DC:evd/r100s20.evd set MRAM_TO_ARAM
+11-28 19:04:41.243 view: fog type 5, 440 .. 100947 far 60307 (ratio 0.403) -> 220 .. 50474 far 30154
+11-28 19:04:41.244 OSReport: DC:evd/r100s20.evd check ARAM_OK
+11-28 19:04:41.314 view: fog type 5, 877 .. 99259 far 59298 (ratio 0.403) -> 438 .. 49630 far 29650
+11-28 19:04:41.344 view: fog type 5, 1095 .. 98415 far 58794 (ratio 0.403) -> 548 .. 49207 far 29397
+11-28 19:04:41.372 view: fog type 5, 1313 .. 97571 far 58290 (ratio 0.403) -> 657 .. 48785 far 29145
+11-28 19:04:41.410 view: fog type 5, 1532 .. 96726 far 57785 (ratio 0.403) -> 766 .. 48363 far 28893
+11-28 19:04:41.443 view: fog type 5, 1750 .. 95882 far 57281 (ratio 0.403) -> 875 .. 47941 far 28641
+11-28 19:04:41.515 view: fog type 5, 2187 .. 94194 far 56272 (ratio 0.403) -> 1094 .. 47097 far 28137
+11-28 19:04:41.548 view: fog type 5, 2405 .. 93349 far 55768 (ratio 0.403) -> 1203 .. 46675 far 27884
+11-28 19:04:41.581 view: fog type 5, 2624 .. 92505 far 55264 (ratio 0.403) -> 1312 .. 46253 far 27632
+11-28 19:04:41.615 view: fog type 5, 2842 .. 91661 far 54759 (ratio 0.403) -> 1421 .. 45831 far 27380
+11-28 19:04:41.648 view: fog type 5, 3061 .. 90817 far 54255 (ratio 0.403) -> 1530 .. 45408 far 27128
+11-28 19:04:41.675 view: fog type 5, 3279 .. 89973 far 53751 (ratio 0.403) -> 1639 .. 44986 far 26876
+11-28 19:04:41.748 view: fog type 5, 3716 .. 88284 far 52742 (ratio 0.403) -> 1858 .. 44142 far 26371
+11-28 19:04:41.777 view: fog type 5, 3934 .. 87440 far 52238 (ratio 0.403) -> 1967 .. 43720 far 26119
+11-28 19:04:41.823 view: fog type 5, 4153 .. 86596 far 51733 (ratio 0.403) -> 2076 .. 43298 far 25867
+11-28 19:04:41.852 view: fog type 5, 4371 .. 85752 far 51229 (ratio 0.403) -> 2185 .. 42876 far 25615
+11-28 19:04:41.880 view: fog type 5, 4589 .. 84907 far 50725 (ratio 0.403) -> 2295 .. 42454 far 25363
+11-28 19:04:41.949 view: fog type 5, 5026 .. 83219 far 49716 (ratio 0.403) -> 2513 .. 41609 far 24858
+11-28 19:04:41.978 view: fog type 5, 5245 .. 82375 far 49212 (ratio 0.403) -> 2622 .. 41187 far 24606
+11-28 19:04:42.009 view: fog type 5, 5463 .. 81530 far 48707 (ratio 0.403) -> 2731 .. 40765 far 24354
+11-28 19:04:42.064 view: fog type 5, 5681 .. 80686 far 48203 (ratio 0.403) -> 2841 .. 40343 far 24102
+11-28 19:04:42.075 view: fog type 5, 5900 .. 79842 far 47699 (ratio 0.403) -> 2950 .. 39921 far 23850
+11-28 19:04:42.114 view: fog type 5, 6118 .. 78998 far 47194 (ratio 0.403) -> 3059 .. 39499 far 23598
+11-28 19:04:42.187 view: fog type 5, 6555 .. 77309 far 46186 (ratio 0.403) -> 3277 .. 38655 far 23093
+11-28 19:04:42.213 view: fog type 5, 6773 .. 76465 far 45681 (ratio 0.403) -> 3387 .. 38233 far 22841
+11-28 19:04:42.255 view: fog type 5, 6992 .. 75621 far 45177 (ratio 0.403) -> 3496 .. 37810 far 22589
+11-28 19:04:42.287 view: fog type 5, 7210 .. 74777 far 44673 (ratio 0.403) -> 3605 .. 37388 far 22337
+11-28 19:04:42.317 view: fog type 5, 7429 .. 73932 far 44168 (ratio 0.403) -> 3714 .. 36966 far 22085
+11-28 19:04:42.387 view: fog type 5, 7865 .. 72244 far 43160 (ratio 0.403) -> 3933 .. 36122 far 21580
+11-28 19:04:42.414 view: fog type 5, 8084 .. 71400 far 42655 (ratio 0.403) -> 4042 .. 35700 far 21328
+11-28 19:04:42.446 view: fog type 5, 8302 .. 70556 far 42151 (ratio 0.403) -> 4151 .. 35278 far 21076
+11-28 19:04:42.489 view: fog type 5, 8521 .. 69711 far 41647 (ratio 0.403) -> 4260 .. 34856 far 20824
+11-28 19:04:42.512 view: fog type 5, 8739 .. 68867 far 41142 (ratio 0.403) -> 4370 .. 34434 far 20572
+11-28 19:04:42.586 view: fog type 5, 9176 .. 67179 far 40134 (ratio 0.403) -> 4588 .. 33589 far 20067
+11-28 19:04:42.612 view: fog type 5, 9394 .. 66334 far 39629 (ratio 0.403) -> 4697 .. 33167 far 19815
+11-28 19:04:42.647 view: fog type 5, 9613 .. 65490 far 39125 (ratio 0.403) -> 4806 .. 32745 far 19563
+11-28 19:04:42.676 view: fog type 5, 9831 .. 64646 far 38621 (ratio 0.403) -> 4916 .. 32323 far 19311
+11-28 19:04:43.223 touch: taps on the picture reach the sub screens
+11-28 19:04:43.234 pad: frame 747 buttons 0x1000
+11-28 19:04:43.243 view: fog type 5, 9613 .. 65490 far 26197 (ratio 0.600) -> 4806 .. 32745 far 13099
+11-28 19:04:43.267 em: s17 hidden
+11-28 19:04:43.267 hud: shown in r100 at frame 748
+11-28 19:04:43.274 view: fog type 5, 9394 .. 66334 far 26535 (ratio 0.600) -> 4697 .. 33167 far 13268
+11-28 19:04:43.275 dof: from frame 198: autofocus (app)
+11-28 19:04:43.301 em: - s17 0x1d/18 hp 1000 r 1/1/1/0 at (-83999 860 -33046) after 67 frames
+11-28 19:04:43.320 view: fog type 5, 9176 .. 67179 far 26872 (ratio 0.600) -> 4588 .. 33589 far 13437
+11-28 19:04:43.348 view: fog type 5, 8957 .. 68023 far 27210 (ratio 0.600) -> 4479 .. 34011 far 13606
+11-28 19:04:43.431 view: fog type 5, 8521 .. 69711 far 27886 (ratio 0.600) -> 4260 .. 34856 far 13943
+11-28 19:04:43.446 view: fog type 5, 8302 .. 70556 far 28223 (ratio 0.600) -> 4151 .. 35278 far 14112
+11-28 19:04:43.479 view: fog type 5, 8084 .. 71400 far 28561 (ratio 0.600) -> 4042 .. 35700 far 14281
+11-28 19:04:43.525 view: fog type 5, 7865 .. 72244 far 28899 (ratio 0.600) -> 3933 .. 36122 far 14450
+11-28 19:04:43.527 OSReport: SND: STREAM 0 STOP
+11-28 19:04:43.543 view: fog type 5, 7647 .. 73088 far 29236 (ratio 0.600) -> 3823 .. 36544 far 14619
+11-28 19:04:43.610 view: fog type 5, 7210 .. 74777 far 29912 (ratio 0.600) -> 3605 .. 37388 far 14956
+11-28 19:04:43.652 view: fog type 5, 6992 .. 75621 far 30249 (ratio 0.600) -> 3496 .. 37810 far 15125
+11-28 19:04:43.678 view: fog type 5, 6773 .. 76465 far 30587 (ratio 0.600) -> 3387 .. 38233 far 15294
+11-28 19:04:43.721 view: fog type 5, 6555 .. 77309 far 30925 (ratio 0.600) -> 3277 .. 38655 far 15463
+11-28 19:04:43.746 view: fog type 5, 6337 .. 78154 far 31262 (ratio 0.600) -> 3168 .. 39077 far 15632
+11-28 19:04:43.813 view: fog type 5, 5900 .. 79842 far 31938 (ratio 0.600) -> 2950 .. 39921 far 15969
+11-28 19:04:43.849 math: acosf/asinf of 1.00000012 taken as 1 (10 times so far; on the GameCube the unit vectors stay within 1)
+11-28 19:04:43.849 view: fog type 5, 5681 .. 80686 far 32275 (ratio 0.600) -> 2841 .. 40343 far 16138
+11-28 19:04:43.881 view: fog type 5, 5463 .. 81530 far 32613 (ratio 0.600) -> 2731 .. 40765 far 16307
+11-28 19:04:43.926 view: fog type 5, 5245 .. 82375 far 32951 (ratio 0.600) -> 2622 .. 41187 far 16476
+11-28 19:04:43.947 view: fog type 5, 5026 .. 83219 far 33289 (ratio 0.600) -> 2513 .. 41609 far 16645
+11-28 19:04:43.976 view: fog type 5, 4808 .. 84063 far 33626 (ratio 0.600) -> 2404 .. 42032 far 16814
+11-28 19:04:44.050 view: fog type 5, 4371 .. 85752 far 34302 (ratio 0.600) -> 2185 .. 42876 far 17151
+11-28 19:04:44.099 view: fog type 5, 4153 .. 86596 far 34639 (ratio 0.600) -> 2076 .. 43298 far 17320
+11-28 19:04:44.113 view: fog type 5, 3934 .. 87440 far 34977 (ratio 0.600) -> 1967 .. 43720 far 17489
+11-28 19:04:44.149 view: fog type 5, 3716 .. 88284 far 35315 (ratio 0.600) -> 1858 .. 44142 far 17658
+11-28 19:04:44.181 view: fog type 5, 3497 .. 89128 far 35652 (ratio 0.600) -> 1749 .. 44564 far 17827
+11-28 19:04:44.244 view: fog type 5, 3061 .. 90817 far 36328 (ratio 0.600) -> 1530 .. 45408 far 18164
+11-28 19:04:44.282 view: fog type 5, 2842 .. 91661 far 36665 (ratio 0.600) -> 1421 .. 45831 far 18333
+11-28 19:04:44.320 view: fog type 5, 2624 .. 92505 far 37003 (ratio 0.600) -> 1312 .. 46253 far 18502
+11-28 19:04:44.353 view: fog type 5, 2405 .. 93349 far 37341 (ratio 0.600) -> 1203 .. 46675 far 18671
+11-28 19:04:44.375 view: fog type 5, 2187 .. 94194 far 37678 (ratio 0.600) -> 1093 .. 47097 far 18840
+11-28 19:04:44.419 view: fog type 5, 1969 .. 95038 far 38016 (ratio 0.600) -> 984 .. 47519 far 19009
+11-28 19:04:44.489 view: fog type 5, 1532 .. 96726 far 38692 (ratio 0.600) -> 766 .. 48363 far 19346
+11-28 19:04:44.518 view: fog type 5, 1313 .. 97571 far 39029 (ratio 0.600) -> 657 .. 48785 far 19515
+11-28 19:04:44.546 view: fog type 5, 1095 .. 98415 far 39367 (ratio 0.600) -> 547 .. 49207 far 19684
+11-28 19:04:44.592 view: fog type 5, 877 .. 99259 far 39705 (ratio 0.600) -> 438 .. 49630 far 19853
+11-28 19:04:44.620 view: fog type 5, 658 .. 100103 far 40042 (ratio 0.600) -> 329 .. 50052 far 20022
+11-28 19:04:44.690 view: fog type 5, 221 .. 101792 far 40718 (ratio 0.600) -> 111 .. 50896 far 20359
+11-28 19:04:44.712 view: fog type 5, 3 .. 102636 far 41055 (ratio 0.600) -> 1 .. 51318 far 20528
+11-28 19:04:44.746 view: fog type 5, -215 .. 103480 far 41393 (ratio 0.600) -> -108 .. 51740 far 20697
+11-28 19:04:44.785 view: fog type 5, -434 .. 104324 far 41731 (ratio 0.600) -> -217 .. 52162 far 20866
+11-28 19:04:44.814 view: fog type 5, -652 .. 105169 far 42068 (ratio 0.600) -> -326 .. 52584 far 21035
+11-28 19:04:44.844 view: fog type 5, -871 .. 106013 far 42406 (ratio 0.600) -> -435 .. 53006 far 21204
+11-28 19:04:46.267 pad: game button prompt shown at frame 838
+11-28 19:04:46.434 pad: game menu or prompt closed at frame 843
+11-28 19:04:46.735 pad: game button prompt shown at frame 852
+11-28 19:04:46.834 pad: game menu or prompt closed at frame 855
+11-28 19:04:47.301 hud: an event in r100 at frame 869
+11-28 19:04:47.311 dof: from frame 319: none
+11-28 19:04:47.339 OSReport: MemorySwap Mram:81305120 Aram:009044c0 Size:00147840
+11-28 19:04:47.380 game: ModelInit()  Parts allocate was failed.
+11-28 19:04:47.380 game: Event::ExePacket_SetOm : om set failed
+11-28 19:04:47.381 game: Event::GetMod : mod failed[pl0000]
+11-28 19:04:47.381 game: Event::ExePacket_SetParts : oya non
+11-28 19:04:47.381 game: Event::GetMod : mod failed[pl0000]
+11-28 19:04:47.381 game: Event::ExePacket_SetParts : oya non
+11-28 19:04:47.381 game: Event::GetMod : mod failed[pl0000]
+11-28 19:04:47.381 game: Event::ExePacket_SetParts : oya non
+11-28 19:04:47.381 game: Event::ExePacket_Mot : mod failed
+11-28 19:04:47.421 dof: from frame 322: light cut, behind the focus, level 4, type 0, focus z 62205
+11-28 19:04:47.473 OSReport: EventMgr::EvtSndStrPlay : start (1)-(2)
+11-28 19:04:47.474 game: Event::ExePacket_Pos : oya failed
+11-28 19:04:47.474 game: Event::ExePacket_Pos : oya failed
+11-28 19:04:47.813 game: ESP : PARTS_NO[25] is invalid(MAX:4).
+11-28 19:04:47.813 game: ESP : PARTS_NO[25] is invalid(MAX:4).
+11-28 19:04:47.813 game: ESP : PARTS_NO[25] is invalid(MAX:4).
+11-28 19:04:47.969 pad: frame 889 buttons 0x1000
+11-28 19:04:48.044 game: Event::ExePacket_Mot : mod failed
+11-28 19:04:48.044 game: Event::ExePacket_Shp : mod failed
+11-28 19:04:48.044 game: Event::ExePacket_Mot : mod failed
+11-28 19:04:48.044 game: Event::ExePacket_Shp : mod failed
+11-28 19:04:48.045 game: Event::ExePacket_Shp : mod failed
+11-28 19:04:48.045 OSReport: EventMgr::EvtSndStrPlay : start (0)-(0)
+11-28 19:04:48.081 dof: from frame 342: light cut, behind the focus, level 1, type 0, focus z 64384
+11-28 19:04:48.308 OSReport: EventMgr::EvtSndStrStop : stop (1)
+11-28 19:04:48.309 OSReport: SND: STREAM 0 STOP
+11-28 19:04:48.345 OSReport: MemorySwap Mram:81305120 Aram:009044c0 Size:00147840
+11-28 19:04:48.348 coverage: GetDataExt EFF #0 in ? -> 0x81306700: umgewandelt ja
+11-28 19:04:48.348 OSReport: DC:evd/r100s03.evd set CLEAR
+11-28 19:04:48.349 dof: from frame 350: none
+11-28 19:04:48.350 OSReport: DC:evd/r100s43.evd set ARAM_TO_ARAM
+11-28 19:04:48.383 OSReport: DC:evd/r100s43.evd set MRAM_TO_ARAM
+11-28 19:04:48.414 view: fog type 5, -871 .. 105968 far 42113 (ratio 0.603) -> -435 .. 52984 far 21057
+11-28 19:04:48.415 OSReport: DC:evd/r100s43.evd check ARAM_OK
+11-28 19:04:48.435 pad: frame 903 buttons 0x0020
+11-28 19:04:48.449 OSReport: DC:evd/r100s44.evd set ARAM_TO_ARAM
+11-28 19:04:48.467 em: s12 shown
+11-28 19:04:48.467 em: s59 shown
+11-28 19:04:48.467 hud: shown in r100 at frame 904
+11-28 19:04:48.481 view: fog type 5, -443 .. 104227 far 41421 (ratio 0.603) -> -221 .. 52113 far 20711
+11-28 19:04:48.482 dof: from frame 354: autofocus (app)
+11-28 19:04:48.483 OSReport: DC:evd/r100s44.evd set MRAM_TO_ARAM
+11-28 19:04:48.531 view: fog type 5, -229 .. 103356 far 41075 (ratio 0.603) -> -114 .. 51678 far 20538
+11-28 19:04:48.533 OSReport: DC:evd/r100s44.evd check ARAM_OK
+11-28 19:04:48.544 view: fog type 5, -15 .. 102485 far 40728 (ratio 0.603) -> -7 .. 51242 far 20365
+11-28 19:04:48.545 OSReport: DC:evd/r100s20.evd set ARAM_TO_ARAM
+11-28 19:04:48.578 view: fog type 5, 199 .. 101614 far 40382 (ratio 0.603) -> 100 .. 50807 far 20192
+11-28 19:04:48.580 OSReport: DC:evd/r100s20.evd set MRAM_TO_ARAM
+11-28 19:04:48.621 view: fog type 5, 413 .. 100743 far 40036 (ratio 0.603) -> 206 .. 50372 far 20019
+11-28 19:04:48.623 OSReport: DC:evd/r100s20.evd check ARAM_OK
+11-28 19:04:48.649 view: fog type 5, 627 .. 99872 far 39690 (ratio 0.603) -> 313 .. 49936 far 19846
+11-28 19:04:48.720 view: fog type 5, 1055 .. 98130 far 38998 (ratio 0.603) -> 527 .. 49065 far 19499
+11-28 19:04:48.745 view: fog type 5, 1269 .. 97259 far 38652 (ratio 0.603) -> 634 .. 48630 far 19326
+11-28 19:04:48.785 view: fog type 5, 1483 .. 96389 far 38306 (ratio 0.603) -> 741 .. 48194 far 19153
+11-28 19:04:48.814 view: fog type 5, 1697 .. 95518 far 37960 (ratio 0.603) -> 848 .. 47759 far 18980
+11-28 19:04:48.835 pad: frame 915 buttons 0x0120
+11-28 19:04:48.852 view: fog type 5, 1911 .. 94647 far 37614 (ratio 0.603) -> 955 .. 47323 far 18807
+11-28 19:04:48.868 pad: frame 916 buttons 0x0020
+11-28 19:04:48.881 view: fog type 5, 2125 .. 93776 far 37268 (ratio 0.603) -> 1062 .. 46888 far 18634
+11-28 19:04:48.915 view: fog type 5, 2339 .. 92905 far 36921 (ratio 0.603) -> 1169 .. 46453 far 18461
+11-28 19:04:48.934 pad: rumble from frame 918
+11-28 19:04:48.934 em: hit s12 0x12/0 hp 500 -> 0 part 2 wep 0x02 r 3/2/1/0 flg 0x00000009 wt 0 cls 0 core 0 f 0x21000021
+11-28 19:04:48.934 em: s59 jumps (314 -21 102) -> (-79443 1774 -38487)
+11-28 19:04:48.979 view: fog type 5, 2766 .. 91163 far 36229 (ratio 0.603) -> 1383 .. 45582 far 18115
+11-28 19:04:48.983 audio: 6000 blocks, 55 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.06 %; DSP 5999 lists, 10.3 voices (at most 15), AX estimate at most 158054 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:04:49.016 view: fog type 5, 2980 .. 90292 far 35883 (ratio 0.603) -> 1490 .. 45146 far 17942
+11-28 19:04:49.056 view: fog type 5, 3194 .. 89421 far 35537 (ratio 0.603) -> 1597 .. 44711 far 17769
+11-28 19:04:49.074 view: fog type 5, 3408 .. 88551 far 35191 (ratio 0.603) -> 1704 .. 44275 far 17596
+11-28 19:04:49.114 view: fog type 5, 3622 .. 87680 far 34845 (ratio 0.603) -> 1811 .. 43840 far 17423
+11-28 19:04:49.147 view: fog type 5, 3836 .. 86809 far 34499 (ratio 0.603) -> 1918 .. 43404 far 17250
+11-28 19:04:49.189 view: fog type 5, 4050 .. 85938 far 34153 (ratio 0.603) -> 2025 .. 42969 far 17077
+11-28 19:04:49.250 view: fog type 5, 4478 .. 84196 far 33461 (ratio 0.603) -> 2239 .. 42098 far 16731
+11-28 19:04:49.283 view: fog type 5, 4692 .. 83325 far 33114 (ratio 0.603) -> 2346 .. 41663 far 16558
+11-28 19:04:49.321 view: fog type 5, 4906 .. 82454 far 32768 (ratio 0.603) -> 2453 .. 41227 far 16385
+11-28 19:04:49.350 view: fog type 5, 5120 .. 81583 far 32422 (ratio 0.603) -> 2560 .. 40792 far 16212
+11-28 19:04:49.374 view: fog type 5, 5334 .. 80713 far 32076 (ratio 0.603) -> 2667 .. 40356 far 16039
+11-28 19:04:49.432 view: fog type 5, 5548 .. 79842 far 31730 (ratio 0.603) -> 2774 .. 39921 far 15866
+11-28 19:04:49.435 pad: frame 933 buttons 0x0200
+11-28 19:04:49.449 view: fog type 5, 5762 .. 78971 far 31384 (ratio 0.603) -> 2881 .. 39485 far 15692
+11-28 19:04:49.519 view: fog type 5, 6190 .. 77229 far 30692 (ratio 0.603) -> 3095 .. 38614 far 15346
+11-28 19:04:49.545 view: fog type 5, 6403 .. 76358 far 30346 (ratio 0.603) -> 3202 .. 38179 far 15173
+11-28 19:04:49.582 view: fog type 5, 6617 .. 75487 far 30000 (ratio 0.603) -> 3309 .. 37744 far 15000
+11-28 19:04:49.622 view: fog type 5, 6831 .. 74616 far 29654 (ratio 0.603) -> 3416 .. 37308 far 14827
+11-28 19:04:49.657 view: fog type 5, 7045 .. 73745 far 29307 (ratio 0.603) -> 3523 .. 36873 far 14654
+11-28 19:04:49.687 view: fog type 5, 7259 .. 72874 far 28961 (ratio 0.603) -> 3630 .. 36437 far 14481
+11-28 19:04:49.745 view: fog type 5, 7687 .. 71133 far 28269 (ratio 0.603) -> 3844 .. 35566 far 14135
+11-28 19:04:49.787 view: fog type 5, 7901 .. 70262 far 27923 (ratio 0.603) -> 3951 .. 35131 far 13962
+11-28 19:04:49.826 view: fog type 5, 8115 .. 69391 far 27577 (ratio 0.603) -> 4058 .. 34695 far 13789
+11-28 19:04:49.845 view: fog type 5, 8329 .. 68520 far 27231 (ratio 0.603) -> 4165 .. 34260 far 13616
+11-28 19:04:49.883 view: fog type 5, 8543 .. 67649 far 26885 (ratio 0.603) -> 4271 .. 33825 far 13443
+11-28 19:04:49.898 RE4Core: GX: 941 chunks, 185071 draws (428 per chunk), run 11.6 ms (max 112.4), shown 57.8/s, 496 programs, 313 textures, 6264 copies, 22 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 274 autofocus passes, 0 EFB restores (MSAA on the tiles), 40 skipped
+11-28 19:04:49.898 RE4Core: GX work per chunk: 515 uniform uploads (548 KB, 24 the same not sent), 84 program switches, 321 texture binds, 36 state changes, 0 stream waits, 70 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 14.6 ms
+11-28 19:04:49.898 RE4Core: GX render thread: 10.7 ms of processor time per chunk of 11.6 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 1900 MHz
+11-28 19:04:49.898 RE4Core: GX render thread split per chunk: draw calls 2.2 ms, uniform blocks 0.4, binds (programs, textures, vertex setup) 0.4, render state 0.3, vertex buffers 2.0; shader keys and programs 1.5, textures in (decode, upload) 0.4, BP (EFB copies, clears, effects) 3.1, XF 0.3, the rest 1.0
+11-28 19:04:49.911 view: fog type 5, 8757 .. 66778 far 26539 (ratio 0.603) -> 4378 .. 33389 far 13270
+11-28 19:04:49.953 view: fog type 5, 8971 .. 65907 far 26193 (ratio 0.603) -> 4485 .. 32954 far 13097
+11-28 19:04:50.019 view: fog type 5, 9399 .. 64166 far 25500 (ratio 0.603) -> 4699 .. 32083 far 12751
+11-28 19:04:50.054 view: fog type 5, 9613 .. 63295 far 25154 (ratio 0.603) -> 4806 .. 31647 far 12578
+11-28 19:04:50.068 em: s59 hidden
+11-28 19:04:50.082 view: fog type 5, 9827 .. 62424 far 24808 (ratio 0.603) -> 4913 .. 31212 far 12405
+11-28 19:04:50.134 em: - s59 0x42/0 hp 0 r 1/2/1/0 at (-79371 910 -38844) after 399 frames
+11-28 19:04:50.601 RE4Core: dynamic resolution: at 2x (the top): pictures late, but the GPU not at its limit: not the resolution's doing (28.0 game pictures/s, 0 % without their in-between picture, the GPU 12.4 ms a picture (37 % of 33.4), the render thread waiting 1.0 ms a chunk, loading 0 ms, 60 FPS off); heat: moderate, headroom 0.91
+11-28 19:04:51.364 OSReport: em10 free size = 0xab8
+11-28 19:04:51.365 OSReport: em10 free size = 0xab8
+11-28 19:04:51.366 game: ModelInit()  Parts allocate was failed.
+11-28 19:04:51.366 game: SetWeapon() ModelInit failed.
+11-28 19:04:51.366 OSReport: em10 free size = 0xab8
+11-28 19:04:51.366 game: EM10 pEm->modelInit() failed.
+11-28 19:04:51.367 game: EM10 pEm->modelInit() failed.
+11-28 19:04:51.367 game: EM10 pEm->modelInit() failed.
+11-28 19:04:51.367 OSReport: DC:evd/r100s20.evd check MRAM_OK
+11-28 19:04:51.367 OSReport: DC:evd/r100s20.evd set ARAM_TO_MRAM
+11-28 19:04:51.369 em: + s17 0x1d/15 list 3 set 0x00 f 0x8000003c hp 1000 at (-77680 13 -26789) in r100
+11-28 19:04:51.369 em: + s18 0x1d/19 list 4 set 0x00 f 0x2000003c hp 1000 at (-78139 -58 -18725) in r100
+11-28 19:04:51.369 em: + s19 0x1d/17 list 5 set 0x00 f 0x0910003c hp 1000 at (-74000 -27 -15978) in r100
+11-28 19:04:51.369 em: + s20 0x1d/14 list 18 set 0x00 f 0x80080038 hp 1000 at (12980 -290 -13060) in r100, hidden
+11-28 19:04:51.369 em: + s21 0x1d/20 list 19 set 0x00 f 0x21040038 hp 1000 at (59570 -1310 -4920) in r100, hidden
+11-28 19:04:51.369 em: + s22 0x1d/14 list 38 set 0x00 f 0x08100038 hp 1000 at (61200 -1350 -4670) in r100, hidden
+11-28 19:04:51.369 em: + s23 0x1d/15 list 39 set 0x00 f 0x20000030 hp 1000 at (83080 -6130 3730) in r100, hidden
+11-28 19:04:51.369 em: + s57 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (0 0 0) in r100, hidden
+11-28 19:04:51.369 em: + s58 0x42/0 list 255 set 0x00 f 0x00000000 hp 0 at (-86 -28 -6) in r100
+11-28 19:04:51.369 em: + s59 0x50/0 list 255 set 0x00 f 0x00000000 hp 1000 at (-237 0 14) in r100
+11-28 19:04:51.369 hud: an event in r100 at frame 991
+11-28 19:04:51.375 game: Event::ExePacket_SetOm : om set failed
+11-28 19:04:51.375 game: Event::ExePacket_SetOm : om set failed
+11-28 19:04:51.375 dof: from frame 441: none
+11-28 19:04:51.472 OSReport: EventMgr::EvtSndStrPlay : start (1)-(9)
+11-28 19:04:51.473 game: ESP : PARTS_NO[0] but Not on parts.
+11-28 19:04:51.473 view: fog type 5, 9608 .. 63312 far 25326 (ratio 0.600) -> 4804 .. 31656 far 12663
+11-28 19:04:51.504 em: - s20 0x1d/14 hp 1000 r 255/0/0/0 at (12980 -290 -13060) after 4 frames
+11-28 19:04:51.504 em: - s21 0x1d/20 hp 1000 r 255/0/0/0 at (59570 -1310 -4920) after 4 frames
+11-28 19:04:51.504 em: - s22 0x1d/14 hp 1000 r 255/0/0/0 at (61200 -1350 -4670) after 4 frames
+11-28 19:04:51.504 em: - s23 0x1d/15 hp 1000 r 255/0/0/0 at (83080 -6130 3730) after 4 frames
+11-28 19:04:51.504 em: - s57 0x42/0 hp 0 r 0/0/0/0 at (0 0 0) after 4 frames
+11-28 19:04:51.518 game: ESP : PARTS_NO[0] but Not on parts.
+11-28 19:04:51.518 view: fog type 5, 9390 .. 64201 far 25681 (ratio 0.600) -> 4695 .. 32101 far 12841
+11-28 19:04:51.543 game: ESP : PARTS_NO[0] but Not on parts.
+11-28 19:04:51.543 view: fog type 5, 9172 .. 65090 far 26037 (ratio 0.600) -> 4586 .. 32545 far 13019
+11-28 19:04:51.610 view: fog type 5, 8735 .. 66867 far 26748 (ratio 0.600) -> 4368 .. 33434 far 13374
+11-28 19:04:51.611 OSReport: SND: STREAM 1 STOP
+11-28 19:04:51.643 view: fog type 5, 8517 .. 67756 far 27103 (ratio 0.600) -> 4258 .. 33878 far 13552
+11-28 19:04:51.677 view: fog type 5, 8298 .. 68644 far 27459 (ratio 0.600) -> 4149 .. 34322 far 13730
+11-28 19:04:51.710 view: fog type 5, 8080 .. 69533 far 27814 (ratio 0.600) -> 4040 .. 34767 far 13908
+11-28 19:04:51.744 view: fog type 5, 7862 .. 70422 far 28170 (ratio 0.600) -> 3931 .. 35211 far 14085
+11-28 19:04:51.778 view: fog type 5, 7644 .. 71310 far 28525 (ratio 0.600) -> 3822 .. 35655 far 14263
+11-28 19:04:51.813 view: fog type 5, 7425 .. 72199 far 28881 (ratio 0.600) -> 3713 .. 36100 far 14441
+11-28 19:04:51.844 view: fog type 5, 7207 .. 73088 far 29236 (ratio 0.600) -> 3603 .. 36544 far 14619
+11-28 19:04:51.912 view: fog type 5, 6770 .. 74865 far 29947 (ratio 0.600) -> 3385 .. 37433 far 14974
+11-28 19:04:51.943 view: fog type 5, 6552 .. 75754 far 30303 (ratio 0.600) -> 3276 .. 37877 far 15152
+11-28 19:04:51.985 view: fog type 5, 6334 .. 76642 far 30658 (ratio 0.600) -> 3167 .. 38321 far 15329
+11-28 19:04:52.015 view: fog type 5, 6115 .. 77531 far 31013 (ratio 0.600) -> 3058 .. 38766 far 15507
+11-28 19:04:52.043 view: fog type 5, 5897 .. 78420 far 31369 (ratio 0.600) -> 2949 .. 39210 far 15685
+11-28 19:04:52.084 view: fog type 5, 5679 .. 79308 far 31724 (ratio 0.600) -> 2839 .. 39654 far 15863
+11-28 19:04:52.117 view: fog type 5, 5460 .. 80197 far 32080 (ratio 0.600) -> 2730 .. 40099 far 16040
+11-28 19:04:52.152 view: fog type 5, 5242 .. 81086 far 32435 (ratio 0.600) -> 2621 .. 40543 far 16218
+11-28 19:04:52.211 view: fog type 5, 4805 .. 82863 far 33146 (ratio 0.600) -> 2403 .. 41432 far 16574
+11-28 19:04:52.251 view: fog type 5, 4587 .. 83752 far 33502 (ratio 0.600) -> 2294 .. 41876 far 16751
+11-28 19:04:52.277 view: fog type 5, 4369 .. 84640 far 33857 (ratio 0.600) -> 2184 .. 42320 far 16929
+11-28 19:04:52.313 view: fog type 5, 4151 .. 85529 far 34213 (ratio 0.600) -> 2075 .. 42765 far 17107
+11-28 19:04:52.350 view: fog type 5, 3932 .. 86418 far 34568 (ratio 0.600) -> 1966 .. 43209 far 17285
+11-28 19:04:52.380 view: fog type 5, 3714 .. 87306 far 34924 (ratio 0.600) -> 1857 .. 43653 far 17462
+11-28 19:04:52.404 view: fog type 5, 3496 .. 88195 far 35279 (ratio 0.600) -> 1748 .. 44098 far 17640
+11-28 19:04:52.444 view: fog type 5, 3277 .. 89084 far 35634 (ratio 0.600) -> 1639 .. 44542 far 17818
+11-28 19:04:52.513 view: fog type 5, 2841 .. 90861 far 36345 (ratio 0.600) -> 1420 .. 45431 far 18173
+11-28 19:04:52.554 view: fog type 5, 2622 .. 91750 far 36701 (ratio 0.600) -> 1311 .. 45875 far 18351
+11-28 19:04:52.573 view: fog type 5, 2404 .. 92638 far 37056 (ratio 0.600) -> 1202 .. 46319 far 18529
+11-28 19:04:52.609 view: fog type 5, 2186 .. 93527 far 37412 (ratio 0.600) -> 1093 .. 46764 far 18706
+11-28 19:04:52.645 view: fog type 5, 1967 .. 94416 far 37767 (ratio 0.600) -> 984 .. 47208 far 18884
+11-28 19:04:52.687 view: fog type 5, 1749 .. 95304 far 38123 (ratio 0.600) -> 875 .. 47652 far 19062
+11-28 19:04:52.708 view: fog type 5, 1531 .. 96193 far 38478 (ratio 0.600) -> 765 .. 48097 far 19240
+11-28 19:04:52.740 view: fog type 5, 1312 .. 97082 far 38834 (ratio 0.600) -> 656 .. 48541 far 19417
+11-28 19:04:52.815 view: fog type 5, 876 .. 98859 far 39545 (ratio 0.600) -> 438 .. 49430 far 19773
+11-28 19:04:52.847 view: fog type 5, 658 .. 99748 far 39900 (ratio 0.600) -> 329 .. 49874 far 19951
+11-28 19:04:52.890 view: fog type 5, 439 .. 100636 far 40256 (ratio 0.600) -> 220 .. 50318 far 20128
+11-28 19:04:52.915 view: fog type 5, 221 .. 101525 far 40611 (ratio 0.600) -> 110 .. 50763 far 20306
+11-28 19:04:52.947 view: fog type 5, 3 .. 102414 far 40966 (ratio 0.600) -> 1 .. 51207 far 20484
+11-28 19:04:52.985 view: fog type 5, -216 .. 103302 far 41322 (ratio 0.600) -> -108 .. 51651 far 20661
+11-28 19:04:53.021 view: fog type 5, -434 .. 104191 far 41677 (ratio 0.600) -> -217 .. 52096 far 20839
+11-28 19:04:53.040 view: fog type 5, -652 .. 105080 far 42033 (ratio 0.600) -> -326 .. 52540 far 21017
+11-28 19:04:53.112 view: fog type 5, -1089 .. 106857 far 42744 (ratio 0.600) -> -544 .. 53428 far 21372
+11-28 19:04:53.298 RE4Core: auto frame skip: off, two seconds at full pace (30.0 game pictures a second, 0 % of them left out; 2 times on so far, 0 with the game's own)
+11-28 19:04:55.202 frame: 600 frames in r100: logic 2.1 ms, drawing 12.0 ms (render 10.9, models 1.0), rest 0.0 ms, frame end 0.2 ms, waiting 17.8 ms (averages; the longest frame 39.1 ms); 0 pictures left out (Aggressive frame skip off)
+11-28 19:04:58.301 pad: a press waited 24.1 ms on average for the game's read (at most 34.2 ms, 5 presses; the game reads once a picture)
+11-28 19:04:58.477 GX core: 600 chunks, 33.3 ms each, of it 0.1 ms waiting for the renderer, 17.7 ms idle, 190 KB FIFO, 799 KB display lists, 98256 vertices; 13.5 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 6 at 960 MHz; vertices: 226 batches in 6.8 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-28 19:04:58.967 audio: 8000 blocks, 45 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.09 %; DSP 7999 lists, 6.1 voices (at most 14), AX estimate at most 138395 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:05:00.054 RE4Core: GX: 1245 chunks, 292037 draws (356 per chunk), run 10.3 ms (max 23.1), shown 58.4/s, 496 programs, 323 textures, 9264 copies, 26 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:05:00.054 RE4Core: GX work per chunk: 498 uniform uploads (556 KB, 7 the same not sent), 60 program switches, 226 texture binds, 34 state changes, 0 stream waits, 73 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 17.0 ms
+11-28 19:05:00.054 RE4Core: GX render thread: 9.1 ms of processor time per chunk of 10.3 ms run, on fast/middle/slow cores 100/0/0 %, now on core 6 at 691 MHz
+11-28 19:05:00.054 RE4Core: GX render thread split per chunk: draw calls 2.1 ms, uniform blocks 0.4, binds (programs, textures, vertex setup) 0.4, render state 0.3, vertex buffers 1.5; shader keys and programs 1.0, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 3.1, XF 0.3, the rest 1.1
+11-28 19:05:08.967 audio: 10000 blocks, 33 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.11 %; DSP 9999 lists, 5.8 voices (at most 8), AX estimate at most 101626 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:05:10.031 RE4Core: GX: 1545 chunks, 401144 draws (363 per chunk), run 9.8 ms (max 23.2), shown 54.0/s, 496 programs, 323 textures, 12264 copies, 26 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:05:10.031 RE4Core: GX work per chunk: 552 uniform uploads (619 KB, 4 the same not sent), 50 program switches, 230 texture binds, 48 state changes, 0 stream waits, 78 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 20.4 ms
+11-28 19:05:10.031 RE4Core: GX render thread: 8.6 ms of processor time per chunk of 9.8 ms run, on fast/middle/slow cores 100/0/0 %, now on core 6 at 1190 MHz
+11-28 19:05:10.031 RE4Core: GX render thread split per chunk: draw calls 2.1 ms, uniform blocks 0.4, binds (programs, textures, vertex setup) 0.4, render state 0.4, vertex buffers 0.9; shader keys and programs 1.0, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 3.0, XF 0.3, the rest 1.1
+11-28 19:05:10.103 RE4Core: picture pacing: 600 new pictures held back one vsync so far (a steady rhythm at 30 a second: 2 vsyncs a picture)
+11-28 19:05:10.487 view: fog type 5, -871 .. 105968 far 42113 (ratio 0.603) -> -435 .. 52984 far 21057
+11-28 19:05:10.518 OSReport: DC:evd/r100s20.evd set CLEAR
+11-28 19:05:10.549 OSReport: DVD: Read File: em/em21.drs
+11-28 19:05:10.549 OSReport: DVD: Mem Alloc: 81e72880 Size:0005bfc0
+11-28 19:05:10.549 OSReport: DVD: Trans MRAM  addr: 81e72880 size: 0005bfc0
+11-28 19:05:10.551 formats: 32 files in the last 35 s, 205.0 ms on the game's thread in all, the longest 115.2 ms (yz2 stream, unpack)
+11-28 19:05:10.551 formats: em/em21.drs part 0.0: archive
+11-28 19:05:10.551 OSReport: DVD: Trans MRAM Snddata  addr: 8038ffe0 size: 000006c0 ENEMY0
+11-28 19:05:10.551 formats: em/em21.drs part 1.0: random SE table at +0x620, 4 groups used by its SITs
+11-28 19:05:10.551 OSReport: DVD: Trans ARAM Snddata  addr: 002d94c0 size: 0001d906 ENEMY0
+11-28 19:05:10.551 OSReport: SND: blk 8, ID 0x21
+11-28 19:05:10.551 OSReport: DVD: Read Ok  5
+11-28 19:05:10.553 OSLink: module em21 (id 6)
+11-28 19:05:10.553 OSReport: The link of DLL was completed.
+11-28 19:05:10.554 game: em21() ModelInit failed.
+11-28 19:05:10.554 game: em2c() ModelInit failed.
+11-28 19:05:10.554 game: em2c() ModelInit failed.
+11-28 19:05:10.555 game: EM10 pEm->modelInit() failed.
+11-28 19:05:10.555 game: EM10 pEm->modelInit() failed.
+11-28 19:05:10.556 game: EM10 pEm->modelInit() failed.
+11-28 19:05:10.556 OSReport: DataCtrl::setData("evd/r100s30.evd") 427008 succeed
+11-28 19:05:10.556 OSReport: DC:evd/r100s30.evd set ARAM_LOAD
+11-28 19:05:10.557 view: fog type 5, -443 .. 104227 far 41421 (ratio 0.603) -> -221 .. 52113 far 20711
+11-28 19:05:10.568 em: + s20 0x21/1 list 9 set 0x01 f 0x00000000 hp 1000 at (-28780 -270 -14190) in r100, hidden
+11-28 19:05:10.568 em: + s21 0x2c/0 list 10 set 0x00 f 0x00000000 hp 3000 at (3320 -1700 -23400) in r100, hidden
+11-28 19:05:10.568 em: + s22 0x1d/2 list 11 set 0x00 f 0x00000000 hp 1000 at (-3300 -2070 -19050) in r100, hidden
+11-28 19:05:10.568 em: + s23 0x2c/0 list 12 set 0x00 f 0x00000000 hp 3000 at (-29000 -270 -14380) in r100, hidden
+11-28 19:05:10.568 em: + s24 0x1d/14 list 13 set 0x00 f 0x00020000 hp 1000 at (-19980 -630 -19710) in r100, hidden
+11-28 19:05:10.568 em: + s25 0x1d/2 list 14 set 0x00 f 0x00000200 hp 1000 at (-25670 -520 -18250) in r100, hidden
+11-28 19:05:10.568 em: + s26 0x2c/0 list 29 set 0x00 f 0x00000000 hp 3000 at (2550 -3110 -21850) in r100, hidden
+11-28 19:05:10.568 em: + s27 0x2c/0 list 122 set 0x00 f 0x80000000 hp 3000 at (2130 -3110 -20580) in r100, hidden
+11-28 19:05:10.568 em: + s28 0x12/0 list 6 set 0x02 f 0x00400030 hp 1000 at (82630 1090 18580) in r100, hidden
+11-28 19:05:10.568 em: + s29 0x12/0 list 7 set 0x03 f 0x00000030 hp 1000 at (83920 1050 18260) in r100, hidden
+11-28 19:05:10.568 em: + s30 0x12/1 list 8 set 0x04 f 0x00800030 hp 1000 at (85160 980 17730) in r100, hidden
+11-28 19:05:10.582 view: fog type 5, -233 .. 103373 far 41082 (ratio 0.603) -> -117 .. 51687 far 20541
+11-28 19:05:10.582 OSReport: DVD: Read File: evd/r100s30.evd
+11-28 19:05:10.601 em: - s20 0x21/1 hp 1000 r 255/0/0/0 at (-28780 -270 -14190) after 1 frames
+11-28 19:05:10.601 em: - s21 0x2c/0 hp 3000 r 255/0/0/0 at (3320 -1700 -23400) after 1 frames
+11-28 19:05:10.601 em: - s22 0x1d/2 hp 1000 r 255/0/0/0 at (-3300 -2070 -19050) after 1 frames
+11-28 19:05:10.601 em: - s23 0x2c/0 hp 3000 r 255/0/0/0 at (-29000 -270 -14380) after 1 frames
+11-28 19:05:10.601 em: - s24 0x1d/14 hp 1000 r 255/0/0/0 at (-19980 -630 -19710) after 1 frames
+11-28 19:05:10.601 em: - s25 0x1d/2 hp 1000 r 255/0/0/0 at (-25670 -520 -18250) after 1 frames
+11-28 19:05:10.601 em: - s26 0x2c/0 hp 3000 r 255/0/0/0 at (2550 -3110 -21850) after 1 frames
+11-28 19:05:10.601 em: - s27 0x2c/0 hp 3000 r 255/0/0/0 at (2130 -3110 -20580) after 1 frames
+11-28 19:05:10.602 em: - s28 0x12/0 hp 1000 r 255/0/0/0 at (82630 1090 18580) after 1 frames
+11-28 19:05:10.602 em: - s29 0x12/0 hp 1000 r 255/0/0/0 at (83920 1050 18260) after 1 frames
+11-28 19:05:10.602 em: - s30 0x12/1 hp 1000 r 255/0/0/0 at (85160 980 17730) after 1 frames
+11-28 19:05:10.618 view: fog type 5, -24 .. 102520 far 40743 (ratio 0.603) -> -12 .. 51260 far 20372
+11-28 19:05:10.637 view: fog type 5, 186 .. 101667 far 40404 (ratio 0.603) -> 93 .. 50834 far 20202
+11-28 19:05:10.638 OSReport: DVD: Trans ARAM  addr: 009f3480 size: 00068400
+11-28 19:05:10.676 view: fog type 5, 396 .. 100814 far 40065 (ratio 0.603) -> 198 .. 50407 far 20033
+11-28 19:05:10.712 view: fog type 5, 605 .. 99961 far 39725 (ratio 0.603) -> 303 .. 49980 far 19863
+11-28 19:05:10.784 view: fog type 5, 1024 .. 98255 far 39047 (ratio 0.603) -> 512 .. 49127 far 19524
+11-28 19:05:10.807 view: fog type 5, 1234 .. 97402 far 38708 (ratio 0.603) -> 617 .. 48701 far 19355
+11-28 19:05:10.850 view: fog type 5, 1443 .. 96549 far 38369 (ratio 0.603) -> 722 .. 48274 far 19185
+11-28 19:05:10.879 view: fog type 5, 1653 .. 95695 far 38030 (ratio 0.603) -> 827 .. 47848 far 19016
+11-28 19:05:10.923 view: fog type 5, 1863 .. 94842 far 37691 (ratio 0.603) -> 931 .. 47421 far 18846
+11-28 19:05:10.941 view: fog type 5, 2072 .. 93989 far 37352 (ratio 0.603) -> 1036 .. 46995 far 18677
+11-28 19:05:11.009 view: fog type 5, 2491 .. 92283 far 36674 (ratio 0.603) -> 1246 .. 46141 far 18338
+11-28 19:05:11.046 view: fog type 5, 2701 .. 91430 far 36335 (ratio 0.603) -> 1350 .. 45715 far 18168
+11-28 19:05:11.047 formats: archive evd/r100s30.evd part 0.0 (0xb400006f5a1e2640..0xb400006f5a24aa40) overlaps evd/r100s03.evd part 0.0 (0xb400006f5a0f3680..0xb400006f5a23aec0): that part is marked stale
+11-28 19:05:11.047 formats: evd/r100s30.evd part 0.0: event
+11-28 19:05:11.078 view: fog type 5, 2910 .. 90577 far 35996 (ratio 0.603) -> 1455 .. 45288 far 17999
+11-28 19:05:11.113 view: fog type 5, 3120 .. 89724 far 35657 (ratio 0.603) -> 1560 .. 44862 far 17829
+11-28 19:05:11.113 OSReport: DVD: Read Ok  531
+11-28 19:05:11.115 OSReport: DC:evd/r100s30.evd check ARAM_OK
+11-28 19:05:11.146 view: fog type 5, 3330 .. 88870 far 35318 (ratio 0.603) -> 1665 .. 44435 far 17660
+11-28 19:05:11.216 view: fog type 5, 3749 .. 87164 far 34640 (ratio 0.603) -> 1874 .. 43582 far 17321
+11-28 19:05:11.244 view: fog type 5, 3958 .. 86311 far 34301 (ratio 0.603) -> 1979 .. 43156 far 17151
+11-28 19:05:11.280 view: fog type 5, 4168 .. 85458 far 33962 (ratio 0.603) -> 2084 .. 42729 far 16982
+11-28 19:05:11.311 view: fog type 5, 4378 .. 84605 far 33623 (ratio 0.603) -> 2189 .. 42302 far 16812
+11-28 19:05:11.352 game: OpeSetOpenTerm modelInit() failed.
+11-28 19:05:11.353 view: fog type 5, 4587 .. 83752 far 33284 (ratio 0.603) -> 2294 .. 41876 far 16642
+11-28 19:05:11.377 view: fog type 5, 4797 .. 82899 far 32945 (ratio 0.603) -> 2398 .. 41449 far 16473
+11-28 19:05:11.443 view: fog type 5, 5216 .. 81192 far 32267 (ratio 0.603) -> 2608 .. 40596 far 16134
+11-28 19:05:11.482 view: fog type 5, 5425 .. 80339 far 31928 (ratio 0.603) -> 2713 .. 40170 far 15964
+11-28 19:05:11.509 view: fog type 5, 5635 .. 79486 far 31589 (ratio 0.603) -> 2818 .. 39743 far 15795
+11-28 19:05:11.542 view: fog type 5, 5845 .. 78633 far 31250 (ratio 0.603) -> 2922 .. 39317 far 15625
+11-28 19:05:11.577 view: fog type 5, 6054 .. 77780 far 30911 (ratio 0.603) -> 3027 .. 38890 far 15456
+11-28 19:05:11.607 view: fog type 5, 6264 .. 76927 far 30572 (ratio 0.603) -> 3132 .. 38463 far 15286
+11-28 19:05:11.672 view: fog type 5, 6683 .. 75221 far 29894 (ratio 0.603) -> 3341 .. 37610 far 14947
+11-28 19:05:11.714 view: fog type 5, 6893 .. 74367 far 29555 (ratio 0.603) -> 3446 .. 37184 far 14778
+11-28 19:05:11.742 view: fog type 5, 7102 .. 73514 far 29216 (ratio 0.603) -> 3551 .. 36757 far 14608
+11-28 19:05:11.776 view: fog type 5, 7312 .. 72661 far 28877 (ratio 0.603) -> 3656 .. 36331 far 14439
+11-28 19:05:11.818 view: fog type 5, 7521 .. 71808 far 28538 (ratio 0.603) -> 3761 .. 35904 far 14269
+11-28 19:05:11.841 view: fog type 5, 7731 .. 70955 far 28198 (ratio 0.603) -> 3865 .. 35477 far 14100
+11-28 19:05:11.912 view: fog type 5, 8150 .. 69249 far 27520 (ratio 0.603) -> 4075 .. 34624 far 13761
+11-28 19:05:11.941 view: fog type 5, 8360 .. 68396 far 27181 (ratio 0.603) -> 4180 .. 34198 far 13591
+11-28 19:05:11.979 view: fog type 5, 8569 .. 67542 far 26842 (ratio 0.603) -> 4285 .. 33771 far 13422
+11-28 19:05:11.980 OSReport: SND: STREAM 0 STOP
+11-28 19:05:12.011 view: fog type 5, 8779 .. 66689 far 26503 (ratio 0.603) -> 4389 .. 33345 far 13252
+11-28 19:05:12.047 view: fog type 5, 8988 .. 65836 far 26164 (ratio 0.603) -> 4494 .. 32918 far 13083
+11-28 19:05:12.082 view: fog type 5, 9198 .. 64983 far 25825 (ratio 0.603) -> 4599 .. 32492 far 12913
+11-28 19:05:12.149 view: fog type 5, 9617 .. 63277 far 25147 (ratio 0.603) -> 4809 .. 31638 far 12574
+11-28 19:05:12.181 view: fog type 5, 9827 .. 62424 far 24808 (ratio 0.603) -> 4913 .. 31212 far 12405
+11-28 19:05:14.711 OSReport: SND: STREAM 1 STOP
+11-28 19:05:15.201 frame: 600 frames in r100: logic 0.8 ms, drawing 11.9 ms (render 11.4, models 0.5), rest 0.0 ms, frame end 0.1 ms, waiting 20.4 ms (averages; the longest frame 35.0 ms); 0 pictures left out (Aggressive frame skip off)
+11-28 19:05:18.477 GX core: 600 chunks, 33.3 ms each, of it 0.0 ms waiting for the renderer, 20.0 ms idle, 144 KB FIFO, 465 KB display lists, 56643 vertices; 11.0 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 7 at 1344 MHz; vertices: 125 batches in 4.1 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-28 19:05:18.950 audio: 12000 blocks, 62 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.11 %; DSP 11999 lists, 9.2 voices (at most 12), AX estimate at most 120840 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:05:19.268 RE4Core: cores: clocks now/allowed/highest: 0 691/1804/1804, 1 691/1804/1804, 2 691/1804/1804, 3 691/1804/1804, 4 960/2208/2208, 5 960/2208/2208, 6 960/2208/2208, 7 960/2208/2208 MHz; the render thread on cores 4 7, now on core 4 (moved for the clocks 0 times)
+11-28 19:05:20.053 RE4Core: GX: 1845 chunks, 503791 draws (342 per chunk), run 9.5 ms (max 27.3), shown 60.0/s, 496 programs, 337 textures, 15264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:05:20.053 RE4Core: GX work per chunk: 460 uniform uploads (515 KB, 21 the same not sent), 66 program switches, 263 texture binds, 30 state changes, 0 stream waits, 65 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 16.0 ms
+11-28 19:05:20.053 RE4Core: GX render thread: 8.6 ms of processor time per chunk of 9.5 ms run, on fast/middle/slow cores 100/0/0 %, now on core 6 at 960 MHz
+11-28 19:05:20.053 RE4Core: GX render thread split per chunk: draw calls 1.9 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.4, render state 0.3, vertex buffers 1.0; shader keys and programs 0.9, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 3.0, XF 0.2, the rest 1.1
+11-28 19:05:24.234 pad: a press waited 25.2 ms on average for the game's read (at most 25.2 ms, 1 presses; the game reads once a picture)
+11-28 19:05:24.234 pad: frame 1977 buttons 0x0100
+11-28 19:05:24.768 pad: frame 1993 buttons 0x0800
+11-28 19:05:25.236 pad: frame 2007 buttons 0x0400
+11-28 19:05:25.900 pad: frame 2027 buttons 0x0200
+11-28 19:05:29.897 core: paused (the app's menu)
+11-28 19:08:13.447 core: running again
+11-28 19:08:13.773 RE4Core: cores: clocks now/allowed/highest: 0 1804/1804/1804, 1 1804/1804/1804, 2 1804/1804/1804, 3 1804/1804/1804, 4 2208/2208/2208, 5 2208/2208/2208, 6 2208/2208/2208, 7 2208/2208/2208 MHz; the render thread on cores 4 5 6 7, now on core 7 (moved for the clocks 0 times)
+11-28 19:08:14.367 audio: 14000 blocks, 116 ms waiting, 0 lost, 3 ran dry, 0 skips, reader rate +0.11 %; DSP 13999 lists, 7.4 voices (at most 10), AX estimate at most 122054 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:08:15.888 RE4Core: GX: 2145 chunks, 605904 draws (340 per chunk), run 9.6 ms (max 146.4), shown 3.4/s, 496 programs, 418 textures, 18264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:08:15.888 RE4Core: GX work per chunk: 455 uniform uploads (510 KB, 22 the same not sent), 66 program switches, 264 texture binds, 30 state changes, 0 stream waits, 67 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.6 ms
+11-28 19:08:15.888 RE4Core: GX render thread: 8.7 ms of processor time per chunk of 9.6 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 1190 MHz
+11-28 19:08:15.888 RE4Core: GX render thread split per chunk: draw calls 1.9 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.4, render state 0.3, vertex buffers 1.0; shader keys and programs 0.8, textures in (decode, upload) 0.4, BP (EFB copies, clears, effects) 2.9, XF 0.3, the rest 1.2
+11-28 19:08:16.069 pad: frame 2166 buttons 0x0100
+11-28 19:08:16.234 pad: frame 2171 buttons 0x0100
+11-28 19:08:16.401 pad: frame 2176 buttons 0x0100
+11-28 19:08:16.467 pad: frame 2178 buttons 0x0100
+11-28 19:08:17.434 core: paused (the app's menu)
+11-28 19:08:19.141 core: running again
+11-28 19:08:20.351 core: paused (the app's menu)
+11-28 19:11:15.401 core: running again
+11-28 19:11:15.457 RE4Core: cores: clocks now/allowed/highest: 0 1804/1804/1804, 1 1804/1804/1804, 2 1804/1804/1804, 3 1804/1804/1804, 4 1651/2208/2208, 5 1651/2208/2208, 6 1651/2208/2208, 7 1651/2208/2208 MHz; the render thread on cores 4 5 6 7, now on core 6 (moved for the clocks 0 times)
+11-28 19:11:16.154 pad: frame 2267 buttons 0x0800
+11-28 19:11:16.451 pad: frame 2276 buttons 0x0800
+11-28 19:11:16.551 pad: frame 2279 buttons 0x0800
+11-28 19:11:16.651 pad: frame 2282 buttons 0x0800
+11-28 19:11:16.984 pad: frame 2292 buttons 0x0100
+11-28 19:11:17.084 pad: frame 2295 buttons 0x0100
+11-28 19:11:17.219 pad: frame 2299 buttons 0x0100
+11-28 19:11:17.418 pad: frame 2305 buttons 0x0200
+11-28 19:11:17.450 frame: 600 frames in r100: logic 0.7 ms, drawing 225.3 ms (render 224.5, models 0.7), rest 0.0 ms, frame end 3.6 ms, waiting 20.7 ms (averages; the longest frame 69033.8 ms); 0 pictures left out (Aggressive frame skip off)
+11-28 19:11:17.551 pad: frame 2309 buttons 0x0200
+11-28 19:11:17.819 pad: frame 2317 buttons 0x0400
+11-28 19:11:17.951 pad: frame 2321 buttons 0x0400
+11-28 19:11:18.184 pad: frame 2328 buttons 0x0010
+11-28 19:11:18.317 pad: frame 2332 buttons 0x0010
+11-28 19:11:18.585 pad: frame 2340 buttons 0x0020
+11-28 19:11:18.718 pad: frame 2344 buttons 0x0020
+11-28 19:11:19.151 pad: frame 2357 buttons 0x1000
+11-28 19:11:19.251 pad: frame 2360 buttons 0x1000
+11-28 19:11:19.917 core: paused (the app's menu)
+11-28 19:11:21.041 core: running again
+11-28 19:11:21.943 GX core: 600 chunks, 329.8 ms each, of it 3.5 ms waiting for the renderer, 20.1 ms idle, 153 KB FIFO, 420 KB display lists, 51266 vertices; 10.6 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 4 at 1190 MHz; vertices: 111 batches in 3.7 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-28 19:11:22.067 audio: 16000 blocks, 103 ms waiting, 0 lost, 6 ran dry, 1 skips, reader rate -0.00 %; DSP 15999 lists, 8.4 voices (at most 10), AX estimate at most 122806 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:11:23.690 RE4Core: GX: 2445 chunks, 707324 draws (338 per chunk), run 9.3 ms (max 20.9), shown 18.0/s, 496 programs, 418 textures, 21264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:11:23.690 RE4Core: GX work per chunk: 453 uniform uploads (507 KB, 22 the same not sent), 66 program switches, 264 texture binds, 30 state changes, 0 stream waits, 64 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 16.2 ms
+11-28 19:11:23.690 RE4Core: GX render thread: 8.3 ms of processor time per chunk of 9.3 ms run, on fast/middle/slow cores 100/0/0 %, now on core 4 at 691 MHz
+11-28 19:11:23.690 RE4Core: GX render thread split per chunk: draw calls 1.9 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.4, render state 0.3, vertex buffers 1.0; shader keys and programs 1.0, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 3.0, XF 0.2, the rest 1.1
+11-28 19:11:27.568 pad: a press waited 16.4 ms on average for the game's read (at most 34.1 ms, 24 presses; the game reads once a picture)
+11-28 19:11:30.534 pad: frame 2666 buttons 0x0800
+11-28 19:11:30.701 pad: frame 2671 buttons 0x0800
+11-28 19:11:30.834 pad: frame 2675 buttons 0x0800
+11-28 19:11:30.967 pad: frame 2679 buttons 0x0800
+11-28 19:11:32.050 audio: 18000 blocks, 61 ms waiting, 0 lost, 6 ran dry, 1 skips, reader rate +0.18 %; DSP 17999 lists, 8.4 voices (at most 10), AX estimate at most 122054 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:11:32.234 pad: frame 2717 buttons 0x0800
+11-28 19:11:32.867 pad: frame 2736 buttons 0x0800
+11-28 19:11:33.436 pad: frame 2753 buttons 0x0800
+11-28 19:11:33.659 RE4Core: GX: 2745 chunks, 808982 draws (338 per chunk), run 8.7 ms (max 21.9), shown 59.0/s, 496 programs, 418 textures, 24264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:11:33.659 RE4Core: GX work per chunk: 454 uniform uploads (508 KB, 22 the same not sent), 66 program switches, 264 texture binds, 30 state changes, 0 stream waits, 64 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 16.0 ms
+11-28 19:11:33.660 RE4Core: GX render thread: 7.7 ms of processor time per chunk of 8.7 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 2208 MHz
+11-28 19:11:33.660 RE4Core: GX render thread split per chunk: draw calls 1.8 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.3, vertex buffers 1.0; shader keys and programs 0.9, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.8, XF 0.2, the rest 1.0
+11-28 19:11:34.400 pad: frame 2782 buttons 0x0800
+11-28 19:11:35.770 pad: frame 2823 buttons 0x0800
+11-28 19:11:36.600 pad: frame 2848 buttons 0x0800
+11-28 19:11:37.469 pad: frame 2874 buttons 0x0800
+11-28 19:11:38.511 RE4Core: picture pacing: 300 new pictures in 10 s, interval median 33.3 ms, 86 % more than 2 ms off it, longest 66.7 ms; in vsyncs of the display (60.0 Hz) 1: 127, 2: 42, 3: 129, 4: 1, 5+: 0
+11-28 19:11:38.534 frame: 600 frames in r100: logic 0.6 ms, drawing 12.0 ms (render 11.3, models 0.6), rest 0.0 ms, frame end 0.1 ms, waiting 22.4 ms (averages; the longest frame 1130.7 ms); 0 pictures left out (Aggressive frame skip off)
+11-28 19:11:41.938 GX core: 600 chunks, 33.3 ms each, of it 0.0 ms waiting for the renderer, 22.4 ms idle, 152 KB FIFO, 417 KB display lists, 50926 vertices; 8.3 ms of processor time each, on fast/middle/slow cores 100/0/0 %, last on core 6 at 2208 MHz; vertices: 111 batches in 2.9 ms on 3 more threads (with the core thread's share), 0 draws at once
+11-28 19:11:42.050 audio: 20000 blocks, 31 ms waiting, 0 lost, 6 ran dry, 1 skips, reader rate +0.25 %; DSP 19999 lists, 8.4 voices (at most 9), AX estimate at most 118714 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:11:43.660 RE4Core: GX: 3045 chunks, 911170 draws (340 per chunk), run 5.4 ms (max 17.1), shown 60.0/s, 496 programs, 418 textures, 27264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:11:43.660 RE4Core: GX work per chunk: 455 uniform uploads (511 KB, 22 the same not sent), 66 program switches, 264 texture binds, 30 state changes, 0 stream waits, 68 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.8 ms
+11-28 19:11:43.660 RE4Core: GX render thread: 5.0 ms of processor time per chunk of 5.4 ms run, on fast/middle/slow cores 100/0/0 %, now on core 7 at 2208 MHz
+11-28 19:11:43.660 RE4Core: GX render thread split per chunk: draw calls 1.1 ms, uniform blocks 0.2, binds (programs, textures, vertex setup) 0.2, render state 0.2, vertex buffers 0.5; shader keys and programs 0.5, textures in (decode, upload) 0.0, BP (EFB copies, clears, effects) 1.9, XF 0.1, the rest 0.6
+11-28 19:11:47.567 pad: a press waited 15.2 ms on average for the game's read (at most 32.2 ms, 11 presses; the game reads once a picture)
+11-28 19:11:48.224 RE4Core: picture pacing: 1200 new pictures held back one vsync so far (a steady rhythm at 30 a second: 2 vsyncs a picture)
+11-28 19:11:52.035 audio: 22000 blocks, 59 ms waiting, 0 lost, 6 ran dry, 1 skips, reader rate +0.15 %; DSP 21999 lists, 7.6 voices (at most 10), AX estimate at most 124326 of 1620000 cycles, 0 blocks over; compressor 1 blocks, 0 samples clipped
+11-28 19:11:53.666 RE4Core: GX: 3345 chunks, 1013636 draws (341 per chunk), run 7.7 ms (max 20.7), shown 59.8/s, 496 programs, 418 textures, 30264 copies, 31 held pictures, 3 missing, 0 shader errors, 0 inexact dst alpha, 494 programs from the cache, 468 ahead of their first draw, 496 kept, 0 deleted unused, base vertex yes, 314 autofocus passes, 0 EFB restores (MSAA on the tiles), 44 skipped
+11-28 19:11:53.666 RE4Core: GX work per chunk: 456 uniform uploads (512 KB, 22 the same not sent), 66 program switches, 264 texture binds, 30 state changes, 0 stream waits, 68 stream switches (0 inside a chunk), 0 vertex ring waits, GPU 15.9 ms
+11-28 19:11:53.666 RE4Core: GX render thread: 6.7 ms of processor time per chunk of 7.7 ms run, on fast/middle/slow cores 100/0/0 %, now on core 5 at 691 MHz
+11-28 19:11:53.666 RE4Core: GX render thread split per chunk: draw calls 1.6 ms, uniform blocks 0.3, binds (programs, textures, vertex setup) 0.3, render state 0.2, vertex buffers 0.8; shader keys and programs 0.7, textures in (decode, upload) 0.1, BP (EFB copies, clears, effects) 2.4, XF 0.2, the rest 1.0
+11-28 19:11:55.838 core: paused (the app's menu)
