@@ -584,7 +584,7 @@ The generator is still more constrained than the April 11 Build B PC randomizer.
 
 ## References and reproduction
 
-Read `AGENTS.md`, `CE4-fork/README.md`, `CE4-fork/CLAUDE.md`, then the PC Build B pages under `port/docs/` (`pc-build-b-port-map.md`, `pc-build-b-door-selection.md`, `pc-build-b-secondary-paths.md`, `pc-build-b-route-keys.md`, `pc-build-b-complete-items.md`, `pc-build-b-conditional-keys.md`, `pc-build-b-scripted-transitions.md`). PC references and both US discs are read-only. Keep game data, APKs, generated native libraries and prepared copies out of commits.
+Read `AGENTS.md`, `CE4-fork/README.md`, `CE4-fork/CLAUDE.md`, then the PC Build B pages under `port/docs/` (`pc-build-b-port-map.md`, `pc-build-b-door-selection.md`, `pc-build-b-secondary-paths.md`, `pc-build-b-route-keys.md`, `pc-build-b-complete-items.md`, `pc-build-b-conditional-keys.md`, `pc-build-b-scripted-transitions.md`), and `port/docs/native-sdk-vs-engine-limits.md` for why removing the Dolphin SDK layer isn't the bottleneck and the scoped roadmap for engine-freedom seams (scripts/cutscenes/waves/motions/`EmSetEvent`), >4 enemy kinds, enemy sound budgets, and MEM1 headroom (loading optimization deferred). PC references and both US discs are read-only. Keep game data, APKs, generated native libraries and prepared copies out of commits.
 
 From the workspace root, the focused launcher/route reproducer is:
 

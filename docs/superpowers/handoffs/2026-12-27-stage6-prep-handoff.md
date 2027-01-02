@@ -161,3 +161,4 @@ Scratch probes created this session (workspace-local under `.harness/analysis/`,
 5. **Deferred follow-up (do NOT mix into stage 6)**
    - Optional launcher toggle to randomize the `r30A <-> r316` script-jump pair.
    - PC 260/269/282 prefix sets, PC enemy-key entry pipeline, doors-off 260 lists.
+   - Native/engine-limit & engine-freedom roadmap (decoupled script/cutscene/wave/motion safety seams, >4 enemy kinds via `EmReadModule`, ARAM/MRAM enemy sound budgets, MEM1 headroom; loading optimization deferred): see `port/docs/native-sdk-vs-engine-limits.md`.
