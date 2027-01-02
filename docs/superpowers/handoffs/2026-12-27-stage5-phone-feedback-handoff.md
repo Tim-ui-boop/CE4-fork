@@ -215,18 +215,24 @@ Notes / edge cases to keep:
    already feel different — re-measure r100 -> r332 and decide with the owner whether the
    endgame chain needs to sit at the end of the main route / a longer Auto room target.
 
-## Open questions for the next chat
+## Open questions (RESOLVED in stage-6 prep handoff)
 
-1. Confirm that "keep it vanilla" also turns OFF the anchor shuffle (the 15 one-way transition
-   landings stay vanilla, so chapter ends can no longer teleport across stages); leave patch 0320
-   runtime code in place (inert with no anchor rows in `doors.txt`).
-2. PC Build B cross-check (`Rnd_April_11_B`) before changing `DoorState`: 176 cleanup pairs,
-   leftover self-link (a door returning to its own room - keep or refuse?), and PC's reachability
-   assumptions.
-3. Length feel (v2 requirement 2): `Room target` Auto draws PC `Next(3, N/2)` with N=76 (3..37
-   rooms); the distance to the final arena is driven by where r331's single door lands, not by
-   the main path length. Re-measure r100 -> r332 under the new model against the vanilla-scale
-   room-count target; arena attached last per v2 requirement 3.
+All decisions below are now locked in
+[2026-12-27-stage6-prep-handoff.md](2026-12-27-stage6-prep-handoff.md) — start there:
+
+1. **Anchor shuffle:** permutation dropped everywhere (no `DoorAnchors.draw`, no `Deal.anchorDest`,
+   no permuted anchor rows). On the normal PC route 13 transitions (11 door records + `r221` and
+   `r30B` script jumps; `r312`'s two exits each get their own room) land in the room the shuffle
+   puts after their source; `r30A <-> r316` stay vanilla for now (optional toggle later);
+   Same-Stage Doors Only keeps all 15 vanilla. Patch 0320 runtime hooks stay and carry the
+   route-derived rows.
+2. **PC Build B cross-check (`Rnd_April_11_B`):** verified directly against `DoorRandomizerData/`
+   — `r331` is in the 76-room pool, `r332` is NOT (only `ReturnBypassIdentifiers` `r332:0`,
+   reached via `r112_015_to_Saddler.txt`). Still cross-check 176 cleanup / leftover self-link
+   details during implementation.
+3. **Vanilla scale measured:** 105 US rooms; shortest `r100 -> r332` chain = 31 rooms; chapter-end
+   story walk (18 `SceSetChapterEnd` sites) = 82 door steps / 66 distinct rooms (39 off-walk).
+   Arena tail (`r331`/`r332`) attached last.
 4. Re-run `RouteHarness`, `CampaignStress`, the 13-check set, CI and a phone test after the
    rework; the current build `475f34bae` is the last verified stage-5 build.
 
