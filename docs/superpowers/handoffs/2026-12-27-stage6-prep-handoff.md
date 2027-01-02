@@ -162,3 +162,101 @@ Scratch probes created this session (workspace-local under `.harness/analysis/`,
    - Optional launcher toggle to randomize the `r30A <-> r316` script-jump pair.
    - PC 260/269/282 prefix sets, PC enemy-key entry pipeline, doors-off 260 lists.
    - Native/engine-limit & engine-freedom roadmap (decoupled script/cutscene/wave/motion safety seams, >4 enemy kinds via `EmReadModule`, ARAM/MRAM enemy sound budgets, MEM1 headroom; loading optimization deferred): see `port/docs/native-sdk-vs-engine-limits.md`.
+
+## Pre-coding inspection notes (verified 2026-12-27, no source files modified)
+
+This section captures exact current measurements, code locations, and two design gaps found
+during the stage-6 pre-flight inspection so the next chat can start editing immediately without
+re-scanning the codebase.
+
+### Code & test touch-point map
+
+- **Anchor removal (`DoorAnchors.draw`, `Deal.anchorDest`, `selfLanding`):**
+  - `DoorShuffle.java`: `Deal.anchorDest` (L81), `addTransitions` (L84–91), `pathFrom` (L260–266),
+    `Campaign.build` anchor block (L961–972), `generatePc` anchor block (L1035–1048),
+    `formatDoorsFile` / `appendAnchor` (L1418–1438), `appendSeedLog` (L1481–1491).
+  - `DoorProof.java`: anchor permutation validation + strong-connectivity loop (L128–161).
+    Replace strong connectivity with the directed trap check (`r332` reachable from every room
+    reachable from `r100` with all locks open).
+  - `DoorAnchors.java`: `draw`, `shuffle`, `selfLanding` (L91–130). Keep `ALL` / `JUMP_AREA` if
+    still referenced by `test_door_returns_sources.py` (tests `ALL` order, 11 disc payloads, 4
+    script-jump constants) and the 7 `.harness/analysis/check_*.py` scripts that include
+    `DoorAnchors.java` in their `javac` file lists.
+- **Route / `closeOrphans` / `r331`–`r332` tail:**
+  - `DoorState.java`: `closeOrphans` call (L1651–1656) and implementation (L1677–1755).
+  - `PcDoorRoute.java`: `filteredState()` (L67–78) holds `r332:0` (which leaves `r331:0` in the
+    pool as `oneWay=true, single=true`); `toDeal` (L124–196); `attemptFiltered` (L229–259).
+- **Item side (directed v1 key-room proof):**
+  - `DoorShuffle.java`: `beforeGate` (L94–123), `beforePuzzle` (L127–133), `canCollect`
+    (L141–152), `closure` (L166–220).
+  - `ItemShuffle.java`: `KEY_SPECS` (L124–161), key accessible switch (L696–713), enemy-room
+    loop (L714–753), `placePair` / fixed chains (`0x84`, `0x85/0x86/0x87`, `0x74`, `0x92`)
+    (L807–929).
+  - `EnemyShuffle.java`: 32-attempt `ItemShuffle.RouteDeadlock` redraw (L763–781) and
+    `ItemShuffle.vanillaSolvable(candidate)` (L772).
+- **Tests / checks to update:**
+  - `port/tests/RouteHarness.java` (currently asserts `deal.anchorDest != null` at L54 and checks
+    permuted anchor rows at L53–69).
+  - `port/tests/PcRouteHarness.java` (currently asserts `orphanUnresolved == 0` /
+    `orphanLinks > 0` at L317, L340).
+  - `port/tests/test_pc_route_sources.py` (currently asserts `DoorAnchors.draw` / `selfLanding`
+    at L124 and `anchorDest` / `buildDirected` markers).
+  - `port/tests/test_door_returns_sources.py` (checks `DoorAnchors.ALL` — do not delete `ALL`
+    without updating this test).
+  - `port/tests/test_key_sources.py` (checks `route.beforeGate(0x101, 25)` etc. at L126–142).
+  - `.harness/analysis/check_true_fixes.py` (L226–243 checks `doors.txt` `area 0xFF` jump rows;
+    L304–332 runs `campaign_walk` where `jump_map[r]` replaces `exec_jumps[r]`).
+  - `javac` file lists in 7 `.harness/analysis/check_*.py` scripts: `check_current_mode_audit.py`,
+    `check_dealt_muted.py`, `check_enemy_java.py`, `check_enemy_sound_plan.py`,
+    `check_loot_options.py`, `check_true_fixes.py`, `check_ui_java.py`.
+
+### Verified pool & graph measurements (scratch probes, not committed)
+
+- `DoorCatalog.PAIRS`: **110 pairs, 103 rooms** (stage 1: 28, stage 2: 40, stage 3: 35).
+- `DoorParity.TRANSITIONS`: **15 rows**; **`r226` and `r22B` have 0 catalog pairs** (they exist
+  only via `TRANSITIONS`).
+- `PcDoorRoute.filteredState()`: `rooms=103, doors=220, avail=215, blocked=5` (`r10e:1`,
+  `r206:0`, `r20d:16`, `r331:1`, `r332:0`), `eligiblePath=76` (`single=27, reg=23, ow=39, none=14`).
+- Vanilla graph (`DoorCatalog` + `TRANSITIONS`): all **105/105** rooms reachable from `r100`
+  and all **105/105** can reach `r332`.
+- `r331` leakage in stage 5: with only `r332:0` held, `r331:0` gets randomly rewired in
+  **99/100** seeds at `mainPathLength=75`.
+- Current 100-seed sweep (WITH `closeOrphans`, `DoorCatalog` + vanilla `TRANSITIONS`):
+  - `len=0` (Auto): `avgMain=21.5`, `avgReach=103.7`, `r100->r332` hops min/avg/max = `3 / 12.8 / 26`.
+  - `len=45`: `avgMain=44.2`, `avgReach=104.6`, hops `4 / 12.7 / 27`.
+  - `len=65`: `avgMain=62.5`, `avgReach=104.8`, hops `6 / 12.7 / 22`.
+  - `len=75`: `avgChanged=95.8`, `avgUntouched=6.7`, `avgVanillaEdges=14.1`;
+    with `VanillaEdge`: `avgReach=105.0`, `avgDistToR332=13.2`;
+    without `VanillaEdge`: `avgReach=104.6`, `avgDistToR332=16.6`.
+  - `len=90` (clamped to 76): `avgMain=72.3`, `avgReach=105.0`, hops `3 / 12.3 / 28`.
+
+### Two design findings to settle right when coding starts
+
+1. **Setting `mainPathLength = 75` alone does NOT yield a vanilla-scale shortest route.**
+   - Example (`seed=3`, `len=75`, `mainLen=71`): `r100 -> r11f` is only **4 hops**
+     (`r100 -> r11b -> r301 -> r10f -> r11f`) because `r10f`'s untouched partner door
+     (`VANILLA_EDGE r10f:1 -> r11f:0`) jumps straight to the end room.
+   - Across 10 seeds after 174 (`len=75`): `bfsWithVE` = **4–13 hops** (`avg ~8.6`),
+     `bfsLinkOnly` = **6–70 hops** (`avg ~33.3`). After 176 adds secondary/cleanup links,
+     even `no VE` drops to **16.6 hops avg** (vs vanilla shortest chain **31 rooms** / story
+     walk **66 rooms, 82 steps**).
+   - Stage 6 needs a real distance guard when attaching `r331:0` (and keeping `r331:0` held
+     during 174 & 176) and/or controlling `VanillaEdge` & 176 cross-links so random shortcuts
+     do not collapse `r100 -> r332` back to 10–15 hops.
+2. **Exact mapping rule for the 13 route-driven transitions needs to be specified in code:**
+   - Catalog sockets of the 13 transition sources:
+     `r106:0 <-> r103:1`, `r108:{1,3}`, `r10b:0 <-> r10a:1`, `r215:0 <-> r218:1`,
+     `r221:{0,15}`, `r225:{0,6,8}`, `r226:(none)`, `r22a:0 <-> r228:4`, `r22b:(none)`,
+     `r30b:{0,1}`, `r30f:1 <-> r30d:1`, `r312:28 <-> r30d:28`.
+   - `r226` and `r22b` have **no catalog pairs**, so they never appear in 174/176's link table
+     unless explicitly given a route-chosen destination room and arrival socket payload.
+   - Pick a deterministic rule for (a) which route room follows each of the 13 sources (and
+     both exits of `r312`), and (b) which arrival socket/payload on that destination room to emit
+     in `doors.txt` (and check the `kMaxDoors = 256` cap: max changed links + mirror + up to 14
+     transition rows).
+
+### Live environment note
+
+- Local `javac 17.0.21.1` and `Python 3.14.10` work inside the shell.
+- The scratch probe files live in `$HARNESS_SCRATCH/stage6_probe/` (not in the repo).
+- `CE4-fork` working tree is clean on `true-randomizer` (HEAD `f35125583`).
